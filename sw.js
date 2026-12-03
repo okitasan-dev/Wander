@@ -7,7 +7,7 @@
      seconds, otherwise the copy kept from last time.
    - Libraries, fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
      The map library and fonts are saved with the app, so the first visit is enough. */
-const APP = 'wander-app-v3.25.2', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v1', IMAGES = 'wander-img-v1';
+const APP = 'wander-app-v3.26.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES];
 const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -75,8 +75,16 @@ async function networkFirst(name, req, opts = {}){
        .catch(async () => { clearTimeout(timer); if(!done){ done = true; resolve((await cached()) || Response.error()); } });
   });
 }
+// Map tiles and photos are requested by <img> tags without CORS, so their answers are "opaque", and Chrome counts each saved
+// opaque answer as about 7 MB of storage, whatever its real size (600 tiles: about 4 GB). For hosts that allow CORS (checked:
+// OpenStreetMap tiles, Macrostrat tiles, Wikimedia uploads) the copy is fetched in CORS form, which counts at its real size and
+// can still answer the <img>. Other hosts (Esri, OpenTopoMap and the national surveys, not checkable from the sandbox) as before.
+const CORS_OK = /^(tile\.openstreetmap\.org|tiles\.macrostrat\.org|upload\.wikimedia\.org)$/;
 async function cacheFirst(name, req){
   const c = await caches.match(req, {cacheName: name, ignoreVary: true}); if(c) return c;
+  if(req.mode === 'no-cors' && CORS_OK.test(new URL(req.url).hostname)){
+    try{ const res = await fetch(req.url, {mode: 'cors', credentials: 'omit'}); if(res.ok){ put(name, req, res.clone()); return res; } }catch(e){ /* fall back to the plain request */ }
+  }
   const res = await fetch(req); if(res.ok || res.type === 'opaque') put(name, req, res.clone()); return res;
 }
 // Shown only if a page is opened with no signal before the app was ever saved (instead of a blank white screen)

@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.25.2';
+const WANDER_VERSION = '3.26.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -522,9 +522,15 @@ function morphChildren(from, to){
     const k = morphKey(nc); let match = null;
     if(k){ const q = keyed.get(k); match = q && q.shift() || null; }
     else if(cur && !morphKey(cur) && cur.nodeType === nc.nodeType && cur.nodeName === nc.nodeName) match = cur;
-    if(!match){ from.insertBefore(nc, cur); continue; }
+    // A keyed element (a card, a land-card section, a species tile) whose HTML is what it was last time is left alone: with 150
+    // cards, comparing them all again took most of each redraw, about once a second while walking. What other code added to it
+    // since (Wikipedia links, a translation) stays, as it would have been redrawn the same way.
+    const html = k ? nc.outerHTML : null;
+    if(!match){ if(k) nc._html = html; from.insertBefore(nc, cur); continue; }
     if(match === cur) cur = cur.nextSibling; else from.insertBefore(match, cur);
+    if(k && match._html === html) continue;
     morphNode(match, nc);
+    if(k) match._html = html;
   }
   while(cur){ const n = cur.nextSibling; cur.remove(); cur = n; }
 }

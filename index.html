@@ -386,7 +386,7 @@ body.looking{padding-bottom:calc(env(safe-area-inset-bottom) + 300px)}
 .row{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
 .row label,.row .lbl{font-size:14px;color:var(--muted);flex:0 0 110px}
 select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);flex:1;min-width:0}
-.chk{font-size:14px;display:inline-flex;align-items:center;gap:8px;margin-right:14px}
+.chk{font-size:14px;display:inline-flex;align-items:center;gap:8px;margin-right:14px;cursor:pointer}   /* a label: the words toggle the box too */
 .chk input{width:18px;height:18px;accent-color:var(--brass)}
 .row .app-ver{flex:1;font-size:15px}
 .row .srcs{display:flex;flex-direction:column;gap:8px;flex:1}
@@ -540,8 +540,8 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </main>
 
 <footer>
-  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0).
-  <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation from <a href="https://open-meteo.com/">Open-Meteo</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
+  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
+  <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes and watersheds from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
   <span class="ver" id="ver"></span>
 </footer>
 
@@ -615,9 +615,9 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
     <div class="row">
       <span class="lbl">Sources</span>
       <div class="srcs">
-        <span class="chk"><input type="checkbox" id="srcWiki" checked disabled> Wikipedia</span>
-        <span class="chk"><input type="checkbox" id="srcOsm"> <span id="srcOsmLbl">Street plaques and landmarks</span></span>
-        <span class="chk"><input type="checkbox" id="srcWd"> <span id="srcWdLbl">Heritage registers</span></span>
+        <label class="chk"><input type="checkbox" id="srcWiki" checked disabled> Wikipedia</label>
+        <label class="chk"><input type="checkbox" id="srcOsm"> <span id="srcOsmLbl">Street plaques and landmarks</span></label>
+        <label class="chk"><input type="checkbox" id="srcWd"> <span id="srcWdLbl">Heritage registers</span></label>
       </div>
     </div>
     <div class="row">
@@ -681,7 +681,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
     </div>
     <div class="lib-list" id="libList"></div>
     <div class="lib-opts">
-      <span class="chk"><input type="checkbox" id="libVisits"> Remember places I've been</span>
+      <label class="chk"><input type="checkbox" id="libVisits"> Remember places I've been</label>
       <button type="button" id="libClear">Clear history</button>
     </div>
     <button type="button" id="libDone">Done</button>
@@ -689,7 +689,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.25.2"></script>
+<script src="common.js?v=3.26.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1340,7 +1340,7 @@ async function loadPlants(lat, lon, rad, group, placeId){
 async function plantsFor(lat, lon, rad, place, taxon){
   const f = x => x.toFixed(4);
   const q = extra => inatJSON('https://api.inaturalist.org/v1/observations/species_counts?' + new URLSearchParams({lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2),
-    verifiable: 'true', ...(taxon ? {taxon_id: taxon} : {iconic_taxa: 'Plantae'}), place_id: String(place.id), locale: state.userLang, ...extra}), 15000);
+    verifiable: 'true', ...(taxon ? {taxon_id: taxon} : {iconic_taxa: 'Plantae'}), place_id: String(place.id), locale: state.userLang, hrank: 'species', ...extra}), 15000);   // species only: a genus such as Taraxacum counts as "native" when any of its species is, though most dandelions here are not
   const [nat, intro] = await Promise.all([q({native: 'true', per_page: '36'}), q({introduced: 'true', per_page: '6'})]);
   const sp = r => { const t = r.taxon; return {id: t.id, common: cap(t.preferred_common_name || t.name), sci: t.name, photo: t.default_photo && (t.default_photo.square_url || t.default_photo.url), count: r.count || 0, url: `https://www.inaturalist.org/taxa/${t.id}`}; };
   return {region: place.display_name, placeId: place.id, native: (nat.results || []).filter(r => r.taxon).map(sp), nativeTotal: nat.total_results || 0,
@@ -1404,7 +1404,7 @@ async function loadSeason(lat, lon, rad, group){
       applyTaxon({sci, common: sci, count: c, src: 'gbif', ...seasonVerdict(gbifE(sci)), url: `https://www.gbif.org/species/search?q=${encodeURIComponent(sci)}`})));
   }
   list = list.sort((a, b) => (b.seasonal - a.seasonal) || b.count - a.count).slice(0, 36);
-  await enrichTaxa(list);
+  enrichTaxa(list);   // names fill in later
   return {month, opp: opp[1], total: mon.total_results || 0, gbif: gNow ? {species: gNow.species.size, capped: gNow.capped} : null, list, flowering: (flower.results || []).filter(r => r.taxon).map(sp), floweringTotal: flower.total_results || 0, groups};
 }
 // Soil (SoilGrids, a 250 m estimate), in plain words
@@ -1517,6 +1517,15 @@ async function loadNoaaSprings(){
   return noaaSprings;
 }
 const DEV_WORDS = /\b(resort|spa|plunge|baths?|lodge|motel|hotel|inn|club|ranch|pools?|campground|onsen|ryokan)\b/i;
+// NOAA's 1980 list abbreviates ("Wrenden Hot Sprs", "(big Salt Spr)") and leaves about 150 springs with a bare "Spring" or
+// "Hot Springs": spell the words out, and name a bare one after its USGS map ("Hot Springs near Ketchikan")
+function noaaName(name, quad){
+  let n = String(name || '').replace(/\bSprs\b\.?/g, 'Springs').replace(/\bSpr\b\.?/g, 'Spring').replace(/\bSpgs\b\.?/g, 'Springs').replace(/\bSpg\b\.?/g, 'Spring')
+    .replace(/\(([a-z])/g, (m, c) => '(' + c.toUpperCase()).trim();
+  if(quad && /^(?:Unnamed\s+)?(?:Hot\s+|Warm\s+|Thermal\s+)?Springs?(?:\s+Group)?$/i.test(n) && !(String(quad).toLowerCase() + ' ').startsWith(n.toLowerCase() + ' '))   // not "Warm Springs near Warm Springs"
+    n += ' near ' + String(quad).toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  return n || 'Hot spring';
+}
 async function loadFarSprings(lat, lon, R){
   const here = {lat, lon}, out = [];
   const [noaa, osm, wd] = await Promise.all([
@@ -1533,8 +1542,9 @@ async function loadFarSprings(lat, lon, R){
       OPTIONAL { ?item wdt:P1435 ?her }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "${[...new Set([state.userLang, ...state.langs, 'en'])].join(',')}". } } LIMIT 500`), 30000).then(d => d.results.bindings).catch(() => [])
   ]);
-  if(noaa) for(const [la, lo, name, tF, cls, st, quad] of noaa.rows){
+  if(noaa) for(const [la, lo, name0, tF, cls, st, quad] of noaa.rows){
     if(Math.abs(la - lat) > R / 100000 || hav(here, {lat: la, lon: lo}) > R) continue;
+    const name = noaaName(name0, quad);
     out.push({key: `far:noaa:${la},${lo}`, topic: 'spring', name, lat: la, lon: lo, src: 'NOAA thermal springs list', developed: DEV_WORDS.test(name) ? true : null,
       tempF: tF, facts: [cls === 'B' ? 'Boiling' : '', quad ? `USGS map: ${quad}` : ''].filter(Boolean)}); }
   for(const e of osm){
@@ -1645,17 +1655,43 @@ const taxaGet = () => { if(!taxaCache){ try{ taxaCache = JSON.parse(localStorage
 function taxaSave(){ try{ const c = taxaGet(), k = Object.keys(c); for(const x of k.slice(0, Math.max(0, k.length - 2000))) delete c[x]; localStorage.setItem('wander.taxa', JSON.stringify(c)); }catch(e){} }
 function applyTaxon(x){
   const t = taxaGet()[state.userLang + '|' + x.sci];
-  if(t){ if(t.common) x.common = t.common; if(t.photo) x.photo = t.photo; if(!x.group && t.group) x.group = t.group; if(t.id) x.url = `https://www.inaturalist.org/taxa/${t.id}`; }
+  if(t && t.id){ if(t.name && t.name !== x.sci) x.sci = t.name;   // GBIF's older name (Anas penelope) → iNaturalist's (Mareca penelope)
+    if(t.common) x.common = t.common; if(t.photo) x.photo = t.photo; if(!x.group && t.group) x.group = t.group; x.url = `https://www.inaturalist.org/taxa/${t.id}`; }
   return x;
 }
-async function enrichTaxa(list){
-  const c = taxaGet(), need = list.filter(x => (x.src === 'gbif' || x.src === 'ebird') && !((state.userLang + '|' + x.sci) in c)).slice(0, 36);
-  await Promise.all(need.map(x => inatJSON('https://api.inaturalist.org/v1/taxa?' + new URLSearchParams({q: x.sci, rank: 'species', per_page: '3', locale: state.userLang}), 12000)
-    .then(d => { const t = (d.results || []).find(r => r.name === x.sci);
-      c[state.userLang + '|' + x.sci] = t ? {id: t.id, common: t.preferred_common_name ? cap(t.preferred_common_name) : '', photo: t.default_photo && t.default_photo.square_url, group: INAT_GROUPS[t.iconic_taxon_name] || ''} : {}; })
-    .catch(() => {})));
-  if(need.length) taxaSave();
-  list.forEach(applyTaxon);
+// The same species under two names (GBIF's older one and iNaturalist's) becomes one entry, the first one, with the larger count
+function dedupeTaxa(list){
+  const seen = new Map();
+  for(let i = 0; i < list.length; i++){ const x = list[i], k = String(x.sci || '').toLowerCase(), first = seen.get(k);
+    if(!k) continue;
+    if(first){ first.count = Math.max(first.count || 0, x.count || 0); if(!first.photo && x.photo) first.photo = x.photo; list.splice(i--, 1); }
+    else seen.set(k, x); }
+  return list;
+}
+// Names and photos for species only GBIF or eBird knows come from iNaturalist one at a time, a second apart (iNaturalist asks apps
+// to stay at about 60 requests a minute; a search's own lists use the faster queue above). Lists show at once with scientific names,
+// which fill in as the answers arrive. An earlier miss (stored as {}) is tried again once, with synonyms now accepted.
+const taxaQ = {busy: false, waiting: [], pending: new Map()};
+function taxaPump(){ if(taxaQ.busy) return; const next = taxaQ.waiting.shift(); if(!next) return; taxaQ.busy = true; next(); setTimeout(() => { taxaQ.busy = false; taxaPump(); }, 1000); }
+function taxonLookup(sci){
+  const c = taxaGet(), k = state.userLang + '|' + sci, lang = state.userLang;
+  if(taxaQ.pending.has(k)) return taxaQ.pending.get(k);
+  const job = new Promise(done => { taxaQ.waiting.push(() => inatJSON('https://api.inaturalist.org/v1/taxa?' + new URLSearchParams({q: sci, rank: 'species', per_page: '3', locale: lang}), 12000)
+    .then(d => { const R = d.results || [], low = sci.toLowerCase();
+      const t = R.find(r => r.name === sci) || R.find(r => String(r.matched_term || '').toLowerCase() === low);   // the name itself, or an older name iNaturalist knows it by
+      c[k] = t ? {id: t.id, name: t.name, common: t.preferred_common_name ? cap(t.preferred_common_name) : '', photo: t.default_photo && t.default_photo.square_url, group: INAT_GROUPS[t.iconic_taxon_name] || ''} : {miss: 1};
+      taxaSaveSoon(); })
+    .catch(() => {}).finally(done)); taxaPump(); });
+  taxaQ.pending.set(k, job); job.finally(() => taxaQ.pending.delete(k));
+  return job;
+}
+let taxaSaveTimer = null;
+function taxaSaveSoon(){ clearTimeout(taxaSaveTimer); taxaSaveTimer = setTimeout(taxaSave, 2000); }
+function enrichTaxa(list){
+  const c = taxaGet(), known = x => { const e = c[state.userLang + '|' + x.sci]; return e && (e.id || e.miss); };
+  list.forEach(applyTaxon); dedupeTaxa(list);
+  const need = list.filter(x => (x.src === 'gbif' || x.src === 'ebird') && !known(x)).slice(0, 36);
+  return Promise.all(need.map(x => taxonLookup(x.sci).then(() => { applyTaxon(x); dedupeTaxa(list); renderSoon(); })));
 }
 // iNaturalist's list plus the species GBIF adds, most recorded first
 function mergeGbif(list, g, max = 36){
@@ -1687,7 +1723,7 @@ async function lifeFor(lat, lon, rad, group){
   const list = mergeGbif((d.results || []).filter(r => r.taxon).map(r => { const t = r.taxon;
     return {id: t.id, common: cap(t.preferred_common_name || t.name), sci: t.name, group: INAT_GROUPS[t.iconic_taxon_name] || '', photo: t.default_photo && (t.default_photo.square_url || t.default_photo.url),
       count: r.count || 0, url: `https://www.inaturalist.org/taxa/${t.id}`}; }), g);
-  await enrichTaxa(list);
+  enrichTaxa(list);
   return {total: d.total_results || 0, gbif: g ? {species: g.species.size, capped: g.capped} : null, list};
 }
 // A group picked in one of the sections: fetch its list once for this spot, then show it
@@ -2117,8 +2153,11 @@ async function refresh(force){
     if(M.map && store.get('mapLayer', 'street') === 'geo' && M.geoCC !== state.cc) setLayer('geo');
     const nat = state.mode === 'nature', md = MD();
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${nat ? md.reading : `Reading ${state.langs.map(langName).join(' and ')} Wikipedia…`}</span>`);
-    const extra = nat ? Promise.all([[], state.useOsm ? fetchOSMNature(lat, lon) : [], fetchVoyage(lat, lon), []])
-                      : Promise.all([state.useWd ? fetchWDAround(lat, lon) : [], state.useOsm ? fetchOSM(lat, lon) : [], fetchVoyage(lat, lon), state.useWd ? fetchRegisters(lat, lon) : []]);
+    // The other sources start now and join as each answers (below), in a fixed order so the same place found twice still merges.
+    // Heritage listings and registers answer in a second or two; OpenStreetMap can take 25 s, or 50 s when both its servers are tried.
+    const soft = p => Promise.resolve(p).catch(() => []);
+    const wdP = soft(!nat && state.useWd ? fetchWDAround(lat, lon) : []), regP = soft(!nat && state.useWd ? fetchRegisters(lat, lon) : []);
+    const osmP = soft(state.useOsm ? (nat ? fetchOSMNature(lat, lon) : fetchOSM(lat, lon)) : []), voyP = soft(fetchVoyage(lat, lon));
     if(!state.photos || hav(state.photos, {lat, lon}) > 300)
       loadPhotos(lat, lon).then(list => { if(!live()) return; state.photos = {lat, lon, list}; matchPhotos(); renderSoon(); }).catch(() => {});
     const land = nat ? loadNature(lat, lon, live) : null;
@@ -2126,9 +2165,14 @@ async function refresh(force){
     state.lastLoad = {lat, lon}; state.lastLoadTime = Date.now();
     render();
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${md.checking}</span>`);
-    const [wdRows, osmEls, voy, reg] = await extra; if(!live()) return;
-    if(nat){ if(state.useOsm) mergeOSMNature(osmEls); }
-    else { if(state.useWd) mergeWD(wdRows); if(reg.length) mergeRegisters(reg); if(state.useOsm) mergeOSM(osmEls); }
+    if(!nat){
+      const wdRows = await wdP; if(!live()) return; if(state.useWd) mergeWD(wdRows);
+      const reg = await regP; if(!live()) return; if(reg.length) mergeRegisters(reg);
+      matchPhotos(); render();
+    }
+    const osmEls = await osmP; if(!live()) return;
+    if(state.useOsm){ nat ? mergeOSMNature(osmEls) : mergeOSM(osmEls); matchPhotos(); render(); }
+    const voy = await voyP; if(!live()) return;
     mergeVoyage(voy); matchPhotos();
     if(added && state.loads>1 && navigator.vibrate) navigator.vibrate(40);
     if(nat){ loadFar(lat, lon, live); await land; } else loadFacts();
@@ -3533,6 +3577,8 @@ if(location.hash.startsWith('#import=')){
   try{
     const r = addGuide(decodeGuidePayload(location.hash)), g = r.guide; setTimeout(() => geocodeGuide(g.id), 1500);
     history.replaceState(null, '', location.pathname + location.search);
+    if(g.topic) state.hiddenSrc.delete(g.topic === 'springs' ? 'spring' : 'fish');
+    if((g.mode || 'history') !== state.mode) setMode(g.mode || 'history');   // a Nature guide opens in Nature mode, as a pasted one does
     setStatus(r.merged ? `AI guide merged into ${esc(g.area.name || 'your guide')}: ${r.added} added, ${r.updated} combined` : `AI guide added: ${g.places.length} places${g.area.name ? ' for ' + esc(g.area.name) : ''}`);
     if(!state.pos && g.area.lat != null) setManual(g.area.lat, g.area.lon);   // show it where it was made; Start switches back to GPS
   }catch(e){ setStatus('Could not read that AI guide: ' + esc(e.message)); }

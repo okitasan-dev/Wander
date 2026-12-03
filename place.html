@@ -254,7 +254,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
   </div>
 </div>
 
-<script src="common.js?v=3.25.2"></script>
+<script src="common.js?v=3.26.0"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
@@ -406,16 +406,19 @@ async function main(){
   const catP = item.cat ? imageInfo({generator:'categorymembers', gcmtitle:'Category:'+item.cat, gcmtype:'file', gcmlimit:'60'}).catch(()=>[]) : Promise.resolve([]);
   const artImgP = artLang ? imageInfo({generator:'images', titles:item.articles[artLang], gimlimit:'40'}, `https://${artLang}.wikipedia.org/w/api.php?`).catch(()=>[]) : Promise.resolve([]);
 
+  // Facts, trivia and the timeline are asked for now, alongside the event check, rather than after it (a second saved):
+  // almost every page is a place, and an event simply ignores the place answers
+  const triviaP = sparql(qFactoids(QID, state.kind, ul)).then(rows=>factoidList(rows, title)).catch(()=>[]);
+  const placeRowsP = sparql(qPlace(QID, ul)).catch(()=>null), tlRowsP = sparql(qTimeline(QID, ul)).catch(()=>[]);
   // Events get their own layout: key points and photos first, event facts, no building history
   const event = await eventP;
   if(event) document.body.classList.add('event');
-  const triviaP = sparql(qFactoids(QID, state.kind, ul)).then(rows=>factoidList(rows, title)).catch(()=>[]);
   const m = {facts:[], events:[]};
   let factRows = [], ev = null;
   const factsP = event
     ? sparql(qEvent(QID, ul)).then(rows=>{ ev = eventFacts(rows); }).catch(()=>{})
-    : sparql(qPlace(QID, ul)).then(rows=>{ factRows = rows; placeFacts(rows, m); }).catch(()=>{});
-  const tlP = event ? Promise.resolve([]) : sparql(qTimeline(QID, ul)).catch(()=>[]);
+    : placeRowsP.then(rows=>{ if(rows){ factRows = rows; placeFacts(rows, m); } });
+  const tlP = event ? Promise.resolve([]) : tlRowsP;
   const histP = event ? Promise.resolve(null) : (async()=>{
     for(const lang of order){
       try{ const rows = timeline(await fullText(lang, item.articles[lang]), 10); if(rows.length) return {lang, rows}; }catch(e){}
