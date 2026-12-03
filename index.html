@@ -689,7 +689,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.25.1"></script>
+<script src="common.js?v=3.25.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2286,6 +2286,8 @@ function recenter(){
   M.follow = true; $('#recenterBtn').style.display='none';
   M.programmatic = true; M.map.setView([state.pos.lat, state.pos.lon], Math.max(M.map.getZoom(), 15)); M.programmatic = false;
 }
+// Move a drawn pin to where its place is now: an AI guide's pin is moved to its looked-up address after it was first drawn
+function movePin(p, it){ const ll = p.getLatLng(); if(ll.lat !== it.lat || ll.lng !== it.lon) p.setLatLng([it.lat, it.lon]); }
 function updateMap(ordered){
   if(!state.pos) return;
   initMap(); if(!M.map) return;
@@ -2317,6 +2319,7 @@ function updateMap(ordered){
         p.unbindPopup(); p.bindPopup(`<b>${p.num}. ${esc(v ? v.title : '')}</b><br><button data-goto="${esc(it.key)}">Show details</button>`).openPopup(); });
       p.sig = sig; p.num = n; M.pins.set(it.key, p);
     } else if(p.sig !== sig){ p.setIcon(icon()); p.setZIndexOffset(-n); p.sig = sig; p.num = n; }
+    movePin(p, it);   // a place can move after its pin is drawn (an AI guide's address looked up)
   });
   for(const [k,p] of M.pins) if(!keep.has(k)){ p.remove(); M.pins.delete(k); }
 }
@@ -3119,6 +3122,7 @@ function updateFarPins(rows){
     let p = M.far.get(it.key);
     if(!p){ p = L.marker([it.lat, it.lon], {icon: icon(), zIndexOffset: -500}).addTo(M.map); p.bindPopup(() => `<b>${esc(it.name)}</b><br><button data-goto="${esc(it.key)}">Show details</button>`); p.sig = sig; M.far.set(it.key, p); }
     else if(p.sig !== sig){ p.setIcon(icon()); p.sig = sig; }
+    movePin(p, it);
   });
   for(const [k, p] of M.far) if(!keep.has(k)){ p.remove(); M.far.delete(k); }
 }
