@@ -689,7 +689,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.25.0"></script>
+<script src="common.js?v=3.25.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1103,10 +1103,22 @@ async function fetchWDAround(lat, lon){
   // Indigenous and ancient places that Wikidata doesn't class as archaeological sites (checked QIDs): petroglyph, rock art,
   // geoglyph, midden, earthworks, burial mound, kofun, pueblo, village site, marae, pā, heiau, ahu. Burial grounds such as urupā are left out.
   const native = 'Q42195 Q1211146 Q45791 Q1152199 Q1349587 Q5737 Q1141225 Q251749 Q65037959 Q186685 Q1234236 Q3097744 Q402996'.split(' ').map(x=>'wd:'+x).join(' ');
-  const [her, arch, first] = await Promise.all([run(q('?item wdt:P1435 ?her.', 150)), run(q('?item wdt:P31/wdt:P279? wd:Q839954.', 80)),
+  // Museum pieces are not places: scrolls, swords and sutras in Japan's national museums are National Treasures pinned to the
+  // museum (43 of the 104 listings near Gion, over 100 around Ueno). Only curated pieces go: a listed thing in a collection (P195)
+  // is kept when it stands at its owner (within 500 m) and the owner is not a museum, so Tōdai-ji's Great Buddha and Hokkedō Kannon
+  // stay, and a temple's scroll on deposit at the Nara National Museum goes. Museum buildings and what is part of them (Kuromon,
+  // the gate at the Tokyo National Museum; the Musée Rodin's garden) have no collection and stay; so "located in a museum" (P276)
+  // is not a test. (A nested FILTER NOT EXISTS can't see ?coord here, hence the OPTIONAL and BOUND.) The limit counts rows (one per
+  // type and designation), not places, so it is set well above the number of places wanted (HERITAGE_MAX).
+  const atHome = 'OPTIONAL { ?item wdt:P195 ?col. OPTIONAL { ?col wdt:P625 ?colAt. } } FILTER(!BOUND(?col) || (BOUND(?colAt) && geof:distance(?coord, ?colAt) < 0.5)) '
+    + 'FILTER NOT EXISTS { ?item wdt:P195/wdt:P31/wdt:P279* wd:Q33506. }';
+  const [her, arch, first] = await Promise.all([run(q('?item wdt:P1435 ?her. ' + atHome, 500)), run(q('?item wdt:P31/wdt:P279? wd:Q839954.', 80)),
     run(q(`VALUES ?cls { ${native} } ?item wdt:P31/wdt:P279? ?cls.`, 60))]);
+  her.forEach(b => { b.heritageOnly = true; });
   return [...arch, ...first, ...her];
 }
+// In dense old centres Wikidata has hundreds of listings in range, in no particular order: the nearest ones become cards
+const HERITAGE_MAX = 120;
 function mergeWD(rows){
   const ul = state.userLang;
   const seen = {};
@@ -1114,14 +1126,18 @@ function mergeWD(rows){
     const qid = b.item.value.split('/').pop();
     const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(b.coord.value); if(!m) continue;
     const label = b.itemLabel?.value, her = b.herLabel?.value, type = b.typeLabel?.value;
-    const f = seen[qid] || (seen[qid] = {qid, lat:+m[2], lon:+m[1], label, desc:b.itemDescription?.value||'', lang:b.itemLabel?.['xml:lang'], facts:new Set()});
+    const f = seen[qid] || (seen[qid] = {qid, lat:+m[2], lon:+m[1], label, desc:b.itemDescription?.value||'', lang:b.itemLabel?.['xml:lang'], facts:new Set(), heritageOnly:true});
+    if(!b.heritageOnly) f.heritageOnly = false;   // also an archaeological or Indigenous site: never capped
     if(type && !/^Q\d+$/.test(type)) f.facts.add(cap(type));
     if(her && !/^Q\d+$/.test(her)) f.facts.add(her);
   }
-  for(const f of Object.values(seen)){
+  let listed = 0;
+  const found = Object.values(seen).sort((a, b) => state.pos ? hav(state.pos, a) - hav(state.pos, b) : 0);
+  for(const f of found){
     const existing = state.items.get(f.qid);
     if(existing){ existing.facts = [...new Set([...(existing.facts||[]), ...f.facts])]; continue; }
     if(!f.label || /^Q\d+$/.test(f.label)) continue;
+    if(f.heritageOnly && ++listed > HERITAGE_MAX) continue;
     const lang = f.lang || ul;
     state.items.set(f.qid, {key:f.qid, qid:f.qid, src:'Wikidata heritage register', lat:f.lat, lon:f.lon,
       versions:{[lang]:{title:f.label, extract:'', url:'https://www.wikidata.org/wiki/'+f.qid}},
