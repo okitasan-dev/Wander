@@ -1,6 +1,6 @@
 // History "About this area" with an AI guide (ChatGPT's Tokoname file, simulated Nominatim and Wikipedia):
 // the closed card says an AI guide waits inside; opened, Wikipedia's intro stays and the AI summary leads a labelled
-// "From your AI guide · <area>" section (key points, timeline, finds, sources); the area info reaches 6 mi like the
+// "From your AI guide · <area>" section (key points, finds, sources; its timeline joins the card's timeline); the area info reaches 6 mi like the
 // guide's places, not 7; Nature's ground facts keep to 3 km.
 const {chromium} = require('playwright'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, {recursive: true});
@@ -33,7 +33,8 @@ const C = {lat: 34.88832, lon: 136.84567}, MI = 1609.34 / 111195;   // the guide
   console.log('intro:', c.intro); console.log('heading:', c.gh);
   ok('opened: Wikipedia\'s intro stays at the top', /^Tokoname is a city in Aichi Prefecture/.test(c.intro));
   ok('…the AI summary leads the labelled section, named for the guide\'s area', /^From your AI guide · Tokoname, Aichi, Japan$/.test(c.gh) && /^Archaeological evidence from the municipality/.test(c.gdLead));
-  ok('…with key points, the 8-step timeline, local finds and sources', /Six Ancient Kilns/.test(c.text) && /Middle Jomon period/.test(c.text) && /A Whisker Away depicted/.test(c.text) && /pipe-firing supports/.test(c.text) && /Japan Tourism Agency: Pottery Footpath/.test(c.text));
+  ok('…with key points, local finds and sources; its 8-step timeline in the card\'s timeline (3.30.0)', /Six Ancient Kilns/.test(c.text) && /Middle Jomon period/.test(c.text) && /pipe-firing supports/.test(c.text) && /Japan Tourism Agency: Pottery Footpath/.test(c.text)
+    && await pg.evaluate(() => { const s = TL.sets.get([...TL.sets.keys()].find(k => k.startsWith('a:'))); return !!s && s.ev.filter(e => e.srcs.includes('ai')).length === 8 && s.ev.some(e => /A Whisker Away depicted/.test(e.text)); }));
   ok('…no tag once open', /^Show less$/.test(c.toggle.trim()));
   await pg.evaluate(() => document.querySelector('#areaWrap').scrollIntoView()); await pg.screenshot({path: OUT + '/area-guide-open.png'});
 

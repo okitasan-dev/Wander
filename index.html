@@ -23,6 +23,9 @@
   --brass:#D0AE70; --brass-hi:#E3C68E; --brass-soft:rgba(208,174,112,.11); --on-brass:#1E180B;
   --patina:#5FB3A3; --you:#8DE3D4; --shadow:0 12px 34px rgba(0,0,0,.45);
 }}
+/* timeline eras (Dawn): ancient, medieval, early modern, modern, living memory; the same in both modes */
+:root{--e0:#24076b;--e1:#7a0b49;--e2:#a8372c;--e3:#b37107;--e4:#aaa812}
+@media (prefers-color-scheme:dark){:root{--e0:#5f59bb;--e1:#c95a8c;--e2:#f47c6c;--e3:#ffad44;--e4:#e7e665}}
 /* Nature mode: "Lush forest" greens, with a warm amber for you */
 :root.nature{--ground:#E9F2EA;--surface:#F4F9F4;--raise:#FFFFFF;--ink:#1B2E21;--muted:#56705D;--rule:rgba(37,61,44,.14);
   --brass:#2E6F40;--brass-hi:#68BA7F;--brass-soft:rgba(104,186,127,.17);--on-brass:#F2FFF5;--patina:#68BA7F;--you:#D08A2E;--shadow:0 10px 30px rgba(37,61,44,.16)}
@@ -704,7 +707,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.29.1"></script>
+<script src="common.js?v=3.30.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -890,7 +893,7 @@ async function loadAreaDetails(area){
         const t = await fullText(lang, a.versions[lang].title);
         if(!out.early){ const e = earlyPeoples(t); if(e) out.early = {...e, lang}; }
         if(!out.name){ const n = nameOrigin(t); if(n) out.name = {...n, lang}; }
-        const rows = timeline(t); if(rows.length>=2){ out.hist = {lang, rows}; break; }
+        const rows = timeline(t, 25); if(rows.length>=2){ out.hist = {lang, rows}; break; }
       }catch(e){}
     }
     return out;
@@ -901,8 +904,8 @@ async function loadAreaDetails(area){
     const first = k => { const r = B.find(b=>b[k]); return r ? r[k] : null; };
     d.desc = (first('desc')||first('descEn')||{}).value || '';
     const inc = first('inc'), rec = first('rec');
-    if(inc){ const t = fmtTime(inc.value, (first('incP')||{}).value); if(t) d.facts.push(['Founded', esc(t)]); }
-    else if(rec){ const t = fmtTime(rec.value, (first('recP')||{}).value); if(t) d.facts.push(['First recorded', esc(t)]); }
+    if(inc){ const t = fmtTime(inc.value, (first('incP')||{}).value); if(t){ d.facts.push(['Founded', esc(t)]); d.founded = {y: yearNum(inc.value), date: t, text: 'Founded'}; } }
+    else if(rec){ const t = fmtTime(rec.value, (first('recP')||{}).value); if(t){ d.facts.push(['First recorded', esc(t)]); d.founded = {y: yearNum(rec.value), date: t, text: 'First recorded'}; } }
     const misc1 = (kind) => misc.filter(b=>b.item.value.endsWith('/'+id) && b.kind.value===kind);
     const P = pops.filter(b=>b.item.value.endsWith('/'+id)).map(b=>({n:+b.pop.value, y:b.pd ? b.pd.value.slice(0,4).replace(/^\+/,'') : ''}));
     if(P.length){ P.sort((a,b)=>(b.y||'').localeCompare(a.y||'')); const p = P[0]; d.pop = p.n;
@@ -971,20 +974,25 @@ async function loadPlaceDetails(it){
     const order = [ul, ...state.langs.filter(l=>l!==ul)].filter(l=>it.versions[l] && /wikipedia\.org/.test(it.versions[l].url||''));
     jobs.push((async()=>{
       for(const lang of order){
-        try{ const t = await fullText(lang, it.versions[lang].title); const rows = timeline(t, 4); if(rows.length){ m.hist = rows; m.histLang = lang; return; } }catch(e){}
+        try{ const t = await fullText(lang, it.versions[lang].title); const rows = timeline(t, 12); if(rows.length){ m.hist = rows; m.histLang = lang; return; } }catch(e){}
       }
     })());
   }
   await Promise.all(jobs);
   if(it.tags) osmFacts(it.tags, m);
-  // Wikidata milestones join the timeline when they share its language; otherwise they get their own list
-  if(m.events.length && (!m.hist.length || m.histLang===ul)){
-    const seen = new Set(m.hist.map(h=>h.y));
-    m.hist = [...m.hist, ...m.events.filter(e=>!seen.has(e.y))].sort((a,b)=>a.y-b.y).slice(0, 7);
-    if(!m.histLang) m.histLang = ul;
-    m.events = [];
-  }
   it.more = m;
+}
+/* A card's timeline moments: Wikipedia's dated sentences, Wikidata's dates (founded, opened…) and milestones, the AI guide's
+   timeline and old photos, merged into one list (tlMerge in common.js) */
+function tlMoments({hist, histLang, v, keys, events, guide, photos, qid}){
+  const raw = [], wd = qid ? `https://www.wikidata.org/wiki/${qid}` : '';
+  for(const h of hist || []) raw.push({y: h.y, date: h.label, text: trimText(h.s, 420), src: 'wiki', url: v && v.url, lang: histLang, wl: v ? `a:${histLang}:${v.title}` : ''});
+  for(const k of keys || []) if(k && k.y != null) raw.push({y: k.y, date: k.date, text: k.text, src: 'wd', url: wd, key: true});
+  for(const e of events || []) raw.push({y: e.y, date: e.label, text: e.s, src: 'wd', url: wd});
+  if(guide){ const wk = wlTerms(guide.terms);
+    for(const t of guide.timeline || []){ const cc = tlCountry(state.cc, state.sub), yy = tlYearOf(t.date, cc) || tlYearOf(t.text, cc); if(yy) raw.push({y: yy.y, date: t.date || yy.label, text: t.text, src: 'ai', url: ((guide.sources || [])[0] || {}).url, wl: wk ? 't:' + wk : ''}); } }
+  for(const f of photos || []) raw.push({y: f.year, date: String(f.year), text: f.title, src: 'photo', url: f.url, thumb: f.thumb, big: f.thumb.replace(/\/\d+px-/, '/500px-'), credit: f.by});
+  return tlMerge(raw);
 }
 function placeDetailsHTML(it){
   const m = it.more, ul = state.userLang;
@@ -992,14 +1000,12 @@ function placeDetailsHTML(it){
   if(m.loading) return `<p class="gather"><span class="spin"></span>Gathering facts…</p>`;
   let h = '';
   if(m.facts.length) h += `<dl class="factgrid">${m.facts.map(([l,v])=>`<div${v.replace(/<[^>]+>/g,'').length>22?' class="wide"':''}><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-  if(m.hist.length){
-    const foreign = m.histLang!==ul;
-    h += `<h4>History in brief${foreign?` <span class="lang">(${esc(langName(m.histLang))})</span>`:''}</h4>
-      <ol class="timeline" lang="${esc(m.histLang)}"${it.versions[m.histLang] ? ` data-wl="a:${esc(m.histLang)}:${esc(it.versions[m.histLang].title)}"` : ''}>${m.hist.map(r=>`<li><span class="yr">${esc(r.label)}</span><span>${esc(trimText(r.s, 260))}</span></li>`).join('')}</ol>`;
-    if(foreign) h += xlateHTML(m.hist.map(r=>`${r.label}: ${r.s}`).join('\n'), m.histLang, {about: (bestVersion(it).v||{}).title});
-  }
-  if(m.events.length){
-    h += `<h4>Milestones</h4><ol class="timeline">${m.events.sort((a,b)=>a.y-b.y).slice(0,6).map(e=>`<li><span class="yr">${esc(e.label)}</span><span>${esc(e.s)}</span></li>`).join('')}</ol>`;
+  // One timeline: Wikipedia's dated sentences, Wikidata's dates and milestones, the AI guide's timeline
+  const name = (bestVersion(it).v||{}).title || '';
+  const ev = tlMoments({hist: m.hist, histLang: m.histLang, v: it.versions[m.histLang], keys: m.keys, events: m.events, guide: it.ai, qid: it.qid});
+  if(ev.length){
+    h += tlPreviewHTML('p:' + it.key, ev, {title: name, cc: tlCountry(state.cc, state.sub)});
+    if(m.hist.length && m.histLang !== ul) h += xlateHTML(m.hist.map(r=>`${r.label}: ${r.s}`).join('\n'), m.histLang, {about: name});
   }
   h += factoidsHTML(m.factoids);
   if(!h && !it.ai) h = `<p class="gather">No further facts are recorded for this place yet.</p>`;
@@ -2751,12 +2757,13 @@ function applyGuides(){
     });
   }
 }
-function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (area cards); o.name: name the guide's area in the heading
+function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (area cards); o.name: name the guide's area in the heading; o.noTl: its timeline is in the card's own
   let h = o.summary && g.summary ? `<p class="text">${esc(g.summary)}</p>` : '';
   if(g.indigenousName) h += `<p class="see"><b>Original name</b>${esc(g.indigenousName)}</p>`;
   if(g.seeToday) h += `<p class="see"><b>What to look for${g.kind ? ` · ${esc(g.kind)}` : ''}</b>${esc(g.seeToday)}${g.located ? `<small>Location: ${esc(g.located)}</small>` : ''}</p>`;
   if(g.keyPoints && g.keyPoints.length) h += `<ul class="kp">${g.keyPoints.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;
-  if(g.timeline && g.timeline.length) h += `<h4>Timeline</h4><ol class="timeline">${g.timeline.map(t=>`<li${(t.date || '').length > 12 ? ' class="ld"' : ''}><span class="yr">${esc(t.date || '·')}</span><span>${esc(t.text)}</span></li>`).join('')}</ol>`;
+  const tl = (g.timeline || []).filter(t => !o.noTl || !(tlYearOf(t.date) || tlYearOf(t.text)));   // in the card's timeline: only what it can't place in time stays here
+  if(tl.length) h += `<h4>${o.noTl ? 'Also in its timeline' : 'Timeline'}</h4><ol class="timeline">${tl.map(t=>`<li${(t.date || '').length > 12 ? ' class="ld"' : ''}><span class="yr">${esc(t.date || '·')}</span><span>${esc(t.text)}</span></li>`).join('')}</ol>`;
   if(g.species && g.species.length) h += `<h4>Plants and animals</h4><ul class="spl">${g.species.map(x=>`<li><a target="_blank" rel="noopener" href="https://www.inaturalist.org/taxa/search?q=${encodeURIComponent(x.sci || x.name)}">${esc(x.name)}</a>${x.sci && x.sci !== x.name ? ` <i>${esc(x.sci)}</i>` : ''}${x.note || x.months ? `<small>${esc([x.note, x.months ? 'Best seen: ' + x.months : ''].filter(Boolean).join(' · '))}</small>` : ''}</li>`).join('')}</ul>`;
   if(g.trivia && g.trivia.length) h += `<h4>Local finds</h4><ul class="factoids">${g.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   if(g.sources && g.sources.length) h += `<ul class="gsrc">${g.sources.map(s=>`<li><a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.title)}</a></li>`).join('')}</ul>`;
@@ -3025,7 +3032,7 @@ function saveSession(){
     const area = state.area.map(a => (a.details && a.details.loading ? {...a, details: undefined} : a));
     localStorage.setItem(SESSION_KEY, JSON.stringify({v: 1, mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
       far: [...state.far.values()].filter(x => x.src !== 'AI guide').map(({ai, ...x}) => x), farAt: state.farAt, farFish: state.farFish || null, photos: state.photos || null, savedAt: Date.now(), loadedAt: state.lastLoadTime, pos: state.pos, manual: state.manual, remote: !!state.remote,
-      place: state.place, cc: state.cc, hood: state.hood, city: state.city, langs: state.langs, areaKey: state.areaKey, area, areaGeo: state.areaGeo,
+      place: state.place, cc: state.cc, sub: state.sub || '', hood: state.hood, city: state.city, langs: state.langs, areaKey: state.areaKey, area, areaGeo: state.areaGeo,
       lastLoad: state.lastLoad, items, expanded: [...state.expanded]}));
   }catch(e){ /* storage full: skip */ }
 }
@@ -3034,7 +3041,7 @@ function saveSessionSoon(){ clearTimeout(sessionTimer); sessionTimer = setTimeou
 function restoreSession(){
   let s = null; try{ s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }catch(e){}
   if(!s || s.v !== 1 || !s.pos || Date.now() - s.savedAt > SESSION_MAX_AGE || (s.mode || 'history') !== state.mode) return false;
-  Object.assign(state, {pos: s.pos, manual: !!s.manual, remote: s.remote == null ? !!s.manual : !!s.remote, place: s.place || '', cc: s.cc || '', hood: s.hood || '', city: s.city || '', langs: s.langs || [state.userLang],
+  Object.assign(state, {pos: s.pos, manual: !!s.manual, remote: s.remote == null ? !!s.manual : !!s.remote, place: s.place || '', cc: s.cc || '', sub: s.sub || '', hood: s.hood || '', city: s.city || '', langs: s.langs || [state.userLang],
     areaKey: s.areaKey || '', area: s.area || [], areaGeo: s.areaGeo || null, lastLoad: s.lastLoad || s.pos, lastLoadTime: s.loadedAt || s.savedAt,
     items: new Map((s.items || []).map(it => [it.key, it])), expanded: new Set(s.expanded || []), nature: s.nature || null,
     far: new Map((s.far || []).map(x => [x.key, x])), photos: s.photos || null, farAt: s.farAt && s.farAt.r === state.farRadius ? s.farAt : null, farFish: s.farFish || null});
@@ -3094,7 +3101,7 @@ function cardHTML(it, opts={}){
     ${it.inscription?`<blockquote class="inscr" lang="${esc(it.inscrLang)}"><span class="cap">Inscription</span>${esc(it.inscription)}</blockquote>` + xlateHTML(it.inscription, it.inscrLang, {about: head.title}) :''}
     ${expanded && it.regText ? `<p class="text voy-note"><b>${esc(it.regSrc)}:</b> ${esc(trimText(it.regText, 600))}</p>` : ''}
     ${expanded && it.voyText ? `<p class="text voy-note"><b>Wikivoyage:</b> ${esc(it.voyText)}</p>` : ''}
-    ${expanded ? (it.ai ? guideHTML(it.ai) : '') + placeDetailsHTML(it) : ''}
+    ${expanded ? (it.ai ? guideHTML(it.ai, {noTl: it.more && !it.more.loading}) : '') + placeDetailsHTML(it) : ''}
     <div class="actions">${actions}</div>
   </article>`;
 }
@@ -3130,13 +3137,14 @@ function areaHTML(it, idx){
   // The timeline skips sentences "Earliest peoples" already shows (while two or more remain)
   const shown = d.early && d.early.lang===d.histLang ? (d.hist||[]).filter(h=>!d.early.text.includes(h.s)) : d.hist;
   const hist = shown && shown.length>=2 ? shown : d.hist;
-  if(hist && hist.length){
-    const foreign = d.histLang!==ul;
-    more += `<h4>History in brief${foreign?` <span class="lang">(${esc(langName(d.histLang))})</span>`:''}</h4>
-      <ol class="timeline" lang="${esc(d.histLang)}"${it.versions[d.histLang] ? ` data-wl="a:${esc(d.histLang)}:${esc(it.versions[d.histLang].title)}"` : ''}>${hist.map(h=>`<li><span class="yr">${esc(h.label)}</span><span>${esc(trimText(h.s, 260))}</span></li>`).join('')}</ol>`;
-    if(foreign) more += xlateHTML(hist.map(h=>`${h.label}: ${h.s}`).join('\n'), d.histLang, {about: head.title});
+  // One timeline: Wikipedia's dated sentences, Wikidata's founding date, the AI guide's timeline and old photos (the first card)
+  const oldPh = idx===0 && state.photos ? state.photos.list.filter(f=>f.year && f.year <= TL_NOW - 30).sort((a,b)=>a.year-b.year).slice(0, 15) : [];
+  const ev = tlMoments({hist, histLang: d.histLang, v: it.versions[d.histLang], keys: [d.founded], guide: ag, photos: oldPh, qid: it.qid});
+  if(ev.length){
+    more += tlPreviewHTML('a:' + it.key, ev, {title: sub || head.title, cc: tlCountry(state.cc, state.sub)});
+    if(hist && hist.length && d.histLang!==ul) more += xlateHTML(hist.map(h=>`${h.label}: ${h.s}`).join('\n'), d.histLang, {about: head.title});
   }
-  if(ag) more = guideHTML(ag, {summary: true, name: true}) + more;
+  if(ag) more = guideHTML(ag, {summary: true, name: true, noTl: true}) + more;
   more += factoidsHTML(d.factoids);
   const loading = d.loading ? `<p class="gather"><span class="spin"></span>Gathering facts about ${esc(head.title)}…</p>` : '';
   let actions = toggle + (idx===0 ? `<button data-act="guide" data-key="${k}">AI guide</button>` : '');
