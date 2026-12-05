@@ -704,7 +704,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.28.1"></script>
+<script src="common.js?v=3.29.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2787,7 +2787,7 @@ const NATURE_HINTS = {
 function naturePrompt(deep, radius){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, size = GUIDE_SIZES[radius] || GUIDE_SIZES[1609], n = state.nature || {};
   const locals = state.langs.filter(l=>l!==ul).map(l=>`${langName(l)} (${l})`);
-  const near = (state.nearby || []).slice(0, 30).map(r=>{ const {v} = bestVersion(r.it); return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });
+  const near = (state.nearby || []).filter(r => !r.it.ai).slice(0, 30).map(r=>{ const {v} = bestVersion(r.it); return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });   // guide places have their own section
   const known = [], unit = u => [u.name, u.rock, u.interval, u.age].filter(Boolean).join('; ');
   if(n.local) known.push(`Bedrock here, from the ${n.local.src}: ${unit(n.local)}.${n.local.surface ? ` Surface deposits: ${unit(n.local.surface)}.` : ''}`);
   if(n.geo) known.push(`${n.local ? 'Macrostrat\'s geologic map says' : 'Bedrock here, from the Macrostrat geologic map'}: ${unit(n.geo)}.${n.geo.map ? ` That comes from "${n.geo.map.title}"${n.geo.map.by ? ` (${n.geo.map.by})` : ''}${n.geo.map.pub ? `, ${n.geo.map.pub}` : ''}${n.geo.map.url ? `, ${n.geo.map.url}` : ''}: start there.` : ''}`);
@@ -2821,10 +2821,26 @@ WHAT MY APP ALREADY KNOWS
 ${known.join('\n') || '(nothing about the ground yet)'}
 Places (id | name | lat, lon) — enrich these where you find more, and add places it is missing:
 ${near.join('\n') || '(none yet)'}
-
+${guideKnown('nature', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
 ${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
 Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences on what the land is made of and how it came to look the way it does. Give the area 3–5 key points (landform, rocks, water, soil, climate, plant community) and, as its timeline, the deep history oldest first: when the rocks formed, major geological events, ice ages and old sea levels, the first people and how they used the land, what grew here before modern development, and the big changes since (drainage, channelling, fires, plantings). Write dates like "c. 15 million years ago", "c. 12,000 years ago" or "1938". In ground, describe this area in a sentence or two each: bedrock (the formation's name, its rock types, its age in years, notes on how it formed and where a walker can see it, and the map sheet that shows it), surface deposits (what lies on top of the bedrock: river gravels, landslide debris, fill), soil (type and what it means for what grows), water (watershed, creeks and springs, including buried ones, and groundwater) climate (zone, typical seasons, anything local such as fog or wind), plants (the native plant community, what grew here before development, where remnants survive, and any rare or protected plants) hazards (the natural forces that shaped and still shape the place: faults and earthquakes, landslides, floods, fires, liquefaction or subsidence, told as history and as what a walker can see, not as alarm) and trees (the commonest street and park trees, which are native, and any notable ones, from the city's tree inventory or urban forest plan where there is one); cite these in the area's sources. In species, list up to 12 plants and animals typical of or special to this area (native ones especially, including native plants a walker can find; say if one is rare, protected or introduced), each with its common name, scientific name, a short note and, if it matters, the months it is most easily seen. For each place: summary at most ${size[5] === 'town' ? '40 words, at most 3 key points, 3 timeline items and 2 trivia' : '60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Sandstone outcrop", "Spring", "Fault scarp", "Heritage oak", "Buried creek", "Fossil site", "Viewpoint" or "Building stone"; seeToday says in one sentence what to look at now (or that nothing visible remains); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. terms lists up to 5 notable rock units, species, events or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+}
+/* Places already in the AI guides of this kind (mode and topic) near enough to matter, listed in their own prompt section
+   so the assistant spends its places on new ones; repeats would still merge. Every one of them, not only the nearest 30
+   that the "already knows" list holds; a Wikidata id and the name only, to keep the prompt short. */
+function guideKnown(mode, topic, reach){
+  const seen = new Set(), out = [];
+  for(const g of loadGuides()){
+    if((g.mode || 'history') !== mode || (g.topic || '') !== (topic || '')) continue;
+    for(const p of g.places || []){
+      if(p.lat == null || p.lon == null) continue;
+      const d = hav(state.pos, p), k = p.id || normText(p.name); if(d > reach || seen.has(k)) continue; seen.add(k);
+      out.push({d, s: `${p.id || '-'} | ${p.name}${p.localName && p.localName !== p.name ? ` (${p.localName})` : ''}`});
+    }
+  }
+  const list = out.sort((a, b) => a.d - b.d).slice(0, 150).map(x => x.s);
+  return list.length ? `\nALREADY IN MY AI GUIDE (id | name): ${list.length} place${list.length === 1 ? '' : 's'} from earlier guides. Don't repeat these unless you have a correction or an important new fact (then keep the same name); spend your places on ones not listed here.\n${list.join('\n')}\n` : '';
 }
 // Hot springs and fishing: a wider radius, and every kind of source, the obscure and the secret especially
 const FAR_HINTS = {
@@ -2854,7 +2870,7 @@ RESEARCH
 
 WHAT MY APP ALREADY KNOWS (id | name | lat, lon | notes) — enrich and correct these, and add the ones it is missing:
 ${known.join('\n') || '(none yet)'}${fish}
-
+${guideKnown('nature', topic, radius * 1.15)}
 REPLY
 ${replyRules(schema, ul)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's ${sp ? 'geothermal setting and soaking culture' : 'waters and fishing'}, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${sp ? '"Wild hot spring", "River-edge seep", "Hot pool", "Onsen" or "Developed hot springs resort"' : '"Trout stream", "Alpine lake", "Reservoir", "Urban pond", "River access" or "Spring creek"'}; ${sp ? 'temperature like "104°F (40°C)"' : 'species lists the main fish'}; located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can — I use it to place the pin when you have no coordinates. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
@@ -2863,7 +2879,7 @@ function guidePrompt(deep, radius){
   if(state.mode === 'nature') return naturePrompt(deep, radius);
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, size = GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
   const locals = state.langs.filter(l=>l!==ul).map(l=>`${langName(l)} (${l})`);
-  const near = (state.nearby || []).slice(0, 30).map(r=>{ const {v} = bestVersion(r.it);
+  const near = (state.nearby || []).filter(r => !r.it.ai).slice(0, 30).map(r=>{ const {v} = bestVersion(r.it);   // guide places have their own section
     return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });
   const areas = state.area.map(a=>`${a.qid} | ${(bestVersion(a).v||{}).title || ''} (the area itself)`);
   const schema = '{"wander":1,"area":{"name":"…","lat":0,"lon":0,"indigenousName":"…","summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
@@ -2885,7 +2901,7 @@ ${size[5] === 'near' ? `- This is a close-up guide for a few minutes' walk: dig 
 
 PLACES MY APP ALREADY KNOWS (id | name | lat, lon) — enrich these where you find more, and add places it is missing:
 ${[...areas, ...near].join('\n') || '(none yet)'}
-
+${guideKnown('history', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
 ${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
 Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination"; seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
