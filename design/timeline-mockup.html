@@ -9,7 +9,7 @@
 <!-- Design mockup for the vertical timeline (not used by the app yet). Data: the Tokoname AI guide in tests/fixtures,
      plus a few stand-in Wikipedia/Wikidata moments and stand-in photos. URL options: ?view=full, &zoom=dec|cen|all,
      &at=<year>&where=<0..1> (scroll so that year sits there), &unfold=<year a fold starts at>, &expand=<first year of a group>,
-     &open=<moment number> (opened in place), &dark=1. -->
+     &open=<moment number> (opened in place), &era=dawn|strata|patina|off, &dark=1. -->
 <style>
 :root{
   --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
@@ -91,8 +91,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-band.even{background:var(--band2)}
 .tlv-band b{position:sticky;top:6px;display:block;padding:6px 0 0 12px;width:62px;font:600 15px/1.1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums}
 .tlv-band small{display:block;font:500 10px/1.25 var(--sans);color:var(--muted);margin-top:3px}
-.tlv-rail{position:absolute;left:66px;width:2px;margin-left:-1px;background:var(--brass);opacity:.55;border-radius:1px}
-.tlv-rail.open{background:repeating-linear-gradient(var(--brass) 0 3px,transparent 3px 7px);opacity:.5}
+.tlv-rail{position:absolute;left:66px;width:4px;margin-left:-2px;border-radius:2px;background:var(--eg, var(--brass)) 0 0/100% var(--egh, 100%) no-repeat}
+.tlv-rail.open{-webkit-mask:repeating-linear-gradient(#000 0 4px,transparent 4px 8px);mask:repeating-linear-gradient(#000 0 4px,transparent 4px 8px)}
+.tlv-rail.deep{background:var(--e0)}
+:root.era-off .tlv-rail{width:2px;margin-left:-1px;background:var(--brass);opacity:.55}
+/* eras: the line's colour says which era a stretch of years is in */
+.tlv-eras{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:7px;font-size:11.5px;color:var(--muted)}
+.tlv-eras i,.era i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+:root.era-off .tlv-eras,:root.era-off .era,:root.era-off .tlv-era{display:none}
+.era{display:block;margin-top:5px;font:600 9.5px/1.2 var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
+.era i{width:4px;height:10px;margin-right:4px;vertical-align:-1px}
+.tlv-era{position:absolute;left:12px;width:50px;transform:translateY(-50%);font:600 9.5px/1.2 var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);z-index:2}
+.tlv-era::after{content:"";position:absolute;left:52px;top:50%;width:8px;border-top:1.5px solid var(--muted)}
+.pal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:14px 20px 0;font-size:12px;color:var(--muted)}
+.pal button{padding:5px 10px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);font-size:12px;color:var(--ink)}
+.pal button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.tlv-pal{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--brass)}
 .tlv-tick{position:absolute;left:60px;width:12px;height:1px;background:var(--muted);opacity:.55}
 .tlv-tick span{position:absolute;right:16px;top:-6px;font:500 10px/1 var(--sans);color:var(--muted);white-space:nowrap;font-variant-numeric:lining-nums}
 .tlv-dot{position:absolute;left:66px;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2.5px var(--ground);z-index:2}
@@ -154,14 +168,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-now small{font-weight:500;color:var(--muted)}
 .tlv-nowdot{position:absolute;left:66px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 4px var(--brass-soft);z-index:3}
 /* overview bar: the whole span at true scale */
-.tlv-ov{position:absolute;right:7px;top:14px;bottom:14px;width:14px;border-radius:7px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);z-index:4;touch-action:none;cursor:pointer}
-.tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--brass);opacity:.85}
+.tlv-ov{position:absolute;right:7px;top:14px;bottom:14px;width:14px;border-radius:7px;background:var(--surface);background-image:var(--ovg,none);box-shadow:inset 0 0 0 1px var(--rule);z-index:4;touch-action:none;cursor:pointer}
+.tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--ground);opacity:.9}
+:root.era-off .tlv-ov i{background:var(--brass)}
 .tlv-ov i.ai{opacity:.45}
 .tlv-ov .win{position:absolute;left:-2px;right:-2px;border-radius:5px;background:color-mix(in srgb,var(--brass) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--brass)}
+:root{--e0:#24076b;--e1:#7a0b49;--e2:#a8372c;--e3:#b37107;--e4:#aaa812}
+:root.dark{--e0:#5f59bb;--e1:#c95a8c;--e2:#f47c6c;--e3:#ffad44;--e4:#e7e665}
+:root.era-strata{--e0:#4f0005;--e1:#583f02;--e2:#4c7004;--e3:#08977f;--e4:#08b1e5}
+:root.era-strata.dark{--e0:#af3d38;--e1:#ab7e07;--e2:#88b646;--e3:#11e0bd;--e4:#b4e7ff}
+:root.era-patina{--e0:#002d31;--e1:#03513a;--e2:#656903;--e3:#9e7d07;--e4:#e68633}
+:root.era-patina.dark{--e0:#047781;--e1:#009e75;--e2:#a6ad24;--e3:#e7bc36;--e4:#ffd4b7}
+:root.era-off{--e0:var(--brass);--e1:var(--brass);--e2:var(--brass);--e3:var(--brass);--e4:var(--brass)}
 </style>
 </head>
 <body>
 <div class="phone">
+  <div class="pal" id="pal">Mockup · era colours: <button data-era="dawn">Dawn</button><button data-era="strata">Earth to sky</button><button data-era="patina">Patina</button><button data-era="off">Off</button></div>
   <p class="area-lvl">About this area</p>
   <article class="card">
     <h3>常滑市</h3>
@@ -179,6 +202,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div class="tlv-top"><div><h2>Tokoname</h2><p id="tlvCount"></p></div><button class="tlv-x" id="tlvClose" aria-label="Close">×</button></div>
     <div class="tlv-zoom" role="group" aria-label="Zoom"><button data-z="dec">Decades</button><button data-z="cen">Centuries</button><button data-z="all">All</button></div>
     <div class="tlv-key"><span><i></i>Wikipedia / Wikidata</span><span><i class="ai"></i>AI guide</span><span><i class="photo"></i>Photo</span></div>
+    <div class="tlv-eras" id="tlvEras"></div>
   </div>
   <div class="tlv-body">
     <div class="tlv-scroll" id="tlvScroll"><div class="tlv-canvas" id="tlvCanvas"></div></div>
@@ -228,6 +252,18 @@ const RAW = [
   {y:2007, date:'2007', src:'ai', text:'Tokonyan, a giant beckoning cat 6.3 metres wide, is installed above Lucky Cat Street.'},
   {y:2020, date:'2020', src:'ai', text:'The animated film A Whisker Away depicts locations in the city.'},
 ];
+/* Eras: worldwide, rough on purpose (local periods differ); "Living memory" is the last 80 years */
+const ERAS = [{n: 'Ancient & earlier', s: 'Ancient', to: 500}, {n: 'Medieval', to: 1500}, {n: 'Early modern', to: 1800}, {n: 'Modern', to: NOW - 80}, {n: 'Living memory', to: 1e9}];
+const eraOf = y => ERAS.findIndex(e => y < e.to);
+// a top-to-bottom gradient through the eras between years y0 and y1; pos(year) gives where a year sits; blend: half the soft change at a boundary
+const eraGrad = (pos, y0, y1, blend, unit) => { let i = eraOf(y0); const st = [`var(--e${i}) 0${unit}`];
+  for(; i < ERAS.length - 1 && ERAS[i].to < y1; i++){ const p = pos(ERAS[i].to); st.push(`var(--e${i}) ${(p - blend).toFixed(2)}${unit}`, `var(--e${i + 1}) ${(p + blend).toFixed(2)}${unit}`); }
+  return st.join(', '); };
+const ERA_NAMES = {dawn: 'Dawn', strata: 'Earth to sky', patina: 'Patina', off: 'Off'};
+function setEra(k){ V.era = k; const r = document.documentElement; Object.keys(ERA_NAMES).forEach(n => r.classList.toggle('era-' + n, n === k));
+  document.querySelectorAll('[data-era]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.era === k)));
+  $('tlvEras').innerHTML = ERAS.map((e, i) => `<span><i style="background:var(--e${i})"></i>${e.n}</span>`).join('') + `<button class="tlv-pal" id="tlvPal">${ERA_NAMES[k]} ⟳</button>`;
+  preview(); if(!$('tlv').hidden) keepPlace(layout); }
 const SRC = {wiki:'Wikipedia', ai:'AI guide', wd:'Wikidata', photo:'Wikimedia Commons'};
 /* Repeats merge: same year, and the shorter text's words mostly in the longer, or a Wikidata date */
 const words = s => new Set(s.toLowerCase().replace(/[^a-z0-9぀-鿿 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|was|were|its|for|with|became|becomes|is)$/.test(w)));
@@ -258,7 +294,8 @@ const dotCls = e => e.kind === 'ai' ? 'ai' : e.kind === 'photo' ? 'photo' : '';
 function preview(){
   const deepCut = Math.round((NOW - 3000) / 100) * 100, main = EV.filter(e => e.y >= deepCut), old = EV.length - main.length;
   const y0 = Math.floor(main[0].y / 100) * 100, span = NOW - y0, W = 350, x = y => (y - y0) / span * 100;
-  let bands = ''; for(let c = y0; c < NOW; c += 100) if(((c / 100) % 2 + 2) % 2) bands += `<i class="tlp-band" style="left:${x(c)}%;width:${100 / span * 100}%"></i>`;
+  let bands = V.era === 'off' ? '' : `<i class="tlp-band" style="left:0;right:0;width:auto;background:linear-gradient(to right in oklab, ${eraGrad(x, y0, NOW, .6, '%')})"></i>`;
+  if(V.era === 'off') for(let c = y0; c < NOW; c += 100) if(((c / 100) % 2 + 2) % 2) bands += `<i class="tlp-band" style="left:${x(c)}%;width:${100 / span * 100}%"></i>`;
   // dots stack upward where they crowd; past 4 high, a count
   const cols = new Map(); let dots = '';
   for(const e of main){ const c = Math.round(x(e.y) / 100 * W / 8); const n = (cols.get(c) || 0) + 1; cols.set(c, n);
@@ -282,7 +319,7 @@ function preview(){
    with a bracket on the line over the years they span. Opening a group makes room for it (a dotted stretch of line).
    Stretches with nothing recorded fold away; the deep past (over 3,000 years ago) is on a ×10 scale above. */
 const V = {zoom: Q.get('zoom') || 'cen', unfolded: new Set((Q.get('unfold') || '').split(',').filter(Boolean).map(Number)),
-  expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), open: Q.get('open') ? +Q.get('open') : null, map: null};
+  era: Q.get('era') || 'dawn', expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), open: Q.get('open') ? +Q.get('open') : null, map: null};
 const ZOOM = {dec: {k: 9, fold: 60}, cen: {k: 3, fold: 250}, all: {k: 0, fold: 300}};
 const ROW = 44, FOLD = 62, PAD = 14;   // a row's height; a fold's; years kept either side of a fold, as a share of the fold threshold
 
@@ -305,7 +342,7 @@ function layout(keep){   // keep: the data-k of an element to hold still on the 
     for(const e of deep){ e.dotY = deepPx(NOW - e.y); e.h = rowH(e); const t = Math.max(e.dotY - dotOff(e), bottom + 4); e.dotY = t + dotOff(e); rows.push({top: t, ev: [e]}); bottom = t + e.h; }
     const h = Math.max(36 + LOG, bottom + 10);
     let ticks = ''; for(let a = 10 ** Math.ceil(Math.log10(NOW - deepCut)); a < aMax; a *= 10) ticks += `<i class="tlv-tick" style="top:${deepPx(a)}px"><span>${a.toLocaleString()} yrs</span></i>`;
-    html += `<div class="tlv-deep" style="height:${h}px"><h5>Deep past · years ago, each step ×10</h5></div>${ticks}<i class="tlv-rail open" style="top:36px;height:${h - 36}px"></i>`;
+    html += `<div class="tlv-deep" style="height:${h}px"><h5>Deep past · years ago, each step ×10</h5></div>${ticks}<i class="tlv-rail open deep" style="top:36px;height:${h - 36}px"></i>`;
     top = h + 6; html += `<div class="tlv-scale" style="top:${top}px;height:22px">drawn to scale from here</div>`; top += 34;
   }
 
@@ -348,15 +385,21 @@ function layout(keep){   // keep: the data-k of an element to hold still on the 
   const end = map(NOW);
 
   // 4. centuries, decade ticks, the line, folds, Now
+  let shownEra = -1;
   for(let c = Math.floor(start / 100) * 100; c < NOW; c += 100){
     const a = map(Math.max(c, start)), b = map(Math.min(c + 100, NOW)); if(b - a < 2) continue;
-    html += `<div data-k="b${c}" class="tlv-band ${((c / 100) % 2 + 2) % 2 ? 'odd' : 'even'}" style="top:${a}px;height:${b - a}px">${b - a > (c < 0 ? 44 : 26) ? `<b>${centLabel(c)}${b - a > 64 ? `<small>${centName(c)}</small>` : ''}</b>` : ''}</div>`;
+    const big = b - a > (c < 0 ? 44 : 26), er = eraOf(Math.max(c, start)), eraTag = b - a > 70 && er !== shownEra ? `<span class="era"><i style="background:var(--e${er})"></i>${ERAS[er].s || ERAS[er].n}</span>` : '';
+    if(big) shownEra = eraOf(Math.min(c + 100, NOW) - 1);   // the era this band ends in: the next band names a new one
+    html += `<div data-k="b${c}" class="tlv-band ${((c / 100) % 2 + 2) % 2 ? 'odd' : 'even'}" style="top:${a}px;height:${b - a}px">${big ? `<b>${centLabel(c)}${b - a > 64 ? `<small>${centName(c)}</small>` : ''}${eraTag}</b>` : ''}</div>`;
   }
+  ERAS.slice(0, -1).forEach((e, i) => { if(e.to % 100 && e.to > start && e.to < NOW){ const y = map(e.to), c0 = Math.floor(e.to / 100) * 100; const s = segs.find(s => e.to >= s.y0 && e.to <= s.y1); if(s && s.lin && y - map(c0) > 56 && map(c0 + 100) - y > 24)
+    html += `<span class="tlv-era" data-k="e${i}" style="top:${y}px"><i style="display:inline-block;width:4px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--e${i + 1})"></i>${ERAS[i + 1].n}<br><span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)">from ${e.to}</span></span>`; } });
   if(k * 10 >= 40) for(let t = Math.ceil(start / 10) * 10; t < NOW; t += 10){ if(t % 100 === 0) continue; const s = segs.find(s => t > s.y0 && t < s.y1); if(!s || !s.lin || stretched.some(([a, b]) => t > a && t < b)) continue;
     html += `<i class="tlv-tick" data-k="t${t}" style="top:${map(t)}px"><span>'${String(t).slice(-2)}</span></i>`; }
   let r0 = map(start);
-  for(const [, , a, b] of stretched){ if(a > r0) html += `<i class="tlv-rail" style="top:${r0}px;height:${a - r0}px"></i>`; html += `<i class="tlv-rail open" style="top:${a}px;height:${b - a}px"></i>`; r0 = Math.max(r0, b); }
-  html += `<i class="tlv-rail" style="top:${r0}px;height:${end - r0}px"></i>`;
+  const rail = (a, b, cls = '') => `<i class="tlv-rail${cls}" style="top:${a}px;height:${b - a}px;background-position:0 ${-a}px"></i>`;
+  for(const [, , a, b] of stretched){ if(a > r0) html += rail(r0, a); html += rail(a, b, ' open'); r0 = Math.max(r0, b); }
+  html += rail(r0, end);
   for(const s of segs.filter(s => s.fold != null)){ const a = map(s.y0), b = map(s.y1), yrs = s.y1 - s.y0 + 2 * padY, c0 = centName(s.y0), c1 = centName(s.y1);
     html += `<button class="tlv-fold" data-k="f${s.fold}" data-fold="${s.fold}" style="top:${a}px;height:${b - a}px"><b>⋯ ${yrs.toLocaleString()} years ⋯</b>${FH === FOLD ? `<span>${c0 !== c1 ? `${c0.replace(' century', '')} to ${c1} · ` : ''}nothing recorded · tap to open</span>` : ''}</button>`; }
   for(const s of segs.filter(s => s.unf != null)){ const a = map(s.y0 + padY), b = map(s.y1 - padY);
@@ -386,6 +429,7 @@ function layout(keep){   // keep: the data-k of an element to hold still on the 
   if(nowTop > end) paths += `<path d="M76 ${end}C84 ${end} 82 ${nowTop + 12} 88 ${nowTop + 12}"/>`;
   const H = Math.max(end, lastBottom) + 70;
   canvas.style.height = H + 'px';
+  canvas.style.setProperty('--eg', `linear-gradient(to bottom in oklab, ${eraGrad(map, start, NOW, 10, 'px')})`); canvas.style.setProperty('--egh', H + 'px');
   const was = new Map([...canvas.querySelectorAll('[data-k]')].map(el => [el.dataset.k, parseFloat(el.style.top)]));
   canvas.innerHTML = html + `<svg class="tlv-lines" width="${W}" height="${H}">${paths}</svg>`;
 
@@ -407,6 +451,7 @@ const yearAt = p => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if
 
 function overview(){
   const ov = $('tlvOv'), H = ov.clientHeight, y0 = V.map.first, yy = y => (y - y0) / (NOW - y0) * H;
+  ov.style.setProperty('--ovg', `linear-gradient(to bottom in oklab, ${eraGrad(y => (y - y0) / (NOW - y0) * 100, y0, NOW, .4, '%')})`);
   ov.innerHTML = EV.map(e => `<i class="${e.kind === 'ai' ? 'ai' : ''}" style="top:${yy(e.y)}px"></i>`).join('') + `<span class="win" id="ovWin"></span>`;
   const sc = $('tlvScroll'), win = $('ovWin');
   const upd = () => { const a = yearAt(sc.scrollTop), b = yearAt(sc.scrollTop + sc.clientHeight); win.style.top = yy(Math.max(y0, a)) + 'px'; win.style.height = Math.max(8, yy(b) - yy(Math.max(y0, a))) + 'px'; };
@@ -448,7 +493,9 @@ addEventListener('keydown', ev => { if(ev.key !== 'Escape') return; if(!$('tlvPh
 $('tlvClose').onclick = () => { $('tlv').hidden = true; document.body.style.overflow = ''; };
 addEventListener('resize', () => { if(!$('tlv').hidden) keepPlace(layout); });
 
-preview();
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-era]'); if(b) setEra(b.dataset.era);
+  if(ev.target.closest('#tlvPal')){ const ks = Object.keys(ERA_NAMES); setEra(ks[(ks.indexOf(V.era) + 1) % ks.length]); } });
+setEra(V.era);
 if(Q.get('view') === 'full'){ openView(); if(Q.get('at')) scrollToYear(+Q.get('at'), +(Q.get('where') || .1)); }
 </script>
 </body>
