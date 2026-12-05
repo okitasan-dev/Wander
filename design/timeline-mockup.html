@@ -9,7 +9,7 @@
 <!-- Design mockup for the vertical timeline (not used by the app yet). Data: the Tokoname AI guide in tests/fixtures,
      plus a few stand-in Wikipedia/Wikidata moments and stand-in photos. URL options: ?view=full, &zoom=dec|cen|all,
      &at=<year>&where=<0..1> (scroll so that year sits there), &unfold=<year a fold starts at>, &expand=<first year of a group>,
-     &detail=<moment number>, &dark=1. -->
+     &open=<moment number> (opened in place), &dark=1. -->
 <style>
 :root{
   --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
@@ -57,7 +57,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlp-list{list-style:none;margin:10px 0 0;padding:0}
 .tlp-list li{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:14.5px;line-height:1.4}
 .tlp-list .yr{font:600 15px/1.35 var(--serif);color:var(--brass)}
-.tlp-list .tx{height:2.86em}
+.tlp-list li{cursor:pointer}
+.tlp-list .tx{height:2.86em;overflow:hidden}
+.tlp-list .tx.more{-webkit-mask:linear-gradient(#000,#000) 0 0/100% 50% no-repeat,linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 4px)) 0 100%/100% 50% no-repeat;
+  mask:linear-gradient(#000,#000) 0 0/100% 50% no-repeat,linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 4px)) 0 100%/100% 50% no-repeat}
+.tlp-list .src a{color:var(--brass);text-decoration:none;margin-right:12px;white-space:nowrap}
+.tlp-list .src{display:none;grid-column:2;font-size:13px;font-weight:500;color:var(--brass)}
+.tlp-list li.open .tx{height:auto;-webkit-mask:none;mask:none}
+.tlp-list li.open .src{display:block}
 .tlp-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--brass);color:var(--on-brass);font-weight:600;font-size:15px}
 
 /* ---------- full view ---------- */
@@ -101,23 +108,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-row .d{font:600 14px/1.2 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tlv-row .t i{font-style:normal;color:var(--brass)}
 .tlv-row .t{font-size:13.5px;line-height:1.33;height:2.72em}
-/* sideways-scrolling text: two lines, then it carries on to the right */
-.sx{columns:1;column-gap:28px;column-fill:auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.sx::-webkit-scrollbar{display:none}
-.sx.more{mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
-.sx.back{mask-image:linear-gradient(90deg,transparent,#000 16px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px)}
-.sx.more.back{mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 26px),transparent)}
-.tlv-grp .sx{columns:auto;white-space:nowrap}
+/* a closed moment: two lines, the second fading out where there's more; ▾ says it opens */
+.tlv-row .c{align-self:end;margin-bottom:5px;font-size:10px;color:var(--brass);opacity:.7}
+.tlv-row .t.more{-webkit-mask:linear-gradient(#000,#000) 0 0/100% 50% no-repeat,linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 4px)) 0 100%/100% 50% no-repeat;
+  mask:linear-gradient(#000,#000) 0 0/100% 50% no-repeat,linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 4px)) 0 100%/100% 50% no-repeat}
+/* an opened moment: the whole text, a photo, its sources, in a soft card */
+.tlv-row.open{height:auto;row-gap:4px;align-items:start;padding:8px 10px 6px;background:var(--raise);box-shadow:0 0 0 1px var(--rule),0 6px 18px rgba(0,0,0,.08);border-radius:12px;cursor:default;z-index:6;animation:tlvIn .28s ease-out}
+.tlv-row.open .d{display:block;overflow:visible;padding-top:1px}
+.tlv-row.open .d small{display:block;font:500 11px/1.3 var(--sans);color:var(--muted);margin-top:3px}
+.tlv-row.open .t{height:auto;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.tlv-row.open .big{grid-column:1/-1;width:100%;height:170px;border-radius:9px;object-fit:cover;margin-top:4px;cursor:zoom-in}
+.tlv-row.open .foot{grid-column:1/-1;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:13px;font-weight:500;padding-top:2px}
+.tlv-row.open .foot a{color:var(--brass);text-decoration:none}
+.tlv-row.open .foot .cl{margin-left:auto;padding:6px 2px 6px 10px;color:var(--brass);font-size:12.5px}
+@keyframes tlvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.tlv-photo{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:20px;cursor:zoom-out}
+.tlv-photo[hidden]{display:none}
+.tlv-photo img{width:100%;max-height:75%;object-fit:contain;border-radius:8px}
+.tlv-photo p{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);margin:0;color:#fff;font-size:14px;text-align:center}
 .tlv-unf{position:absolute;left:82px;right:12px;pointer-events:none;z-index:5}
 .tlv-refold{position:sticky;top:10px;display:block;margin:10px auto 0;pointer-events:auto;padding:8px 14px;border-radius:999px;background:var(--raise);color:var(--brass);font:600 13px/1 var(--sans);box-shadow:0 2px 10px rgba(0,0,0,.14),inset 0 0 0 1px var(--rule)}
 .tlv-row.ai .t{color:color-mix(in srgb,var(--ink) 88%,var(--brass))}
-.tlv-row.has-img{grid-template-columns:62px 1fr 34px}
+.tlv-row{grid-template-columns:62px 1fr 10px}
+.tlv-row.has-img{grid-template-columns:62px 1fr 34px 10px}
+.tlv-row.open,.tlv-row.open.has-img{grid-template-columns:62px 1fr}
 .tlv-row img{width:34px;height:34px;border-radius:6px;object-fit:cover}
 .tlv-grp{position:absolute;left:82px;right:2px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:10px;z-index:4;
   background:var(--raise);box-shadow:0 0 0 1px var(--rule),0 1px 2px rgba(0,0,0,.05)}
 .tlv-grp .d{font:600 14.5px/1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;white-space:nowrap}
 .tlv-grp .n{font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap}
-.tlv-grp .p{font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;}
+.tlv-grp .p{font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
 .tlv-grp .c{font-size:13px;color:var(--brass)}
 .tlv-close{position:absolute;left:82px;height:22px;padding:0 8px;font-size:12px;font-weight:500;color:var(--brass);z-index:2}
 /* folds: long stretches with nothing recorded */
@@ -138,19 +158,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--brass);opacity:.85}
 .tlv-ov i.ai{opacity:.45}
 .tlv-ov .win{position:absolute;left:-2px;right:-2px;border-radius:5px;background:color-mix(in srgb,var(--brass) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--brass)}
-/* a moment's details */
-.tlv-sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:var(--raise);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);
-  padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:70%;overflow:auto}
-.tlv-sheet[hidden],.tlv-scrim[hidden]{display:none}
-.tlv-scrim{position:absolute;inset:0;z-index:7;background:rgba(0,0,0,.18)}
-.tlv-sheet .d{font:600 20px/1.2 var(--serif);color:var(--brass)}
-.tlv-sheet .d small{font:500 12.5px/1 var(--sans);color:var(--muted);margin-left:8px}
-.tlv-sheet p{margin:8px 0 0;font-size:15.5px;line-height:1.55}
-.tlv-sheet img{width:100%;max-height:200px;object-fit:cover;border-radius:10px;margin-top:10px}
-.tlv-sheet .srcs{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font-size:13.5px;font-weight:500}
-.tlv-sheet .srcs a{color:var(--brass);text-decoration:none}
-.tlv-sheet .srcs .ai{color:var(--brass)}
-.tlv-sheet .x{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--muted);font-size:18px}
 </style>
 </head>
 <body>
@@ -176,8 +183,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="tlv-body">
     <div class="tlv-scroll" id="tlvScroll"><div class="tlv-canvas" id="tlvCanvas"></div></div>
     <div class="tlv-ov" id="tlvOv" aria-hidden="true"></div>
-    <div class="tlv-scrim" id="tlvScrim" hidden></div>
-    <div class="tlv-sheet" id="tlvSheet" hidden></div>
+    <div class="tlv-photo" id="tlvPhoto" hidden></div>
   </div>
 </div>
 
@@ -238,10 +244,14 @@ function merge(raw){
 }
 const EV = merge(RAW);
 const short = e => /\d/.test(e.date) ? e.date.replace(/^(\d+ )?[A-Z][a-z]+ (\d{4})$/, '$2') : `c. ${fmtY(e.y)}`;
-// text too long for its space scrolls sideways; a fade shows there's more (and, once scrolled, that there's some before)
-const sxMark = el => { const rg = document.createRange(); rg.selectNodeContents(el); const rs = [...rg.getClientRects()];
-  const m = rs.length ? Math.max(...rs.map(r => r.right)) - el.getBoundingClientRect().right + el.scrollLeft : 0; el.classList.toggle('more', m > 2 && el.scrollLeft < m - 2); el.classList.toggle('back', el.scrollLeft > 2); };
-document.addEventListener('scroll', ev => { if(ev.target.classList && ev.target.classList.contains('sx')) sxMark(ev.target); }, true);
+// text cut off at two lines fades out at the end of the second
+const markMore = el => el.classList.toggle('more', el.scrollHeight > el.clientHeight + 1);
+const srcLinks = e => e.srcs.map(s => s === 'ai' ? `<a href="#">From your AI guide · source ›</a>` : `<a href="#">${SRC[s]} ›</a>`).join(' ');
+const rowCls = e => `tlv-row ${e.kind}${e.thumb ? ' has-img' : ''}${V.open === e.i ? ' open' : ''}`;
+const rowInner = e => { const lead = short(e) !== e.date ? `<i>${esc(e.date)}.</i> ` : '';
+  if(V.open !== e.i) return `<span class="d">${esc(short(e))}</span><span class="t">${lead}${esc(e.text)}</span>${e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : ''}<span class="c" aria-hidden="true">▾</span>`;
+  return `<span class="d">${esc(e.date)}${e.y < -1000 ? `<small>${agoText(e.y)}</small>` : ''}</span><span class="t">${esc(e.text)}</span>`
+    + (e.thumb ? `<img class="big" alt="${esc(e.text)}" src="${esc(e.thumb)}">` : '') + `<span class="foot">${srcLinks(e)}<button class="cl">close ▴</button></span>`; };
 const dotCls = e => e.kind === 'ai' ? 'ai' : e.kind === 'photo' ? 'photo' : '';
 
 /* ---------- preview in the card: the whole span to scale, a small histogram of moments ---------- */
@@ -260,10 +270,11 @@ function preview(){
   $('preview').innerHTML = `
     <div class="tlp-h"><h4>Timeline</h4><span>${EV.length} moments · drawn to scale</span></div>
     <button class="tlp-rib" id="tlpRib" aria-label="Open the timeline">${old ? `<span class="tlp-old">◂ and ${old} older, ${agoText(EV[0].y)}</span>` : ''}<span class="tlp-bar">${bands}</span>${dots}${tks}</button>
-    <ol class="tlp-list">${EV.slice(0, 4).map(e => `<li><span class="yr">${esc(e.date)}</span><span class="tx sx">${esc(e.text)}</span></li>`).join('')}</ol>
+    <ol class="tlp-list">${EV.slice(0, 4).map(e => `<li><span class="yr">${esc(e.date)}</span><span class="tx">${esc(e.text)}</span><span class="src">${srcLinks(e)}</span></li>`).join('')}</ol>
     <button class="tlp-open" id="tlpOpen">Open timeline · ${EV.length} moments</button>`;
   $('tlpRib').onclick = $('tlpOpen').onclick = () => openView();
-  $('preview').querySelectorAll('.sx').forEach(sxMark);
+  $('preview').querySelectorAll('.tx').forEach(markMore);
+  $('preview').querySelector('.tlp-list').onclick = ev => { const li = ev.target.closest('li'); if(li && !ev.target.closest('a')) li.classList.toggle('open'); };
 }
 
 /* ---------- full view ----------
@@ -271,11 +282,11 @@ function preview(){
    with a bracket on the line over the years they span. Opening a group makes room for it (a dotted stretch of line).
    Stretches with nothing recorded fold away; the deep past (over 3,000 years ago) is on a ×10 scale above. */
 const V = {zoom: Q.get('zoom') || 'cen', unfolded: new Set((Q.get('unfold') || '').split(',').filter(Boolean).map(Number)),
-  expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), map: null};
+  expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), open: Q.get('open') ? +Q.get('open') : null, map: null};
 const ZOOM = {dec: {k: 9, fold: 60}, cen: {k: 3, fold: 250}, all: {k: 0, fold: 300}};
 const ROW = 44, FOLD = 62, PAD = 14;   // a row's height; a fold's; years kept either side of a fold, as a share of the fold threshold
 
-function layout(){
+function layout(keep){   // keep: the data-k of an element to hold still on the screen
   const canvas = $('tlvCanvas'), sc = $('tlvScroll'), W = canvas.clientWidth, viewH = sc.clientHeight;
   const deepCut = Math.round((NOW - 3000) / 100) * 100, deep = EV.filter(e => e.y < deepCut), main = EV.filter(e => e.y >= deepCut);
   const Z = ZOOM[V.zoom], padY = Math.max(10, Math.round(Z.fold * .15));
@@ -285,9 +296,13 @@ function layout(){
   const aMax = deep.length ? Math.max(...deep.map(e => NOW - e.y)) * 1.5 : 0, LOG = V.zoom === 'all' ? 60 : 150, FH = V.zoom === 'all' ? 36 : FOLD;
   const deepPx = a => 36 + (Math.log10(aMax) - Math.log10(a)) / (Math.log10(aMax) - Math.log10(NOW - deepCut)) * LOG;
   const rows = [];   // {top, ev:[...], group}
+  // a moment's row: 40 px closed; opened, as tall as its text, photo and sources need (measured)
+  const rowH = e => { if(V.open !== e.i) return 40; const m = document.createElement('div'); m.className = rowCls(e); m.style.cssText = 'visibility:hidden;top:0';
+    m.innerHTML = rowInner(e); canvas.append(m); const h = m.offsetHeight; m.remove(); return h; };
+  const dotOff = e => V.open === e.i ? 18 : 12;
   if(deep.length){
     let bottom = 0;
-    for(const e of deep){ e.dotY = deepPx(NOW - e.y); const t = Math.max(e.dotY - 12, bottom + 4); rows.push({top: t, ev: [e]}); bottom = t + ROW; }
+    for(const e of deep){ e.dotY = deepPx(NOW - e.y); e.h = rowH(e); const t = Math.max(e.dotY - dotOff(e), bottom + 4); e.dotY = t + dotOff(e); rows.push({top: t, ev: [e]}); bottom = t + e.h; }
     const h = Math.max(36 + LOG, bottom + 10);
     let ticks = ''; for(let a = 10 ** Math.ceil(Math.log10(NOW - deepCut)); a < aMax; a *= 10) ticks += `<i class="tlv-tick" style="top:${deepPx(a)}px"><span>${a.toLocaleString()} yrs</span></i>`;
     html += `<div class="tlv-deep" style="height:${h}px"><h5>Deep past · years ago, each step ×10</h5></div>${ticks}<i class="tlv-rail open" style="top:36px;height:${h - 36}px"></i>`;
@@ -301,59 +316,53 @@ function layout(){
     else segs.push({y0: a, y1: b, lin: 1, unf: b - a > Z.fold ? a : null}); }
   const linYears = segs.filter(s => s.lin).reduce((n, s) => n + s.y1 - s.y0, 0), nFold = segs.filter(s => s.fold != null).length;
   const k = Z.k || Math.max(.1, (viewH - top - nFold * FH - 70) / linYears);
-  let p = top; for(const s of segs){ s.p0 = p; p += s.fold != null ? FH : (s.y1 - s.y0) * k; s.p1 = p; }
+  let p = top, l = 0; for(const s of segs){ s.p0 = p; s.l0 = l; const d = s.fold != null ? FH : (s.y1 - s.y0) * k; p += d; if(s.fold == null) l += d; s.p1 = p; }
+  const lin = y => { const s = segs.find(s => y >= s.y0 && y <= s.y1) || segs[segs.length - 1]; return s.fold != null ? s.l0 : s.l0 + (y - s.y0) * k; };   // px of drawn-to-scale line, folds left out
   const base = y => { const s = segs.find(s => y >= s.y0 && y <= s.y1) || segs[segs.length - 1]; return s.p0 + (y - s.y0) / ((s.y1 - s.y0) || 1) * (s.p1 - s.p0); };
 
-  // 3. rows: one per moment where there's room, else a group. An opened group's stretch of line is
-  //    spread out so each dot sits beside its row (drawn dotted: not to scale there).
+  // 3. rows: one per moment where there's room, else a group. Where an opened moment or group needs more room than
+  //    its years give it, the line after it is spread out to make room (drawn dotted: not to scale there).
   const groups = []; let cur = null;
   for(const e of main){ const d = base(e.y);
     if(cur && d - 12 < cur.top + ROW) cur.ev.push(e); else { cur = {top: d - 12, ev: [e]}; groups.push(cur); } }
-  const opened = []; let shift = 0, bottom = -1e9;
+  let shift = 0, bottom = -1e9;
   for(const g of groups){
     g.first = g.ev[0].y; g.last = g.ev[g.ev.length - 1].y; g.group = g.ev.length > 1; g.open = g.group && V.expanded.has(g.first);
-    g.top = base(g.first) - 12 + shift;
-    if(g.top < bottom + 4){ shift += bottom + 4 - g.top; g.top = bottom + 4; }   // only ever after an opened group
-    g.shiftIn = shift;
-    if(g.open){
-      g.ev.forEach((e, i) => { e.rowTop = g.top + 24 + i * ROW; e.dotY = e.rowTop + 11; });
-      g.knots = g.ev.map(e => [e.y, e.dotY]); g.p0 = base(g.first) + shift; g.p1 = g.ev[g.ev.length - 1].dotY;
-      shift = g.p1 - base(g.last); bottom = g.ev[g.ev.length - 1].rowTop + ROW - 4; opened.push(g);
-    } else bottom = g.top + ROW - 4;
+    const e0 = g.ev[0], off = g.group && !g.open ? 12 : g.open ? 12 : dotOff(e0);
+    g.top = base(g.first) + shift - off;
+    if(g.top < bottom + 4){ shift += bottom + 4 - g.top; g.top = bottom + 4; }
+    if(!g.group){ e0.h = rowH(e0); e0.dotY = g.top + off; rows.push({top: g.top, ev: [e0]}); bottom = g.top + e0.h; continue; }
+    if(!g.open){ g.ev.forEach(e => { e.dotY = base(e.y) + shift; }); rows.push({top: g.top, ev: g.ev, group: g}); bottom = g.top + 40; continue; }
+    html += `<button class="tlv-close" data-k="c${g.first}" data-collapse="${g.first}" style="top:${g.top}px">${fmtY(g.first)}–${fmtY(g.last)} · spread out to read · close ▴</button>`;
+    let y = g.top + 24;
+    for(const e of g.ev){ e.h = rowH(e); e.dotY = y + dotOff(e); rows.push({top: y, ev: [e]}); y += e.h + 4; }
+    bottom = y - 4; const last = g.ev[g.ev.length - 1]; shift = last.dotY - base(last.y);
   }
-  const map = y => {
-    let sh = 0;
-    for(const g of opened){ if(y < g.first) return base(y) + g.shiftIn;
-      if(y <= g.last){ const kn = g.knots; for(let i = 1; i < kn.length; i++) if(y <= kn[i][0] && kn[i][0] > kn[i - 1][0]) return kn[i - 1][1] + (kn[i][1] - kn[i - 1][1]) * (y - kn[i - 1][0]) / (kn[i][0] - kn[i - 1][0]); return kn[0][1]; }
-      sh = g.p1 - base(g.last); }
-    const after = groups.filter(g => g.first <= y).pop();
-    return base(y) + Math.max(sh, after ? after.shiftIn : 0);
-  };
-  for(const g of groups){
-    if(!g.open) g.ev.forEach(e => { e.dotY = map(e.y); });
-    if(!g.group){ rows.push({top: g.top, ev: g.ev}); continue; }
-    if(!g.open){ rows.push({top: g.top, ev: g.ev, group: g}); continue; }
-    html += `<button class="tlv-close" data-collapse="${g.first}" style="top:${g.top}px">${fmtY(g.first)}–${fmtY(g.last)} · spread out to read · close ▴</button>`;
-    g.ev.forEach(e => rows.push({top: e.rowTop, ev: [e]}));
-  }
+  // year → px: true scale plus each moment's shift, the change in shift spread over the line between two moments
+  const A = main.map(e => ({y: e.y, s: e.dotY - base(e.y), l: lin(e.y)})).sort((a, b) => a.y - b.y || a.s - b.s);
+  const map = y => { const b = base(y);
+    if(y <= A[0].y) return b + A[0].s;
+    for(let i = 0; i < A.length - 1; i++){ const a0 = A[i], a1 = A[i + 1]; if(y >= a0.y && y < a1.y) return b + a0.s + (a1.s - a0.s) * ((lin(y) - a0.l) / ((a1.l - a0.l) || 1)); }
+    return b + A[A.length - 1].s; };
+  const stretched = []; for(let i = 0; i < A.length - 1; i++) if(Math.abs(A[i + 1].s - A[i].s) > .5) stretched.push([A[i].y, A[i + 1].y, map(A[i].y) , A[i + 1].s + base(A[i + 1].y)]);
   const end = map(NOW);
 
   // 4. centuries, decade ticks, the line, folds, Now
   for(let c = Math.floor(start / 100) * 100; c < NOW; c += 100){
     const a = map(Math.max(c, start)), b = map(Math.min(c + 100, NOW)); if(b - a < 2) continue;
-    html += `<div class="tlv-band ${((c / 100) % 2 + 2) % 2 ? 'odd' : 'even'}" style="top:${a}px;height:${b - a}px">${b - a > (c < 0 ? 44 : 26) ? `<b>${centLabel(c)}${b - a > 64 ? `<small>${centName(c)}</small>` : ''}</b>` : ''}</div>`;
+    html += `<div data-k="b${c}" class="tlv-band ${((c / 100) % 2 + 2) % 2 ? 'odd' : 'even'}" style="top:${a}px;height:${b - a}px">${b - a > (c < 0 ? 44 : 26) ? `<b>${centLabel(c)}${b - a > 64 ? `<small>${centName(c)}</small>` : ''}</b>` : ''}</div>`;
   }
-  if(k * 10 >= 40) for(let t = Math.ceil(start / 10) * 10; t < NOW; t += 10){ if(t % 100 === 0) continue; const s = segs.find(s => t > s.y0 && t < s.y1); if(!s || !s.lin || opened.some(g => t > g.first && t < g.last)) continue;
-    html += `<i class="tlv-tick" style="top:${map(t)}px"><span>'${String(t).slice(-2)}</span></i>`; }
+  if(k * 10 >= 40) for(let t = Math.ceil(start / 10) * 10; t < NOW; t += 10){ if(t % 100 === 0) continue; const s = segs.find(s => t > s.y0 && t < s.y1); if(!s || !s.lin || stretched.some(([a, b]) => t > a && t < b)) continue;
+    html += `<i class="tlv-tick" data-k="t${t}" style="top:${map(t)}px"><span>'${String(t).slice(-2)}</span></i>`; }
   let r0 = map(start);
-  for(const g of opened){ const aa = g.p0; html += `<i class="tlv-rail" style="top:${r0}px;height:${aa - r0}px"></i><i class="tlv-rail open" style="top:${aa}px;height:${g.p1 - aa}px"></i>`; r0 = g.p1; }
+  for(const [, , a, b] of stretched){ if(a > r0) html += `<i class="tlv-rail" style="top:${r0}px;height:${a - r0}px"></i>`; html += `<i class="tlv-rail open" style="top:${a}px;height:${b - a}px"></i>`; r0 = Math.max(r0, b); }
   html += `<i class="tlv-rail" style="top:${r0}px;height:${end - r0}px"></i>`;
   for(const s of segs.filter(s => s.fold != null)){ const a = map(s.y0), b = map(s.y1), yrs = s.y1 - s.y0 + 2 * padY, c0 = centName(s.y0), c1 = centName(s.y1);
-    html += `<button class="tlv-fold" data-fold="${s.fold}" style="top:${a}px;height:${b - a}px"><b>⋯ ${yrs.toLocaleString()} years ⋯</b>${FH === FOLD ? `<span>${c0 !== c1 ? `${c0.replace(' century', '')} to ${c1} · ` : ''}nothing recorded · tap to open</span>` : ''}</button>`; }
+    html += `<button class="tlv-fold" data-k="f${s.fold}" data-fold="${s.fold}" style="top:${a}px;height:${b - a}px"><b>⋯ ${yrs.toLocaleString()} years ⋯</b>${FH === FOLD ? `<span>${c0 !== c1 ? `${c0.replace(' century', '')} to ${c1} · ` : ''}nothing recorded · tap to open</span>` : ''}</button>`; }
   for(const s of segs.filter(s => s.unf != null)){ const a = map(s.y0 + padY), b = map(s.y1 - padY);
-    html += `<div class="tlv-unf" style="top:${a}px;height:${b - a}px"><button class="tlv-refold" data-refold="${s.unf}">⋯ ${(s.y1 - s.y0).toLocaleString()} empty years · fold back ▴</button></div>`; }
-  const lastBottom = Math.max(...rows.map(r => r.top + ROW)), nowTop = Math.max(end - 12, lastBottom);
-  html += `<i class="tlv-nowdot" style="top:${end}px"></i><div class="tlv-now" style="top:${nowTop}px">Now · ${NOW}</div>`;
+    html += `<div class="tlv-unf" data-k="u${s.unf}" style="top:${a}px;height:${b - a}px"><button class="tlv-refold" data-refold="${s.unf}">⋯ ${(s.y1 - s.y0).toLocaleString()} empty years · fold back ▴</button></div>`; }
+  const lastBottom = Math.max(...rows.map(r => r.top + (r.group ? 40 : r.ev[0].h) + 4)), nowTop = Math.max(end - 12, lastBottom);
+  html += `<i class="tlv-nowdot" data-k="nd" style="top:${end}px"></i><div class="tlv-now" data-k="n" style="top:${nowTop}px">Now · ${NOW}</div>`;
 
   // 5. dots, group brackets, rows and their connectors
   let paths = '', dotsSeen = new Set();
@@ -361,29 +370,36 @@ function layout(){
     const g = r.group;
     if(g){
       const a = map(g.first), b = map(g.last);
-      html += `<i class="tlv-brk" style="top:${a - 6}px;height:${b - a + 12}px"></i>`;
-      g.ev.forEach(e => { if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot sm ${dotCls(e)}" style="top:${e.dotY}px"></i>`; } });
+      html += `<i class="tlv-brk" data-k="k${g.first}" style="top:${a - 6}px;height:${b - a + 12}px"></i>`;
+      g.ev.forEach(e => { if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot sm ${dotCls(e)}" data-k="d${e.i}" style="top:${e.dotY}px"></i>`; } });
       const kinds = [...new Set(g.ev.map(dotCls))];
-      html += `<div role="button" tabindex="0" class="tlv-grp" data-expand="${g.first}" style="top:${r.top}px"><span class="d">${g.first === g.last ? fmtY(g.first) : `${fmtY(g.first)}–${fmtY(g.last)}`}</span>`
-        + `<span class="n">${g.ev.length} moments</span><span class="p sx">${esc(g.ev.map(e => e.text.split(/[,:.]/)[0]).join(' · '))}</span><span class="c">▾</span></div>`;
+      html += `<div role="button" tabindex="0" class="tlv-grp" data-k="g${g.first}" data-expand="${g.first}" style="top:${r.top}px"><span class="d">${g.first === g.last ? fmtY(g.first) : `${fmtY(g.first)}–${fmtY(g.last)}`}</span>`
+        + `<span class="n">${g.ev.length} moments</span><span class="p">${esc(g.ev.map(e => e.text.split(/[,:.]/)[0]).join(' · '))}</span><span class="c">▾</span></div>`;
       const cy = r.top + 20; paths += `<path d="M71 ${(a + b) / 2}C76 ${(a + b) / 2} 78 ${cy} 82 ${cy}"/>`;
       continue;
     }
     const e = r.ev[0];
-    if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot ${dotCls(e)}" style="top:${e.dotY}px"></i>`; }
-    html += `<div role="button" tabindex="0" class="tlv-row ${e.kind}${e.thumb ? ' has-img' : ''}" data-i="${e.i}" style="top:${r.top}px"><span class="d">${esc(short(e))}</span><span class="t sx">${short(e) !== e.date ? `<i>${esc(e.date)}.</i> ` : ''}${esc(e.text)}</span>${e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : ''}</div>`;
-    const cy = r.top + 11; paths += Math.abs(cy - e.dotY) < 1.5 ? `<path d="M72 ${e.dotY}H84"/>` : `<path d="M72 ${e.dotY}C78 ${e.dotY} 80 ${cy} 86 ${cy}"/>`;
+    html += `<i class="tlv-dot ${dotCls(e)}" data-k="d${e.i}" style="top:${e.dotY}px"></i>`;
+    html += `<div role="button" tabindex="0" aria-expanded="${V.open === e.i}" class="${rowCls(e)}" data-k="r${e.i}" data-i="${e.i}" style="top:${r.top}px">${rowInner(e)}</div>`;
+    const cy = r.top + dotOff(e); paths += Math.abs(cy - e.dotY) < 1.5 ? `<path d="M72 ${e.dotY}H84"/>` : `<path d="M72 ${e.dotY}C78 ${e.dotY} 80 ${cy} 86 ${cy}"/>`;
   }
   if(nowTop > end) paths += `<path d="M76 ${end}C84 ${end} 82 ${nowTop + 12} 88 ${nowTop + 12}"/>`;
   const H = Math.max(end, lastBottom) + 70;
   canvas.style.height = H + 'px';
+  const was = new Map([...canvas.querySelectorAll('[data-k]')].map(el => [el.dataset.k, parseFloat(el.style.top)]));
   canvas.innerHTML = html + `<svg class="tlv-lines" width="${W}" height="${H}">${paths}</svg>`;
 
   // for the overview bar and keeping your place: year ↔ px, sampled
   const samp = []; if(deep.length) for(let a = aMax; a > NOW - deepCut; a /= 1.1) samp.push([NOW - a, deepPx(a)]);
   for(let t = start; t <= NOW; t += 1) samp.push([t, map(t)]);
   V.map = {samp, first: EV[0].y};
-  canvas.querySelectorAll('.sx').forEach(sxMark);
+  canvas.querySelectorAll('.tlv-row:not(.open) .t').forEach(markMore);
+  let dy = 0; const kEl = keep && canvas.querySelector(`[data-k="${keep}"]`);
+  if(kEl && was.has(keep)){ dy = parseFloat(kEl.style.top) - was.get(keep); sc.scrollTop += dy; }
+  // what moved slides to its new place on the screen; the line fades in
+  if(was.size) canvas.querySelectorAll('[data-k]').forEach(el => { const o = was.get(el.dataset.k), n = parseFloat(el.style.top);
+    if(o != null && Math.abs(o - n + dy) > .5) el.animate([{transform: `translateY(${o - n + dy}px)`}, {transform: 'none'}], {duration: 280, easing: 'cubic-bezier(.2,.7,.2,1)'}); });
+  if(was.size) canvas.querySelectorAll('.tlv-rail,.tlv-lines').forEach(el => el.animate([{opacity: 0}, {opacity: getComputedStyle(el).opacity}], {duration: 280}));
   overview();
 }
 const pxOf = y => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if(s[i][0] >= y){ const [ya, pa] = s[i - 1], [yb, pb] = s[i]; return pa + (pb - pa) * ((y - ya) / ((yb - ya) || 1)); } return s[s.length - 1][1]; };
@@ -407,14 +423,15 @@ function openView(){
   setZoom(V.zoom);
 }
 function setZoom(z){ V.zoom = z; document.querySelectorAll('.tlv-zoom button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z))); layout(); }
-const closeSheet = () => { $('tlvSheet').hidden = $('tlvScrim').hidden = true; };
-function detail(i){
-  const e = EV[i], sh = $('tlvSheet');
-  sh.innerHTML = `<button class="x" id="shX" aria-label="Close">×</button><div class="d">${esc(e.date)}<small>${e.y < -1000 ? agoText(e.y) : /century|period/.test(e.date) ? 'c. ' + fmtY(e.y) : ''}</small></div>`
-    + (e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : '') + `<p>${esc(e.text)}</p>`
-    + `<div class="srcs">${e.srcs.map(s => s === 'ai' ? `<a class="ai" href="#">From your AI guide · source ›</a>` : `<a href="#">${SRC[s]} ›</a>`).join('')}</div>`;
-  sh.hidden = $('tlvScrim').hidden = false; $('shX').onclick = $('tlvScrim').onclick = closeSheet;
+// open or close a moment in place, keeping it where it was on the screen; an opened one is scrolled into view if it runs off
+function toggleRow(i){
+  const sc = $('tlvScroll');
+  V.open = V.open === i ? null : i; layout(`r${i}`);
+  if(V.open === i){ const el = sc.querySelector(`[data-i="${i}"]`), t = parseFloat(el.style.top) - sc.scrollTop, over = t + el.offsetHeight + 12 - sc.clientHeight;
+    if(over > 0) setTimeout(() => sc.scrollBy({top: Math.min(over, t - 12), behavior: 'smooth'}), 120); }
 }
+function photo(e){ const p = $('tlvPhoto'); p.innerHTML = `<img alt="" src="${esc(e.thumb)}"><p>${esc(e.date)} · ${esc(e.text)}</p>`; p.hidden = false; }
+$('tlvPhoto').onclick = () => { $('tlvPhoto').hidden = true; };
 document.querySelector('.tlv-zoom').onclick = ev => { const b = ev.target.closest('[data-z]'); if(b) keepPlace(() => setZoom(b.dataset.z)); };
 $('tlvCanvas').onclick = ev => {
   const f = ev.target.closest('[data-fold]'); if(f){ const a = +f.dataset.fold; V.unfolded.add(a); layout(); scrollToYear(a, .15); return; }
@@ -422,15 +439,17 @@ $('tlvCanvas').onclick = ev => {
   const rf = ev.target.closest('[data-refold]'); if(rf){ const a = +rf.dataset.refold, off = rf.getBoundingClientRect().top; V.unfolded.delete(a); layout();
     const sc = $('tlvScroll'), f = sc.querySelector(`[data-fold="${a}"]`); sc.scrollTop += f.getBoundingClientRect().top - Math.min(off, sc.getBoundingClientRect().top + 40); return; }
   const c = ev.target.closest('[data-collapse]'); if(c){ V.expanded.delete(+c.dataset.collapse); keepPlace(layout); return; }
-  const r = ev.target.closest('.tlv-row'); if(r) detail(+r.dataset.i);
+  const r = ev.target.closest('.tlv-row'); if(!r || ev.target.closest('a')) return;
+  if(ev.target.closest('.big')) return photo(EV[+r.dataset.i]);
+  toggleRow(+r.dataset.i);
 };
 $('tlvCanvas').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button]')){ ev.preventDefault(); ev.target.click(); } };
-addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('tlvSheet').hidden) closeSheet(); });
+addEventListener('keydown', ev => { if(ev.key !== 'Escape') return; if(!$('tlvPhoto').hidden) $('tlvPhoto').hidden = true; else if(V.open != null){ V.open = null; keepPlace(layout); } });
 $('tlvClose').onclick = () => { $('tlv').hidden = true; document.body.style.overflow = ''; };
 addEventListener('resize', () => { if(!$('tlv').hidden) keepPlace(layout); });
 
 preview();
-if(Q.get('view') === 'full'){ openView(); if(Q.get('at')) scrollToYear(+Q.get('at'), +(Q.get('where') || .1)); if(Q.get('detail')) detail(+Q.get('detail')); }
+if(Q.get('view') === 'full'){ openView(); if(Q.get('at')) scrollToYear(+Q.get('at'), +(Q.get('where') || .1)); }
 </script>
 </body>
 </html>
