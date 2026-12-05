@@ -646,7 +646,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
   <summary>AI guide</summary>
   <div class="sheet-body">
     <div class="sheet-head"><div class="grab"></div><h3>AI guide</h3></div>
-    <p class="note">Use an AI service to crawl the web and bring in a richer assortment of information to the map. Open the prompt in Claude or ChatGPT, then copy the generated JSON response and paste it into the import field below. Bigger guides come in parts: paste each one as it arrives (reply “next” in the chat for the next), or all of them at once.</p>
+    <p class="note">Use an AI service to crawl the web and bring in a richer assortment of information to the map. Open the prompt in Claude or ChatGPT, then bring its reply back here. <b>Parts to paste:</b> the data comes in code blocks; paste each part as it arrives (send any message in the chat for the next), or all of them at once. <b>File to download:</b> the assistant makes one wander.json file; download it, then tap Import file.</p>
     <div class="row"><span class="coords"><small>You are at</small><span id="gCoords">No location yet</span></span><button type="button" class="mini" id="gCopyCoords">Copy</button></div>
     <div class="row nat-row"><span class="lbl">Guide</span><div class="seg">
       <label><input type="radio" name="gTopic" value="land" checked> Land &amp; life</label>
@@ -668,11 +668,15 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
       <label><input type="radio" name="gDepth" value="quick" checked> Quick</label>
       <label><input type="radio" name="gDepth" value="deep"> Deep dive</label></div></div>
     <div class="help-text" id="depthHelp" hidden></div>
+    <div class="row"><span class="lbl">Reply as</span><div class="seg">
+      <label><input type="radio" name="gReply" value="parts" checked> Parts to paste</label>
+      <label><input type="radio" name="gReply" value="file"> File to download</label></div></div>
     <textarea id="gPrompt" rows="7" readonly aria-label="Prompt for Claude"></textarea>
     <div class="btnrow"><button type="button" class="primary" id="gCopy">Copy prompt</button></div>
     <div class="btnrow"><a class="ghost" id="gOpen" target="_blank" rel="noopener">Open in Claude</a><a class="ghost" id="gOpenGpt" target="_blank" rel="noopener">Open in ChatGPT</a></div>
     <h4>Import a generated guide</h4>
-    <div class="btnrow"><button type="button" class="primary" id="gPaste">Paste guide</button></div>
+    <div class="btnrow"><button type="button" class="primary" id="gPaste">Paste guide</button><button type="button" class="primary" id="gFileBtn">Import file</button></div>
+    <input type="file" id="gFile" accept=".json,.txt,application/json,text/plain" multiple hidden>
     <textarea id="gImport" rows="3" placeholder="Or paste the data block here by hand (one part at a time, or all of them at once)" aria-label="Guide data from the assistant"></textarea>
     <div class="btnrow"><button type="button" class="ghost" id="gImportBtn">Add guide</button></div>
     <p id="gMsg" role="status"></p>
@@ -699,7 +703,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.27.1"></script>
+<script src="common.js?v=3.28.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2933,15 +2937,26 @@ function importGuide(text){
   return head + (r.merged ? `Merged into ${g.area.name || 'your guide'}: ${n(added)} added, ${n(updated)} combined (${g.places.length} in total).`
                           : `Added ${n(g.places.length)}${g.area.name ? ' for ' + g.area.name : ''}.`);
 }
-/* The REPLY rules shared by every guide prompt: the data in parts of a few places each, so no single reply runs so long
-   that the assistant's stream times out (ChatGPT does this on long code blocks). Wander folds the parts back together. */
+/* The REPLY rules shared by every guide prompt, in the form picked under "Reply as" (wander.guideReply):
+   - parts: the data in code blocks of a few places each, so no single reply runs so long that the assistant's stream
+     times out (ChatGPT does this on long code blocks). Wander folds the parts back together.
+   - file: one wander.json written with the assistant's code tool and downloaded, then opened with Import file
+     (the code tool writes it in steps, so no single step is long; falls back to parts where files can't be made). */
 function replyRules(schema, ul, per = 8){   // 8 places a part; town-wide guides, whose entries are short, 12 (12/16 in 3.26.1 timed out in ChatGPT)
+  const shape = schema.replace('{"wander":1', '{"wander":1,"part":1,"parts":1');
+  if(store.get('guideReply', 'parts') === 'file') return `Do not build a pamphlet, artifact, canvas or web page — I only need the data, in ${langName(ul)}, as one file to download:
+- Do all the research first. Then use your code tool (Python) to write everything into one UTF-8 file named wander.json, and give me its download link. Do not paste the JSON into the chat.
+- Build the file in several steps if it is long (the area first, then a few places per step), so no single step gets too long. Before giving me the link, load the finished file with json.load to check it is valid and holds every place.
+- The file holds one JSON object with "part":1, "parts":1, the full area and every place.
+- If you cannot make files, send the data in \`\`\`json code blocks instead, ${per} places per reply ("part" and "parts" numbered, the full area only in part 1), ending each reply but the last with: Send any message (even just ".") for part N of M.
+The file has exactly this shape:
+${shape}`;
   return `Do not build a pamphlet, artifact, canvas or web page — I only need the data, in ${langName(ul)}. Send it in parts so that no single reply gets too long:
 - Do all the research first. Then each reply holds one short sentence and one \`\`\`json code block of valid JSON only (no comments, no trailing commas).
 - Part 1 has "part":1, "parts" (how many parts you will send in all), the full area and the first ${per} places. Each later part has the next "part" number, the same "parts", an area with only its name, lat and lon, and up to ${per} more places. With ${per} places or fewer, send everything as part 1 with "parts":1.
 - After every part but the last, stop and end with: Send any message (even just ".") for part N of M. Whatever I send next, even a single character, means "send the next part".
 Each part has exactly this shape:
-${schema.replace('{"wander":1', '{"wander":1,"part":1,"parts":1')}`;
+${shape}`;
 }
 /* Assistants' coordinates are often off; addresses are usually right. Look each address up in OpenStreetMap
    (one a second, in the background) and move the pin there, unless the guide's pin came from a precise source. */
@@ -3347,6 +3362,8 @@ $('#depthHelpBtn').onclick = ()=>{ const b = $('#depthHelpBtn'), open = b.getAtt
 { const saved = String(store.get('guideRadius', 1609)), radios = [...document.querySelectorAll('input[name="gRadius"]')];
   (radios.find(r=>r.value===saved) || radios.find(r=>r.value==='1609')).checked = true;
   radios.forEach(r=>r.onchange = ()=>{ store.set('guideRadius', +r.value); updateGuideSheet(); }); }
+{ const v = store.get('guideReply', 'parts');   // Reply as: parts to paste, or one file to download (both modes)
+  document.querySelectorAll('input[name="gReply"]').forEach(r => { r.checked = r.value === v; r.onchange = () => { store.set('guideReply', r.value); updateGuideSheet(); }; }); }
 $('#gCopy').onclick = ()=>copyText($('#gPrompt').value, $('#gCopy'));
 $('#gCopyCoords').onclick = ()=>copyText($('#gCoords').textContent, $('#gCopyCoords'));
 $('#gPaste').onclick = async ()=>{
@@ -3355,6 +3372,16 @@ $('#gPaste').onclick = async ()=>{
   catch(e){ $('#gMsg').textContent = 'Wander can’t read the clipboard here — paste into the box below instead.'; $('#gImport').focus(); return; }
   try{ $('#gMsg').textContent = importGuide(text); updateGuideSheet(); }
   catch(e){ $('#gMsg').textContent = 'The clipboard doesn’t hold a guide yet: tap Copy on the code block in Claude or ChatGPT first.'; }
+};
+$('#gFileBtn').onclick = ()=>{ $('#gFile').value = ''; $('#gFile').click(); };
+$('#gFile').onchange = async ()=>{   // the wander.json the assistant made (or several saved parts)
+  const files = [...$('#gFile').files]; if(!files.length) return;
+  const msgs = [];
+  for(const f of files){
+    try{ msgs.push(importGuide(await f.text())); }
+    catch(e){ msgs.push(`${f.name} isn’t a Wander guide (${e.message}).`); }
+  }
+  $('#gMsg').textContent = msgs[msgs.length - 1] + (msgs.length > 1 ? ` (${files.length} files)` : ''); updateGuideSheet();
 };
 $('#gImportBtn').onclick = ()=>{ try{ $('#gMsg').textContent = importGuide($('#gImport').value); $('#gImport').value = ''; updateGuideSheet(); }catch(e){ $('#gMsg').textContent = 'Could not read that: ' + e.message; } };
 $('#guideBtn').onclick = ()=>{ $('#guide').open ? ($('#guide').open = false) : openGuide(); };

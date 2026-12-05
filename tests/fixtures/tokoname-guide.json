@@ -1,0 +1,1031 @@
+{
+  "wander": 1,
+  "part": 1,
+  "parts": 1,
+  "area": {
+    "name": "Tokoname, Aichi, Japan",
+    "lat": 34.88832,
+    "lon": 136.84567,
+    "indigenousName": "",
+    "summary": "Archaeological evidence from the municipality includes a Middle Jomon shell midden and Yayoi settlement finds, revealing communities living here long before the pottery industry. No distinct contemporary Indigenous community or locally attested Indigenous name was established in the consulted sources. Tokoname developed into a major medieval pottery center, and industrial production later transformed the hills and streets. Its surviving workshops, kilns, merchant buildings and festivals preserve that history.",
+    "keyPoints": [
+      "The earliest recorded local archaeological evidence is Jomon-period; the shell midden is outside the central walking area and is not pinned.",
+      "Tokoname is one of Japan’s Six Ancient Kilns.",
+      "The pottery walking route began in 1972 to preserve and interpret the industrial townscape.",
+      "Some historic landmarks also provided settings for A Whisker Away."
+    ],
+    "timeline": [
+      {
+        "date": "Middle Jomon period",
+        "text": "Shell midden evidence in the wider municipality includes shells, pottery and human remains."
+      },
+      {
+        "date": "Yayoi period",
+        "text": "Archaeological finds from Yamanokami document later settlement."
+      },
+      {
+        "date": "12th century",
+        "text": "Tokoname pottery tradition established."
+      },
+      {
+        "date": "19th century",
+        "text": "Commercial shipping and industrial ceramic pipe production flourished."
+      },
+      {
+        "date": "1905",
+        "text": "Six central communities began the joint float festival tradition."
+      },
+      {
+        "date": "1954",
+        "text": "Tokoname became a city."
+      },
+      {
+        "date": "1972",
+        "text": "Pottery Footpath launched."
+      },
+      {
+        "date": "2020",
+        "text": "A Whisker Away depicted locations in the city."
+      }
+    ],
+    "trivia": [
+      "Discarded pipe-firing supports were reused as non-slip street paving."
+    ],
+    "sources": [
+      {
+        "title": "Tokoname city heritage: historic sites",
+        "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1004356/1008168/1008147.html"
+      },
+      {
+        "title": "Tokoname municipal history album",
+        "url": "https://www.city.tokoname.aichi.jp/_res/projects/default_project/_page_/001/008/466/1984.pdf#page=5"
+      },
+      {
+        "title": "Tarumi history society: Yamanokami archaeological finds",
+        "url": "https://tarumiku.jp/wp-content/uploads/2022/03/taruminomukashi.pdf#page=12"
+      },
+      {
+        "title": "Japan Tourism Agency: Tokoname Ware",
+        "url": "https://www.mlit.go.jp/tagengo-db/en/R5-00620.html"
+      },
+      {
+        "title": "Tokoname municipal overview",
+        "url": "https://www.city.tokoname.aichi.jp/_res/projects/default_project/_page_/001/004/136/R5seusiu.pdf#page=3"
+      },
+      {
+        "title": "Japan Tourism Agency: Pottery Footpath",
+        "url": "https://www.mlit.go.jp/tagengo-db/en/R5-00614.html"
+      },
+      {
+        "title": "City: festival float catalogue",
+        "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1003042/index.html"
+      },
+      {
+        "title": "Tokoname Tourism Association: A Whisker Away film locations",
+        "url": "https://www.tokoname-kankou.net/feature/detail/30/"
+      },
+      {
+        "title": "Tokoname tourism: Dokanzaka",
+        "url": "https://www.tokoname-kankou.net/spot/detail/7/"
+      }
+    ],
+    "terms": [
+      {
+        "text": "Jomon",
+        "wiki": "Jōmon period",
+        "lang": "en"
+      },
+      {
+        "text": "Yayoi",
+        "wiki": "Yayoi period",
+        "lang": "en"
+      },
+      {
+        "text": "A Whisker Away",
+        "wiki": "A Whisker Away",
+        "lang": "en"
+      }
+    ]
+  },
+  "places": [
+    {
+      "id": null,
+      "name": "Segi Sea-Turtle Graves",
+      "localName": "瀬木の亀墓",
+      "indigenousName": "",
+      "kind": "Memorial",
+      "lat": 34.88875,
+      "lon": 136.84864,
+      "located": "Wander pin; museum gives the precise position relative to the six Jizo inside the cemetery, not coordinates.",
+      "address": "Segi communal cemetery, beside Tokoname East Elementary School, Tokoname",
+      "folklore": true,
+      "summary": "Two stone memorials commemorate sea turtles that washed ashore dead. According to local tradition, praying here brings longevity and improvement in study and calligraphy. The municipal museum records the inscriptions and an unusual ceramic turtle beside them.",
+      "seeToday": "Look beside the six Jizo statues for the two inscribed memorials and damaged ceramic turtle.",
+      "keyPoints": [
+        "The cemetery was relocated after repeated floods and storm surges.",
+        "The two signs disagree on the precise date of the second turtle."
+      ],
+      "timeline": [
+        {
+          "date": "1885",
+          "text": "Cemetery relocated."
+        },
+        {
+          "date": "1922",
+          "text": "First turtle buried according to the cemetery sign."
+        },
+        {
+          "date": "1930s",
+          "text": "Second turtle memorial established; dates conflict."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tounomori Museum: Segi turtle graves and inscriptions",
+          "url": "https://www.tokoname-tounomori.jp/tokonamewoyomu/seginokame/"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q117220443",
+      "name": "Tokoname Tounomori Museum",
+      "localName": "とこなめ陶の森資料館",
+      "indigenousName": "",
+      "kind": "Museum",
+      "lat": 34.8866,
+      "lon": 136.84979,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "4-203 Segicho, Tokoname",
+      "folklore": false,
+      "summary": "The city museum presents the pottery industry from the late Heian period through industrialization using vessels and tools. Finds from the Yayoi-period Yamanokami archaeological site are held here, according to the Tarumi history society.",
+      "seeToday": "View the permanent ceramics displays; ask staff about archaeological holdings.",
+      "keyPoints": [
+        "The national heritage designation covers pottery tools and products as well as the surviving climbing kiln."
+      ],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "City: Tounomori Museum",
+          "url": "https://www.city.tokoname.aichi.jp/shisetsu/tounomori/1001901.html"
+        },
+        {
+          "title": "Tarumi history society: Yamanokami archaeological finds",
+          "url": "https://tarumiku.jp/wp-content/uploads/2022/03/taruminomukashi.pdf#page=12"
+        },
+        {
+          "title": "Cultural Heritage Online: tools, products and climbing kiln",
+          "url": "https://online.bunka.go.jp/heritages/detail/169955"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q117220457",
+      "name": "Tokoname Ceramics Research Institute",
+      "localName": "とこなめ陶の森陶芸研究所",
+      "indigenousName": "",
+      "kind": "Modernist building",
+      "lat": 34.88685,
+      "lon": 136.8506,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "7-22 Okujo, Tokoname",
+      "folklore": false,
+      "summary": "Architect Sutemi Horiguchi designed this reinforced-concrete ceramics institute in 1961. Purple ceramic tiles and projecting horizontal balconies give its exterior a distinctive modern character. The institute displays historical ceramics and trains future potters on the same grounds.",
+      "seeToday": "Look for the purple tiles, cantilevered features and registered entrance gate.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1961",
+          "text": "Main building and gate constructed."
+        },
+        {
+          "date": "2023",
+          "text": "Both registered as national tangible cultural properties."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Cultural Heritage Online: ceramics research institute",
+          "url": "https://online.bunka.go.jp/heritages/detail/590386"
+        },
+        {
+          "title": "City: ceramics research institute",
+          "url": "https://www.city.tokoname.aichi.jp/shisetsu/tounomori/1001160.html"
+        },
+        {
+          "title": "National heritage database: ceramics institute gate",
+          "url": "https://kunishitei.bunka.go.jp/heritage/detail/101/00014615"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q116908449",
+      "name": "Daizen-in",
+      "localName": "大善院",
+      "indigenousName": "",
+      "kind": "Buddhist temple",
+      "lat": 34.88517,
+      "lon": 136.84847,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "5-20 Okujo, Tokoname",
+      "folklore": true,
+      "summary": "Temple tradition traces the institution to a monastery founded in 684 and recounts a visit by Kukai, who left a sacred image and water. The local lord Mizuno Tadatsuna rebuilt six religious buildings in 1469. The complex also preserves unusual twentieth-century ceramic architecture.",
+      "seeToday": "See the temple grounds, ceramic walls and old juniper, respecting worshippers.",
+      "keyPoints": [
+        "The sacred water story is religious tradition, not independently established history.",
+        "The relocated Kannon hall formerly served as painter Hashimoto Kansetsu’s studio."
+      ],
+      "timeline": [
+        {
+          "date": "684",
+          "text": "Traditional date of the predecessor monastery."
+        },
+        {
+          "date": "1469",
+          "text": "Rebuilding attributed to Mizuno Tadatsuna."
+        },
+        {
+          "date": "1494",
+          "text": "A guardian shrine was established according to temple history."
+        },
+        {
+          "date": "2013",
+          "text": "Ceramic building-material collection registered in architectural archives."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname tourism: Daizen-in",
+          "url": "https://www.tokoname-kankou.net/spot/detail/112/"
+        },
+        {
+          "title": "Aichi Prefecture: designated cultural properties",
+          "url": "https://www.pref.aichi.jp/soshiki/bunkazai/0000085760.html"
+        }
+      ],
+      "terms": [
+        {
+          "text": "Kukai",
+          "wiki": "Kūkai",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q136092026",
+      "name": "Hoju-in",
+      "localName": "宝樹院",
+      "indigenousName": "",
+      "kind": "Buddhist temple",
+      "lat": 34.88433,
+      "lon": 136.84419,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "1-52 Okujo, Tokoname",
+      "folklore": false,
+      "summary": "The local museum friends society records that a retiring priest founded Hoju-in on a coastal hill in 1521. It holds a city-designated wooden eleven-headed Kannon statue from the Muromachi period.",
+      "seeToday": "See the temple from its approach; the historic statue may not be publicly displayed.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1521",
+          "text": "Recorded foundation."
+        },
+        {
+          "date": "1969",
+          "text": "Kannon statue designated municipal cultural property."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Museum friends society: Hoju-in temple bell",
+          "url": "https://www.tokoname-tounomori.jp/wp-content/uploads/2021/06/tomonokai_5.pdf#page=2"
+        },
+        {
+          "title": "Local temple guide: Hoju-in",
+          "url": "https://jinja.dr-leather.com/houjuin-okujou-tokoname/"
+        },
+        {
+          "title": "City: designated tangible cultural properties",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1004356/1008168/1008143.html"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Tokoishi Shrine",
+      "localName": "常石神社",
+      "indigenousName": "",
+      "kind": "Shinto shrine",
+      "lat": 34.88777,
+      "lon": 136.8511,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "7-23 Okujo, Tokoname",
+      "folklore": false,
+      "summary": "This shrine shares the central Tokoname float festival with Shinmei Shrine. The municipal catalogue traces the festival to celebrations following the Russo-Japanese War, later combined with shrine observances and remembrance for the war dead.",
+      "seeToday": "See the shrine approach and worship buildings; floats are seasonal.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1905",
+          "text": "Six districts participated in the victory celebration."
+        },
+        {
+          "date": "1946",
+          "text": "Festival resumed after wartime interruption."
+        },
+        {
+          "date": "1975",
+          "text": "Festival moved to the second weekend in April."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "City: festival float catalogue",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1003042/index.html"
+        },
+        {
+          "title": "Aichi religious corporations register, p.164",
+          "url": "https://www.pref.aichi.jp/uploaded/attachment/607301.pdf#page=164"
+        }
+      ],
+      "terms": [
+        {
+          "text": "Russo-Japanese War",
+          "wiki": "Russo-Japanese War",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Seifu’s Pottery Workshop",
+      "localName": "清風の陶房",
+      "indigenousName": "",
+      "kind": "Artist workshop",
+      "lat": 34.88542,
+      "lon": 136.8436,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Central Tokoname, pottery footpath",
+      "folklore": false,
+      "summary": "This was the studio of ceramic sculptor Seifu Shibayama, great-grandfather of filmmaker Tomotaka Shibayama. It inspired the Hinode family home in the 2020 animated movie A Whisker Away.",
+      "seeToday": "Look for the historic workshop; check local access before entering.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "2020",
+          "text": "Workshop represented in the animated film."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname Tourism Association: A Whisker Away film locations",
+          "url": "https://www.tokoname-kankou.net/feature/detail/30/"
+        }
+      ],
+      "terms": [
+        {
+          "text": "A Whisker Away",
+          "wiki": "A Whisker Away",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Ichiki Bridge",
+      "localName": "いちき橋",
+      "indigenousName": "",
+      "kind": "Bridge",
+      "lat": 34.88983,
+      "lon": 136.84043,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Between Sakaemachi and Togomachi, Tokoname",
+      "folklore": false,
+      "summary": "Built in 1921, this bridge provided an important elevated connection through the pottery district. In A Whisker Away it appears during the heroine’s journey home in cat form.",
+      "seeToday": "Cross the bridge on the public route and look over the pottery town.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1921",
+          "text": "Bridge built."
+        },
+        {
+          "date": "2020",
+          "text": "Appeared in the animated film."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname Tourism Association: A Whisker Away film locations",
+          "url": "https://www.tokoname-kankou.net/feature/detail/30/"
+        },
+        {
+          "title": "Meitetsu Tourism: film location map",
+          "url": "https://www.mwt.co.jp/myado/special/nakineko/"
+        }
+      ],
+      "terms": [
+        {
+          "text": "A Whisker Away",
+          "wiki": "A Whisker Away",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Dokanzaka Clay Pipe Slope",
+      "localName": "土管坂",
+      "indigenousName": "",
+      "kind": "Historic alley",
+      "lat": 34.88758,
+      "lon": 136.83982,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "4 Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "Discarded industrial ceramics became architecture here: Meiji-era pipes face early Showa shochu bottles across the lane, and waste firing rings provide traction underfoot. It also served as a setting for A Whisker Away.",
+      "seeToday": "Compare the two ceramic retaining walls and the textured paving.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname tourism: Dokanzaka",
+          "url": "https://www.tokoname-kankou.net/spot/detail/7/"
+        },
+        {
+          "title": "Japan Tourism Agency: walking trail interpretation",
+          "url": "https://www.mlit.go.jp/tagengo-db/common/001781626.pdf#page=2"
+        },
+        {
+          "title": "Meitetsu Tourism: film location map",
+          "url": "https://www.mwt.co.jp/myado/special/nakineko/"
+        }
+      ],
+      "terms": [
+        {
+          "text": "A Whisker Away",
+          "wiki": "A Whisker Away",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Hoju Koie Ceramic Statue",
+      "localName": "鯉江方寿翁陶像",
+      "indigenousName": "",
+      "kind": "Ceramic statue",
+      "lat": 34.8836,
+      "lon": 136.8435,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Segi / central Tokoname",
+      "folklore": false,
+      "summary": "Koie Hoju (1821–1901), celebrated as a founder of modern Tokoname pottery, introduced multi-chamber climbing kilns for hard-fired wares and helped mass-produce ceramic pipes. Sculptor Hirano Kasho made this ceramic likeness.",
+      "seeToday": "Look for the standing ceramic figure; its exact position should be confirmed locally.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1821–1901",
+          "text": "Lifetime of Koie Hoju."
+        }
+      ],
+      "trivia": [
+        "The city records a ceremony at the statue each November 3."
+      ],
+      "sources": [
+        {
+          "title": "City: tangible folk cultural properties",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1004356/1008168/1008145.html"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Toeigama Climbing Kiln",
+      "localName": "陶栄窯（登窯）",
+      "indigenousName": "",
+      "kind": "Industrial kiln",
+      "lat": 34.88624,
+      "lon": 136.83997,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "6-141 and 142 Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "The last surviving climbing kiln in Tokoname has eight linked firing chambers ascending a roughly twenty-degree slope. Built in 1887, it operated until 1974 and is protected as nationally important folk heritage.",
+      "seeToday": "See the brick chambers and ten chimneys from the visitor route.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1887",
+          "text": "Built."
+        },
+        {
+          "date": "1974",
+          "text": "Final firing."
+        },
+        {
+          "date": "1982",
+          "text": "Added to national designation."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Cultural Heritage Online: tools, products and climbing kiln",
+          "url": "https://online.bunka.go.jp/heritages/detail/169955"
+        },
+        {
+          "title": "Japan Heritage: climbing kiln",
+          "url": "https://japan-heritage.bunka.go.jp/ja/culturalproperties/result/3303/"
+        },
+        {
+          "title": "Japan Tourism Agency: walking trail interpretation",
+          "url": "https://www.mlit.go.jp/tagengo-db/common/001781626.pdf#page=2"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q109368826",
+      "name": "Climbing Kiln Plaza and Exhibition Workshop",
+      "localName": "登窯広場・展示工房館",
+      "indigenousName": "",
+      "kind": "Industrial museum",
+      "lat": 34.88641,
+      "lon": 136.83959,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "The plaza and exhibition hall preserve industrial pottery heritage, including a square downdraft kiln fired from two sides. In A Whisker Away the plaza becomes a sheltering place in the rainy festival sequence.",
+      "seeToday": "See the preserved kiln and pottery monuments; check exhibition opening times.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Municipal facility specification: kiln plaza and Takita house",
+          "url": "https://www.city.tokoname.aichi.jp/_res/projects/default_project/_page_/001/003/332/tokonameshinoborigamahirobaoyobikaisendonnyatakitake_shiyousho_20230803shuusei.pdf#page=2"
+        },
+        {
+          "title": "Tokoname Tourism Association: A Whisker Away film locations",
+          "url": "https://www.tokoname-kankou.net/feature/detail/30/"
+        },
+        {
+          "title": "Meitetsu Tourism: film location map",
+          "url": "https://www.mwt.co.jp/myado/special/nakineko/"
+        }
+      ],
+      "terms": [
+        {
+          "text": "A Whisker Away",
+          "wiki": "A Whisker Away",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q11486878",
+      "name": "Takita Shipping Merchant House",
+      "localName": "廻船問屋瀧田家",
+      "indigenousName": "",
+      "kind": "Merchant house",
+      "lat": 34.88792,
+      "lon": 136.83917,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "4-75 Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "Built around 1850, this was the home of a prosperous coastal shipping merchant family. It preserves domestic furnishings, ceramics and objects explaining Tokoname’s maritime trade.",
+      "seeToday": "Visit the restored house and examine the maritime exhibits and oil lamp.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "c. 1850",
+          "text": "House constructed."
+        },
+        {
+          "date": "2000",
+          "text": "Restored home opened to visitors."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Takita house official website",
+          "url": "https://takitake.com/"
+        },
+        {
+          "title": "Japan Tourism Agency: walking trail interpretation",
+          "url": "https://www.mlit.go.jp/tagengo-db/common/001781626.pdf#page=2"
+        },
+        {
+          "title": "Aichi tourism: Tokonyan and cat street",
+          "url": "https://www.aichinow.pref.aichi.jp/features/detail/222/"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Denden-zaka",
+      "localName": "でんでん坂",
+      "indigenousName": "",
+      "kind": "Historic alley",
+      "lat": 34.8878,
+      "lon": 136.8392,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Near Takita house, Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "Named for the hill formerly called Denden-yama, this narrow slope incorporates discarded ceramic firing rings underfoot and rows of ceramic liquor bottles in its walls.",
+      "seeToday": "Look for the rings in the pavement and bottles built into the retaining wall.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname tourism: Dendenzaka",
+          "url": "https://www.tokoname-kankou.net/spot/detail/252/"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": "Q106852586",
+      "name": "Shinmei Shrine",
+      "localName": "神明社",
+      "indigenousName": "",
+      "kind": "Shinto shrine",
+      "lat": 34.88567,
+      "lon": 136.83983,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "6-200 Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "Shinmei Shrine is one of the two principal shrine settings of central Tokoname’s float festival. Its stone stairway and ceramic guardian lions also inspired the opening festival sequence in A Whisker Away.",
+      "seeToday": "See the stone stairway and locally made guardian figures.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1905",
+          "text": "Origins of joint district float festival."
+        },
+        {
+          "date": "1946",
+          "text": "Festival resumed after wartime suspension."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Aichi Film Commission: Shinmei shrine",
+          "url": "https://film.pref.aichi.jp/location/detail/120"
+        },
+        {
+          "title": "City: festival float catalogue",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1003042/index.html"
+        },
+        {
+          "title": "Meitetsu Tourism: film location map",
+          "url": "https://www.mwt.co.jp/myado/special/nakineko/"
+        }
+      ],
+      "terms": [
+        {
+          "text": "A Whisker Away",
+          "wiki": "A Whisker Away",
+          "lang": "en"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Lucky Cat Street",
+      "localName": "とこなめ招き猫通り",
+      "indigenousName": "",
+      "kind": "Public art",
+      "lat": 34.89034,
+      "lon": 136.83874,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Road from Tokoname Station toward ceramics hall, Tokoname",
+      "folklore": false,
+      "summary": "Local ceramic artists made a series of individually themed beckoning cats to enliven the retaining wall on the approach to the pottery trail. The project also includes lifelike ceramic cats.",
+      "seeToday": "Walk the pavement and inspect the different cats attached to the retaining wall.",
+      "keyPoints": [
+        "A 2013 interview records 39 lucky cats and 11 realistic ceramic cats."
+      ],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Aichi tourism: Tokonyan and cat street",
+          "url": "https://www.aichinow.pref.aichi.jp/features/detail/222/"
+        },
+        {
+          "title": "Interview with Tokoname tourism official, 2013",
+          "url": "https://woman.mynavi.jp/?p=88158"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Tokonyan the Guardian Cat",
+      "localName": "見守り猫 とこにゃん",
+      "indigenousName": "",
+      "kind": "Public sculpture",
+      "lat": 34.89005,
+      "lon": 136.83826,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Above Lucky Cat Street, Tokoname",
+      "folklore": false,
+      "summary": "Installed in 2007 as part of a project to brighten the pottery district entrance, this enormous beckoning-cat head peers from above a retaining wall. It celebrates the city’s ceramic cat production.",
+      "seeToday": "Look up from the street or use the public approach near the sculpture.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "2007",
+          "text": "Tokonyan installed."
+        }
+      ],
+      "trivia": [
+        "The tourism board gives its dimensions as 6.3 metres wide and 3.8 metres high."
+      ],
+      "sources": [
+        {
+          "title": "Aichi tourism: Tokonyan and cat street",
+          "url": "https://www.aichinow.pref.aichi.jp/features/detail/222/"
+        },
+        {
+          "title": "Interview with Tokoname tourism official, 2013",
+          "url": "https://woman.mynavi.jp/?p=88158"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Moon Chair Plaza",
+      "localName": "月の椅子広場",
+      "indigenousName": "",
+      "kind": "Public art",
+      "lat": 34.8825,
+      "lon": 136.84181,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "2 Ichibacho, Tokoname",
+      "folklore": false,
+      "summary": "The plaza commemorates ceramic seating created for the 1970 Osaka Expo. Local potters and students produced chairs in varied shapes for visitors; the project is remembered through the Moon Chair name and surviving examples.",
+      "seeToday": "Look for the sculptural ceramic seats in the plaza.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1970",
+          "text": "Ceramic Moon Chairs exhibited at the Osaka Expo."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Hitachi magazine: ceramics trail and Moon Chair",
+          "url": "https://www.hitachi.co.jp/products/it/magazine/hitac/document/2018/09/1809.pdf#page=9"
+        },
+        {
+          "title": "Local photographic festival account, 2025",
+          "url": "https://midorineko-cutter-mat.hatenablog.jp/entry/2025/04/15/140842"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Central Shopping Street Ceramic Sculptures",
+      "localName": "陶彫のある商店街",
+      "indigenousName": "",
+      "kind": "Public art trail",
+      "lat": 34.88243,
+      "lon": 136.84145,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "Tokoname Central Shopping Street, Tokoname",
+      "folklore": false,
+      "summary": "About 150 freely donated ceramic sculptures by local makers decorate lanes linking the pottery footpath and INAX museum. A mechanical clock on the shopping street features a potter turning a wheel.",
+      "seeToday": "Explore the public lanes for humorous ceramic figures and the clock.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname tourism: ceramic sculpture shopping street",
+          "url": "https://www.tokoname-kankou.net/spot/detail/12/"
+        },
+        {
+          "title": "Aichi Film Commission: sculpture shopping street",
+          "url": "https://film.pref.aichi.jp/location/detail/113"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "INAX Historic Pipe Kiln and Chimney",
+      "localName": "窯のある広場・資料館",
+      "indigenousName": "",
+      "kind": "Industrial museum",
+      "lat": 34.88159,
+      "lon": 136.84902,
+      "located": "Pin supplied by Wander; the linked source identifies the named place, but the exact coordinates were not independently verified.",
+      "address": "INAX Live Museum, Tokoname",
+      "folklore": false,
+      "summary": "The preserved Taisho-era pipe-factory kiln, building and chimney document the once-thriving industrial ceramics trade. Former Ina Seito restored the structures after changing its name to INAX and opened the museum in 1986.",
+      "seeToday": "See the large historic kiln and approximately 22-metre chimney.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "Taisho period (1912–1926)",
+          "text": "Factory kiln constructed."
+        },
+        {
+          "date": "1986",
+          "text": "Museum opened."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "INAX museum: historic kiln",
+          "url": "https://livingculture.lixil.com/ilm/facility/kiln/kiln_about/"
+        },
+        {
+          "title": "INAX museum facility guide",
+          "url": "https://livingculture.lixil.com/ilm/facility/"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    },
+    {
+      "id": null,
+      "name": "Tokoname Ceramics Hall",
+      "localName": "常滑市陶磁器会館",
+      "indigenousName": "",
+      "kind": "Trade hall",
+      "lat": 34.8906,
+      "lon": 136.839386,
+      "located": "NAVITIME publishes these coordinates and address; municipal record identifies building.",
+      "address": "3-8 Sakaemachi, Tokoname",
+      "folklore": false,
+      "summary": "Completed in October 1970, the ceramics hall served as a showroom and offices for pottery trade organizations and later became the starting point for the historic pottery walking trails.",
+      "seeToday": "See the ceramics display and tourist information inside.",
+      "keyPoints": [],
+      "timeline": [
+        {
+          "date": "1970",
+          "text": "Hall completed."
+        },
+        {
+          "date": "1972",
+          "text": "Pottery Footpath launched."
+        }
+      ],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "City: ceramics hall management history",
+          "url": "https://www.city.tokoname.aichi.jp/_res/projects/default_project/_page_/001/001/449/7-2toujiki.pdf#page=1"
+        },
+        {
+          "title": "NAVITIME: ceramics hall coordinates",
+          "url": "https://www.navitime.co.jp/poi?spot=02301-2300451"
+        },
+        {
+          "title": "Japan Tourism Agency: Pottery Footpath",
+          "url": "https://www.mlit.go.jp/tagengo-db/en/R5-00614.html"
+        }
+      ],
+      "terms": [],
+      "confidence": "high"
+    },
+    {
+      "id": "Q101071458",
+      "name": "Segi historic district",
+      "localName": "瀬木町",
+      "indigenousName": "",
+      "kind": "Historic district",
+      "lat": 34.88697,
+      "lon": 136.84711,
+      "located": "Wander district pin, approximate; city identifies community, not a precise landmark.",
+      "address": "Segicho, Tokoname",
+      "folklore": false,
+      "summary": "Segi is one of the six traditional communities that took part in the 1905 procession commemorating victory in the Russo-Japanese War, which developed into the central district’s float festival.",
+      "seeToday": "Walk public residential streets; the pin is a district reference, not a specific memorial.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "City: festival float catalogue",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1003042/index.html"
+        },
+        {
+          "title": "Tokoname city community districts",
+          "url": "https://www.city.tokoname.aichi.jp/_res/projects/default_project/_page_/001/008/569/2008-2.pdf#page=4"
+        }
+      ],
+      "terms": [],
+      "confidence": "low"
+    },
+    {
+      "id": "Q124218772",
+      "name": "Okujo historic district",
+      "localName": "奥条",
+      "indigenousName": "",
+      "kind": "Historic district",
+      "lat": 34.88475,
+      "lon": 136.84894,
+      "located": "Wander district pin; municipal sources identify district rather than an exact spot.",
+      "address": "Okujo, Tokoname",
+      "folklore": false,
+      "summary": "Okujo is one of the six old communities of central Tokoname. The 1905 celebration brought its float together with those of neighboring districts; the community still has the historic shrine and temple sites nearby.",
+      "seeToday": "Explore public streets; the district pin does not mark a single building.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "City: festival float catalogue",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1003042/index.html"
+        },
+        {
+          "title": "Tokoname city community districts",
+          "url": "https://www.city.tokoname.aichi.jp/_res/projects/default_project/_page_/001/008/569/2008-2.pdf#page=4"
+        },
+        {
+          "title": "Tokoname tourism: Daizen-in",
+          "url": "https://www.tokoname-kankou.net/spot/detail/112/"
+        }
+      ],
+      "terms": [],
+      "confidence": "low"
+    },
+    {
+      "id": null,
+      "name": "Shoju-in",
+      "localName": "正住院",
+      "indigenousName": "",
+      "kind": "Buddhist temple",
+      "lat": 34.87934166666667,
+      "lon": 136.84167222222223,
+      "located": "Wikimedia Commons supplies building-level coordinates; temple address corroborated by the Aichi historic sites council and temple directory.",
+      "address": "1-57 Hojicho, Tokoname",
+      "folklore": false,
+      "summary": "Shoju-in holds a collection of works by painter Takaku Ryuko that appears in the municipal list of nationally or prefecturally designated cultural properties. The temple is also historically connected with Hoju-in, founded in 1521 by its retiring seventh priest.",
+      "seeToday": "View the temple approach and grounds where permitted; paintings may not be on public display.",
+      "keyPoints": [],
+      "timeline": [],
+      "trivia": [],
+      "sources": [
+        {
+          "title": "Tokoname city: national and prefectural cultural properties",
+          "url": "https://www.city.tokoname.aichi.jp/kurashi/gakko/1002943/1003040/1004356/1008142/index.html"
+        },
+        {
+          "title": "Museum friends newsletter: Hoju-in foundation",
+          "url": "https://www.tokoname-tounomori.jp/wp-content/uploads/2021/06/tomonokai_5.pdf#page=2"
+        },
+        {
+          "title": "Wikimedia Commons: Shoju-in coordinates",
+          "url": "https://commons.wikimedia.org/wiki/Category%3ASh%C5%8Dj%C5%AB-in_%28Tokoname%29"
+        }
+      ],
+      "terms": [],
+      "confidence": "medium"
+    }
+  ]
+}
