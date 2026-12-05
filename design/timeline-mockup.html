@@ -9,7 +9,7 @@
 <!-- Design mockup for the vertical timeline (not used by the app yet). Data: the Tokoname AI guide in tests/fixtures,
      plus a few stand-in Wikipedia/Wikidata moments and stand-in photos. URL options: ?view=full, &zoom=dec|cen|all,
      &at=<year>&where=<0..1> (scroll so that year sits there), &unfold=<year a fold starts at>, &expand=<first year of a group>,
-     &open=<moment number> (opened in place), &era=dawn|strata|patina|off, &dark=1. -->
+     &open=<moment number> (opened in place), &cc=jp|gb (whose period names), &dark=1. -->
 <style>
 :root{
   --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
@@ -89,35 +89,32 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-band{position:absolute;left:0;right:0;border-top:1px solid var(--rule)}
 .tlv-band.odd{background:var(--band)}
 .tlv-band.even{background:var(--band2)}
-.tlv-band b{position:sticky;top:6px;display:block;padding:6px 0 0 12px;width:62px;font:600 15px/1.1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums}
+.tlv-band b{position:sticky;top:6px;display:block;padding:6px 0 0 10px;width:48px;font:600 14.5px/1.1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums}
 .tlv-band small{display:block;font:500 10px/1.25 var(--sans);color:var(--muted);margin-top:3px}
-.tlv-rail{position:absolute;left:66px;width:4px;margin-left:-2px;border-radius:2px;background:var(--eg, var(--brass)) 0 0/100% var(--egh, 100%) no-repeat}
+.tlv-rail{position:absolute;left:82px;width:4px;margin-left:-2px;border-radius:2px;background:var(--eg, var(--brass)) 0 0/100% var(--egh, 100%) no-repeat}
 .tlv-rail.open{-webkit-mask:repeating-linear-gradient(#000 0 4px,transparent 4px 8px);mask:repeating-linear-gradient(#000 0 4px,transparent 4px 8px)}
 .tlv-rail.deep{background:var(--e0)}
-:root.era-off .tlv-rail{width:2px;margin-left:-1px;background:var(--brass);opacity:.55}
 /* eras: the line's colour says which era a stretch of years is in */
-.tlv-eras{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:7px;font-size:11.5px;color:var(--muted)}
-.tlv-eras i,.era i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
-:root.era-off .tlv-eras,:root.era-off .era,:root.era-off .tlv-era{display:none}
+.era i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .era{display:block;margin-top:5px;font:600 9.5px/1.2 var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
 .era i{width:4px;height:10px;margin-right:4px;vertical-align:-1px}
 .tlv-era{position:absolute;left:12px;width:50px;transform:translateY(-50%);font:600 9.5px/1.2 var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);z-index:2}
 .tlv-era::after{content:"";position:absolute;left:52px;top:50%;width:8px;border-top:1.5px solid var(--muted)}
-.pal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:14px 20px 0;font-size:12px;color:var(--muted)}
-.pal button{padding:5px 10px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);font-size:12px;color:var(--ink)}
-.pal button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
-.tlv-pal{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--brass)}
-.tlv-tick{position:absolute;left:60px;width:12px;height:1px;background:var(--muted);opacity:.55}
-.tlv-tick span{position:absolute;right:16px;top:-6px;font:500 10px/1 var(--sans);color:var(--muted);white-space:nowrap;font-variant-numeric:lining-nums}
-.tlv-dot{position:absolute;left:66px;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2.5px var(--ground);z-index:2}
+.tlv-per{position:absolute;left:63px;width:13px;border-radius:4px;background:color-mix(in srgb,var(--ink) 7%,transparent);z-index:1}
+.tlv-per.odd{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.tlv-per span{position:absolute;left:0;right:0;top:0;display:block;margin:0 auto;writing-mode:vertical-rl;font:600 9.5px/13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlv-row.open .d small + small{margin-top:1px}
+.tlv-tick{position:absolute;left:58px;width:24px;height:1px;background:var(--muted);opacity:.55}
+.tlv-tick span{position:absolute;right:26px;top:-6px;font:500 10px/1 var(--sans);color:var(--muted);white-space:nowrap;font-variant-numeric:lining-nums}
+.tlv-dot{position:absolute;left:82px;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2.5px var(--ground);z-index:2}
 .tlv-dot.ai{background:var(--ground);box-shadow:inset 0 0 0 2px var(--brass),0 0 0 2.5px var(--ground)}
 .tlv-dot.photo{background:var(--patina)}
 .tlv-dot.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
-.tlv-brk{position:absolute;left:61px;width:10px;border:2px solid var(--brass);border-right:0;border-radius:5px 0 0 5px;z-index:1;opacity:.85}
+.tlv-brk{position:absolute;left:77px;width:10px;border:2px solid var(--brass);border-right:0;border-radius:5px 0 0 5px;z-index:1;opacity:.85}
 .tlv-lines{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
 .tlv-lines path{fill:none;stroke:var(--brass);stroke-opacity:.4;stroke-width:1.2}
 /* moments: compact rows; a group of moments too close to show one by one */
-.tlv-row{cursor:pointer;position:absolute;left:82px;right:2px;height:40px;display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:2px 6px 0 6px;border-radius:9px;z-index:4}
+.tlv-row{cursor:pointer;position:absolute;left:98px;right:2px;height:40px;display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:2px 6px 0 6px;border-radius:9px;z-index:4}
 .tlv-row:active,.tlv-row:focus-visible{background:var(--brass-soft)}
 .tlv-row .d{font:600 14px/1.2 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tlv-row .t i{font-style:normal;color:var(--brass)}
@@ -140,20 +137,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-photo[hidden]{display:none}
 .tlv-photo img{width:100%;max-height:75%;object-fit:contain;border-radius:8px}
 .tlv-photo p{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);margin:0;color:#fff;font-size:14px;text-align:center}
-.tlv-unf{position:absolute;left:82px;right:12px;pointer-events:none;z-index:5}
+.tlv-unf{position:absolute;left:98px;right:12px;pointer-events:none;z-index:5}
 .tlv-refold{position:sticky;top:10px;display:block;margin:10px auto 0;pointer-events:auto;padding:8px 14px;border-radius:999px;background:var(--raise);color:var(--brass);font:600 13px/1 var(--sans);box-shadow:0 2px 10px rgba(0,0,0,.14),inset 0 0 0 1px var(--rule)}
 .tlv-row.ai .t{color:color-mix(in srgb,var(--ink) 88%,var(--brass))}
 .tlv-row{grid-template-columns:62px 1fr 10px}
 .tlv-row.has-img{grid-template-columns:62px 1fr 34px 10px}
 .tlv-row.open,.tlv-row.open.has-img{grid-template-columns:62px 1fr}
 .tlv-row img{width:34px;height:34px;border-radius:6px;object-fit:cover}
-.tlv-grp{position:absolute;left:82px;right:2px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:10px;z-index:4;
+.tlv-grp{position:absolute;left:98px;right:2px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:10px;z-index:4;
   background:var(--raise);box-shadow:0 0 0 1px var(--rule),0 1px 2px rgba(0,0,0,.05)}
 .tlv-grp .d{font:600 14.5px/1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;white-space:nowrap}
 .tlv-grp .n{font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap}
 .tlv-grp .p{font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
 .tlv-grp .c{font-size:13px;color:var(--brass)}
-.tlv-close{position:absolute;left:82px;height:22px;padding:0 8px;font-size:12px;font-weight:500;color:var(--brass);z-index:2}
+.tlv-close{position:absolute;left:98px;height:22px;padding:0 8px;font-size:12px;font-weight:500;color:var(--brass);z-index:2}
 /* folds: long stretches with nothing recorded */
 .tlv-fold{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;background:var(--ground);
   border-top:1.5px dashed color-mix(in srgb,var(--brass) 45%,transparent);border-bottom:1.5px dashed color-mix(in srgb,var(--brass) 45%,transparent)}
@@ -164,27 +161,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-deep h5{margin:0;padding:10px 12px 6px;font:600 11px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .tlv-scale{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:0 12px;font:500 11px/1.3 var(--sans);color:var(--muted);z-index:2}
 .tlv-scale::before,.tlv-scale::after{content:"";flex:1;border-top:1.5px solid var(--muted);opacity:.45}
-.tlv-now{position:absolute;left:90px;height:24px;display:flex;align-items:center;gap:6px;font:600 13px/1 var(--sans);color:var(--brass);z-index:2}
+.tlv-now{position:absolute;left:106px;height:24px;display:flex;align-items:center;gap:6px;font:600 13px/1 var(--sans);color:var(--brass);z-index:2}
 .tlv-now small{font-weight:500;color:var(--muted)}
-.tlv-nowdot{position:absolute;left:66px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 4px var(--brass-soft);z-index:3}
+.tlv-nowdot{position:absolute;left:82px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 4px var(--brass-soft);z-index:3}
 /* overview bar: the whole span at true scale */
 .tlv-ov{position:absolute;right:7px;top:14px;bottom:14px;width:14px;border-radius:7px;background:var(--surface);background-image:var(--ovg,none);box-shadow:inset 0 0 0 1px var(--rule);z-index:4;touch-action:none;cursor:pointer}
 .tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--ground);opacity:.9}
-:root.era-off .tlv-ov i{background:var(--brass)}
 .tlv-ov i.ai{opacity:.45}
 .tlv-ov .win{position:absolute;left:-2px;right:-2px;border-radius:5px;background:color-mix(in srgb,var(--brass) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--brass)}
 :root{--e0:#24076b;--e1:#7a0b49;--e2:#a8372c;--e3:#b37107;--e4:#aaa812}
 :root.dark{--e0:#5f59bb;--e1:#c95a8c;--e2:#f47c6c;--e3:#ffad44;--e4:#e7e665}
-:root.era-strata{--e0:#4f0005;--e1:#583f02;--e2:#4c7004;--e3:#08977f;--e4:#08b1e5}
-:root.era-strata.dark{--e0:#af3d38;--e1:#ab7e07;--e2:#88b646;--e3:#11e0bd;--e4:#b4e7ff}
-:root.era-patina{--e0:#002d31;--e1:#03513a;--e2:#656903;--e3:#9e7d07;--e4:#e68633}
-:root.era-patina.dark{--e0:#047781;--e1:#009e75;--e2:#a6ad24;--e3:#e7bc36;--e4:#ffd4b7}
-:root.era-off{--e0:var(--brass);--e1:var(--brass);--e2:var(--brass);--e3:var(--brass);--e4:var(--brass)}
 </style>
 </head>
 <body>
 <div class="phone">
-  <div class="pal" id="pal">Mockup · era colours: <button data-era="dawn">Dawn</button><button data-era="strata">Earth to sky</button><button data-era="patina">Patina</button><button data-era="off">Off</button></div>
   <p class="area-lvl">About this area</p>
   <article class="card">
     <h3>常滑市</h3>
@@ -202,7 +192,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div class="tlv-top"><div><h2>Tokoname</h2><p id="tlvCount"></p></div><button class="tlv-x" id="tlvClose" aria-label="Close">×</button></div>
     <div class="tlv-zoom" role="group" aria-label="Zoom"><button data-z="dec">Decades</button><button data-z="cen">Centuries</button><button data-z="all">All</button></div>
     <div class="tlv-key"><span><i></i>Wikipedia / Wikidata</span><span><i class="ai"></i>AI guide</span><span><i class="photo"></i>Photo</span></div>
-    <div class="tlv-eras" id="tlvEras"></div>
   </div>
   <div class="tlv-body">
     <div class="tlv-scroll" id="tlvScroll"><div class="tlv-canvas" id="tlvCanvas"></div></div>
@@ -255,15 +244,19 @@ const RAW = [
 /* Eras: worldwide, rough on purpose (local periods differ); "Living memory" is the last 80 years */
 const ERAS = [{n: 'Ancient & earlier', s: 'Ancient', to: 500}, {n: 'Medieval', to: 1500}, {n: 'Early modern', to: 1800}, {n: 'Modern', to: NOW - 80}, {n: 'Living memory', to: 1e9}];
 const eraOf = y => ERAS.findIndex(e => y < e.to);
+/* Each country's own periods, shown in a strip beside the line (the colours stay the world eras). A period ends where the next begins. */
+const PERIODS = {
+  jp: [['Jōmon', -14000], ['Yayoi', -300], ['Kofun', 250], ['Asuka', 538], ['Nara', 710], ['Heian', 794], ['Kamakura', 1185, 1333], ['Muromachi', 1336],
+       ['Azuchi–Momoyama', 1573], ['Edo', 1603], ['Meiji', 1868], ['Taishō', 1912], ['Shōwa', 1926], ['Heisei', 1989], ['Reiwa', 2019]],
+  gb: [['Neolithic', -4000], ['Bronze Age', -2500], ['Iron Age', -800], ['Roman', 43], ['Anglo-Saxon', 410], ['Norman', 1066], ['Plantagenet', 1154], ['Tudor', 1485],
+       ['Stuart', 1603], ['Georgian', 1714], ['Victorian', 1837], ['Edwardian', 1901, 1914]],
+};
+const periods = cc => (PERIODS[cc] || []).map(([n, from, to], i, a) => ({n, from, to: to ?? (a[i + 1] ? a[i + 1][1] : 1e9)}));
+const periodOf = y => periods(V.cc).find(p => y >= p.from && y < p.to);
 // a top-to-bottom gradient through the eras between years y0 and y1; pos(year) gives where a year sits; blend: half the soft change at a boundary
 const eraGrad = (pos, y0, y1, blend, unit) => { let i = eraOf(y0); const st = [`var(--e${i}) 0${unit}`];
   for(; i < ERAS.length - 1 && ERAS[i].to < y1; i++){ const p = pos(ERAS[i].to); st.push(`var(--e${i}) ${(p - blend).toFixed(2)}${unit}`, `var(--e${i + 1}) ${(p + blend).toFixed(2)}${unit}`); }
   return st.join(', '); };
-const ERA_NAMES = {dawn: 'Dawn', strata: 'Earth to sky', patina: 'Patina', off: 'Off'};
-function setEra(k){ V.era = k; const r = document.documentElement; Object.keys(ERA_NAMES).forEach(n => r.classList.toggle('era-' + n, n === k));
-  document.querySelectorAll('[data-era]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.era === k)));
-  $('tlvEras').innerHTML = ERAS.map((e, i) => `<span><i style="background:var(--e${i})"></i>${e.n}</span>`).join('') + `<button class="tlv-pal" id="tlvPal">${ERA_NAMES[k]} ⟳</button>`;
-  preview(); if(!$('tlv').hidden) keepPlace(layout); }
 const SRC = {wiki:'Wikipedia', ai:'AI guide', wd:'Wikidata', photo:'Wikimedia Commons'};
 /* Repeats merge: same year, and the shorter text's words mostly in the longer, or a Wikidata date */
 const words = s => new Set(s.toLowerCase().replace(/[^a-z0-9぀-鿿 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|was|were|its|for|with|became|becomes|is)$/.test(w)));
@@ -286,7 +279,8 @@ const srcLinks = e => e.srcs.map(s => s === 'ai' ? `<a href="#">From your AI gui
 const rowCls = e => `tlv-row ${e.kind}${e.thumb ? ' has-img' : ''}${V.open === e.i ? ' open' : ''}`;
 const rowInner = e => { const lead = short(e) !== e.date ? `<i>${esc(e.date)}.</i> ` : '';
   if(V.open !== e.i) return `<span class="d">${esc(short(e))}</span><span class="t">${lead}${esc(e.text)}</span>${e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : ''}<span class="c" aria-hidden="true">▾</span>`;
-  return `<span class="d">${esc(e.date)}${e.y < -1000 ? `<small>${agoText(e.y)}</small>` : ''}</span><span class="t">${esc(e.text)}</span>`
+  const per = periodOf(e.y);
+  return `<span class="d">${esc(e.date)}${per ? `<small>${per.n} period</small>` : ''}${e.y < -1000 ? `<small>${agoText(e.y)}</small>` : ''}</span><span class="t">${esc(e.text)}</span>`
     + (e.thumb ? `<img class="big" alt="${esc(e.text)}" src="${esc(e.thumb)}">` : '') + `<span class="foot">${srcLinks(e)}<button class="cl">close ▴</button></span>`; };
 const dotCls = e => e.kind === 'ai' ? 'ai' : e.kind === 'photo' ? 'photo' : '';
 
@@ -294,8 +288,7 @@ const dotCls = e => e.kind === 'ai' ? 'ai' : e.kind === 'photo' ? 'photo' : '';
 function preview(){
   const deepCut = Math.round((NOW - 3000) / 100) * 100, main = EV.filter(e => e.y >= deepCut), old = EV.length - main.length;
   const y0 = Math.floor(main[0].y / 100) * 100, span = NOW - y0, W = 350, x = y => (y - y0) / span * 100;
-  let bands = V.era === 'off' ? '' : `<i class="tlp-band" style="left:0;right:0;width:auto;background:linear-gradient(to right in oklab, ${eraGrad(x, y0, NOW, .6, '%')})"></i>`;
-  if(V.era === 'off') for(let c = y0; c < NOW; c += 100) if(((c / 100) % 2 + 2) % 2) bands += `<i class="tlp-band" style="left:${x(c)}%;width:${100 / span * 100}%"></i>`;
+  let bands = `<i class="tlp-band" style="left:0;right:0;width:auto;background:linear-gradient(to right in oklab, ${eraGrad(x, y0, NOW, .6, '%')})"></i>`;
   // dots stack upward where they crowd; past 4 high, a count
   const cols = new Map(); let dots = '';
   for(const e of main){ const c = Math.round(x(e.y) / 100 * W / 8); const n = (cols.get(c) || 0) + 1; cols.set(c, n);
@@ -319,7 +312,7 @@ function preview(){
    with a bracket on the line over the years they span. Opening a group makes room for it (a dotted stretch of line).
    Stretches with nothing recorded fold away; the deep past (over 3,000 years ago) is on a ×10 scale above. */
 const V = {zoom: Q.get('zoom') || 'cen', unfolded: new Set((Q.get('unfold') || '').split(',').filter(Boolean).map(Number)),
-  era: Q.get('era') || 'dawn', expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), open: Q.get('open') ? +Q.get('open') : null, map: null};
+  cc: Q.get('cc') || 'jp', expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), open: Q.get('open') ? +Q.get('open') : null, map: null};
 const ZOOM = {dec: {k: 9, fold: 60}, cen: {k: 3, fold: 250}, all: {k: 0, fold: 300}};
 const ROW = 44, FOLD = 62, PAD = 14;   // a row's height; a fold's; years kept either side of a fold, as a share of the fold threshold
 
@@ -383,16 +376,23 @@ function layout(keep){   // keep: the data-k of an element to hold still on the 
     return b + A[A.length - 1].s; };
   const stretched = []; for(let i = 0; i < A.length - 1; i++) if(Math.abs(A[i + 1].s - A[i].s) > .5) stretched.push([A[i].y, A[i + 1].y, map(A[i].y) , A[i + 1].s + base(A[i + 1].y)]);
   const end = map(NOW);
+  // local periods: a strip just left of the line, its name standing up the strip and staying in view while you scroll
+  const pos = y => y < deepCut ? (deep.length ? deepPx(Math.min(aMax, NOW - y)) : map(start)) : y < start ? map(start) : map(Math.min(y, NOW));
+  periods(V.cc).forEach((pr, i) => { if(pr.to <= EV[0].y - 2000 || pr.from >= NOW) return; let pieces = [[pos(pr.from), pos(pr.to)]];
+    for(const s of segs.filter(s => s.fold != null)){ const fa = map(s.y0), fb = map(s.y1);   // a fold cuts the strip: each side gets its own piece
+      pieces = pieces.flatMap(([a, b]) => fb <= a || fa >= b ? [[a, b]] : [[a, fa], [fb, b]].filter(([x, y]) => y - x > 3)); }
+    pieces.forEach(([a, b], j) => { if(b - a < 3) return;
+      html += `<div class="tlv-per ${i % 2 ? 'odd' : ''}" data-k="p${i}-${j}" style="top:${a + 1}px;height:${b - a - 2}px" title="${pr.n} period">${b - a > 30 ? `<span>${pr.n}</span>` : ''}</div>`; }); });
 
   // 4. centuries, decade ticks, the line, folds, Now
   let shownEra = -1;
   for(let c = Math.floor(start / 100) * 100; c < NOW; c += 100){
     const a = map(Math.max(c, start)), b = map(Math.min(c + 100, NOW)); if(b - a < 2) continue;
-    const big = b - a > (c < 0 ? 44 : 26), er = eraOf(Math.max(c, start)), eraTag = b - a > 70 && er !== shownEra ? `<span class="era"><i style="background:var(--e${er})"></i>${ERAS[er].s || ERAS[er].n}</span>` : '';
+    const big = b - a > (c < 0 ? 44 : 26), er = eraOf(Math.max(c, start)), eraTag = !periods(V.cc).length && b - a > 70 && er !== shownEra ? `<span class="era"><i style="background:var(--e${er})"></i>${ERAS[er].s || ERAS[er].n}</span>` : '';
     if(big) shownEra = eraOf(Math.min(c + 100, NOW) - 1);   // the era this band ends in: the next band names a new one
     html += `<div data-k="b${c}" class="tlv-band ${((c / 100) % 2 + 2) % 2 ? 'odd' : 'even'}" style="top:${a}px;height:${b - a}px">${big ? `<b>${centLabel(c)}${b - a > 64 ? `<small>${centName(c)}</small>` : ''}${eraTag}</b>` : ''}</div>`;
   }
-  ERAS.slice(0, -1).forEach((e, i) => { if(e.to % 100 && e.to > start && e.to < NOW){ const y = map(e.to), c0 = Math.floor(e.to / 100) * 100; const s = segs.find(s => e.to >= s.y0 && e.to <= s.y1); if(s && s.lin && y - map(c0) > 56 && map(c0 + 100) - y > 24)
+  ERAS.slice(0, -1).forEach((e, i) => { if(!periods(V.cc).length && e.to % 100 && e.to > start && e.to < NOW){ const y = map(e.to), c0 = Math.floor(e.to / 100) * 100; const s = segs.find(s => e.to >= s.y0 && e.to <= s.y1); if(s && s.lin && y - map(c0) > 56 && map(c0 + 100) - y > 24)
     html += `<span class="tlv-era" data-k="e${i}" style="top:${y}px"><i style="display:inline-block;width:4px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--e${i + 1})"></i>${ERAS[i + 1].n}<br><span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)">from ${e.to}</span></span>`; } });
   if(k * 10 >= 40) for(let t = Math.ceil(start / 10) * 10; t < NOW; t += 10){ if(t % 100 === 0) continue; const s = segs.find(s => t > s.y0 && t < s.y1); if(!s || !s.lin || stretched.some(([a, b]) => t > a && t < b)) continue;
     html += `<i class="tlv-tick" data-k="t${t}" style="top:${map(t)}px"><span>'${String(t).slice(-2)}</span></i>`; }
@@ -418,15 +418,15 @@ function layout(keep){   // keep: the data-k of an element to hold still on the 
       const kinds = [...new Set(g.ev.map(dotCls))];
       html += `<div role="button" tabindex="0" class="tlv-grp" data-k="g${g.first}" data-expand="${g.first}" style="top:${r.top}px"><span class="d">${g.first === g.last ? fmtY(g.first) : `${fmtY(g.first)}–${fmtY(g.last)}`}</span>`
         + `<span class="n">${g.ev.length} moments</span><span class="p">${esc(g.ev.map(e => e.text.split(/[,:.]/)[0]).join(' · '))}</span><span class="c">▾</span></div>`;
-      const cy = r.top + 20; paths += `<path d="M71 ${(a + b) / 2}C76 ${(a + b) / 2} 78 ${cy} 82 ${cy}"/>`;
+      const cy = r.top + 20; paths += `<path d="M87 ${(a + b) / 2}C92 ${(a + b) / 2} 94 ${cy} 98 ${cy}"/>`;
       continue;
     }
     const e = r.ev[0];
     html += `<i class="tlv-dot ${dotCls(e)}" data-k="d${e.i}" style="top:${e.dotY}px"></i>`;
     html += `<div role="button" tabindex="0" aria-expanded="${V.open === e.i}" class="${rowCls(e)}" data-k="r${e.i}" data-i="${e.i}" style="top:${r.top}px">${rowInner(e)}</div>`;
-    const cy = r.top + dotOff(e); paths += Math.abs(cy - e.dotY) < 1.5 ? `<path d="M72 ${e.dotY}H84"/>` : `<path d="M72 ${e.dotY}C78 ${e.dotY} 80 ${cy} 86 ${cy}"/>`;
+    const cy = r.top + dotOff(e); paths += Math.abs(cy - e.dotY) < 1.5 ? `<path d="M88 ${e.dotY}H100"/>` : `<path d="M88 ${e.dotY}C94 ${e.dotY} 96 ${cy} 102 ${cy}"/>`;
   }
-  if(nowTop > end) paths += `<path d="M76 ${end}C84 ${end} 82 ${nowTop + 12} 88 ${nowTop + 12}"/>`;
+  if(nowTop > end) paths += `<path d="M92 ${end}C100 ${end} 98 ${nowTop + 12} 104 ${nowTop + 12}"/>`;
   const H = Math.max(end, lastBottom) + 70;
   canvas.style.height = H + 'px';
   canvas.style.setProperty('--eg', `linear-gradient(to bottom in oklab, ${eraGrad(map, start, NOW, 10, 'px')})`); canvas.style.setProperty('--egh', H + 'px');
@@ -449,13 +449,20 @@ function layout(keep){   // keep: the data-k of an element to hold still on the 
 const pxOf = y => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if(s[i][0] >= y){ const [ya, pa] = s[i - 1], [yb, pb] = s[i]; return pa + (pb - pa) * ((y - ya) / ((yb - ya) || 1)); } return s[s.length - 1][1]; };
 const yearAt = p => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if(s[i][1] >= p){ const [ya, pa] = s[i - 1], [yb, pb] = s[i]; return ya + (yb - ya) * ((p - pa) / ((pb - pa) || 1)); } return NOW; };
 
+// a period's name stands in the visible part of its strip, shortened with "…" when only a little of it shows
+function placePeriods(){
+  const sc = $('tlvScroll'), t0 = sc.scrollTop + 8, t1 = sc.scrollTop + sc.clientHeight - 8;
+  sc.querySelectorAll('.tlv-per').forEach(el => { const sp = el.firstElementChild; if(!sp) return;
+    const top = parseFloat(el.style.top), h = parseFloat(el.style.height), a = Math.max(top + 6, t0), room = Math.min(top + h - 6, t1) - a;
+    sp.style.visibility = room < 26 ? 'hidden' : ''; sp.style.transform = `translateY(${a - top}px)`; sp.style.maxHeight = Math.max(0, room) + 'px'; });
+}
 function overview(){
   const ov = $('tlvOv'), H = ov.clientHeight, y0 = V.map.first, yy = y => (y - y0) / (NOW - y0) * H;
   ov.style.setProperty('--ovg', `linear-gradient(to bottom in oklab, ${eraGrad(y => (y - y0) / (NOW - y0) * 100, y0, NOW, .4, '%')})`);
   ov.innerHTML = EV.map(e => `<i class="${e.kind === 'ai' ? 'ai' : ''}" style="top:${yy(e.y)}px"></i>`).join('') + `<span class="win" id="ovWin"></span>`;
   const sc = $('tlvScroll'), win = $('ovWin');
   const upd = () => { const a = yearAt(sc.scrollTop), b = yearAt(sc.scrollTop + sc.clientHeight); win.style.top = yy(Math.max(y0, a)) + 'px'; win.style.height = Math.max(8, yy(b) - yy(Math.max(y0, a))) + 'px'; };
-  sc.onscroll = upd; upd();
+  sc.onscroll = () => { upd(); placePeriods(); }; upd(); placePeriods();
   const go = ev => { const r = ov.getBoundingClientRect(), y = y0 + (ev.clientY - r.top) / r.height * (NOW - y0); sc.scrollTop = pxOf(y) - sc.clientHeight / 2; };
   ov.onpointerdown = ev => { ov.setPointerCapture(ev.pointerId); go(ev); ov.onpointermove = go; };
   ov.onpointerup = ov.onpointercancel = () => { ov.onpointermove = null; };
@@ -493,9 +500,7 @@ addEventListener('keydown', ev => { if(ev.key !== 'Escape') return; if(!$('tlvPh
 $('tlvClose').onclick = () => { $('tlv').hidden = true; document.body.style.overflow = ''; };
 addEventListener('resize', () => { if(!$('tlv').hidden) keepPlace(layout); });
 
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-era]'); if(b) setEra(b.dataset.era);
-  if(ev.target.closest('#tlvPal')){ const ks = Object.keys(ERA_NAMES); setEra(ks[(ks.indexOf(V.era) + 1) % ks.length]); } });
-setEra(V.era);
+preview();
 if(Q.get('view') === 'full'){ openView(); if(Q.get('at')) scrollToYear(+Q.get('at'), +(Q.get('where') || .1)); }
 </script>
 </body>
