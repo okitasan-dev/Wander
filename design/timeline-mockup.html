@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wander · timeline mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<!-- Design mockup for the vertical timeline (not used by the app yet). Data: the Tokoname AI guide in tests/fixtures,
+     plus a few stand-in Wikipedia/Wikidata moments and stand-in photos. URL options: ?view=full, &zoom=dec|cen|all,
+     &at=<year>&where=<0..1> (scroll so that year sits there), &unfold=<year a fold starts at>, &expand=<first year of a group>,
+     &detail=<moment number>, &dark=1. -->
+<style>
+:root{
+  --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
+  --brass:#8A672B; --brass-hi:#A8823F; --brass-soft:rgba(138,103,43,.10); --on-brass:#FFF9EC;
+  --patina:#2B6C61; --shadow:0 10px 30px rgba(19,42,44,.16);
+  --band:rgba(138,103,43,.085); --band2:rgba(19,42,44,.02);
+  --serif:"Source Serif 4","Noto Serif JP",Georgia,serif;
+  --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Noto Sans JP",system-ui,sans-serif;
+}
+:root.dark{
+  --ground:#0C2123; --surface:#122D30; --raise:#17373A; --ink:#E8EEE7; --muted:#8FA7A3; --rule:rgba(232,238,231,.11);
+  --brass:#D0AE70; --brass-hi:#E3C68E; --brass-soft:rgba(208,174,112,.11); --on-brass:#1E180B;
+  --patina:#5FB3A3; --shadow:0 12px 34px rgba(0,0,0,.45);
+  --band:rgba(208,174,112,.075); --band2:rgba(232,238,231,.02);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.55 var(--sans);background:var(--ground);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.phone{max-width:430px;margin:0 auto;padding-bottom:60px}
+
+/* the area card, as in the app */
+.area-lvl{margin:0;padding:18px 20px 0;font:600 11.5px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.card{padding:4px 20px 20px}
+.card h3{margin:0;font:600 23px/1.12 var(--serif)}
+.card .sub{font-size:14px;color:var(--muted);margin-top:3px}
+.card .text{margin:12px 0 0;font-size:16px;line-height:1.6}
+.card h4{font:500 13px/1.3 var(--sans);color:var(--muted);margin:22px 0 8px}
+.note{font-size:12px;color:var(--muted);margin:24px 20px 0;line-height:1.45}
+
+/* ---------- preview in the card ---------- */
+.tlp-h{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 2px}
+.tlp-h h4{margin:0}
+.tlp-h span{font-size:12.5px;color:var(--muted)}
+.tlp-rib{position:relative;display:block;width:100%;height:84px;margin:2px 0}
+.tlp-bar{position:absolute;left:0;right:0;top:52px;height:10px;border-radius:5px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule)}
+.tlp-band{position:absolute;top:0;bottom:0;background:var(--band)}
+.tlp-dot{position:absolute;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--brass)}
+.tlp-dot.ai{background:var(--ground);box-shadow:inset 0 0 0 1.5px var(--brass)}
+.tlp-dot.photo{background:var(--patina)}
+.tlp-n{position:absolute;transform:translateX(-50%);font:600 10.5px/1 var(--sans);color:var(--brass)}
+.tlp-tk{position:absolute;top:68px;transform:translateX(-50%);font:500 11px/1 var(--sans);color:var(--muted);white-space:nowrap;font-variant-numeric:lining-nums}
+.tlp-tk.end{transform:translateX(-100%)}.tlp-tk.start{transform:none}
+.tlp-old{position:absolute;left:0;top:6px;font:500 11px/1 var(--sans);color:var(--muted)}
+.tlp-list{list-style:none;margin:10px 0 0;padding:0}
+.tlp-list li{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:14.5px;line-height:1.4}
+.tlp-list .yr{font:600 15px/1.35 var(--serif);color:var(--brass)}
+.tlp-list .tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tlp-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--brass);color:var(--on-brass);font-weight:600;font-size:15px}
+
+/* ---------- full view ---------- */
+.tlv{position:fixed;inset:0;z-index:50;background:var(--ground);display:flex;flex-direction:column}
+.tlv[hidden]{display:none}
+.tlv-head{flex:none;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--rule);background:var(--ground);position:relative;z-index:5}
+.tlv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tlv-top h2{margin:0;font:600 22px/1.15 var(--serif)}
+.tlv-top p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.tlv-x{width:36px;height:36px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:20px;line-height:1;color:var(--muted);flex:none}
+.tlv-zoom{display:flex;margin-top:10px;padding:3px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule)}
+.tlv-zoom button{flex:1;padding:6px 0;border-radius:8px;font-size:13.5px;font-weight:500;color:var(--muted);text-align:center}
+.tlv-zoom button[aria-pressed="true"]{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tlv-key{display:flex;gap:14px;margin-top:9px;font-size:11.5px;color:var(--muted)}
+.tlv-key i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--brass)}
+.tlv-key i.ai{background:transparent;box-shadow:inset 0 0 0 1.6px var(--brass)}
+.tlv-key i.photo{background:var(--patina)}
+.tlv-body{position:relative;flex:1;min-height:0}
+.tlv-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.tlv-canvas{position:relative;margin-right:28px}
+/* centuries and the line */
+.tlv-band{position:absolute;left:0;right:0;border-top:1px solid var(--rule)}
+.tlv-band.odd{background:var(--band)}
+.tlv-band.even{background:var(--band2)}
+.tlv-band b{position:sticky;top:6px;display:block;padding:6px 0 0 12px;width:62px;font:600 15px/1.1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums}
+.tlv-band small{display:block;font:500 10px/1.25 var(--sans);color:var(--muted);margin-top:3px}
+.tlv-rail{position:absolute;left:66px;width:2px;margin-left:-1px;background:var(--brass);opacity:.55;border-radius:1px}
+.tlv-rail.open{background:repeating-linear-gradient(var(--brass) 0 3px,transparent 3px 7px);opacity:.5}
+.tlv-tick{position:absolute;left:60px;width:12px;height:1px;background:var(--muted);opacity:.55}
+.tlv-tick span{position:absolute;right:16px;top:-6px;font:500 10px/1 var(--sans);color:var(--muted);white-space:nowrap;font-variant-numeric:lining-nums}
+.tlv-dot{position:absolute;left:66px;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2.5px var(--ground);z-index:2}
+.tlv-dot.ai{background:var(--ground);box-shadow:inset 0 0 0 2px var(--brass),0 0 0 2.5px var(--ground)}
+.tlv-dot.photo{background:var(--patina)}
+.tlv-dot.sm{width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
+.tlv-brk{position:absolute;left:61px;width:10px;border:2px solid var(--brass);border-right:0;border-radius:5px 0 0 5px;z-index:1;opacity:.85}
+.tlv-lines{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+.tlv-lines path{fill:none;stroke:var(--brass);stroke-opacity:.4;stroke-width:1.2}
+/* moments: compact rows; a group of moments too close to show one by one */
+.tlv-row{position:absolute;left:82px;right:2px;height:40px;display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:2px 6px 0 6px;border-radius:9px;z-index:4}
+.tlv-row:active,.tlv-row:focus-visible{background:var(--brass-soft)}
+.tlv-row .d{font:600 14px/1.2 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tlv-row .t i{font-style:normal;color:var(--brass)}
+.tlv-row .t{font-size:13.5px;line-height:1.33;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tlv-row.ai .t{color:color-mix(in srgb,var(--ink) 88%,var(--brass))}
+.tlv-row.has-img{grid-template-columns:62px 1fr 34px}
+.tlv-row img{width:34px;height:34px;border-radius:6px;object-fit:cover}
+.tlv-grp{position:absolute;left:82px;right:2px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:10px;z-index:4;
+  background:var(--raise);box-shadow:0 0 0 1px var(--rule),0 1px 2px rgba(0,0,0,.05)}
+.tlv-grp .d{font:600 14.5px/1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;white-space:nowrap}
+.tlv-grp .n{font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap}
+.tlv-grp .p{font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlv-grp .c{font-size:13px;color:var(--brass)}
+.tlv-close{position:absolute;left:82px;height:22px;padding:0 8px;font-size:12px;font-weight:500;color:var(--brass);z-index:2}
+/* folds: long stretches with nothing recorded */
+.tlv-fold{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;background:var(--ground);
+  border-top:1.5px dashed color-mix(in srgb,var(--brass) 45%,transparent);border-bottom:1.5px dashed color-mix(in srgb,var(--brass) 45%,transparent)}
+.tlv-fold b{font:600 14px/1.2 var(--serif);color:var(--ink)}
+.tlv-fold span{font-size:11.5px;color:var(--muted);margin-top:2px}
+/* the deep past: a different scale */
+.tlv-deep{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(135deg,var(--band2) 0 6px,transparent 6px 12px)}
+.tlv-deep h5{margin:0;padding:10px 12px 6px;font:600 11px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tlv-scale{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:0 12px;font:500 11px/1.3 var(--sans);color:var(--muted);z-index:2}
+.tlv-scale::before,.tlv-scale::after{content:"";flex:1;border-top:1.5px solid var(--muted);opacity:.45}
+.tlv-now{position:absolute;left:90px;height:24px;display:flex;align-items:center;gap:6px;font:600 13px/1 var(--sans);color:var(--brass);z-index:2}
+.tlv-now small{font-weight:500;color:var(--muted)}
+.tlv-nowdot{position:absolute;left:66px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 4px var(--brass-soft);z-index:3}
+/* overview bar: the whole span at true scale */
+.tlv-ov{position:absolute;right:7px;top:14px;bottom:14px;width:14px;border-radius:7px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);z-index:4;touch-action:none;cursor:pointer}
+.tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--brass);opacity:.85}
+.tlv-ov i.ai{opacity:.45}
+.tlv-ov .win{position:absolute;left:-2px;right:-2px;border-radius:5px;background:color-mix(in srgb,var(--brass) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--brass)}
+/* a moment's details */
+.tlv-sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:var(--raise);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:70%;overflow:auto}
+.tlv-sheet[hidden]{display:none}
+.tlv-sheet .d{font:600 20px/1.2 var(--serif);color:var(--brass)}
+.tlv-sheet .d small{font:500 12.5px/1 var(--sans);color:var(--muted);margin-left:8px}
+.tlv-sheet p{margin:8px 0 0;font-size:15.5px;line-height:1.55}
+.tlv-sheet img{width:100%;max-height:200px;object-fit:cover;border-radius:10px;margin-top:10px}
+.tlv-sheet .srcs{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font-size:13.5px;font-weight:500}
+.tlv-sheet .srcs a{color:var(--brass);text-decoration:none}
+.tlv-sheet .srcs .ai{color:var(--brass)}
+.tlv-sheet .x{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--muted);font-size:18px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <p class="area-lvl">About this area</p>
+  <article class="card">
+    <h3>常滑市</h3>
+    <div class="sub">Tokoname</div>
+    <p class="text">Tokoname is a city in Aichi Prefecture, Japan, on the west coast of the Chita Peninsula. (stand-in Wikipedia intro)</p>
+    <div id="preview"></div>
+    <h4>Did you know</h4>
+    <p class="text" style="margin-top:0;font-size:15px">…the rest of the card continues as now.</p>
+  </article>
+  <p class="note">Mockup: moments come from the Tokoname AI guide; those marked Wikipedia/Wikidata and the two photos are stand-ins.</p>
+</div>
+
+<div class="tlv" id="tlv" hidden role="dialog" aria-label="Timeline">
+  <div class="tlv-head">
+    <div class="tlv-top"><div><h2>Tokoname</h2><p id="tlvCount"></p></div><button class="tlv-x" id="tlvClose" aria-label="Close">×</button></div>
+    <div class="tlv-zoom" role="group" aria-label="Zoom"><button data-z="dec">Decades</button><button data-z="cen">Centuries</button><button data-z="all">All</button></div>
+    <div class="tlv-key"><span><i></i>Wikipedia / Wikidata</span><span><i class="ai"></i>AI guide</span><span><i class="photo"></i>Photo</span></div>
+  </div>
+  <div class="tlv-body">
+    <div class="tlv-scroll" id="tlvScroll"><div class="tlv-canvas" id="tlvCanvas"></div></div>
+    <div class="tlv-ov" id="tlvOv" aria-hidden="true"></div>
+    <div class="tlv-sheet" id="tlvSheet" hidden></div>
+  </div>
+</div>
+
+<script>
+const NOW = 2026, Q = new URLSearchParams(location.search);
+if(Q.get('dark')) document.documentElement.classList.add('dark');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtY = y => y < 0 ? `${-y} BCE` : y === 0 ? '1 CE' : String(y);
+const agoText = y => { const a = NOW - y; return a >= 10000 ? `${Math.round(a / 1000).toLocaleString()},000 years ago` : `c. ${(Math.round(a / 100) * 100).toLocaleString()} years ago`; };
+const centName = c => { const n = Math.floor(c / 100) + 1; if(n <= 0){ const m = -Math.floor(c / 100); return `${m}${m % 10 === 1 && m !== 11 ? 'st' : m % 10 === 2 && m !== 12 ? 'nd' : m % 10 === 3 && m !== 13 ? 'rd' : 'th'} century BCE`; }
+  return `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th','st','nd','rd'][n % 10] || 'th'} century`; };
+const centLabel = c => c > 0 ? `${c}s` : c === 0 ? '1 CE' : `${-c} BCE`;
+
+/* ---------- the moments: Tokoname AI guide + stand-ins ---------- */
+const RAW = [
+  {y:-3000, date:'Middle Jōmon period', src:'ai', text:'Shell midden evidence in the wider municipality includes shells, pottery and human remains.'},
+  {y:-300, date:'Yayoi period', src:'ai', text:'Archaeological finds from Yamanokami document later settlement.'},
+  {y:684, date:'684', src:'ai', text:'Traditional founding date of the monastery that became Daizen-in.'},
+  {y:1150, date:'c. 1150', src:'wiki', text:'The Tokoname pottery tradition is established: kilns in the hills begin firing unglazed stoneware jars, the start of one of Japan\'s Six Ancient Kilns.'},
+  {y:1150, date:'12th century', src:'ai', text:'Tokoname pottery tradition established.'},
+  {y:1469, date:'1469', src:'ai', text:'The local lord Mizuno Tadatsuna rebuilds six of Daizen-in\'s religious buildings.'},
+  {y:1521, date:'1521', src:'ai', text:'A retiring priest founds Hoju-in on a coastal hill.'},
+  {y:1850, date:'19th century', src:'ai', text:'Commercial shipping and industrial ceramic pipe production flourish.'},
+  {y:1850, date:'c. 1850', src:'ai', text:'The Takita family, coastal shipping merchants, build their house in Sakaemachi.'},
+  {y:1887, date:'1887', src:'wiki', text:'Toeigama, an eight-chamber climbing kiln on a twenty-degree slope, is built.'},
+  {y:1889, date:'1889', src:'wiki', text:'The town of Tokoname is established under the new municipal system.'},
+  {y:1905, date:'1905', src:'ai', text:'Six central communities begin the joint float festival tradition, after celebrations at the end of the Russo-Japanese War.'},
+  {y:1921, date:'1921', src:'ai', text:'Ichiki Bridge is built through the pottery district.'},
+  {y:1935, date:'c. 1935', src:'photo', thumb:'../tests/fixtures/sp0.jpg', text:'Kiln chimneys above the pottery district (stand-in photo).'},
+  {y:1954, date:'1954', src:'wiki', text:'Tokoname becomes a city.'},
+  {y:1954, date:'1 April 1954', src:'wd', text:'Founded (city)'},
+  {y:1954, date:'1954', src:'ai', text:'Tokoname became a city.'},
+  {y:1958, date:'1958', src:'photo', thumb:'../tests/fixtures/sp2.jpg', text:'Pipe works along the harbour (stand-in photo).'},
+  {y:1961, date:'1961', src:'ai', text:'The Ceramics Research Institute, designed by Sutemi Horiguchi, is built with purple ceramic tiles.'},
+  {y:1970, date:'1970', src:'ai', text:'The Ceramics Hall opens as a showroom for the pottery trade.'},
+  {y:1970, date:'1970', src:'ai', text:'Local potters make ceramic Moon Chairs for visitors to Expo \'70 in Osaka.'},
+  {y:1972, date:'1972', src:'ai', text:'The Pottery Footpath is launched to preserve the industrial townscape.'},
+  {y:1974, date:'1974', src:'wiki', text:'Toeigama fires for the last time.'},
+  {y:1986, date:'1986', src:'ai', text:'INAX opens its museum in a Taisho-era pipe factory, with its kiln and 22-metre chimney.'},
+  {y:2005, date:'2005', src:'wiki', text:'Chubu Centrair International Airport opens on reclaimed land off Tokoname.'},
+  {y:2007, date:'2007', src:'ai', text:'Tokonyan, a giant beckoning cat 6.3 metres wide, is installed above Lucky Cat Street.'},
+  {y:2020, date:'2020', src:'ai', text:'The animated film A Whisker Away depicts locations in the city.'},
+];
+const SRC = {wiki:'Wikipedia', ai:'AI guide', wd:'Wikidata', photo:'Wikimedia Commons'};
+/* Repeats merge: same year, and the shorter text's words mostly in the longer, or a Wikidata date */
+const words = s => new Set(s.toLowerCase().replace(/[^a-z0-9぀-鿿 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|was|were|its|for|with|became|becomes|is)$/.test(w)));
+function merge(raw){
+  const out = [];
+  for(const r of raw){
+    const same = out.find(e => e.y === r.y && r.src !== 'photo' && e.srcs[0] !== 'photo' && (r.src === 'wd' || e.srcs.includes('wd') || (() => {
+      const a = words(r.text), b = words(e.text), [s, l] = a.size <= b.size ? [a, b] : [b, a]; let n = 0; s.forEach(w => l.has(w) && n++); return s.size && n / s.size >= .5; })()));
+    if(same){ if(!same.srcs.includes(r.src)) same.srcs.push(r.src); if(r.src === 'wiki' && same.srcs[0] !== 'wiki'){ same.text = r.text; same.date = r.date; same.srcs.unshift(same.srcs.pop()); } continue; }
+    out.push({...r, srcs: [r.src]});
+  }
+  out.forEach((e, i) => { e.i = i; e.kind = e.srcs.includes('photo') ? 'photo' : e.srcs.some(s => s === 'wiki' || s === 'wd') ? 'svc' : 'ai'; });
+  return out.sort((a, b) => a.y - b.y).map((e, i) => (e.i = i, e));
+}
+const EV = merge(RAW);
+const short = e => /\d/.test(e.date) ? e.date.replace(/^(\d+ )?[A-Z][a-z]+ (\d{4})$/, '$2') : `c. ${fmtY(e.y)}`;
+const dotCls = e => e.kind === 'ai' ? 'ai' : e.kind === 'photo' ? 'photo' : '';
+
+/* ---------- preview in the card: the whole span to scale, a small histogram of moments ---------- */
+function preview(){
+  const deepCut = Math.round((NOW - 3000) / 100) * 100, main = EV.filter(e => e.y >= deepCut), old = EV.length - main.length;
+  const y0 = Math.floor(main[0].y / 100) * 100, span = NOW - y0, W = 350, x = y => (y - y0) / span * 100;
+  let bands = ''; for(let c = y0; c < NOW; c += 100) if(((c / 100) % 2 + 2) % 2) bands += `<i class="tlp-band" style="left:${x(c)}%;width:${100 / span * 100}%"></i>`;
+  // dots stack upward where they crowd; past 4 high, a count
+  const cols = new Map(); let dots = '';
+  for(const e of main){ const c = Math.round(x(e.y) / 100 * W / 8); const n = (cols.get(c) || 0) + 1; cols.set(c, n);
+    if(n <= 4) dots += `<i class="tlp-dot ${dotCls(e)}" style="left:${c * 8 / W * 100}%;top:${42 - (n - 1) * 8}px"></i>`; }
+  for(const [c, n] of cols) if(n > 4) dots += `<span class="tlp-n" style="left:${c * 8 / W * 100}%;top:${2}px">+${n - 4}</span>`;
+  const step = span > 1500 ? 500 : span > 600 ? 200 : 100; let tks = `<span class="tlp-tk start" style="left:0">${fmtY(y0)}</span>`;
+  for(let t = Math.ceil(y0 / step) * step; t < NOW; t += step){ const p = x(t) / 100 * W; if(p > 62 && W - p > 40) tks += `<span class="tlp-tk" style="left:${x(t)}%">${fmtY(t)}</span>`; }
+  tks += `<span class="tlp-tk end" style="left:100%">Now</span>`;
+  $('preview').innerHTML = `
+    <div class="tlp-h"><h4>Timeline</h4><span>${EV.length} moments · drawn to scale</span></div>
+    <button class="tlp-rib" id="tlpRib" aria-label="Open the timeline">${old ? `<span class="tlp-old">◂ and ${old} older, ${agoText(EV[0].y)}</span>` : ''}<span class="tlp-bar">${bands}</span>${dots}${tks}</button>
+    <ol class="tlp-list">${EV.slice(0, 4).map(e => `<li><span class="yr">${esc(e.date)}</span><span class="tx">${esc(e.text)}</span></li>`).join('')}</ol>
+    <button class="tlp-open" id="tlpOpen">Open timeline · ${EV.length} moments</button>`;
+  $('tlpRib').onclick = $('tlpOpen').onclick = () => openView();
+}
+
+/* ---------- full view ----------
+   The line is always drawn to scale (one zoom level each): moments too close to show one by one become a group row,
+   with a bracket on the line over the years they span. Opening a group makes room for it (a dotted stretch of line).
+   Stretches with nothing recorded fold away; the deep past (over 3,000 years ago) is on a ×10 scale above. */
+const V = {zoom: Q.get('zoom') || 'cen', unfolded: new Set((Q.get('unfold') || '').split(',').filter(Boolean).map(Number)),
+  expanded: new Set((Q.get('expand') || '').split(',').filter(Boolean).map(Number)), map: null};
+const ZOOM = {dec: {k: 9, fold: 60}, cen: {k: 3, fold: 250}, all: {k: 0, fold: 300}};
+const ROW = 44, FOLD = 62, PAD = 14;   // a row's height; a fold's; years kept either side of a fold, as a share of the fold threshold
+
+function layout(){
+  const canvas = $('tlvCanvas'), sc = $('tlvScroll'), W = canvas.clientWidth, viewH = sc.clientHeight;
+  const deepCut = Math.round((NOW - 3000) / 100) * 100, deep = EV.filter(e => e.y < deepCut), main = EV.filter(e => e.y >= deepCut);
+  const Z = ZOOM[V.zoom], padY = Math.max(10, Math.round(Z.fold * .15));
+  let html = '', top = 0;
+
+  // 1. the deep past: years ago, each step ×10
+  const aMax = deep.length ? Math.max(...deep.map(e => NOW - e.y)) * 1.5 : 0, LOG = V.zoom === 'all' ? 60 : 150, FH = V.zoom === 'all' ? 36 : FOLD;
+  const deepPx = a => 36 + (Math.log10(aMax) - Math.log10(a)) / (Math.log10(aMax) - Math.log10(NOW - deepCut)) * LOG;
+  const rows = [];   // {top, ev:[...], group}
+  if(deep.length){
+    let bottom = 0;
+    for(const e of deep){ e.dotY = deepPx(NOW - e.y); const t = Math.max(e.dotY - 12, bottom + 4); rows.push({top: t, ev: [e]}); bottom = t + ROW; }
+    const h = Math.max(36 + LOG, bottom + 10);
+    let ticks = ''; for(let a = 10 ** Math.ceil(Math.log10(NOW - deepCut)); a < aMax; a *= 10) ticks += `<i class="tlv-tick" style="top:${deepPx(a)}px"><span>${a.toLocaleString()} yrs</span></i>`;
+    html += `<div class="tlv-deep" style="height:${h}px"><h5>Deep past · years ago, each step ×10</h5></div>${ticks}<i class="tlv-rail open" style="top:36px;height:${h - 36}px"></i>`;
+    top = h + 6; html += `<div class="tlv-scale" style="top:${top}px;height:22px">drawn to scale from here</div>`; top += 34;
+  }
+
+  // 2. the scale: true years, long empty stretches folded
+  const start = Math.floor((main[0].y - padY) / 10) * 10, pts = [...new Set([start, ...main.map(e => e.y), NOW])], segs = [];
+  for(let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i];
+    if(b - a > Z.fold && !V.unfolded.has(a)) segs.push({y0: a, y1: a + padY, lin: 1}, {y0: a + padY, y1: b - padY, fold: a}, {y0: b - padY, y1: b, lin: 1});
+    else segs.push({y0: a, y1: b, lin: 1}); }
+  const linYears = segs.filter(s => s.lin).reduce((n, s) => n + s.y1 - s.y0, 0), nFold = segs.filter(s => s.fold != null).length;
+  const k = Z.k || Math.max(.1, (viewH - top - nFold * FH - 70) / linYears);
+  let p = top; for(const s of segs){ s.p0 = p; p += s.fold != null ? FH : (s.y1 - s.y0) * k; s.p1 = p; }
+  const base = y => { const s = segs.find(s => y >= s.y0 && y <= s.y1) || segs[segs.length - 1]; return s.p0 + (y - s.y0) / ((s.y1 - s.y0) || 1) * (s.p1 - s.p0); };
+
+  // 3. rows: one per moment where there's room, else a group. An opened group's stretch of line is
+  //    spread out so each dot sits beside its row (drawn dotted: not to scale there).
+  const groups = []; let cur = null;
+  for(const e of main){ const d = base(e.y);
+    if(cur && d - 12 < cur.top + ROW) cur.ev.push(e); else { cur = {top: d - 12, ev: [e]}; groups.push(cur); } }
+  const opened = []; let shift = 0, bottom = -1e9;
+  for(const g of groups){
+    g.first = g.ev[0].y; g.last = g.ev[g.ev.length - 1].y; g.group = g.ev.length > 1; g.open = g.group && V.expanded.has(g.first);
+    g.top = base(g.first) - 12 + shift;
+    if(g.top < bottom + 4){ shift += bottom + 4 - g.top; g.top = bottom + 4; }   // only ever after an opened group
+    g.shiftIn = shift;
+    if(g.open){
+      g.ev.forEach((e, i) => { e.rowTop = g.top + 24 + i * ROW; e.dotY = e.rowTop + 11; });
+      g.knots = g.ev.map(e => [e.y, e.dotY]); g.p0 = base(g.first) + shift; g.p1 = g.ev[g.ev.length - 1].dotY;
+      shift = g.p1 - base(g.last); bottom = g.ev[g.ev.length - 1].rowTop + ROW - 4; opened.push(g);
+    } else bottom = g.top + ROW - 4;
+  }
+  const map = y => {
+    let sh = 0;
+    for(const g of opened){ if(y < g.first) return base(y) + g.shiftIn;
+      if(y <= g.last){ const kn = g.knots; for(let i = 1; i < kn.length; i++) if(y <= kn[i][0] && kn[i][0] > kn[i - 1][0]) return kn[i - 1][1] + (kn[i][1] - kn[i - 1][1]) * (y - kn[i - 1][0]) / (kn[i][0] - kn[i - 1][0]); return kn[0][1]; }
+      sh = g.p1 - base(g.last); }
+    const after = groups.filter(g => g.first <= y).pop();
+    return base(y) + Math.max(sh, after ? after.shiftIn : 0);
+  };
+  for(const g of groups){
+    if(!g.open) g.ev.forEach(e => { e.dotY = map(e.y); });
+    if(!g.group){ rows.push({top: g.top, ev: g.ev}); continue; }
+    if(!g.open){ rows.push({top: g.top, ev: g.ev, group: g}); continue; }
+    html += `<button class="tlv-close" data-collapse="${g.first}" style="top:${g.top}px">${fmtY(g.first)}–${fmtY(g.last)} · spread out to read · close ▴</button>`;
+    g.ev.forEach(e => rows.push({top: e.rowTop, ev: [e]}));
+  }
+  const end = map(NOW);
+
+  // 4. centuries, decade ticks, the line, folds, Now
+  for(let c = Math.floor(start / 100) * 100; c < NOW; c += 100){
+    const a = map(Math.max(c, start)), b = map(Math.min(c + 100, NOW)); if(b - a < 2) continue;
+    html += `<div class="tlv-band ${((c / 100) % 2 + 2) % 2 ? 'odd' : 'even'}" style="top:${a}px;height:${b - a}px">${b - a > (c < 0 ? 44 : 26) ? `<b>${centLabel(c)}${b - a > 64 ? `<small>${centName(c)}</small>` : ''}</b>` : ''}</div>`;
+  }
+  if(k * 10 >= 40) for(let t = Math.ceil(start / 10) * 10; t < NOW; t += 10){ if(t % 100 === 0) continue; const s = segs.find(s => t > s.y0 && t < s.y1); if(!s || !s.lin || opened.some(g => t > g.first && t < g.last)) continue;
+    html += `<i class="tlv-tick" style="top:${map(t)}px"><span>'${String(t).slice(-2)}</span></i>`; }
+  let r0 = map(start);
+  for(const g of opened){ const aa = g.p0; html += `<i class="tlv-rail" style="top:${r0}px;height:${aa - r0}px"></i><i class="tlv-rail open" style="top:${aa}px;height:${g.p1 - aa}px"></i>`; r0 = g.p1; }
+  html += `<i class="tlv-rail" style="top:${r0}px;height:${end - r0}px"></i>`;
+  for(const s of segs.filter(s => s.fold != null)){ const a = map(s.y0), b = map(s.y1), yrs = s.y1 - s.y0 + 2 * padY, c0 = centName(s.y0), c1 = centName(s.y1);
+    html += `<button class="tlv-fold" data-fold="${s.fold}" style="top:${a}px;height:${b - a}px"><b>⋯ ${yrs.toLocaleString()} years ⋯</b>${FH === FOLD ? `<span>${c0 !== c1 ? `${c0.replace(' century', '')} to ${c1} · ` : ''}nothing recorded · tap to open</span>` : ''}</button>`; }
+  const lastBottom = Math.max(...rows.map(r => r.top + ROW)), nowTop = Math.max(end - 12, lastBottom);
+  html += `<i class="tlv-nowdot" style="top:${end}px"></i><div class="tlv-now" style="top:${nowTop}px">Now · ${NOW}</div>`;
+
+  // 5. dots, group brackets, rows and their connectors
+  let paths = '', dotsSeen = new Set();
+  for(const r of rows){
+    const g = r.group;
+    if(g){
+      const a = map(g.first), b = map(g.last);
+      html += `<i class="tlv-brk" style="top:${a - 6}px;height:${b - a + 12}px"></i>`;
+      g.ev.forEach(e => { if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot sm ${dotCls(e)}" style="top:${e.dotY}px"></i>`; } });
+      const kinds = [...new Set(g.ev.map(dotCls))];
+      html += `<button class="tlv-grp" data-expand="${g.first}" style="top:${r.top}px"><span class="d">${g.first === g.last ? fmtY(g.first) : `${fmtY(g.first)}–${fmtY(g.last)}`}</span>`
+        + `<span class="n">${g.ev.length} moments</span><span class="p">${esc(g.ev.map(e => e.text.split(/[,:.]/)[0]).join(' · '))}</span><span class="c">▾</span></button>`;
+      const cy = r.top + 20; paths += `<path d="M71 ${(a + b) / 2}C76 ${(a + b) / 2} 78 ${cy} 82 ${cy}"/>`;
+      continue;
+    }
+    const e = r.ev[0];
+    if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot ${dotCls(e)}" style="top:${e.dotY}px"></i>`; }
+    html += `<button class="tlv-row ${e.kind}${e.thumb ? ' has-img' : ''}" data-i="${e.i}" style="top:${r.top}px"><span class="d">${esc(short(e))}</span><span class="t">${short(e) !== e.date ? `<i>${esc(e.date)}.</i> ` : ''}${esc(e.text)}</span>${e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : ''}</button>`;
+    const cy = r.top + 11; paths += Math.abs(cy - e.dotY) < 1.5 ? `<path d="M72 ${e.dotY}H84"/>` : `<path d="M72 ${e.dotY}C78 ${e.dotY} 80 ${cy} 86 ${cy}"/>`;
+  }
+  if(nowTop > end) paths += `<path d="M76 ${end}C84 ${end} 82 ${nowTop + 12} 88 ${nowTop + 12}"/>`;
+  const H = Math.max(end, lastBottom) + 70;
+  canvas.style.height = H + 'px';
+  canvas.innerHTML = html + `<svg class="tlv-lines" width="${W}" height="${H}">${paths}</svg>`;
+
+  // for the overview bar and keeping your place: year ↔ px, sampled
+  const samp = []; if(deep.length) for(let a = aMax; a > NOW - deepCut; a /= 1.1) samp.push([NOW - a, deepPx(a)]);
+  for(let t = start; t <= NOW; t += 1) samp.push([t, map(t)]);
+  V.map = {samp, first: EV[0].y};
+  overview();
+}
+const pxOf = y => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if(s[i][0] >= y){ const [ya, pa] = s[i - 1], [yb, pb] = s[i]; return pa + (pb - pa) * ((y - ya) / ((yb - ya) || 1)); } return s[s.length - 1][1]; };
+const yearAt = p => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if(s[i][1] >= p){ const [ya, pa] = s[i - 1], [yb, pb] = s[i]; return ya + (yb - ya) * ((p - pa) / ((pb - pa) || 1)); } return NOW; };
+
+function overview(){
+  const ov = $('tlvOv'), H = ov.clientHeight, y0 = V.map.first, yy = y => (y - y0) / (NOW - y0) * H;
+  ov.innerHTML = EV.map(e => `<i class="${e.kind === 'ai' ? 'ai' : ''}" style="top:${yy(e.y)}px"></i>`).join('') + `<span class="win" id="ovWin"></span>`;
+  const sc = $('tlvScroll'), win = $('ovWin');
+  const upd = () => { const a = yearAt(sc.scrollTop), b = yearAt(sc.scrollTop + sc.clientHeight); win.style.top = yy(Math.max(y0, a)) + 'px'; win.style.height = Math.max(8, yy(b) - yy(Math.max(y0, a))) + 'px'; };
+  sc.onscroll = upd; upd();
+  const go = ev => { const r = ov.getBoundingClientRect(), y = y0 + (ev.clientY - r.top) / r.height * (NOW - y0); sc.scrollTop = pxOf(y) - sc.clientHeight / 2; };
+  ov.onpointerdown = ev => { ov.setPointerCapture(ev.pointerId); go(ev); ov.onpointermove = go; };
+  ov.onpointerup = ov.onpointercancel = () => { ov.onpointermove = null; };
+}
+function scrollToYear(y, where = .3){ const sc = $('tlvScroll'); sc.scrollTop = pxOf(y) - sc.clientHeight * where; }
+const keepPlace = fn => { const sc = $('tlvScroll'), y = yearAt(sc.scrollTop + sc.clientHeight * .3); fn(); scrollToYear(y); };
+function openView(){
+  $('tlv').hidden = false; document.body.style.overflow = 'hidden';
+  $('tlvCount').textContent = `Timeline · ${EV.length} moments · oldest at the top`;
+  setZoom(V.zoom);
+}
+function setZoom(z){ V.zoom = z; document.querySelectorAll('.tlv-zoom button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z))); layout(); }
+function detail(i){
+  const e = EV[i], sh = $('tlvSheet');
+  sh.innerHTML = `<button class="x" id="shX" aria-label="Close">×</button><div class="d">${esc(e.date)}<small>${e.y < -1000 ? agoText(e.y) : /century|period/.test(e.date) ? 'c. ' + fmtY(e.y) : ''}</small></div>`
+    + (e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : '') + `<p>${esc(e.text)}</p>`
+    + `<div class="srcs">${e.srcs.map(s => s === 'ai' ? `<a class="ai" href="#">From your AI guide · source ›</a>` : `<a href="#">${SRC[s]} ›</a>`).join('')}</div>`;
+  sh.hidden = false; $('shX').onclick = () => { sh.hidden = true; };
+}
+document.querySelector('.tlv-zoom').onclick = ev => { const b = ev.target.closest('[data-z]'); if(b) keepPlace(() => setZoom(b.dataset.z)); };
+$('tlvCanvas').onclick = ev => {
+  const f = ev.target.closest('[data-fold]'); if(f){ const a = +f.dataset.fold; V.unfolded.add(a); layout(); scrollToYear(a, .15); return; }
+  const x = ev.target.closest('[data-expand]'); if(x){ const a = +x.dataset.expand, off = x.getBoundingClientRect().top; V.expanded.add(a); layout(); const sc = $('tlvScroll'); sc.scrollTop += (sc.querySelector(`[data-collapse="${a}"]`).getBoundingClientRect().top - off); return; }
+  const c = ev.target.closest('[data-collapse]'); if(c){ V.expanded.delete(+c.dataset.collapse); keepPlace(layout); return; }
+  const r = ev.target.closest('.tlv-row'); if(r) detail(+r.dataset.i);
+};
+$('tlvClose').onclick = () => { $('tlv').hidden = true; document.body.style.overflow = ''; };
+addEventListener('resize', () => { if(!$('tlv').hidden) keepPlace(layout); });
+
+preview();
+if(Q.get('view') === 'full'){ openView(); if(Q.get('at')) scrollToYear(+Q.get('at'), +(Q.get('where') || .1)); if(Q.get('detail')) detail(+Q.get('detail')); }
+</script>
+</body>
+</html>
