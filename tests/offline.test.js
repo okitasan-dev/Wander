@@ -42,7 +42,8 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   const state = () => pg.evaluate(() => ({ver: document.getElementById('ver')?.textContent, app: document.getElementById('appVer')?.textContent,
-    reload: !!document.getElementById('appReload') && !document.getElementById('appReload').hidden, leaflet: typeof L, map: !!document.querySelector('.leaflet-container'),
+    reload: !!document.getElementById('appReload') && !document.getElementById('appReload').hidden,
+    pop: (p => p && !p.hidden && p.getBoundingClientRect().height > 0 ? p.innerText.replace(/\s+/g, ' ').trim() : '')(document.getElementById('updPop')), leaflet: typeof L, map: !!document.querySelector('.leaflet-container'),
     font: document.fonts.check('16px "Schibsted Grotesk"'), text: document.body.innerText.length}));
   const caches = () => pg.evaluate(async () => { const o = {}; for(const k of await window.caches.keys()) o[k] = (await (await window.caches.open(k)).keys()).map(r => r.url.replace(location.origin, '')); return o; });
 
@@ -89,12 +90,22 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('the new version is saved and the old copy removed', !!c['wander-app-v' + NEXT] && !c['wander-app-v' + BASE]);
   ok('the running page is untouched (old version still shown)', st.ver === 'Wander ' + BASE);
   ok(`Settings → App: "Version ${NEXT} is ready" with Reload`, st.app === `Version ${NEXT} is ready` && st.reload);
+  ok(`a pop-up over the bottom of the map: "Wander ${NEXT} is ready · Reload"`, st.pop.startsWith(`Wander ${NEXT} is ready Reload`));
+  const geo = await pg.evaluate(() => { const p = document.getElementById('updPop').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect(), d = document.querySelector('.dock').getBoundingClientRect();
+    return {inMap: p.top > m.top + m.height / 2 && p.bottom < m.bottom && p.left >= m.left && p.right <= m.right, clearOfDock: p.bottom < d.top}; });
+  ok('…sitting in the lower part of the map, clear of the dock', geo.inMap && geo.clearOfDock);
+  await pg.screenshot({path: OUT + '/offline-update-popup.png'});
+  await pg.click('#updClose'); st = await state();
+  ok('× closes the pop-up; Settings still offers Reload', !st.pop && st.reload);
+  await pg.evaluate(() => appVerShow()); st = await state();
+  ok('…and stays closed for that version (remembered on the phone)', !st.pop && await pg.evaluate(() => localStorage.getItem('wander.updSkip')) === JSON.stringify(NEXT));
   await pg.evaluate(() => { document.getElementById('settings').open = true; }); await pg.waitForTimeout(300);
   await pg.locator('#appVer').scrollIntoViewIfNeeded(); await pg.screenshot({path: OUT + '/offline-update-ready.png'});
   await ctx.setOffline(true); S.down = true;   // the reload works with no signal too: the new version is already on the phone
-  await Promise.all([pg.waitForNavigation().catch(() => {}), pg.click('#appReload')]); await pg.waitForTimeout(1500);
+  await pg.evaluate(() => { localStorage.removeItem('wander.updSkip'); appVerShow(); document.getElementById('settings').open = false; });
+  await Promise.all([pg.waitForNavigation().catch(() => {}), pg.click('#updReload')]); await pg.waitForTimeout(1500);
   st = await state(); console.log('after Reload (offline):', JSON.stringify(st));
-  ok('Reload runs the new version, offline', st.ver === 'Wander ' + NEXT && st.app === `Version ${NEXT} · saved for offline` && !st.reload);
+  ok('Reload (from the pop-up) runs the new version, offline', st.ver === 'Wander ' + NEXT && st.app === `Version ${NEXT} · saved for offline` && !st.reload && !st.pop);
 
   // 6. Nothing saved and no signal: a "No signal" page, not a blank one
   await pg.evaluate(async () => { for(const k of await caches.keys()) await caches.delete(k); });

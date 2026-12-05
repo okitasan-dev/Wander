@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.26.2';
+const WANDER_VERSION = '3.27.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -679,13 +679,18 @@ document.addEventListener('click', async e => {
 
 /* ---------- Installable app: keep the app and what it has loaded for use offline ---------- */
 /* The app opens from its saved copy; a newer version downloads in the background and is used from the next open.
-   Settings → App shows the version and, once a newer one is saved, a Reload button to switch now (#appVer, #appReload). */
+   Settings → App shows the version and, once a newer one is saved, a Reload button to switch now (#appVer, #appReload);
+   a small pop-up over the bottom of the map offers the same (#updPop) until it is closed for that version (wander.updSkip). */
 const APPV = {saved: false, ready: ''};
 function appVerShow(){
   const el = document.getElementById('appVer'), btn = document.getElementById('appReload'); if(!el) return;
   const newer = APPV.ready && APPV.ready !== WANDER_VERSION;
   el.textContent = newer ? `Version ${APPV.ready} is ready` : `Version ${WANDER_VERSION}${APPV.saved ? ' · saved for offline' : ''}`;
   if(btn) btn.hidden = !newer;
+  const pop = document.getElementById('updPop'); if(!pop) return;
+  let skip = ''; try{ skip = JSON.parse(localStorage.getItem('wander.updSkip')) || ''; }catch(e){}
+  pop.hidden = !newer || skip === APPV.ready;
+  if(!pop.hidden) pop.querySelector('b').textContent = APPV.ready;
 }
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   const sw = navigator.serviceWorker;
@@ -705,7 +710,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(installed && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     appVerShow();
   });
-  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#appReload')) location.reload(); });
+  document.addEventListener('click', e => {
+    if(!e.target.closest) return;
+    if(e.target.closest('#appReload, #updReload')) location.reload();
+    else if(e.target.closest('#updClose')){ try{ localStorage.setItem('wander.updSkip', JSON.stringify(APPV.ready)); }catch(err){} appVerShow(); }
+  });
 }
 
 /* ---------- Wikipedia links in text, with a preview panel ---------- */
