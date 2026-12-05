@@ -57,7 +57,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlp-list{list-style:none;margin:10px 0 0;padding:0}
 .tlp-list li{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:14.5px;line-height:1.4}
 .tlp-list .yr{font:600 15px/1.35 var(--serif);color:var(--brass)}
-.tlp-list .tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tlp-list .tx{height:2.86em}
 .tlp-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--brass);color:var(--on-brass);font-weight:600;font-size:15px}
 
 /* ---------- full view ---------- */
@@ -96,11 +96,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tlv-lines{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
 .tlv-lines path{fill:none;stroke:var(--brass);stroke-opacity:.4;stroke-width:1.2}
 /* moments: compact rows; a group of moments too close to show one by one */
-.tlv-row{position:absolute;left:82px;right:2px;height:40px;display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:2px 6px 0 6px;border-radius:9px;z-index:4}
+.tlv-row{cursor:pointer;position:absolute;left:82px;right:2px;height:40px;display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:2px 6px 0 6px;border-radius:9px;z-index:4}
 .tlv-row:active,.tlv-row:focus-visible{background:var(--brass-soft)}
 .tlv-row .d{font:600 14px/1.2 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tlv-row .t i{font-style:normal;color:var(--brass)}
-.tlv-row .t{font-size:13.5px;line-height:1.33;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tlv-row .t{font-size:13.5px;line-height:1.33;height:2.72em}
+/* sideways-scrolling text: two lines, then it carries on to the right */
+.sx{columns:1;column-gap:28px;column-fill:auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.sx::-webkit-scrollbar{display:none}
+.sx.more{mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.sx.back{mask-image:linear-gradient(90deg,transparent,#000 16px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px)}
+.sx.more.back{mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 26px),transparent)}
+.tlv-grp .sx{columns:auto;white-space:nowrap}
+.tlv-unf{position:absolute;left:82px;right:12px;pointer-events:none;z-index:5}
+.tlv-refold{position:sticky;top:10px;display:block;margin:10px auto 0;pointer-events:auto;padding:8px 14px;border-radius:999px;background:var(--raise);color:var(--brass);font:600 13px/1 var(--sans);box-shadow:0 2px 10px rgba(0,0,0,.14),inset 0 0 0 1px var(--rule)}
 .tlv-row.ai .t{color:color-mix(in srgb,var(--ink) 88%,var(--brass))}
 .tlv-row.has-img{grid-template-columns:62px 1fr 34px}
 .tlv-row img{width:34px;height:34px;border-radius:6px;object-fit:cover}
@@ -108,7 +117,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   background:var(--raise);box-shadow:0 0 0 1px var(--rule),0 1px 2px rgba(0,0,0,.05)}
 .tlv-grp .d{font:600 14.5px/1 var(--serif);color:var(--brass);font-variant-numeric:lining-nums;white-space:nowrap}
 .tlv-grp .n{font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap}
-.tlv-grp .p{font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlv-grp .p{font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;}
 .tlv-grp .c{font-size:13px;color:var(--brass)}
 .tlv-close{position:absolute;left:82px;height:22px;padding:0 8px;font-size:12px;font-weight:500;color:var(--brass);z-index:2}
 /* folds: long stretches with nothing recorded */
@@ -132,7 +141,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* a moment's details */
 .tlv-sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:var(--raise);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);
   padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:70%;overflow:auto}
-.tlv-sheet[hidden]{display:none}
+.tlv-sheet[hidden],.tlv-scrim[hidden]{display:none}
+.tlv-scrim{position:absolute;inset:0;z-index:7;background:rgba(0,0,0,.18)}
 .tlv-sheet .d{font:600 20px/1.2 var(--serif);color:var(--brass)}
 .tlv-sheet .d small{font:500 12.5px/1 var(--sans);color:var(--muted);margin-left:8px}
 .tlv-sheet p{margin:8px 0 0;font-size:15.5px;line-height:1.55}
@@ -166,6 +176,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="tlv-body">
     <div class="tlv-scroll" id="tlvScroll"><div class="tlv-canvas" id="tlvCanvas"></div></div>
     <div class="tlv-ov" id="tlvOv" aria-hidden="true"></div>
+    <div class="tlv-scrim" id="tlvScrim" hidden></div>
     <div class="tlv-sheet" id="tlvSheet" hidden></div>
   </div>
 </div>
@@ -227,6 +238,10 @@ function merge(raw){
 }
 const EV = merge(RAW);
 const short = e => /\d/.test(e.date) ? e.date.replace(/^(\d+ )?[A-Z][a-z]+ (\d{4})$/, '$2') : `c. ${fmtY(e.y)}`;
+// text too long for its space scrolls sideways; a fade shows there's more (and, once scrolled, that there's some before)
+const sxMark = el => { const rg = document.createRange(); rg.selectNodeContents(el); const rs = [...rg.getClientRects()];
+  const m = rs.length ? Math.max(...rs.map(r => r.right)) - el.getBoundingClientRect().right + el.scrollLeft : 0; el.classList.toggle('more', m > 2 && el.scrollLeft < m - 2); el.classList.toggle('back', el.scrollLeft > 2); };
+document.addEventListener('scroll', ev => { if(ev.target.classList && ev.target.classList.contains('sx')) sxMark(ev.target); }, true);
 const dotCls = e => e.kind === 'ai' ? 'ai' : e.kind === 'photo' ? 'photo' : '';
 
 /* ---------- preview in the card: the whole span to scale, a small histogram of moments ---------- */
@@ -245,9 +260,10 @@ function preview(){
   $('preview').innerHTML = `
     <div class="tlp-h"><h4>Timeline</h4><span>${EV.length} moments · drawn to scale</span></div>
     <button class="tlp-rib" id="tlpRib" aria-label="Open the timeline">${old ? `<span class="tlp-old">◂ and ${old} older, ${agoText(EV[0].y)}</span>` : ''}<span class="tlp-bar">${bands}</span>${dots}${tks}</button>
-    <ol class="tlp-list">${EV.slice(0, 4).map(e => `<li><span class="yr">${esc(e.date)}</span><span class="tx">${esc(e.text)}</span></li>`).join('')}</ol>
+    <ol class="tlp-list">${EV.slice(0, 4).map(e => `<li><span class="yr">${esc(e.date)}</span><span class="tx sx">${esc(e.text)}</span></li>`).join('')}</ol>
     <button class="tlp-open" id="tlpOpen">Open timeline · ${EV.length} moments</button>`;
   $('tlpRib').onclick = $('tlpOpen').onclick = () => openView();
+  $('preview').querySelectorAll('.sx').forEach(sxMark);
 }
 
 /* ---------- full view ----------
@@ -282,7 +298,7 @@ function layout(){
   const start = Math.floor((main[0].y - padY) / 10) * 10, pts = [...new Set([start, ...main.map(e => e.y), NOW])], segs = [];
   for(let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i];
     if(b - a > Z.fold && !V.unfolded.has(a)) segs.push({y0: a, y1: a + padY, lin: 1}, {y0: a + padY, y1: b - padY, fold: a}, {y0: b - padY, y1: b, lin: 1});
-    else segs.push({y0: a, y1: b, lin: 1}); }
+    else segs.push({y0: a, y1: b, lin: 1, unf: b - a > Z.fold ? a : null}); }
   const linYears = segs.filter(s => s.lin).reduce((n, s) => n + s.y1 - s.y0, 0), nFold = segs.filter(s => s.fold != null).length;
   const k = Z.k || Math.max(.1, (viewH - top - nFold * FH - 70) / linYears);
   let p = top; for(const s of segs){ s.p0 = p; p += s.fold != null ? FH : (s.y1 - s.y0) * k; s.p1 = p; }
@@ -334,6 +350,8 @@ function layout(){
   html += `<i class="tlv-rail" style="top:${r0}px;height:${end - r0}px"></i>`;
   for(const s of segs.filter(s => s.fold != null)){ const a = map(s.y0), b = map(s.y1), yrs = s.y1 - s.y0 + 2 * padY, c0 = centName(s.y0), c1 = centName(s.y1);
     html += `<button class="tlv-fold" data-fold="${s.fold}" style="top:${a}px;height:${b - a}px"><b>⋯ ${yrs.toLocaleString()} years ⋯</b>${FH === FOLD ? `<span>${c0 !== c1 ? `${c0.replace(' century', '')} to ${c1} · ` : ''}nothing recorded · tap to open</span>` : ''}</button>`; }
+  for(const s of segs.filter(s => s.unf != null)){ const a = map(s.y0 + padY), b = map(s.y1 - padY);
+    html += `<div class="tlv-unf" style="top:${a}px;height:${b - a}px"><button class="tlv-refold" data-refold="${s.unf}">⋯ ${(s.y1 - s.y0).toLocaleString()} empty years · fold back ▴</button></div>`; }
   const lastBottom = Math.max(...rows.map(r => r.top + ROW)), nowTop = Math.max(end - 12, lastBottom);
   html += `<i class="tlv-nowdot" style="top:${end}px"></i><div class="tlv-now" style="top:${nowTop}px">Now · ${NOW}</div>`;
 
@@ -346,14 +364,14 @@ function layout(){
       html += `<i class="tlv-brk" style="top:${a - 6}px;height:${b - a + 12}px"></i>`;
       g.ev.forEach(e => { if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot sm ${dotCls(e)}" style="top:${e.dotY}px"></i>`; } });
       const kinds = [...new Set(g.ev.map(dotCls))];
-      html += `<button class="tlv-grp" data-expand="${g.first}" style="top:${r.top}px"><span class="d">${g.first === g.last ? fmtY(g.first) : `${fmtY(g.first)}–${fmtY(g.last)}`}</span>`
-        + `<span class="n">${g.ev.length} moments</span><span class="p">${esc(g.ev.map(e => e.text.split(/[,:.]/)[0]).join(' · '))}</span><span class="c">▾</span></button>`;
+      html += `<div role="button" tabindex="0" class="tlv-grp" data-expand="${g.first}" style="top:${r.top}px"><span class="d">${g.first === g.last ? fmtY(g.first) : `${fmtY(g.first)}–${fmtY(g.last)}`}</span>`
+        + `<span class="n">${g.ev.length} moments</span><span class="p sx">${esc(g.ev.map(e => e.text.split(/[,:.]/)[0]).join(' · '))}</span><span class="c">▾</span></div>`;
       const cy = r.top + 20; paths += `<path d="M71 ${(a + b) / 2}C76 ${(a + b) / 2} 78 ${cy} 82 ${cy}"/>`;
       continue;
     }
     const e = r.ev[0];
     if(!dotsSeen.has(e.y)){ dotsSeen.add(e.y); html += `<i class="tlv-dot ${dotCls(e)}" style="top:${e.dotY}px"></i>`; }
-    html += `<button class="tlv-row ${e.kind}${e.thumb ? ' has-img' : ''}" data-i="${e.i}" style="top:${r.top}px"><span class="d">${esc(short(e))}</span><span class="t">${short(e) !== e.date ? `<i>${esc(e.date)}.</i> ` : ''}${esc(e.text)}</span>${e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : ''}</button>`;
+    html += `<div role="button" tabindex="0" class="tlv-row ${e.kind}${e.thumb ? ' has-img' : ''}" data-i="${e.i}" style="top:${r.top}px"><span class="d">${esc(short(e))}</span><span class="t sx">${short(e) !== e.date ? `<i>${esc(e.date)}.</i> ` : ''}${esc(e.text)}</span>${e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : ''}</div>`;
     const cy = r.top + 11; paths += Math.abs(cy - e.dotY) < 1.5 ? `<path d="M72 ${e.dotY}H84"/>` : `<path d="M72 ${e.dotY}C78 ${e.dotY} 80 ${cy} 86 ${cy}"/>`;
   }
   if(nowTop > end) paths += `<path d="M76 ${end}C84 ${end} 82 ${nowTop + 12} 88 ${nowTop + 12}"/>`;
@@ -365,6 +383,7 @@ function layout(){
   const samp = []; if(deep.length) for(let a = aMax; a > NOW - deepCut; a /= 1.1) samp.push([NOW - a, deepPx(a)]);
   for(let t = start; t <= NOW; t += 1) samp.push([t, map(t)]);
   V.map = {samp, first: EV[0].y};
+  canvas.querySelectorAll('.sx').forEach(sxMark);
   overview();
 }
 const pxOf = y => { const s = V.map.samp; for(let i = 1; i < s.length; i++) if(s[i][0] >= y){ const [ya, pa] = s[i - 1], [yb, pb] = s[i]; return pa + (pb - pa) * ((y - ya) / ((yb - ya) || 1)); } return s[s.length - 1][1]; };
@@ -388,20 +407,25 @@ function openView(){
   setZoom(V.zoom);
 }
 function setZoom(z){ V.zoom = z; document.querySelectorAll('.tlv-zoom button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z))); layout(); }
+const closeSheet = () => { $('tlvSheet').hidden = $('tlvScrim').hidden = true; };
 function detail(i){
   const e = EV[i], sh = $('tlvSheet');
   sh.innerHTML = `<button class="x" id="shX" aria-label="Close">×</button><div class="d">${esc(e.date)}<small>${e.y < -1000 ? agoText(e.y) : /century|period/.test(e.date) ? 'c. ' + fmtY(e.y) : ''}</small></div>`
     + (e.thumb ? `<img alt="" src="${esc(e.thumb)}">` : '') + `<p>${esc(e.text)}</p>`
     + `<div class="srcs">${e.srcs.map(s => s === 'ai' ? `<a class="ai" href="#">From your AI guide · source ›</a>` : `<a href="#">${SRC[s]} ›</a>`).join('')}</div>`;
-  sh.hidden = false; $('shX').onclick = () => { sh.hidden = true; };
+  sh.hidden = $('tlvScrim').hidden = false; $('shX').onclick = $('tlvScrim').onclick = closeSheet;
 }
 document.querySelector('.tlv-zoom').onclick = ev => { const b = ev.target.closest('[data-z]'); if(b) keepPlace(() => setZoom(b.dataset.z)); };
 $('tlvCanvas').onclick = ev => {
   const f = ev.target.closest('[data-fold]'); if(f){ const a = +f.dataset.fold; V.unfolded.add(a); layout(); scrollToYear(a, .15); return; }
   const x = ev.target.closest('[data-expand]'); if(x){ const a = +x.dataset.expand, off = x.getBoundingClientRect().top; V.expanded.add(a); layout(); const sc = $('tlvScroll'); sc.scrollTop += (sc.querySelector(`[data-collapse="${a}"]`).getBoundingClientRect().top - off); return; }
+  const rf = ev.target.closest('[data-refold]'); if(rf){ const a = +rf.dataset.refold, off = rf.getBoundingClientRect().top; V.unfolded.delete(a); layout();
+    const sc = $('tlvScroll'), f = sc.querySelector(`[data-fold="${a}"]`); sc.scrollTop += f.getBoundingClientRect().top - Math.min(off, sc.getBoundingClientRect().top + 40); return; }
   const c = ev.target.closest('[data-collapse]'); if(c){ V.expanded.delete(+c.dataset.collapse); keepPlace(layout); return; }
   const r = ev.target.closest('.tlv-row'); if(r) detail(+r.dataset.i);
 };
+$('tlvCanvas').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button]')){ ev.preventDefault(); ev.target.click(); } };
+addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('tlvSheet').hidden) closeSheet(); });
 $('tlvClose').onclick = () => { $('tlv').hidden = true; document.body.style.overflow = ''; };
 addEventListener('resize', () => { if(!$('tlv').hidden) keepPlace(layout); });
 
