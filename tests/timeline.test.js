@@ -87,12 +87,12 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   // the full view
   await pg.click('#areaWrap .tlp-open'); await pg.waitForTimeout(600);
   const view = () => pg.evaluate(() => { const v = document.getElementById('tlv'), sc = v.querySelector('.tlv-scroll');
-    return {shown: !v.hidden, title: v.querySelector('.tlv-title').textContent, count: v.querySelector('.tlv-count').textContent, rows: v.querySelectorAll('.tlv-row').length, groups: v.querySelectorAll('.tlv-grp').length,
+    return {shown: !v.hidden, title: v.querySelector('.tlv-title').textContent, count: !!v.querySelector('.tlv-count'), rows: v.querySelectorAll('.tlv-row').length, groups: v.querySelectorAll('.tlv-grp').length,
       folds: v.querySelectorAll('.tlv-fold').length, refolds: v.querySelectorAll('.tlv-refold').length, pers: [...v.querySelectorAll('.tlv-per span')].map(s => s.textContent), bands: [...v.querySelectorAll('.tlv-band b')].map(b => b.firstChild.textContent),
       deep: !!v.querySelector('.tlv-deep'), now: (v.querySelector('.tlv-now') || {}).textContent, sideways: sc.scrollWidth - sc.clientWidth, docSide: document.documentElement.scrollWidth - innerWidth,
       zoom: (v.querySelector('.tlv-zoom [aria-pressed="true"]') || {}).textContent, open: (v.querySelector('.tlv-row.open') || {}).innerText || '', eg: getComputedStyle(v.querySelector('.tlv-canvas')).getPropertyValue('--eg')}; });
   let v = await view(); console.log(JSON.stringify({...v, eg: v.eg.slice(0, 60)}));
-  ok('Open timeline: the full view, named for the area, Centuries by default', v.shown && v.title === 'Tokoname' && /^\d+ moments · oldest at the top$/.test(v.count) && v.zoom === 'Centuries');
+  ok('Open timeline: the full view, named for the area (no moments count under it), Centuries by default', v.shown && v.title === 'Tokoname' && !v.count && v.zoom === 'Centuries');
   ok('…Japan\'s own periods beside the line (Edo, Meiji, Shōwa…) and centuries ("1900s")', ['Edo', 'Shōwa'].every(x => v.pers.includes(x)) && v.bands.includes('1900s'));
   ok('…the line coloured by era', /#b37107/i.test(v.eg) && /#aaa812/i.test(v.eg));
   ok('…moments as rows and groups, long empty stretches folded, Now at the end', v.rows >= 5 && v.groups >= 1 && v.folds >= 1 && /^Now · \d{4}$/.test(v.now));

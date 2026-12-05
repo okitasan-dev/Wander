@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.30.0';
+const WANDER_VERSION = '3.30.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1029,7 +1029,7 @@ function tlView(){
   if(TL.el) return TL.el;
   const v = document.createElement('div'); v.className = 'tlv'; v.id = 'tlv'; v.hidden = true;
   v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Timeline');
-  v.innerHTML = `<div class="tlv-head"><div class="tlv-top"><div><h2 class="tlv-title"></h2><p class="tlv-count"></p></div><button type="button" class="tlv-x" aria-label="Close timeline">×</button></div>
+  v.innerHTML = `<div class="tlv-head"><div class="tlv-top"><h2 class="tlv-title"></h2><button type="button" class="tlv-x" aria-label="Close timeline">×</button></div>
     <div class="tlv-zoom" role="group" aria-label="Zoom"><button type="button" data-z="dec">Decades</button><button type="button" data-z="cen">Centuries</button><button type="button" data-z="all">All</button></div>
     <div class="tlv-key"><span><i></i>Wikipedia / Wikidata</span><span><i class="k-ai"></i>AI guide</span><span><i class="k-photo"></i>Photo</span></div></div>
     <div class="tlv-body"><div class="tlv-scroll"><div class="tlv-canvas"></div></div><div class="tlv-ov" aria-hidden="true"></div><div class="tlv-photo" hidden></div></div>`;
@@ -1065,7 +1065,6 @@ function tlOpen(id){
   let zoom = 'cen'; try{ zoom = JSON.parse(localStorage.getItem('wander.tlZoom')) || 'cen'; }catch(e){}
   TL.V = {id, ev: set.ev, cc: set.cc, zoom: TL_ZOOM[zoom] ? zoom : 'cen', unfolded: new Set(), expanded: new Set(), open: null, map: null};
   v.querySelector('.tlv-title').textContent = set.title;
-  v.querySelector('.tlv-count').textContent = `${set.ev.length} moment${set.ev.length > 1 ? 's' : ''} · oldest at the top`;
   v.hidden = false; document.body.style.overflow = 'hidden'; TL.parts.photo.hidden = true;
   try{ history.pushState({tlv: 1}, ''); TL.pushed = true; }catch(e){ TL.pushed = false; }
   tlSetZoom(TL.V.zoom, true);
@@ -1280,9 +1279,8 @@ function tlPhoto(e){ const p = TL.parts.photo; p.innerHTML = `<img alt="" src="$
 .tlv[hidden]{display:none}
 .tlv button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
 .tlv-head{flex:none;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--rule);background:var(--ground);position:relative;z-index:5}
-.tlv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tlv-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tlv .tlv-top h2{margin:0;padding:0;display:block;font:600 22px/1.15 var(--serif);color:var(--ink)}
-.tlv-top p{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .tlv .tlv-x{width:36px;height:36px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:20px;line-height:1;color:var(--muted);flex:none;text-align:center}
 .tlv-zoom{display:flex;margin-top:10px;padding:3px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule)}
 .tlv .tlv-zoom button{flex:1;padding:6px 0;border-radius:8px;font-size:13.5px;font-weight:500;color:var(--muted);text-align:center}
