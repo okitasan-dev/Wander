@@ -479,10 +479,22 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .bsec{margin-top:20px}
 .secret{border:1.5px dashed var(--rule);border-radius:12px;padding:12px;font-size:13px;color:var(--muted);text-align:center;margin-top:16px}
 .secret svg{vertical-align:-3px;margin-right:2px}
-.bdetail{display:flex;gap:14px;align-items:center;margin:14px 0 4px;padding:14px;border-radius:14px;background:var(--surface)}
-.bdetail .tx b{display:block;font:600 18px/1.2 var(--serif)}
-.bdetail .tx small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-.bdetail .tx small.bwhat{margin-top:6px}
+/* a badge's details: a small window next to the badge tapped; a tap anywhere else closes it */
+.bpop-bg{position:fixed;inset:0;z-index:1100;background:rgba(5,16,17,.18);touch-action:none}
+.bpop-bg[hidden],.bpop[hidden]{display:none}
+.bpop{position:fixed;z-index:1101;width:min(340px,calc(100vw - 24px));display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;
+  background:var(--raise);color:var(--ink);box-shadow:0 10px 34px rgba(0,0,0,.28),0 0 0 1px var(--rule);outline:none}
+.bpop.in{animation:bpopin .18s cubic-bezier(.2,1.2,.4,1)}
+.bpop::before{content:"";position:absolute;left:var(--ax,50%);width:14px;height:14px;margin-left:-7px;background:var(--raise);transform:rotate(45deg);box-shadow:-1px -1px 0 var(--rule)}
+.bpop.below::before{top:-7px}
+.bpop.above::before{bottom:-7px;box-shadow:1px 1px 0 var(--rule)}
+.bpop.mid::before{display:none}
+.bpop .tx{flex:1;min-width:0}
+.bpop .tx b{display:block;font:600 18px/1.2 var(--serif)}
+.bpop .tx small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.bpop .tx small.bwhat{margin-top:6px}
+@keyframes bpopin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bpop.in{animation:none}}
 .tiers{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .tiers span{font-size:11.5px;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--muted)}
 .tiers span.on{background:var(--brass-soft);color:var(--brass);box-shadow:none;font-weight:600}
@@ -786,9 +798,11 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <div class="btoast" id="bToast" hidden role="status"></div>
+<div class="bpop-bg" id="bPopBg" hidden></div>
+<div class="bpop" id="bPop" hidden role="dialog" tabindex="-1"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.31.1"></script>
+<script src="common.js?v=3.31.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3687,11 +3701,6 @@ function badgesShortHTML(bs){
 function badgesFullHTML(bs){
   const got = bs.list.filter(x => x.t).length;
   let h = `<p class="jsum">${got} of ${bs.shown.length} earned · most have bronze, silver and gold</p>`;
-  const o = J.open && bs.shown.find(x => x.b.id === J.open);
-  if(o){ const t = o.t;
-    h += `<div class="bdetail">${medalHTML(o)}<span class="tx"><b>${esc(o.b.name)}</b><small>${t ? `Earned ${esc(bWhen(o))}` : 'Not yet'} · ${esc(progText(o))}</small>`
-      + (o.b.steps.length > 1 ? `<span class="tiers">${o.b.steps.map((s, i) => `<span class="${i < t ? 'on' : ''}">${TIERN[i]} · ${bNum(s)}</span>`).join('')}</span>` : '')
-      + `<small class="bwhat">${o.b.unit === 'years' ? 'For seeing a place this old' : o.b.unit === 'miles' ? 'For the distance between the two farthest things you have seen' : o.b.hidden || (o.b.steps.length === 1 && o.b.steps[0] === 1) ? esc(cap(o.b.what)) : 'Counts ' + esc(o.b.what)}</small></span></div>`; }
   for(const g of B_GROUPS){
     const L = bs.shown.filter(x => x.b.group === g);
     if(!L.length && g !== 'Souvenirs') continue;
@@ -3707,6 +3716,44 @@ function badgesFullHTML(bs){
   if(notes.length) h += `<div class="secret">${bIcon('lock', 16)} ${notes.map(esc).join('<br>')}</div>`;
   return h;
 }
+function bDetailHTML(o){
+  const t = o.t;
+  return `${medalHTML(o)}<span class="tx"><b>${esc(o.b.name)}</b><small>${t ? `Earned ${esc(bWhen(o))}` : 'Not yet'} · ${esc(progText(o))}</small>`
+    + (o.b.steps.length > 1 ? `<span class="tiers">${o.b.steps.map((s, i) => `<span class="${i < t ? 'on' : ''}">${TIERN[i]} · ${bNum(s)}</span>`).join('')}</span>` : '')
+    + `<small class="bwhat">${o.b.unit === 'years' ? 'For seeing a place this old' : o.b.unit === 'miles' ? 'For the distance between the two farthest things you have seen' : o.b.hidden || (o.b.steps.length === 1 && o.b.steps[0] === 1) ? esc(cap(o.b.what)) : 'Counts ' + esc(o.b.what)}</small></span>`;
+}
+// Opens a badge's details in a small window by the badge tapped (below it, or above when there's no room; centred with no badge), where you are
+let bPopFrom = null;
+function bPopOpen(id, anchor){
+  const o = badgeState().list.find(x => x.b.id === id); if(!o) return;
+  const pop = $('#bPop'), bg = $('#bPopBg');
+  document.querySelectorAll('[data-badge].sel').forEach(x => x.classList.remove('sel'));
+  J.open = id; if(anchor) anchor.classList.add('sel');
+  pop.innerHTML = bDetailHTML(o); pop.setAttribute('aria-label', o.b.name);
+  pop.className = 'bpop'; pop.style.left = '0px'; pop.style.top = '0px'; bg.hidden = false; pop.hidden = false;
+  const vw = innerWidth, vh = innerHeight, w = pop.offsetWidth, h = pop.offsetHeight, M = 12, GAP = 10;
+  let left = (vw - w) / 2, top = (vh - h) / 3, side = 'mid';
+  if(anchor){ const a = anchor.getBoundingClientRect(), cx = a.left + a.width / 2;
+    left = Math.max(M, Math.min(vw - w - M, cx - w / 2));
+    if(a.bottom + GAP + h <= vh - M) { top = a.bottom + GAP; side = 'below'; }
+    else if(a.top - GAP - h >= M) { top = a.top - GAP - h; side = 'above'; }
+    else top = Math.max(M, Math.min(vh - h - M, a.top));
+    pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) + 'px'); }
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.classList.add(side); void pop.offsetWidth; pop.classList.add('in');
+  pop.style.transformOrigin = side === 'below' ? 'var(--ax) 0' : side === 'above' ? 'var(--ax) 100%' : 'center';
+  bPopFrom = anchor || document.activeElement; pop.focus({preventScroll: true});
+}
+function bPopClose(){
+  const pop = $('#bPop'); if(pop.hidden) return;
+  pop.hidden = true; $('#bPopBg').hidden = true; J.open = null;
+  document.querySelectorAll('[data-badge].sel').forEach(x => x.classList.remove('sel'));
+  if(bPopFrom && bPopFrom.isConnected && bPopFrom.focus) bPopFrom.focus({preventScroll: true}); bPopFrom = null;
+}
+$('#bPopBg').addEventListener('click', bPopClose);
+$('#bPopBg').addEventListener('wheel', bPopClose, {passive: true});
+addEventListener('resize', bPopClose);
+addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#bPop').hidden){ e.stopPropagation(); bPopClose(); } }, true);   // Escape closes the window, not the sheet under it
 function seenFullHTML(){
   const nP = SEEN.filter(e => e.k !== 'sp').length, nS = SEEN.length - nP;
   let h = `<div class="lib-filter">${[['', 'All'], ['p', `Places · ${nP}`], ['s', `Species · ${nS}`]].map(([k, n]) => `<button type="button" data-seenf="${k}" aria-pressed="${J.seenF === k}">${n}</button>`).join('')}</div>`;
@@ -3734,17 +3781,15 @@ function renderJournal(){
 }
 function jOpenSheet(tab, badge){
   if(tab){ J.tab = tab; store.set('journalTab', tab); }
-  if(badge !== undefined) J.open = badge;
   $('#settings').open = false; $('#lib').open = true; renderLib(); renderJournal();
-  if(badge){ const s = $('#lib .sheet-body'); if(s) s.scrollTop = 0; }
+  if(badge){ const c = $(`#jBadgesB [data-badge="${CSS.escape(badge)}"]`); if(c) c.scrollIntoView({block: 'center'}); bPopOpen(badge, c); }   // the badge in its group, with its window open
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-jtab]');
   if(t){ J.tab = t.dataset.jtab; J.open = null; store.set('journalTab', J.tab); renderLib(); renderJournal(); return; }
   const f = e.target.closest('[data-seenf]'); if(f){ J.seenF = f.dataset.seenf; renderJournal(); return; }
   const b = e.target.closest('[data-badge]');
-  if(b){ const id = b.dataset.badge; if($('#lib').open){ J.open = J.open === id ? null : id; renderJournal(); if(J.open){ const s = $('#lib .sheet-body'); if(s) s.scrollTo({top: 0, behavior: 'smooth'}); } }
-    else jOpenSheet('badges', id); return; }
+  if(b){ bPopOpen(b.dataset.badge, b); return; }
   const g = e.target.closest('[data-seen-go]');
   if(g){ const x = SEEN.find(y => y.id === g.dataset.seenGo); if(x && x.lat != null){ $('#lib').open = false; setManual(x.lat, x.lon); } return; }
   const r = e.target.closest('[data-seen-x]');
@@ -3756,7 +3801,7 @@ addEventListener('storage', e => {
   else if(e.key === 'wander.badges') renderJournal();
 });
 badgeCheck(true);
-$('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = []; clearTimeout(bToastT); bToastT = 0; $('#bToast').hidden = true; jOpenSheet('badges', id); };
+$('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = []; clearTimeout(bToastT); bToastT = 0; $('#bToast').hidden = true; bPopClose(); jOpenSheet('badges', id); };
 
 /* ---------- Back up / Restore: the journal, places, guides and settings in one file ----------
    Left out: the eBird key (a secret) and caches (the last search, translations, species names), which refill by themselves.

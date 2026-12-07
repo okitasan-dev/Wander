@@ -108,6 +108,17 @@ const P = (name, kind, km, deg, more) => ({name, kind, ...at(km, deg), summary: 
   ok('Badges: the latest medals and Next up', bA.medals >= 5 && bA.next.length === 2);
   await pg.evaluate(() => document.querySelector('#jTabsA').scrollIntoView({block: 'start'})); await pg.waitForTimeout(150);
   await pg.screenshot({path: OUT + '/journal-settings-badges.png'});
+  // a badge tapped in Settings opens its window right there; a tap outside closes it, Settings stays open
+  const sy = await pg.evaluate(() => document.querySelector('#settings .sheet-body').scrollTop);
+  await pg.click('#jBadgesA .prog'); await pg.waitForTimeout(250);
+  const spop = await pg.evaluate(() => { const p = document.querySelector('#bPop'), a = document.querySelector('#jBadgesA .prog').getBoundingClientRect(), r = p.getBoundingClientRect();
+    return {shown: !p.hidden, text: p.innerText, near: Math.abs(r.top - a.bottom) < 30 || Math.abs(r.bottom - a.top) < 30, inView: r.top >= 0 && r.bottom <= innerHeight, settings: document.querySelector('#settings').open, lib: document.querySelector('#lib').open,
+      scroll: document.querySelector('#settings .sheet-body').scrollTop}; });
+  console.log('Settings pop-up:', JSON.stringify({...spop, text: spop.text.replace(/\n/g, ' | ')}));
+  ok('a badge in Settings opens a small window next to it, without leaving Settings or scrolling', spop.shown && spop.near && spop.inView && spop.settings && !spop.lib && spop.scroll === sy);
+  await pg.screenshot({path: OUT + '/journal-settings-pop.png'});
+  await pg.mouse.click(30, 30); await pg.waitForTimeout(200);
+  ok('a tap outside closes it and Settings stays open', await pg.evaluate(() => document.querySelector('#bPop').hidden && document.querySelector('#bPopBg').hidden && document.querySelector('#settings').open));
 
   // the full sheet: same tiles, badges by group, one opened
   await pg.click('#libAll'); await pg.waitForTimeout(400);
@@ -120,11 +131,22 @@ const P = (name, kind, km, deg, more) => ({name, kind, ...at(km, deg), summary: 
   ok('souvenirs for the United States and California', full.cells.includes('United States') && full.cells.includes('California'));
   ok('US regional badges listed (Mission trail, Wild West waters, National Register)', ['Mission trail', 'Wild West waters', 'National Register'].every(n => full.cells.includes(n)) && !full.cells.includes('Goshuin trail'));
   ok('earned hidden ones show; the rest are counted, as are other countries\' regional badges', full.cells.includes('Night owl') && !full.cells.includes('Ghost hunter') && /hidden badges? left to find/.test(full.secret) && /regional badges wait in other countries/.test(full.secret));
+  // a badge far down the sheet: its window opens by it, the sheet stays where it was
+  await pg.evaluate(() => document.querySelector('#jBadgesB [data-badge="night"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(150);
+  const y0 = await pg.evaluate(() => document.querySelector('#lib .sheet-body').scrollTop);
+  await pg.click('#jBadgesB [data-badge="night"]'); await pg.waitForTimeout(250);
+  const np = await pg.evaluate(() => { const p = document.querySelector('#bPop'), a = document.querySelector('#jBadgesB [data-badge="night"]').getBoundingClientRect(), r = p.getBoundingClientRect();
+    return {shown: !p.hidden, text: p.innerText, near: Math.abs(r.top - a.bottom) < 30 || Math.abs(r.bottom - a.top) < 30, y: document.querySelector('#lib .sheet-body').scrollTop, sel: document.querySelector('#jBadgesB [data-badge="night"]').classList.contains('sel')}; });
+  ok('a badge down the sheet opens its window right there, no jump to the top', np.shown && /Night owl/.test(np.text) && np.near && np.y === y0 && y0 > 200 && np.sel);
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+  ok('Escape closes the window, not the sheet', await pg.evaluate(() => document.querySelector('#bPop').hidden && document.querySelector('#lib').open));
   await pg.click('#jBadgesB [data-badge="pilgrim"]'); await pg.waitForTimeout(250);
-  const det = await pg.$eval('#jBadgesB .bdetail', e => e.innerText.replace(/\n/g, ' | ')).catch(() => '');
+  const det = await pg.$eval('#bPop', e => e.innerText.replace(/\n/g, ' | ')).catch(() => '');
   console.log('detail:', det);
   ok('a badge opens with its tiers', /Pilgrim/.test(det) && /Bronze · 5/.test(det) && /Silver · 15/.test(det) && /Gold · 40/.test(det));
   await pg.screenshot({path: OUT + '/journal-sheet-badges.png'});
+  await pg.mouse.click(200, 120); await pg.waitForTimeout(200);
+  ok('a tap outside closes it; the sheet stays open and nothing under the tap fires', await pg.evaluate(() => document.querySelector('#bPop').hidden && document.querySelector('#lib').open && !document.querySelector('[data-badge].sel')));
   await pg.click('#jTabsB [data-jtab="seen"]'); await pg.waitForTimeout(250);
   const sh = await pg.evaluate(() => ({days: [...document.querySelectorAll('#jSeenB .jday')].map(x => x.textContent), rows: document.querySelectorAll('#jSeenB .jrow').length}));
   ok('Seen in the sheet: grouped by day', sh.rows === 9 && sh.days[0] === 'Today');
