@@ -802,7 +802,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 <div class="bpop" id="bPop" hidden role="dialog" tabindex="-1"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.32.1"></script>
+<script src="common.js?v=3.32.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3882,7 +3882,7 @@ async function backupSave(){
   const b = backupData(), name = `wander-backup-${b.savedAt.slice(0, 10)}.json`, text = JSON.stringify(b);
   const file = new File([text], name, {type: 'application/json'});
   let done = false;
-  try{ if(navigator.canShare && navigator.canShare({files: [file]}) && matchMedia('(pointer:coarse)').matches){ await navigator.share({files: [file], title: 'Wander backup'}); done = true; } }
+  try{ if(navigator.canShare && navigator.canShare({files: [file]}) && matchMedia('(pointer:coarse)').matches){ await navigator.share({files: [file]}); done = true; } }   // the file alone: iPhone's Save to Files saves a title or text as a second .txt file
   catch(e){ if(e && e.name === 'AbortError') return; }
   if(!done){ const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   store.set('backupAt', Date.now()); bkNote();

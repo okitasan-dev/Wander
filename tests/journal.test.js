@@ -172,6 +172,12 @@ const P = (name, kind, km, deg, more) => ({name, kind, ...at(km, deg), summary: 
   console.log('after restore:', JSON.stringify({...after, names: after.names.length}));
   ok('restored: the backup\'s 9 plus the new one, badges back, settings from the file', after.seen === 10 && after.names.includes('New Place') && after.pilgrim && after.pilgrim.t === 1 && after.radius === 805);
   ok('…and the eBird key on this phone is untouched', after.key === 'SECRET-KEY-123');
+  // On a phone the backup goes through the share sheet with the file alone (a title or text there makes iPhone save a second .txt file)
+  const shared = await pg.evaluate(async () => { let got = null; const mm = window.matchMedia;
+    window.matchMedia = q => /pointer:coarse/.test(q) ? {matches: true} : mm(q); navigator.canShare = () => true; navigator.share = async d => { got = d; };
+    await backupSave(); window.matchMedia = mm; return got && {keys: Object.keys(got), files: got.files.length, name: got.files[0].name, type: got.files[0].type}; });
+  console.log('shared:', JSON.stringify(shared));
+  ok('on a phone the share sheet gets just the backup file (no title or text)', shared && shared.keys.join() === 'files' && shared.files === 1 && /^wander-backup-.*\.json$/.test(shared.name) && shared.type === 'application/json');
   // a file that isn't a backup
   pg.once('dialog', d => { console.log('says:', d.message()); d.dismiss(); });
   fs.writeFileSync(OUT + '/not-backup.json', '{"hello":1}'); await pg.setInputFiles('#bkFile', OUT + '/not-backup.json'); await pg.waitForTimeout(300);
