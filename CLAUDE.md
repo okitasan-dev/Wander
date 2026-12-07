@@ -159,6 +159,7 @@ The dock's right-hand switch toggles **History** (columns icon) and **Nature** (
 - **eBird key on the device:** the repo and site are public, so a committed key would be visible to anyone.
 - **Photos rows:** tiles show 2 rows that scroll sideways (`speciesRow`); 6 or fewer show as a plain grid.
 - **Group chips:** counts come from iNaturalist and show "+" when GBIF adds more. Per-group GBIF counts would cost 10 more requests.
+- **Look cone on the map** (3.30.2, both modes): bright amber (`#FFA21F`, 78% opaque) with a 2.5 px white edge and a soft shadow (`.look-cone`), the same on every layer and in dark mode. The old brass at 22% was hard to see, worst on satellite.
 - **Appearance** (Settings → Appearance: Auto / Light / Dark, `wander.appearance`): dark mode stays as `@media (prefers-color-scheme:dark)` blocks in each page's CSS. A small script in each page's `<head>` (`applyAppearance`) rewrites those blocks' conditions (`all` / `not all`) and the theme-color metas (`data-scheme`) before the first paint, so there's no flash. New dark-mode CSS must go in such a media block in the page's own `<style>` to be covered.
 - **Offline / weak signal (3.24.0):** the app used to ask GitHub for its own files first, so with one bar of signal the phone showed a white screen while it waited. Now:
   - App files (`SHELL`), Leaflet and the fonts open from the saved copy, never waiting on the network. Leaflet and fonts are saved at install, so one visit is enough.
@@ -228,6 +229,7 @@ Each test prints its findings and ends with `errors []` (page errors). Screensho
 | `area-levels` | History area cards closest first (hamlet, town, county near Lake Arrowhead; simulated Nominatim), the two sections, a city with one card |
 | `steady-rows` | Nature land card (live iNaturalist lists, stand-in photos): redraws keep photo elements and a sideways row's scroll; a section arriving above (simulated eBird) doesn't disturb it; a scrolled group chip row stays; list cards reorder keeping their elements |
 | `offline` | Service worker on: first visit saves app, Leaflet and fonts; a 20 s-slow server still opens instantly; no connection opens app and place page; a half-published version is refused; a new version shows "ready · Reload" in Settings and in a pop-up over the map (× hides it for that version), and the pop-up's Reload runs it offline; nothing saved → "No signal" page |
+| `look-cone` | The Look cone on the map: bright amber with a white edge and a shadow, on the street map and satellite, light and dark |
 | `map-layers`, `source-chips` | Street/Satellite/Terrain layers (simulated tiles), chip counts |
 | `history-prompt`, `heritage-registers`, `wikivoyage-commons-he` | History prompt and archaeology, live registers (Edinburgh, Belfast, Dublin, Newgrange, London), Wikivoyage/Commons merge |
 | `season-check` | In season verdicts on simulated iNaturalist and GBIF records: winter visitor seasonal, residents here all year, thin records no claim, overlapping sources not counted twice, a busier summer not scaled up, a GBIF-only visitor, a season saved by the old version, request count |

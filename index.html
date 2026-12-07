@@ -55,6 +55,7 @@ svg{flex:none}
 .leaflet-popup-content button.lookhere{display:inline-flex;margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--brass);color:var(--surface);font-size:14px;font-weight:600}
 #mapWrap.collapsed #map{display:none}
 #map .leaflet-tile-pane{filter:grayscale(.8) contrast(.92) brightness(1.04)}
+.look-cone{filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}   /* the Look cone on the map */
 @media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.55) brightness(.78) contrast(1.08)}}
 /* satellite and terrain keep their own colours (only dimmed a little at night) */
 #map.lay-sat .leaflet-tile-pane,#map.lay-topo .leaflet-tile-pane{filter:none}
@@ -707,7 +708,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.30.1"></script>
+<script src="common.js?v=3.30.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2688,7 +2689,8 @@ function lookApply(force){
     const pts = [[state.pos.lat, state.pos.lon]];
     for(let a=-LOOK_HALF; a<=LOOK_HALF; a+=5) pts.push(offset(state.pos, h+a, state.sight));
     if(look.wedge) look.wedge.setLatLngs(pts);
-    else look.wedge = L.polygon(pts, {color:cssv('--brass'), weight:1, fillColor:cssv('--brass'), fillOpacity:.22, interactive:false}).addTo(M.map);
+    // bright orange with a white edge and a soft shadow, so it shows on the grey street map, dark mode and satellite photos alike
+    else look.wedge = L.polygon(pts, {color:'#FFFFFF', weight:2.5, opacity:.95, fillColor:'#FFA21F', fillOpacity:.78, interactive:false, className:'look-cone'}).addTo(M.map);
   }
   if(!look.on) return;
   // the panel
