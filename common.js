@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.31.2';
+const WANDER_VERSION = '3.32.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1417,6 +1417,36 @@ const SEEN_MAX = 5000, SEEN_NEAR = 150;
 const seenLoad = () => { const v = jGet('seen', []); return Array.isArray(v) ? v.filter(e => e && e.id) : []; };
 let SEEN = seenLoad(), seenVer = 0, seenIx = null;
 function seenSave(){ SEEN = SEEN.slice(-SEEN_MAX); jSet('seen', SEEN); seenIx = null; seenVer++; }
+/* What a ticked place is, from Wikidata, saved with the tick so city badges can recognise it in any reading language:
+   wd = {t: types (P31), h: listings (P1435), p: part of (P361), s: styles (P149), d: English description, f: a filming location,
+   b: someone notable buried here}. Fetched once in the background after a tick (badges are checked again when it arrives),
+   and for older ticks on opening, quietly. An item Wikidata no longer has gets {} so it isn't asked again. */
+let seenEnrichBusy = false, seenEnrichT = 0;
+const seenEnrichSoon = () => { clearTimeout(seenEnrichT); seenEnrichT = setTimeout(() => seenEnrich(false), 600); };
+async function seenEnrich(quiet){
+  if(seenEnrichBusy) return; const need = SEEN.filter(e => e.qid && /^Q\d+$/.test(e.qid) && !e.wd).slice(-80); if(!need.length) return;
+  seenEnrichBusy = true;
+  const q = `SELECT ?item (GROUP_CONCAT(DISTINCT ?t) AS ?ts) (GROUP_CONCAT(DISTINCT ?h) AS ?hs) (GROUP_CONCAT(DISTINCT ?p) AS ?ps) (GROUP_CONCAT(DISTINCT ?s) AS ?ss)
+    (SAMPLE(?d) AS ?desc) (SAMPLE(?fl) AS ?f) (SAMPLE(?bu) AS ?b) WHERE {
+    VALUES ?item { ${[...new Set(need.map(e => 'wd:' + e.qid))].join(' ')} }
+    BIND(EXISTS { ?w wdt:P915 ?item } AS ?fl) BIND(EXISTS { ?x wdt:P119 ?item } AS ?bu)
+    OPTIONAL { ?item wdt:P31 ?t } OPTIONAL { ?item wdt:P1435 ?h } OPTIONAL { ?item wdt:P361 ?p } OPTIONAL { ?item wdt:P149 ?s }
+    OPTIONAL { ?item schema:description ?d FILTER(lang(?d) = 'en') }
+  } GROUP BY ?item`;
+  try{
+    const r = await fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 20000), by = new Map();
+    const ids = v => v ? v.value.split(' ').filter(Boolean).map(u => u.split('/').pop()).filter(x => /^Q\d+$/.test(x)) : [];
+    for(const b of r.results.bindings){
+      const w = {t: ids(b.ts), h: ids(b.hs), p: ids(b.ps), s: ids(b.ss), d: b.desc ? b.desc.value.slice(0, 120) : ''};
+      if(b.f && b.f.value === 'true') w.f = 1; if(b.b && b.b.value === 'true') w.b = 1;
+      for(const k of ['t', 'h', 'p', 's', 'd']) if(!w[k].length) delete w[k];
+      by.set(b.item.value.split('/').pop(), w);
+    }
+    for(const e of need) e.wd = by.get(e.qid) || {};
+    seenSave(); badgeCheck(quiet);
+  }catch(err){ /* offline or busy: tried again after the next tick or opening */ }
+  seenEnrichBusy = false;
+}
 const CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6 9.5 3.6"/></svg>';
 const seenBtnInner = e => `<i>${CHECK_SVG}</i>Seen${e ? ` <small>· ${esc(libWhen(e.at))}</small>` : ''}`;
 // Today, Yesterday, 3 days ago, Dec 3
@@ -1439,6 +1469,17 @@ function oldestYearOf(facts, keys, extract, cc){
 
 /* ---------- Badges ---------- */
 const B_IC = {
+  film: '<rect x="3.5" y="10" width="17" height="10" rx="1.5"/><path d="M3.5 10 18.6 5.6l.9 3.1L4.4 13"/><path d="M8.2 8.6l1.9-2.4M13 7.2l1.9-2.4M8 14h8M8 17h5"/>',
+  lighthouse: '<path d="M10 3.5h4l.8 3.5H9.2z"/><path d="M9.2 7h5.6l1.4 13H7.8z"/><path d="M8.7 11.5h6.6M8.2 15.5h7.6M4.5 20h15M5.5 5l2.5 1M18.5 5 16 6"/>',
+  ship: '<path d="M3 14.5h18l-2.6 5H5.6z"/><path d="M12 14.5V3.5M12 4.5l5.5 8H12M11 6.5 6.5 12.5H11"/>',
+  rocket: '<path d="M12 2.5c3 2.6 4.4 6.2 3.8 11h-7.6C7.6 8.7 9 5.1 12 2.5z"/><circle cx="12" cy="8.8" r="1.6"/><path d="M8.2 11.5 5.5 14.5v4l3-1.6M15.8 11.5l2.7 3v4l-3-1.6M10.5 17.5 12 21.5l1.5-4"/>',
+  ticket: '<path d="M3.5 7h17v3.2a1.8 1.8 0 0 0 0 3.6V17h-17v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M14.5 7.5v1.5M14.5 11v2M14.5 15v1.5"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
+  bat: '<path d="M12 10.2c-.9 0-1.4-.9-1.5-1.9l-.9.9C7.3 7.6 5 7.4 2.5 8.4c1.4 1.1 1.9 2.9 1.4 4.9 1.5-.9 3.4-.9 4.6.1.6-1.4 2-1.9 3.5-1 1.5-.9 2.9-.4 3.5 1 1.2-1 3.1-1 4.6-.1-.5-2 0-3.8 1.4-4.9-2.5-1-4.8-.8-7.1.8l-.9-.9c-.1 1-.6 1.9-1.5 1.9z"/>',
+  mask: '<path d="M3.5 5c3 1.1 7 1.1 10 0v5.2c0 3.5-2.2 6-5 6s-5-2.5-5-6z"/><path d="M6.6 9h.6M10 9h.6M6.8 12.3c1.1.8 2.4.8 3.5 0"/><path d="M15.5 8.2c1.7.4 3.3.4 5 0v4.2c0 3-1.8 5.4-4.5 5.6-1.2 0-2.3-.5-3.2-1.4"/>',
+  flower: '<circle cx="12" cy="8.5" r="1.8"/><path d="M12 6.7c-.3-2.6 3-2.9 2.8-.2M13.8 8.5c2.6-.3 2.9 3 .2 2.8M12 10.3c.3 2.6-3 2.9-2.8.2M10.2 8.5c-2.6.3-2.9-3-.2-2.8"/><path d="M12 12.5V21M12 17c-1.6-1.9-3.6-2.2-5-1.4M12 18.5c1.6-1.9 3.6-2.2 5-1.4"/>',
+  gate: '<path d="M3.5 6.5h17M5 9.5h14M7 6.5V20M17 6.5V20M12 9.5v3.5M4.5 4.5l1.5 2M19.5 4.5 18 6.5"/>',
+  deco: '<path d="M12 2.5V5M9 20V8.5l3-3.5 3 3.5V20M5.5 20v-7l3.5-2.5M18.5 20v-7L15 10.5M4 20h16M12 10v10"/>',
   steps: '<path d="M8 4c1.5 0 2.3 2 2 4.5S8.4 12 7.2 12 5.3 10 5.6 7.6 6.7 4 8 4z"/><path d="M6.2 14.5h3l-.4 2.3c-.2 1-2.3 1-2.4 0z"/><path d="M16 9c1.5 0 2.3 2 2 4.5s-1.9 3.5-3.1 3.5-1.9-2-1.6-4.4S14.7 9 16 9z"/><path d="M14.2 19.5h3l-.4 2c-.2 1-2.3 1-2.4 0z"/>',
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.2 13.2 8.5 15.5l2.3-4.7z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
@@ -1569,10 +1610,10 @@ const BADGES = [
   B('newyear', 'firework', 'First footing', 'out exploring on New Year\'s Day', [1], 'Surprises', S => +S.dateAny((m, d) => m === 1 && d === 1), {hidden: 1}),
   B('solstice', 'seasons', 'Turn of the season', 'out on a solstice or equinox', [1], 'Surprises', S => +S.dateAny((m, d) => (m === 3 && d >= 19 && d <= 21) || (m === 6 && d >= 20 && d <= 22) || (m === 9 && d >= 22 && d <= 23) || (m === 12 && d >= 21 && d <= 22)), {hidden: 1}),
   B('deep', 'fossil', 'Deep time', 'a place over 3,000 years old', [1], 'Surprises', S => +(S.age >= 3000), {hidden: 1}),
-  B('marathon', 'runner', 'Marathon', '26 things seen in one day', [1], 'Surprises', S => +(S.maxDay >= 26), {hidden: 1}),
-  B('fullhouse', 'cards', 'Full house', 'a place of every History kind', [1], 'Surprises', S => +(S.histCats >= 8), {hidden: 1}),
+  B('marathon', 'runner', 'Marathon', 'things seen in one day', [26], 'Getting started', S => S.maxDay),
+  B('fullhouse', 'cards', 'Full house', 'kinds of History place (all eight)', [8], 'History', S => S.histCats),
   B('hattrick', 'trophy', 'Hat trick', 'three badges (not souvenirs) earned in one day', [1], 'Surprises', (S, rec) => { const n = new Map();
-    for(const [id, r] of Object.entries(rec)) if(!/^(first|hattrick|cc:|sub:)/.test(id) && !(BADGES.find(b => b.id === id) || {}).hidden) for(const t of r.at || []) if(t){ const d = dayNum(t); n.set(d, (n.get(d) || 0) + 1); }   // not First steps, souvenirs or other surprises: the first tick alone would earn it
+    for(const [id, r] of Object.entries(rec)) if(!/^(first|hattrick|cc:|sub:)/.test(id) && !(badgeById(id) || {}).hidden) for(const t of r.at || []) if(t){ const d = dayNum(t); n.set(d, (n.get(d) || 0) + 1); }   // not First steps, souvenirs or other surprises: the first tick alone would earn it
     return +(Math.max(0, ...n.values()) >= 3); }, {hidden: 1}),
 ];
 // Regional badges: listed once you've seen something in that country
@@ -1596,6 +1637,81 @@ const REGIONAL = [
   B('de-burgen', 'castle', 'Burgen und Schlösser', 'castles and palaces in Germany, Austria and Switzerland', [1, 5, 15], 'Regional', S => S.inCC(['de', 'at', 'ch'], e => e.k === 'place' && /(burg|schloss|schloß|festung|château)/i.test(e.name)), {cc: ['de', 'at', 'ch']}),
   B('mx-ancient', 'pyramid', 'Ancient Mexico', 'ancient sites in Mexico', [1, 5, 15], 'Regional', S => S.inCC(['mx'], e => isH(e, 'indig')), {cc: ['mx']}),
 ];
+/* City badges, researched one by one against Wikidata (Dec 2026): each counts specific places (by Wikidata item, its listing,
+   type or style, or a name) or species, inside its own area (centre and km). A city's group is listed once something is seen
+   in its area; secret ones (hidden) are the odd things you'd stumble on. Places need the details a tick fetches (seenEnrich). */
+const L_AREAS = {'Los Angeles': [34.06, -118.30, 38], 'Orange County': [33.70, -117.83, 32], 'San Diego': [32.80, -117.15, 35],
+  'Lake Arrowhead': [34.24, -117.20, 18], 'Houston': [29.70, -95.30, 50]};
+const L_GROUPS = Object.keys(L_AREAS);
+const inAt = (e, a) => e.lat != null && e.lon != null && metres(e, {lat: a[0], lon: a[1]}) <= a[2] * 1000;
+const isP = e => e.k === 'place';
+const qIn = (e, ids) => !!e.qid && ids.includes(e.qid);
+const wdHas = (e, k, ids) => !!(e.wd && e.wd[k] && e.wd[k].some(q => ids.includes(q)));
+const eTxt = e => (e.name || '') + ' | ' + ((e.wd && e.wd.d) || '');
+const spIn = (e, list) => e.k === 'sp' && !!e.sci && list.some(s => e.sci === s || e.sci.startsWith(s + ' '));
+const LB = (id, ic, name, what, steps, group, at, f, more) => B(id, ic, name, what, steps, group, () => SEEN.filter(e => inAt(e, at || L_AREAS[group]) && f(e)).length, {local: 1, ...more});
+const LA_STUDIOS = ['Q4439850', 'Q7641261', 'Q1337576', 'Q14681732', 'Q30632606', 'Q16683162', 'Q5882664', 'Q28446161', 'Q3471130', 'Q7312287', 'Q7720617', 'Q16668873',
+  'Q2078595', 'Q1047410', 'Q2380474', 'Q3030464', 'Q5009284', 'Q5009278', 'Q570910', 'Q6681995', 'Q434841', 'Q3699365', 'Q2499130'];
+const LA_DTLA = ['Q368489', 'Q198019', 'Q1069719', 'Q136955229', 'Q27676389', 'Q474326', 'Q495106', 'Q1631067', 'Q17060100', 'Q1134646', 'Q57900', 'Q3857987', 'Q5919683', 'Q7170179', 'Q981112', 'Q1250287'];
+const LA_JTOWN = ['Q5574772', 'Q1590419', 'Q6435145', 'Q6973868', 'Q114500136', 'Q8069228', 'Q1780798'];
+const LA_KTOWN = ['Q2362291', 'Q48802572', 'Q456685', 'Q3520148', 'Q30612337', 'Q28222713', 'Q55616825', 'Q7161584', 'Q85802872', 'Q4996997', 'Q7344190'];
+const OC_SURF = ['Q377996', 'Q804688', 'Q195361', 'Q804685', 'Q804689', 'Q804691', 'Q7774093', 'Q15959655', 'Q5945277', 'Q1142350', 'Q1142351'];
+const SD_SHIPS = ['Q1581178', 'Q907779', 'Q3329805', 'Q3125114', 'Q3651673', 'Q2897187', 'Q7194400', 'Q11670481', 'Q5225893', 'Q131824457', 'Q7415288', 'Q3330638'];
+const SD_ORIGINS = ['Q617891', 'Q692520', 'Q605760', 'Q122981420', 'Q3364381', 'Q782631', 'Q54958961', 'Q19881024', 'Q122981388', 'Q122999933', 'Q7990553'];
+const HOU_SPACE = ['Q994165', 'Q5112041', 'Q208371', 'Q2749172', 'Q7572341', 'Q7572544', 'Q6703691'];
+const HOU_SANJAC = ['Q1500182', 'Q841278', 'Q1111991', 'Q7414336', 'Q6708475'];
+const THEATRE = e => wdHas(e, 't', ['Q41253', 'Q24354']) || /\b(theat(?:er|re)s?|cinemas?|playhouse|movie palace)\b/i.test(e.name || '');
+const LOCAL = [
+  // Los Angeles
+  LB('la-studios', 'film', 'Studio lot hopper', 'film and TV studio lots', [2, 5, 10], 'Los Angeles', null, e => isP(e) && (qIn(e, LA_STUDIOS) || wdHas(e, 't', ['Q375336', 'Q511355']))),
+  LB('la-hcm', 'scroll', 'Cultural monument', 'Los Angeles Historic-Cultural Monuments', [5, 20, 60], 'Los Angeles', null, e => isP(e) && wdHas(e, 'h', ['Q5335134'])),
+  LB('la-palace', 'ticket', 'Movie palace', 'historic theatres', [2, 5, 12], 'Los Angeles', null, e => isP(e) && THEATRE(e) && (e.listed || wdHas(e, 'h', ['Q5335134', 'Q2933979']) || (e.wd && e.wd.h && e.wd.h.length > 0) || (e.yr && e.yr < 1950))),
+  LB('la-screen', 'film', 'Seen on screen', 'filming locations', [3, 10, 30], 'Los Angeles', null, e => isP(e) && !!(e.wd && e.wd.f)),
+  LB('la-missions', 'bell', 'Mission bells', 'of the San Gabriel and San Fernando missions and the Plaza church', [1, 2, 3], 'Los Angeles', null, e => qIn(e, ['Q1939046', 'Q6878715', 'Q7068579']) || isP(e) && /mission san (gabriel|fernando)/i.test(e.name || '')),
+  LB('la-tongva', 'stones', 'Tovaangar', 'Tongva places in the Los Angeles basin', [1, 3, 5], 'Los Angeles', null, e => qIn(e, ['Q104864809', 'Q7455190']) || isP(e) && (/tongva|kizh|gabriele[nñ]o|puvung|kuruvung|yaanga/i.test(eTxt(e)) || isH(e, 'indig'))),
+  LB('la-dtla', 'star', 'Downtown icons', 'Downtown landmarks (City Hall, Union Station, Angels Flight…)', [2, 5, 10], 'Los Angeles', null, e => qIn(e, LA_DTLA)),
+  LB('la-broadway', 'ticket', 'Broadway lights', 'historic buildings on Broadway', [3, 10, 20], 'Los Angeles', [34.0470, -118.2510, 0.65], e => isP(e) && (e.listed || (e.wd && e.wd.h && e.wd.h.length > 0) || THEATRE(e) || /\b(building|block|arcade|market|exchange|bradbury)\b/i.test(eTxt(e)))),
+  LB('la-jtown', 'torii', 'Nikkei roots', 'Little Tokyo places', [2, 4, 6], 'Los Angeles', [34.0505, -118.2400, 0.6], e => qIn(e, LA_JTOWN) || isP(e) && /japan|nikkei|buddhist|hongwanji|honganji|\bzen\b|tokyo/i.test(eTxt(e))),
+  LB('la-ktown', 'deco', 'Wilshire Deco', 'Koreatown landmarks', [2, 5, 8], 'Los Angeles', [34.0618, -118.3005, 1.4], e => qIn(e, LA_KTOWN) || isP(e) && (wdHas(e, 's', ['Q173782', 'Q12720942']) || /korea/i.test(eTxt(e)))),
+  LB('la-pueblo', 'bell', 'El Pueblo', 'places around the Plaza and Olvera Street', [2, 5, 10], 'Los Angeles', [34.0570, -118.2378, 0.25], isP),
+  LB('la-chinatown', 'gate', 'Gate to Chinatown', 'Chinatown places', [2, 4, 8], 'Los Angeles', [34.0635, -118.2385, 0.45], isP),
+  LB('la-curtain', 'mask', 'Final curtain', 'a cemetery where famous people are buried', [1], 'Los Angeles', null, e => isP(e) && !!(e.wd && e.wd.b) && (wdHas(e, 't', ['Q39614']) || /cemetery|memorial park|mausoleum/i.test(e.name || '')), {hidden: 1}),
+  LB('la-tar', 'fossil', 'Tar pit', 'the La Brea Tar Pits', [1], 'Los Angeles', null, e => qIn(e, ['Q1147168']) || isP(e) && /la brea tar|tar pits|page museum/i.test(e.name || ''), {hidden: 1}),
+  // Orange County
+  LB('oc-eticket', 'ticket', 'E-ticket', 'rides and lands at the Disneyland Resort', [5, 15, 35], 'Orange County', [33.8095, -117.9200, 0.85], isP),
+  LB('oc-knotts', 'star', 'Ghost Town', 'places at Knott\'s Berry Farm', [1, 5, 10], 'Orange County', [33.8443, -117.9986, 0.5], isP),
+  LB('oc-capistrano', 'bell', 'Jewel of the missions', 'places at the mission and Los Rios in San Juan Capistrano', [1, 3, 6], 'Orange County', [33.5017, -117.6625, 1.0], isP),
+  LB('oc-oldtowne', 'house', 'Old Towne', 'places in Old Towne Orange', [2, 4, 6], 'Orange County', [33.7879, -117.8531, 0.7], isP),
+  LB('oc-surf', 'wave', 'Surf City', 'piers, pavilions and surf spots', [1, 4, 8], 'Orange County', null, e => qIn(e, OC_SURF) || isP(e) && /\b(pier|surfing)\b/i.test(e.name || '')),
+  LB('oc-laguna', 'brush', 'Laguna arts', 'art places in Laguna Beach', [1, 2, 4], 'Orange County', [33.5427, -117.7854, 2.5], e => isP(e) && (['art', 'museum'].includes(e.cat) || /\bart|festival|galler|pageant|\bbowl\b/i.test(eTxt(e)))),
+  LB('oc-swallows', 'bird', 'Swallows return', 'a cliff swallow at San Juan Capistrano', [1], 'Orange County', [33.5017, -117.6625, 3], e => spIn(e, ['Petrochelidon pyrrhonota']), {hidden: 1}),
+  // San Diego
+  LB('sd-lights', 'lighthouse', 'Keeper of the light', 'of San Diego\'s three lighthouses', [1, 2, 3], 'San Diego', null, e => qIn(e, ['Q4851545', 'Q7084751', 'Q12066064']) || isP(e) && /point loma light|ballast point light/i.test(e.name || '')),
+  LB('sd-ships', 'ship', 'All hands on deck', 'historic ships', [2, 5, 9], 'San Diego', null, e => qIn(e, SD_SHIPS) || isP(e) && /star of india|uss midway|hms surprise/i.test(e.name || '')),
+  LB('sd-balboa', 'columns', 'Balboa Park', 'places in Balboa Park', [3, 10, 25], 'San Diego', [32.7315, -117.1500, 1.0], isP),
+  LB('sd-origins', 'bell', 'Where California began', 'places at the mission, the Presidio and Old Town', [1, 4, 8], 'San Diego', null, e => qIn(e, SD_ORIGINS) || isP(e) && (inAt(e, [32.7546, -117.1975, 0.35]) || /mission san diego|presidio|serra museum/i.test(e.name || ''))),
+  LB('sd-landmark', 'scroll', 'San Diego landmark', 'San Diego and California historical landmarks', [3, 10, 20], 'San Diego', null, e => isP(e) && wdHas(e, 'h', ['Q6596347', 'Q2933979'])),
+  LB('sd-torrey', 'tree', 'Rarest pine', 'a Torrey pine, which grows wild only here and on one island', [1], 'San Diego', null, e => spIn(e, ['Pinus torreyana']) || isP(e) && /torrey pines/i.test(e.name || '')),
+  LB('sd-lajolla', 'wave', 'La Jolla locals', 'of the sea lion, harbor seal, Garibaldi, brown pelican, leopard shark and Brandt\'s cormorant', [2, 4, 6], 'San Diego', null, e => spIn(e, ['Zalophus californianus', 'Phoca vitulina', 'Hypsypops rubicundus', 'Pelecanus occidentalis', 'Triakis semifasciata', 'Urile penicillatus', 'Phalacrocorax penicillatus'])),
+  LB('sd-whaley', 'ghost', 'Most haunted', 'the Whaley House', [1], 'San Diego', null, e => qIn(e, ['Q7990553']) || isP(e) && /whaley house/i.test(e.name || ''), {hidden: 1}),
+  // Lake Arrowhead
+  LB('ar-rim', 'peak', 'Rim of the World', 'mountain peaks', [3, 8, 15], 'Lake Arrowhead', null, e => isP(e) && e.mode === 'nature' && e.cat === 'peak' && /\b(peak|mount|mountain|mtn|summit|pinnacles?|rock|point|hill|knob|dome|crest)\b/i.test(e.name || '')),
+  LB('ar-bays', 'wave', 'Bay hopper', 'of the lake\'s bays and coves', [3, 6, 12], 'Lake Arrowhead', [34.258, -117.19, 4], e => isP(e) && /\b(bay|cove|harbou?r)\b/i.test(e.name || '')),
+  LB('ar-conifers', 'tree', 'Mountain conifers', 'of the mountain pines, firs and cedars (and black oak)', [3, 5, 7], 'Lake Arrowhead', null, e => spIn(e, ['Pinus jeffreyi', 'Pinus lambertiana', 'Pinus ponderosa', 'Pinus coulteri', 'Calocedrus decurrens', 'Abies concolor', 'Pseudotsuga macrocarpa', 'Quercus kelloggii'])),
+  LB('ar-regulars', 'bird', 'Mountain regulars', 'of the jays, woodpeckers, chickadees, nuthatches, juncos and gray squirrels', [2, 4, 6], 'Lake Arrowhead', null, e => spIn(e, ['Cyanocitta stelleri', 'Melanerpes formicivorus', 'Poecile gambeli', 'Sitta carolinensis', 'Sitta pygmaea', 'Junco hyemalis', 'Sciurus griseus'])),
+  LB('ar-roads', 'route', 'Toll road', 'old mountain roads', [1, 2, 3], 'Lake Arrowhead', null, e => qIn(e, ['Q85755556', 'Q140073766', 'Q624327']) || isP(e) && /toll road|lumber road|rim of the world (highway|drive|scenic)/i.test(e.name || '')),
+  LB('ar-eagle', 'bird', 'Eagle eye', 'a bald eagle in the mountains (they winter at the lakes)', [1], 'Lake Arrowhead', null, e => spIn(e, ['Haliaeetus leucocephalus'])),
+  LB('ar-snow', 'flower', 'Snow plant', 'the red snow plant, in bloom May to July', [1], 'Lake Arrowhead', null, e => spIn(e, ['Sarcodes sanguinea']), {hidden: 1}),
+  // Houston
+  LB('hou-space', 'rocket', 'Houston, we have a badge', 'places at the Johnson Space Center', [1, 2, 4], 'Houston', null, e => qIn(e, HOU_SPACE) || isP(e) && /space center|mission control|rocket park/i.test(e.name || '')),
+  LB('hou-sanjac', 'star', 'Remember San Jacinto', 'places at the San Jacinto battleground', [1, 2, 4], 'Houston', null, e => qIn(e, HOU_SANJAC) || isP(e) && /san jacinto (monument|battle)|lynchburg ferry/i.test(e.name || '')),
+  LB('hou-rthl', 'star', 'Lone Star landmark', 'Recorded Texas Historic Landmarks', [3, 10, 30], 'Houston', [31.0, -99.5, 900], e => isP(e) && wdHas(e, 'h', ['Q7302881'])),
+  LB('hou-museums', 'columns', 'Museum District', 'museums and gardens in the Museum District (and the Menil)', [3, 8, 15], 'Houston', [29.7290, -95.3930, 1.9], e => qIn(e, ['Q1888308', 'Q2956755', 'Q5004699']) || isP(e) && (['museum', 'art'].includes(e.cat) || /museum|garden|\bzoo\b|galler|chapel|cent(?:er|re) for/i.test(eTxt(e)))),
+  LB('hou-weird', 'spark', 'Keep Houston weird', 'folk-art oddities (the Orange Show, the Beer Can House…)', [1, 2, 3], 'Houston', null, e => qIn(e, ['Q7755259', 'Q4879943']) || isP(e) && /orange show|beer can house|art ?car museum|smither park|cistern/i.test(e.name || '')),
+  LB('hou-bayou', 'bird', 'Bayou City', 'of the herons, egrets, ibises and spoonbills', [3, 6, 10], 'Houston', null, e => spIn(e, ['Ardea herodias', 'Ardea alba', 'Egretta thula', 'Egretta caerulea', 'Egretta tricolor', 'Nycticorax nycticorax', 'Nyctanassa violacea', 'Butorides virescens', 'Bubulcus ibis', 'Ardea ibis', 'Platalea ajaja', 'Eudocimus albus', 'Plegadis falcinellus', 'Plegadis chihi', 'Anhinga anhinga'])),
+  LB('hou-bats', 'bat', 'Bat bridge', 'Mexican free-tailed bats', [1], 'Houston', null, e => spIn(e, ['Tadarida brasiliensis']), {hidden: 1}),
+];
+const badgeById = id => BADGES.find(b => b.id === id) || REGIONAL.find(b => b.id === id) || LOCAL.find(b => b.id === id);
 // Souvenirs: one for each country and each state, province or prefecture you see something in (as Geocaching does)
 const flagOf = cc => /^[a-z]{2}$/.test(cc) ? String.fromCodePoint(...cc.toUpperCase().split('').map(c => 127397 + c.charCodeAt(0))) : '';
 const ccName = cc => { try{ return new Intl.DisplayNames([(typeof state !== 'undefined' && state.userLang) || 'en', 'en'], {type: 'region'}).of(cc.toUpperCase()); }catch(e){ return cc.toUpperCase(); } };
@@ -1608,16 +1724,16 @@ function souvenirs(S){
   }
   return out;
 }
-const B_GROUPS = ['Getting started', 'History', 'Nature', 'Travel', 'Regional', 'Souvenirs', 'Surprises'];
+const B_GROUPS = ['Getting started', 'History', 'Nature', 'Travel', 'Regional', ...L_GROUPS, 'Souvenirs', 'Surprises'];
 const badgeRec = () => { const r = jGet('badges', {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
 // Every badge with its count and tier (the higher of what the count gives now and what was earned before)
 function badgeState(){
-  const S = jStats(), rec = badgeRec();
-  const list = [...BADGES, ...REGIONAL.filter(b => b.cc.some(c => S.ccs.has(c))), ...souvenirs(S)].map(b => {
+  const S = jStats(), rec = badgeRec(), here = new Set(L_GROUPS.filter(g => SEEN.some(e => inAt(e, L_AREAS[g]))));
+  const list = [...BADGES, ...REGIONAL.filter(b => b.cc.some(c => S.ccs.has(c))), ...LOCAL.filter(b => here.has(b.group)), ...souvenirs(S)].map(b => {
     const v = b.val(S, rec) || 0, r = rec[b.id] || {}, t = Math.max(b.steps.filter(s => v >= s).length, r.t || 0);
     return {b, v, t, at: (r.at || []).filter(Boolean)}; });
   return {S, rec, list, shown: list.filter(x => !x.b.hidden || x.t), hiddenLeft: list.filter(x => x.b.hidden && !x.t).length,
-    regionalLeft: REGIONAL.filter(b => !b.cc.some(c => S.ccs.has(c))).length};
+    regionalLeft: REGIONAL.filter(b => !b.cc.some(c => S.ccs.has(c))).length, localLeft: L_GROUPS.filter(g => !here.has(g))};
 }
 // After every tick: record new tiers and say so (quiet after a restore)
 let bToastQ = [], bToastT = 0;

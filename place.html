@@ -197,7 +197,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </div>
 
 
-<script src="common.js?v=3.31.2"></script>
+<script src="common.js?v=3.32.0"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
@@ -473,10 +473,11 @@ document.addEventListener('click', ev => {
   const e = pageSeen();
   if(e) SEEN = SEEN.filter(x => x !== e);
   else { SEEN.push(pageSeenEntry()); haptic(); }
-  seenSave(); seenDraw(); badgeCheck();
+  seenSave(); seenDraw(); badgeCheck(); seenEnrichSoon();
   const b = $('#seenBtn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
 });
 addEventListener('storage', e => { if(e.key === 'wander.seen'){ SEEN = seenLoad(); seenIx = null; seenVer++; seenDraw(); } });
+seenEnrich(true);   // older ticks get what they are, for city badges
 /* Where the reader is exploring (the main page's session): whose period names the timeline shows */
 const SESSION = (() => { try{ return JSON.parse(localStorage.getItem('wander.session')) || {}; }catch(e){ return {}; } })();
 

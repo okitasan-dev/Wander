@@ -802,7 +802,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 <div class="bpop" id="bPop" hidden role="dialog" tabindex="-1"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.31.2"></script>
+<script src="common.js?v=3.32.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3645,7 +3645,7 @@ function spTick(sp, grp){
 const seenBtnHTML = it => { const e = seenOf(it);
   return `<button type="button" class="seenbtn" data-seen="${esc(it.key)}" aria-pressed="${!!e}">${seenBtnInner(e)}</button>`; };
 function seenChanged(key){
-  seenSave(); render(); renderJournal(); badgeCheck();
+  seenSave(); render(); renderJournal(); badgeCheck(); seenEnrichSoon();   // a city badge may need what the place is: checked again when that arrives
   const b = key && document.querySelector(`[data-seen="${CSS.escape(key)}"],[data-sptick="${CSS.escape(key)}"]`);
   if(b){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
@@ -3712,7 +3712,8 @@ function badgesFullHTML(bs){
           : `<small>${x.b.steps.length > 1 ? 'Gold' : 'Earned'}</small>`) + `</button>`; }).join('')}</div>`;
   }
   const notes = [bs.hiddenLeft ? `${bs.hiddenLeft} hidden badge${bs.hiddenLeft > 1 ? 's' : ''} left to find, by doing something unexpected` : '',
-    bs.regionalLeft ? `${bs.regionalLeft} regional badges wait in other countries` : ''].filter(Boolean);
+    bs.regionalLeft ? `${bs.regionalLeft} regional badges wait in other countries` : '',
+    bs.localLeft.length ? `City badges wait in ${bs.localLeft.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''].filter(Boolean);
   if(notes.length) h += `<div class="secret">${bIcon('lock', 16)} ${notes.map(esc).join('<br>')}</div>`;
   return h;
 }
@@ -3800,7 +3801,7 @@ addEventListener('storage', e => {
   if(e.key === 'wander.seen'){ SEEN = seenLoad(); seenIx = null; seenVer++; render(); renderJournal(); }
   else if(e.key === 'wander.badges') renderJournal();
 });
-badgeCheck(true);
+badgeCheck(true); seenEnrich(true);
 $('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = []; clearTimeout(bToastT); bToastT = 0; $('#bToast').hidden = true; bPopClose(); jOpenSheet('badges', id); };
 
 /* ---------- Back up / Restore: the journal, places, guides and settings in one file ----------
