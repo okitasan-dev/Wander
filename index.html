@@ -802,7 +802,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 <div class="bpop" id="bPop" hidden role="dialog" tabindex="-1"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.32.0"></script>
+<script src="common.js?v=3.32.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2819,6 +2819,70 @@ function applyGuides(){
     });
   }
 }
+/* One card per place, whatever found it. Each source already merges with what's there by Wikidata ID, but an AI guide often gives
+   no ID (or a wrong one), OpenStreetMap names differ ("Hollywood Forever" / "Hollywood Forever Cemetery", "Mt. Lee" / "Mount Lee")
+   and a big place's points differ (a lake's middle, a creek's mouth). Before each redraw, cards of the same place are folded into
+   the strongest (Wikipedia, then listings and Wikidata, OpenStreetMap, Wikivoyage, the AI guide): its AI text, facts, plaque,
+   photo and travel-guide words join it, and it remembers the other's key (a tick on either still shows). Same place = the same
+   Wikidata ID, or (IDs differing only when one is just an AI guess) names that match closely enough near enough:
+   nearly the same words, or one name inside the other unless the extra word makes it another place ("San Gabriel Mission
+   Playhouse", "Lake Arrowhead Village"); near = 200 m (400 m for nearly the same words), wider for AI pins (500 m / 1.5 km),
+   big places (800 m / 2 km) and rivers and creeks (5 km). */
+const DUP_ABBR = {mt: 'mount', mtn: 'mountain', ft: 'fort', pt: 'point', ste: 'sainte', hwy: 'highway', ctr: 'center', centre: 'center', theatre: 'theater', jr: 'junior', bros: 'brothers'};
+const DUP_OTHER = new Set(['school', 'elementary', 'high', 'middle', 'academy', 'college', 'station', 'playhouse', 'theater', 'cinema', 'hotel', 'motel', 'apartments', 'library',
+  'museum', 'hospital', 'park', 'village', 'district', 'street', 'avenue', 'boulevard', 'road', 'drive', 'trail', 'trailhead', 'bridge', 'tunnel', 'mall', 'plaza', 'center',
+  'observatory', 'stadium', 'field', 'airport', 'dam', 'reservoir', 'creek', 'river', 'canyon', 'peak', 'falls', 'ranch', 'golf', 'club', 'zoo', 'tower', 'gate', 'statue', 'fountain',
+  'marker', 'plaque', 'shop', 'store', 'restaurant', 'cafe', 'company', 'campground', 'overlook', 'viewpoint', 'island', 'beach', 'pier', 'parking', 'lodge', 'resort', 'spring', 'springs', 'mine', 'quarry']);
+const DUP_BIG = /\b(lakes?|reservoirs?|ponds?|parks?|cemeter(?:y|ies)|memorial park|campus|universit(?:y|ies)|forests?|reserves?|preserves?|beach(?:es)?|bays?|gardens?|zoo|district|valleys?|canyons?|ridges?|islands?|wetlands?|marsh(?:es)?|golf|airport|ranch|mountains?|range|wilderness)\b/i;
+const DUP_LONG = /\b(rivers?|creeks?|streams?|brooks?|washes|wash|canals?|aqueducts?|channels?|bayous?)\b/i;
+const DUP_NM = new WeakMap();   // names' words per card, kept off the card (cards are saved in the session)
+function dupNames(it){
+  const names = [...Object.values(it.versions || {}).map(v => v.title), it.ai && it.ai.name, it.ai && it.ai.localName].filter(Boolean), sig = names.join('|');
+  const c = DUP_NM.get(it); if(c && c.sig === sig) return c.sets;
+  const sets = names.map(n => { const w = [...nameTokens(String(n).replace(/\bst\.?\s+(?=\p{L})/giu, 'saint '))].map(x => DUP_ABBR[x] || x);
+    return new Set(w.map(x => /^\d+$/.test(x) ? x : x.replace(/(?<=\p{L}{3})s$/u, ''))); });   // plurals ("Gardens"/"Garden") match
+  DUP_NM.set(it, {sig, sets}); return sets;
+}
+function dupMatch(A, B){   // the closest of two cards' names: nearly the same words, or one inside the other (not just a place type away)
+  let best = 0;
+  for(const a of A) for(const b of B){
+    if(!a.size || !b.size) continue; let n = 0; for(const w of a) if(b.has(w)) n++; if(!n) continue;
+    const jac = n / (a.size + b.size - n), [sm, lg] = a.size <= b.size ? [a, b] : [b, a];
+    if(jac >= .8) return 2;
+    if(n === sm.size && (n >= 2 || lg.size <= 2) && ![...lg].some(w => !sm.has(w) && DUP_OTHER.has(w))) best = 1;
+  }
+  return best;
+}
+const dupRank = it => it.src === 'AI guide' ? 1 : it.src === 'Wikivoyage' ? 2 : it.src === 'OpenStreetMap' ? 3 : it.src ? 4 : 5;
+function samePlaceCard(a, b){
+  const ai = a.src === 'AI guide' || b.src === 'AI guide';
+  if(a.qid && b.qid && !ai) return a.qid === b.qid;   // an AI guide's ID is a guess: names decide
+  const dLat = Math.abs(a.lat - b.lat) * 111000; if(dLat > 5000) return false;
+  const m = dupMatch(dupNames(a), dupNames(b)); if(!m) return false;
+  const text = [...Object.values(a.versions || {}), ...Object.values(b.versions || {})].map(v => v.title).join(' ') + ' ' + (a.facts || []).concat(b.facts || []).join(' ');
+  const long = DUP_LONG.test(text), big = long || DUP_BIG.test(text) || ['water', 'park'].includes(a._cat) || ['water', 'park'].includes(b._cat);
+  const max = long && m === 2 ? 5000 : ai ? (m === 2 ? 1500 : 500) : big ? (m === 2 ? 2000 : 800) : (m === 2 ? 400 : 200);
+  return hav(a, b) <= max;
+}
+function mergeDupes(){
+  const list = [...state.items.values()].filter(it => it.lat != null && !it.chain && !it.checking).sort((a, b) => dupRank(b) - dupRank(a));
+  const byWord = new Map();   // kept cards by the words of their names: only cards sharing a word are compared
+  for(const it of list){
+    const words = new Set(dupNames(it).flatMap(x => [...x])), cand = new Set();
+    for(const w of words) for(const k of byWord.get(w) || []) cand.add(k);
+    let into = null; for(const k of cand) if(samePlaceCard(k, it)){ into = k; break; }
+    if(!into){ for(const w of words) (byWord.get(w) || byWord.set(w, []).get(w)).push(it); continue; }
+    for(const [k, v] of Object.entries(it)){
+      if(['key', 'lat', 'lon', 'src', 'versions', 'facts', 'isNew', 'addedAt', 'factsLoaded', 'checking', 'chain', 'chainChecked'].includes(k) || k.startsWith('_')) continue;
+      if(k === 'qid' && it.src === 'AI guide') continue;   // an AI guide's ID is a guess: never fetch facts by it
+      if(into[k] == null || into[k] === '') into[k] = v;
+    }
+    if(it.src !== 'AI guide') for(const [l, v] of Object.entries(it.versions || {})) if(!(into.versions || {})[l]) (into.versions = into.versions || {})[l] = v;
+    into.facts = [...new Set([...(into.facts || []), ...(it.facts || [])])];
+    into._alias = [...new Set([...(into._alias || []), it.key, ...(it._alias || [])])];
+    state.items.delete(it.key);
+  }
+}
 function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (area cards); o.name: name the guide's area in the heading; o.noTl: its timeline is in the card's own
   let h = o.summary && g.summary ? `<p class="text">${esc(g.summary)}</p>` : '';
   if(g.indigenousName) h += `<p class="see"><b>Original name</b>${esc(g.indigenousName)}</p>`;
@@ -3286,7 +3350,7 @@ function updateFarPins(rows){
 }
 function render(){
   if(!state.pos) return;
-  applyGuides(); updateExplore();
+  applyGuides(); mergeDupes(); updateExplore();
   try{ initMap(); }catch(e){ console.warn('map init', e); }
   const A = state.area, lvl = t => `<p class="area-lvl">${t}</p>`;   // two sections when there is more than one area: the closest first, the widest last
   const area = state.mode === 'nature' ? natureAreaHTML() : A.map((it,i)=>(A.length > 1 && i === 0 ? lvl('Right here') : A.length > 1 && i === A.length - 1 ? lvl('Wider area') : '') + areaHTML(it,i)).join('');
@@ -3616,7 +3680,7 @@ const seenName = it => it.name || (it.versions && Object.keys(it.versions).lengt
 function seenOf(it){
   if(!it) return null;
   const m = seenMemo.get(it); if(m && m.v === seenVer) return m.e;
-  const ix = seenIndex(); let e = ix.id.get(it.key) || (it.qid && ix.q.get(it.qid)) || null;
+  const ix = seenIndex(); let e = ix.id.get(it.key) || (it.qid && ix.q.get(it.qid)) || (it._alias || []).map(k => ix.id.get(k)).find(Boolean) || null;
   const nm = !e && it.lat != null ? seenName(it) : '';
   if(nm){ const la = Math.floor(it.lat * 50), lo = Math.floor(it.lon * 50);
     find: for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++) for(const x of ix.g.get((la + a) + ':' + (lo + b)) || [])
