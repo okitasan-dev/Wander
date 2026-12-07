@@ -30,6 +30,7 @@ Wander shows the history and nature around your GPS position, as you walk. It's 
 | `sw.js` | The service worker. **App files are cache-first** (see Design decisions: Offline). Data APIs are network-first with a 6 s fallback to cache. Tiles, photos, fonts and libraries are cache-first. New data hosts must be added to its host lists. **`design/` pages are left alone** (3.29.1): it used to save every same-origin page cache-first, so a mockup opened once stayed on its first copy until the next version bump. If the pages' Leaflet or Google Fonts URL changes, update `LIBS`/`FONTS` in `sw.js` too. |
 | `data/us-thermal-springs.json` | NOAA's US Thermal Springs List: 1,661 springs, compacted from PANGAEA (doi:10.1594/PANGAEA.981233, CC BY 4.0). Loaded only for US hot springs. |
 | `design/timeline-mockup.html` | The vertical timeline mockup (Tokoname data, stand-in Wikipedia moments and photos); options in its top comment. The app's timeline (3.30.0) was built from it; it stays as the design reference. |
+| `design/journal-mockup.html` | Mockup of Seen ticks (place cards, pins, species tiles), badges and "Your journal" at the end of Settings (tiles Places · Seen · Badges, newest five, See all sheet). Options in its top comment (`?dark=1`, `&nature=1`, `&tab=`, `&sheet=1`, `&pop=1`). Not built into the app yet. |
 | `design/mockup-themes.js` | CSS for the theme mockups A–F. The app doesn't use it yet (see Open threads). |
 | `manifest.webmanifest`, `icons/` | The home-screen app definition and its icons. |
 | `tests/` | Playwright tests (see Testing). |

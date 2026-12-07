@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wander · journal mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<!-- Design mockup for Seen ticks, achievements and the "Your journal" section in Settings (not used by the app yet).
+     Everything is stand-in data (Kyoto). Tap things: Seen buttons, species ticks, the three tiles, See all, the badges.
+     URL options: ?dark=1, &nature=1 (Nature colours), &tab=places|seen|badges, &sheet=1 (the full list open), &pop=1 (a badge just earned). -->
+<style>
+:root{
+  --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
+  --brass:#8A672B; --brass-hi:#A8823F; --brass-soft:rgba(138,103,43,.10); --on-brass:#FFF9EC;
+  --patina:#2B6C61; --shadow:0 10px 30px rgba(19,42,44,.16);
+  --serif:"Source Serif 4","Noto Serif JP",Georgia,serif;
+  --sans:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Noto Sans JP",system-ui,sans-serif;
+  /* medal metals */
+  --bz1:#E3A86B; --bz2:#9C5B25; --sv1:#E9EEF1; --sv2:#8E99A1; --au1:#F7DB78; --au2:#B8860B;
+}
+:root.dark{
+  --ground:#0C2123; --surface:#122D30; --raise:#17373A; --ink:#E8EEE7; --muted:#8FA7A3; --rule:rgba(232,238,231,.11);
+  --brass:#D0AE70; --brass-hi:#E3C68E; --brass-soft:rgba(208,174,112,.11); --on-brass:#1E180B;
+  --patina:#5FB3A3; --shadow:0 12px 34px rgba(0,0,0,.45);
+}
+:root.nature{--ground:#E9F2EA;--surface:#F4F9F4;--raise:#FFFFFF;--ink:#1B2E21;--muted:#56705D;--rule:rgba(37,61,44,.14);
+  --brass:#2E6F40;--brass-hi:#68BA7F;--brass-soft:rgba(104,186,127,.17);--on-brass:#F2FFF5;--patina:#68BA7F}
+:root.nature.dark{--ground:#122019;--surface:#192A20;--raise:#203427;--ink:#E3F5E8;--muted:#8FAE98;--rule:rgba(207,255,220,.10);
+  --brass:#68BA7F;--brass-hi:#CFFFDC;--brass-soft:rgba(104,186,127,.14);--on-brass:#0D1B12;--patina:#2E6F40}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.55 var(--sans);background:var(--ground);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.phone{max-width:430px;margin:0 auto;padding-bottom:80px}
+.lbl-mock{margin:0;padding:26px 20px 8px;font:600 11px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lbl-mock + .note{margin-top:-4px}
+.note{font-size:12.5px;color:var(--muted);margin:0 20px 10px;line-height:1.45}
+
+/* ---------- a place card, as in the app ---------- */
+.card{display:grid;grid-template-columns:1fr auto;gap:0 16px;padding:18px 20px 20px;border-top:1px solid var(--rule);position:relative;background:var(--ground)}
+.card h3{margin:0;font:600 21px/1.25 var(--serif);display:flex;align-items:flex-start}
+.card .meta{font-size:13px;color:var(--brass);font-weight:500;margin-top:5px}
+.card .meta .walk{color:var(--muted);font-weight:400}
+.card .text{grid-column:1/-1;margin:10px 0 0;font-size:15.5px;line-height:1.55}
+.card .thumb{width:76px;height:76px;border-radius:6px;object-fit:cover;grid-column:2;grid-row:1/span 2;background:linear-gradient(135deg,#b9a27a,#6d5a3a)}
+.actions{grid-column:1/-1;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.actions .a{font-size:13.5px;font-weight:500;color:var(--brass);padding:4px 0}
+/* the number medallion, with a check once seen (pins on the map get the same) */
+.num,.pin{position:relative;display:inline-grid;place-items:center;border-radius:50%;font:700 13px/1 var(--serif);background:var(--brass);color:var(--on-brass);flex:none}
+.num{width:26px;height:26px;margin-right:10px;margin-top:-1px}
+.pin{width:28px;height:28px;box-shadow:0 2px 6px rgba(0,0,0,.35),0 0 0 2px var(--surface)}
+.seen-dot{position:absolute;right:-8px;bottom:-6px;width:14px;height:14px;border-radius:50%;background:var(--patina);box-shadow:0 0 0 2px var(--ground);display:grid;place-items:center}
+.pin .seen-dot{box-shadow:0 0 0 2px var(--surface)}
+.seen-dot svg{width:9px;height:9px}
+/* the Seen button: a quiet outline until ticked, then filled with the date */
+.seenbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 9px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--brass);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brass) 55%,transparent);transition:background .2s,color .2s}
+.seenbtn i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;display:grid;place-items:center}
+.seenbtn i svg{width:10px;height:10px;opacity:0}
+.seenbtn[aria-pressed="true"]{background:var(--patina);color:#fff;box-shadow:none}
+.seenbtn[aria-pressed="true"] i{background:#fff;box-shadow:none;color:var(--patina)}
+.seenbtn[aria-pressed="true"] i svg{opacity:1}
+.seenbtn small{font-size:12px;font-weight:400;opacity:.85}
+.seenbtn.pop{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.92)}100%{transform:none}}
+/* a bit of map with pins */
+.minimap{position:relative;height:150px;margin:0 20px;border-radius:14px;overflow:hidden;background:
+  linear-gradient(115deg,transparent 46%,rgba(255,255,255,.55) 46% 49%,transparent 49%),linear-gradient(25deg,transparent 60%,rgba(255,255,255,.5) 60% 62.5%,transparent 62.5%),
+  repeating-linear-gradient(90deg,transparent 0 38px,rgba(19,42,44,.05) 38px 39px),repeating-linear-gradient(0deg,transparent 0 30px,rgba(19,42,44,.05) 30px 31px),#d9dcd5}
+:root.dark .minimap{filter:invert(.88) hue-rotate(180deg)}
+:root.dark .minimap .pin{filter:invert(1) hue-rotate(180deg)}
+.minimap .pin{position:absolute}
+
+/* ---------- species tiles (Nature), as in the app ---------- */
+.sprow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 20px}
+.sp{position:relative;display:flex;flex-direction:column;min-width:0;color:var(--ink);line-height:1.3}
+.sp .ph{display:block;width:100%;aspect-ratio:1;border-radius:10px;margin-bottom:5px}
+.sp b{font-weight:600;font-size:13px}
+.sp i{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp small{color:var(--muted);font-size:11px}
+/* the tick: a round button in the photo's corner, big enough for a thumb */
+.sptick{position:absolute;right:4px;top:4px;width:34px;height:34px;display:grid;place-items:center}
+.sptick i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.82);box-shadow:0 1px 4px rgba(0,0,0,.25);color:var(--muted);transition:background .2s}
+.sptick svg{width:13px;height:13px}
+.sptick[aria-pressed="true"] i{background:var(--patina);color:#fff}
+.sptick[aria-pressed="false"] svg{opacity:.45}
+
+/* ---------- Settings, the end of it ---------- */
+.sheetbox{margin:0 12px;background:var(--raise);border-radius:22px;box-shadow:var(--shadow);padding:6px 22px 22px}
+.row{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.row>.lbl{font-size:14px;color:var(--muted);flex:0 0 110px}
+.row .val{font-size:14px}
+h4.sec{font:500 13px/1.3 var(--sans);color:var(--muted);margin:20px 0 10px}
+.done{display:block;width:100%;margin-top:16px;height:48px;border-radius:14px;background:var(--ink);color:var(--ground);font-weight:500;text-align:center}
+
+/* the journal: three tiles that are both the summary and the switch */
+.jtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule)}
+.jtiles button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 0 8px;border-radius:11px;color:var(--muted);text-align:center;transition:background .2s,color .2s}
+.jtiles b{font:600 23px/1.05 var(--serif);color:var(--ink);font-variant-numeric:lining-nums}
+.jtiles span{font-size:12.5px;font-weight:500}
+.jtiles button[aria-selected="true"]{background:var(--raise);color:var(--brass);box-shadow:0 1px 3px rgba(0,0,0,.12),inset 0 0 0 1px var(--rule)}
+.jtiles button[aria-selected="true"] b{color:var(--brass)}
+.jpanel{margin-top:6px}
+.jmore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px;padding:10px 0;font-size:14px;font-weight:500;color:var(--brass)}
+/* lists inside the journal */
+.jrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.jpanel .jrow:first-child,.jsheet .jlist .jrow:first-child{border-top:0}
+.jrow .ic{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--patina) 14%,transparent);color:var(--patina)}
+.jrow .ic svg{width:15px;height:15px}
+.jrow .ic.sp2{background:color-mix(in srgb,var(--brass) 12%,transparent);color:var(--brass)}
+.jrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.jrow .tx b{font:600 16px/1.25 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .tx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jrow .tx small i{font-style:italic}
+.jrow .tx small .t{color:var(--brass);font-weight:500}
+.jrow .when{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.jrow .star{width:34px;height:34px;display:grid;place-items:center;color:var(--muted);flex:none}
+.jrow .star.on{color:var(--brass)}
+.jrow .star.on path{fill:currentColor}
+/* badges: medals */
+.medal{position:relative;width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,var(--m1),var(--m2) 70%);box-shadow:0 2px 6px rgba(0,0,0,.18),inset 0 -2px 3px rgba(0,0,0,.15)}
+.medal::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--raise);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.medal svg{position:relative;width:24px;height:24px;color:var(--m2)}
+.medal.bz{--m1:var(--bz1);--m2:var(--bz2)} .medal.sv{--m1:var(--sv1);--m2:var(--sv2)} .medal.au{--m1:var(--au1);--m2:var(--au2)}
+.medal.sv svg{color:#5E6A72} :root.dark .medal.sv svg{color:#C9D2D8}
+.medal.locked{--m1:var(--surface);--m2:var(--surface);box-shadow:inset 0 0 0 1.5px var(--rule)}
+.medal.locked svg{color:var(--muted);opacity:.55}
+.medal.sm{width:40px;height:40px}.medal.sm::before{inset:4px}.medal.sm svg{width:19px;height:19px}
+.medal .pips{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.medal .pips i{width:6px;height:6px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1.5px var(--raise)}
+.medal .pips i.on{background:var(--m2)}
+.latest{display:flex;gap:10px;align-items:center;padding:8px 0 10px;overflow:hidden}
+.nextup{margin-top:12px}
+.nextup h5,.bsec{margin:0 0 6px;font:600 11px/1.3 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.prog{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--rule)}
+.prog .tx{flex:1;min-width:0}
+.prog .tx b{display:block;font:600 15px/1.25 var(--serif)}
+.prog .tx small{font-size:12.5px;color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--brass)}
+
+/* ---------- the full list (See all): the same tiles at the top ---------- */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(5,16,17,.45)}
+.scrim[hidden],.jsheet[hidden]{display:none}
+.jsheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:560px;margin:0 auto;background:var(--raise);border-radius:22px 22px 0 0;box-shadow:var(--shadow);
+  max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.jsheet .head{flex:none;padding:10px 22px 10px;border-bottom:1px solid var(--rule)}
+.jsheet .grab{width:38px;height:4px;border-radius:2px;background:var(--rule);margin:2px auto 10px}
+.jsheet .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.jsheet h3{margin:0;font:600 24px/1.2 var(--serif)}
+.jsheet .x{width:36px;height:36px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:20px;color:var(--muted)}
+.jsheet .body{flex:1;min-height:0;overflow:auto;padding:4px 22px calc(env(safe-area-inset-bottom) + 22px)}
+.chips{display:flex;gap:6px;margin:10px 0 4px}
+.chips button{font-size:13px;padding:6px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink)}
+.chips button[aria-pressed="true"]{background:var(--brass);color:var(--on-brass);box-shadow:none}
+.jday{margin:16px 0 2px;font:600 11px/1.3 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;margin:8px 0 4px}
+.bcell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:4px 2px}
+.bcell .medal{margin-bottom:5px}
+.bcell b{font:600 13.5px/1.2 var(--serif)}
+.bcell small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.bcell .bar{width:70%;margin-top:0}
+.bcell.locked b{color:var(--muted)}
+.bsec{margin-top:20px}
+.secret{border:1.5px dashed var(--rule);border-radius:12px;padding:12px;font-size:13px;color:var(--muted);text-align:center;margin-top:16px}
+/* one badge, opened */
+.bdetail{display:flex;gap:14px;align-items:center;margin:14px 0 4px;padding:14px;border-radius:14px;background:var(--surface)}
+.bdetail .tx b{display:block;font:600 18px/1.2 var(--serif)}
+.bdetail .tx small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.tiers{display:flex;gap:6px;margin-top:8px}
+.tiers span{font-size:11.5px;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--muted)}
+.tiers span.on{background:var(--brass-soft);color:var(--brass);box-shadow:none;font-weight:600}
+
+/* ---------- a badge just earned ---------- */
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:60;transform:translateX(-50%);width:calc(100% - 28px);max-width:400px;display:flex;align-items:center;gap:14px;
+  padding:12px 16px 12px 12px;border-radius:18px;background:var(--raise);box-shadow:0 12px 34px rgba(0,0,0,.25),inset 0 0 0 1px var(--rule);animation:drop .5s cubic-bezier(.2,1.4,.4,1)}
+.toast[hidden]{display:none}
+.toast .tx{flex:1;min-width:0}
+.toast .tx small{display:block;font:600 11px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
+.toast .tx b{display:block;font:600 18px/1.2 var(--serif);margin-top:1px}
+.toast .tx span{display:block;font-size:13px;color:var(--muted)}
+.toast .medal{animation:spin .9s .15s cubic-bezier(.2,.8,.3,1)}
+@keyframes drop{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes spin{from{transform:rotateY(180deg) scale(.6)}to{transform:none}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <p class="lbl-mock">1 · On a place card</p>
+  <p class="note">Tap <b>Seen</b>. It fills in with the date; the number (and the pin on the map) gets a small check. Ticking this one earns a badge.</p>
+  <article class="card">
+    <div><h3><span class="num" id="num1">3</span>Yasaka Shrine</h3><div class="meta">350 ft <span class="walk">· 1 min walk</span></div></div>
+    <div class="thumb"></div>
+    <p class="text">A Shinto shrine in Gion, founded in 656, home of the Gion Matsuri.</p>
+    <div class="actions"><button class="seenbtn" id="seen1" aria-pressed="false"></button><span class="a">More</span><span class="a">Article</span><span class="a">Map</span></div>
+  </article>
+  <article class="card">
+    <div><h3><span class="num">4<span class="seen-dot"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6 9.5 3.6"/></svg></span></span>Hanamikoji Street</h3><div class="meta">0.2 mi <span class="walk">· 4 min walk</span></div></div>
+    <div class="thumb" style="background:linear-gradient(135deg,#8a6b52,#3f2f25)"></div>
+    <p class="text">Gion's best-known street of wooden machiya and teahouses.</p>
+    <div class="actions"><button class="seenbtn" aria-pressed="true"></button><span class="a">More</span><span class="a">Article</span><span class="a">Map</span></div>
+  </article>
+  <div class="minimap" aria-hidden="true">
+    <span class="pin" style="left:120px;top:44px">3</span>
+    <span class="pin" style="left:210px;top:86px">4<span class="seen-dot"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6 9.5 3.6"/></svg></span></span>
+    <span class="pin" style="left:290px;top:30px">5</span>
+  </div>
+
+  <p class="lbl-mock">2 · Species tiles (Nature)</p>
+  <p class="note">A tick in the photo's corner; the rest of the tile still opens iNaturalist.</p>
+  <div class="sprow" id="sprow"></div>
+
+  <p class="lbl-mock">3 · Settings → Your journal</p>
+  <p class="note">At the end of Settings, where Places is now. The three tiles are the totals and the switch.</p>
+  <div class="sheetbox">
+    <div class="row"><span class="lbl">Your language</span><span class="val">English</span></div>
+    <div class="row"><span class="lbl">App</span><span class="val" style="color:var(--muted);font-size:13px">Version 3.31.0 · saved for offline</span></div>
+    <h4 class="sec">Your journal</h4>
+    <div class="jtiles" role="tablist" id="tilesA"></div>
+    <div class="jpanel" id="panelA"></div>
+    <button class="jmore" id="seeAll"></button>
+    <button class="done">Done</button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="jsheet" id="sheet" hidden role="dialog" aria-label="Your journal">
+  <div class="head"><div class="grab"></div><div class="top"><h3>Your journal</h3><button class="x" id="sheetX" aria-label="Close">×</button></div><div class="jtiles" role="tablist" id="tilesB"></div></div>
+  <div class="body" id="bodyB"></div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+const Q = new URLSearchParams(location.search);
+if(Q.get('dark')) document.documentElement.classList.add('dark');
+if(Q.get('nature')) document.documentElement.classList.add('nature');
+const $ = id => document.getElementById(id);
+const CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6 9.5 3.6"/></svg>';
+const STAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/></svg>';
+/* badge icons: simple line drawings, 24×24 */
+const IC = {
+  steps: '<path d="M8 4c1.5 0 2.3 2 2 4.5S8.4 12 7.2 12 5.3 10 5.6 7.6 6.7 4 8 4z"/><path d="M6.2 14.5h3l-.4 2.3c-.2 1-2.3 1-2.4 0z"/><path d="M16 9c1.5 0 2.3 2 2 4.5s-1.9 3.5-3.1 3.5-1.9-2-1.6-4.4S14.7 9 16 9z"/><path d="M14.2 19.5h3l-.4 2c-.2 1-2.3 1-2.4 0z"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.2 13.2 8.5 15.5l2.3-4.7z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/>',
+  torii: '<path d="M3.5 6c3 1 14 1 17 0"/><path d="M5 9h14"/><path d="M7.5 7v13M16.5 7v13"/><path d="M12 9v3"/>',
+  obelisk: '<path d="M12 3l2 3v12H10V6z"/><path d="M7.5 21h9M8.5 18h7"/>',
+  stones: '<path d="M5 20V9.5C5 8 6 7 7 7s2 1 2 2.5V20"/><path d="M15 20V7c0-1.5 1-2.5 2-2.5s2 1 2 2.5v13"/><path d="M10.5 20v-6c0-1 .7-1.8 1.5-1.8s1.5.8 1.5 1.8v6"/><path d="M3 20h18"/>',
+  columns: '<path d="M4 9 12 4l8 5z"/><path d="M6 9v9M10 9v9M14 9v9M18 9v9"/><path d="M4 18h16M3.5 20.5h17"/>',
+  lantern: '<path d="M9 4h6M12 4v2"/><path d="M8 7h8c1 2 1 8 0 10H8C7 15 7 9 8 7z"/><path d="M8 12h8M10 17v2h4v-2"/>',
+  book: '<path d="M4 5.5c3-1 5.5-1 8 1 2.5-2 5-2 8-1V19c-3-1-5.5-1-8 1-2.5-2-5-2-8-1z"/><path d="M12 6.5V20"/>',
+  hourglass: '<path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4 4 5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5-4 8.5s4 4.5 4 8.5"/><path d="M10 18h4"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4 7l1 1 2-2M4 12l1 1 2-2M4 17l1 1 2-2"/>',
+  bird: '<path d="M4 13c3 0 5-2 6.5-5C12 5 15 4 17 5.5l3 .5-2.5 1.5C18 13 14 17 8 17c-2 0-3.5-1-4-4z"/><circle cx="16.3" cy="7.2" r=".6"/><path d="M9 17l-1 3M12 16.5l-.5 3"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+  paw: '<circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12.5 11.5c-3 0-5.5 4-4.5 6s3.2 1 4.5 1 3.5 1 4.5-1-1.5-6-4.5-6z"/>',
+  peak: '<path d="M2.5 19.5 9.5 7l3.5 6 2-3 6.5 9.5z"/><path d="M7.6 10.4l1.9 1.6 1.8-1.4"/>',
+  steam: '<path d="M4 17c2.5 2.5 13.5 2.5 16 0"/><path d="M3 14.5h18"/><path d="M8.5 11.5c-1.5-1.5 1.5-2.5 0-4.5M12 11.5c-1.5-1.5 1.5-2.5 0-4.5M15.5 11.5c-1.5-1.5 1.5-2.5 0-4.5"/>',
+  fish: '<path d="M3.5 12c3-4.5 10-5.5 14 0-4 5.5-11 4.5-14 0z"/><path d="M17.5 12l3-3v6z"/><circle cx="8" cy="11.2" r=".7"/>',
+  rare: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 2.5 14.5 0 17M12 3.5c-2.5 2.5-2.5 14.5 0 17"/>',
+  both: '<path d="M5 20V10l3-3 3 3v10"/><path d="M4 20h16"/><path d="M14 20c0-5 2-8 6-9-.5 5-2.5 8-6 9z"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z"/>',
+  lock: '<rect x="6" y="10.5" width="12" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const TIER = ['bz', 'sv', 'au'], TIERN = ['Bronze', 'Silver', 'Gold'];
+/* the badges: [icon, name, what counts, steps, how many so far, group] */
+const BADGES = [
+  ['steps', 'First steps', 'your first tick', [1], 1, 'Getting started', '12 Oct'],
+  ['compass', 'Wanderer', 'places seen', [10, 50, 200], 23, 'Getting started', '2 Dec'],
+  ['sun', 'Day out', 'things seen in one day', [10], 7, 'Getting started'],
+  ['cal', 'Regular', 'days with something seen', [3, 7, 30], 9, 'Getting started', '28 Nov'],
+  ['torii', 'Pilgrim', 'religious sites', [5, 15, 40], 4, 'History'],
+  ['obelisk', 'Monument hunter', 'monuments and plaques', [5, 20, 50], 6, 'History', '30 Nov'],
+  ['stones', 'Old stones', 'Indigenous and ancient sites', [3, 10, 25], 1, 'History'],
+  ['columns', 'Curator', 'museums', [3, 10, 25], 3, 'History', '1 Dec'],
+  ['lantern', 'Folklorist', 'folklore places', [3, 8, 15], 0, 'History'],
+  ['book', 'Story seeker', 'events and stories', [3, 10, 25], 2, 'History'],
+  ['hourglass', 'Time traveller', 'a place this old', [500, 1000, 2000], 1370, 'History', '3 Dec', 'years'],
+  ['list', 'Life list', 'species seen', [10, 50, 150], 31, 'Nature', '2 Dec'],
+  ['bird', 'Birder', 'birds', [10, 30, 75], 14, 'Nature', '2 Dec'],
+  ['leaf', 'Botanist', 'plants', [10, 30, 75], 9, 'Nature'],
+  ['paw', 'Menagerie', 'bird, mammal, insect, reptile or amphibian, fungus', [5], 3, 'Nature'],
+  ['peak', 'Peak bagger', 'peaks', [1, 5, 15], 1, 'Nature', '19 Nov'],
+  ['steam', 'Hot water', 'hot springs', [1, 5, 12], 0, 'Nature'],
+  ['fish', 'Angler', 'fishing spots', [1, 5, 12], 0, 'Nature'],
+  ['rare', 'Rare find', 'a bird eBird flags as rare here', [1], 0, 'Nature'],
+  ['clock', 'Right on time', 'a seasonal visitor, in its season', [1], 1, 'Nature', '2 Dec'],
+  ['pin', 'Explorer', 'towns', [3, 10, 25], 4, 'Travel', '25 Nov'],
+  ['globe', 'Globetrotter', 'countries', [2, 5, 10], 1, 'Travel'],
+  ['both', 'Both worlds', 'a History place and a Nature species on one day', [1], 1, 'Travel', '2 Dec'],
+];
+const tierOf = b => b[3].filter(s => b[4] >= s).length;   // 0 = not yet
+const medal = (b, sm) => { const t = tierOf(b), multi = b[3].length > 1;
+  return `<span class="medal ${t ? TIER[Math.min(t, 3) - 1 + (b[3].length === 1 ? 2 : 0)] : 'locked'}${sm ? ' sm' : ''}">${icon(b[0])}${multi && t ? `<span class="pips">${b[3].map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>`; };
+// single-step badges are gold when earned
+const nextStep = b => b[3].find(s => b[4] < s);
+const progText = b => { const n = nextStep(b); return b[7] === 'years' ? `oldest so far ${b[4].toLocaleString()} years · next ${n.toLocaleString()}` : `${Math.min(b[4], n)} of ${n} ${b[2]}`; };
+
+const PLACES = [
+  ['Gion, Kyoto', 'Visited', 'Now', true], ['Fushimi Inari, Kyoto', 'Searched', 'Yesterday'], ['Arashiyama, Kyoto', 'Visited', '29 Nov'],
+  ['Tokoname, Aichi', 'Opened', '27 Nov', true], ['Alfama, Lisbon', 'Sample', ''], ['Barri Gòtic, Barcelona', 'Sample', ''],
+];
+let SEEN = [
+  ['p', 'Hanamikoji Street', 'Gion, Kyoto', '3 Dec'], ['s', 'Grey Heron', 'Ardea cinerea · Kamo River', '3 Dec'], ['p', 'Kennin-ji', 'Gion, Kyoto', '3 Dec'],
+  ['s', 'Japanese White-eye', 'Zosterops japonicus · Maruyama Park', '2 Dec'], ['s', 'Ginkgo', 'Ginkgo biloba · Maruyama Park', '2 Dec'],
+  ['p', 'Shirakawa Bridge', 'Gion, Kyoto', '2 Dec'], ['p', 'Takita House', 'Tokoname, Aichi', '27 Nov'], ['s', 'Black Kite', 'Milvus migrans · Tokoname', '27 Nov'],
+];
+const S = {tab: Q.get('tab') || 'seen', seenKind: 'all', open: null};
+const counts = () => ({places: PLACES.length, seen: SEEN.length, badges: BADGES.filter(tierOf).length});
+const tiles = () => { const c = counts();
+  return [['places', 'Places'], ['seen', 'Seen'], ['badges', 'Badges']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}"><b>${c[k]}</b><span>${n}</span></button>`).join(''); };
+const placeRow = p => `<div class="jrow"><span class="tx"><b>${p[0]}</b><small><span class="t">${p[1]}</span>${p[2] ? ' · ' + p[2] : ''}</small></span><button class="star${p[3] ? ' on' : ''}" aria-label="Pin">${STAR}</button></div>`;
+const seenRow = s => `<div class="jrow"><span class="ic${s[0] === 's' ? ' sp2' : ''}">${s[0] === 's' ? LEAF : CHECK}</span><span class="tx"><b>${s[1]}</b><small>${s[0] === 's' ? `<i>${s[2].split(' · ')[0]}</i> · ${s[2].split(' · ')[1]}` : s[2]}</small></span><span class="when">${s[3]}</span></div>`;
+const earned = () => BADGES.filter(b => b[6]).sort((a, b) => (Date.parse(b[6] + ' 2026') || 0) - (Date.parse(a[6] + ' 2026') || 0));
+const nextUp = () => BADGES.filter(nextStep).map(b => ({b, f: b[4] / nextStep(b)})).filter(x => x.f > 0).sort((a, b) => b.f - a.f).map(x => x.b);
+const progRow = b => `<div class="prog">${medal(b, true)}<span class="tx"><b>${b[1]}${tierOf(b) && b[3].length > 1 ? ` · ${TIERN[tierOf(b)]} next` : ''}</b><small>${progText(b)}</small><div class="bar"><i style="width:${Math.round(Math.min(1, b[4] / nextStep(b)) * 100)}%"></i></div></span></div>`;
+
+/* Settings: the five newest of the chosen tile */
+function drawA(){
+  $('tilesA').innerHTML = tiles();
+  const c = counts();
+  if(S.tab === 'places') $('panelA').innerHTML = PLACES.slice(0, 4).map(placeRow).join('');
+  if(S.tab === 'seen') $('panelA').innerHTML = SEEN.slice(0, 5).map(seenRow).join('');
+  if(S.tab === 'badges') $('panelA').innerHTML = `<div class="latest">${earned().slice(0, 5).map(b => medal(b, true)).join('')}</div>`
+    + `<div class="nextup"><h5>Next up</h5>${nextUp().slice(0, 2).map(progRow).join('')}</div>`;
+  $('seeAll').innerHTML = S.tab === 'places' ? `See all ${c.places} places ›` : S.tab === 'seen' ? `See all ${c.seen} seen ›` : `See all ${BADGES.length} badges ›`;
+}
+/* the full list */
+function drawB(){
+  $('tilesB').innerHTML = tiles();
+  let h = '';
+  if(S.tab === 'places') h = `<div class="chips"><button aria-pressed="true">All</button><button aria-pressed="false">Visited</button><button aria-pressed="false">Searched</button><button aria-pressed="false">Opened</button></div><div class="jlist">${PLACES.map(placeRow).join('')}</div>`;
+  if(S.tab === 'seen'){
+    const L = SEEN.filter(s => S.seenKind === 'all' || (S.seenKind === 'p') === (s[0] === 'p'));
+    h = `<div class="chips">${[['all', 'All'], ['p', `Places · ${SEEN.filter(s => s[0] === 'p').length}`], ['s', `Species · ${SEEN.filter(s => s[0] === 's').length}`]].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${S.seenKind === k}">${n}</button>`).join('')}</div>`;
+    let day = ''; for(const s of L){ if(s[3] !== day){ day = s[3]; h += `<p class="jday">${day === '3 Dec' ? 'Today' : day === '2 Dec' ? 'Yesterday' : day}</p>`; } h += seenRow(s).replace(`<span class="when">${s[3]}</span>`, ''); }
+  }
+  if(S.tab === 'badges'){
+    const n = counts().badges;
+    h = `<p class="note" style="margin:10px 0 0">${n} of ${BADGES.length} earned · bronze, silver, gold</p>`;
+    if(S.open != null){ const b = BADGES[S.open], t = tierOf(b);
+      h += `<div class="bdetail">${medal(b)}<span class="tx"><b>${b[1]}</b><small>${t ? `Earned${b[6] ? ' ' + b[6] : ''}` : 'Not yet'} · ${nextStep(b) ? progText(b) : 'all done'}</small>`
+        + (b[3].length > 1 ? `<span class="tiers">${b[3].map((s, i) => `<span class="${i < t ? 'on' : ''}">${TIERN[i]} · ${s.toLocaleString()}</span>`).join('')}</span>` : '') + `</span></div>`; }
+    for(const g of ['Getting started', 'History', 'Nature', 'Travel']){
+      h += `<p class="bsec">${g}</p><div class="bgrid">${BADGES.map((b, i) => [b, i]).filter(([b]) => b[5] === g).map(([b, i]) => { const t = tierOf(b), nx = nextStep(b);
+        return `<button class="bcell${t ? '' : ' locked'}" data-b="${i}">${medal(b)}<b>${b[1]}</b>${nx ? `<div class="bar"><i style="width:${Math.round(Math.min(1, b[4] / nx) * 100)}%"></i></div><small>${b[7] === 'years' ? `${b[4].toLocaleString()} / ${nx.toLocaleString()} yrs` : `${b[4]} / ${nx}`}</small>` : `<small>${b[3].length > 1 ? 'Gold' : 'Earned'}</small>`}</button>`; }).join('')}</div>`;
+    }
+    h += `<div class="secret">${icon('lock').replace('<svg', '<svg width="16" height="16" style="vertical-align:-3px;margin-right:4px"')}3 hidden badges, found by doing something unexpected</div>`;
+  }
+  $('bodyB').innerHTML = h;
+}
+const draw = () => { drawA(); if(!$('sheet').hidden) drawB(); };
+const openSheet = () => { $('sheet').hidden = $('scrim').hidden = false; drawB(); };
+const closeSheet = () => { $('sheet').hidden = $('scrim').hidden = true; };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if(t){ S.tab = t.dataset.tab; S.open = null; draw(); return; }
+  const k = e.target.closest('[data-kind]'); if(k){ S.seenKind = k.dataset.kind; drawB(); return; }
+  const b = e.target.closest('[data-b]'); if(b){ S.open = S.open === +b.dataset.b ? null : +b.dataset.b; drawB(); $('bodyB').scrollTop = 0; return; }
+  const st = e.target.closest('.star'); if(st){ st.classList.toggle('on'); return; }
+});
+$('seeAll').onclick = openSheet; $('sheetX').onclick = closeSheet; $('scrim').onclick = closeSheet;
+
+/* Seen buttons on the cards */
+const seenBtn = (el, on, date) => { el.setAttribute('aria-pressed', String(on)); el.innerHTML = `<i>${CHECK}</i>Seen${on ? ` <small>· ${date || '2 Dec'}</small>` : ''}`; };
+document.querySelectorAll('.seenbtn').forEach(el => seenBtn(el, el.getAttribute('aria-pressed') === 'true'));
+$('seen1').onclick = () => {
+  const on = $('seen1').getAttribute('aria-pressed') !== 'true'; seenBtn($('seen1'), on, 'Today'); $('seen1').classList.remove('pop'); void $('seen1').offsetWidth; $('seen1').classList.add('pop');
+  const n = $('num1'); n.querySelector('.seen-dot')?.remove(); if(on) n.insertAdjacentHTML('beforeend', `<span class="seen-dot">${CHECK.replace('currentColor', '#fff')}</span>`);
+  if(on){ SEEN.unshift(['p', 'Yasaka Shrine', 'Gion, Kyoto', '3 Dec']); BADGES[4][4] = 5; BADGES[4][6] = '3 Dec'; toast(BADGES[4]); }
+  else { SEEN = SEEN.filter(s => s[1] !== 'Yasaka Shrine'); BADGES[4][4] = 4; BADGES[4][6] = undefined; }
+  draw();
+};
+/* species tiles */
+const SP = [['Grey Heron', 'Ardea cinerea', '412 sightings', true, '#8fa0a8,#4c5b62'], ['Japanese White-eye', 'Zosterops japonicus', '268 sightings', false, '#a9b96a,#55662c'], ['Ginkgo', 'Ginkgo biloba', '190 sightings', true, '#e6c35a,#8e7424']];
+$('sprow').innerHTML = SP.map((s, i) => `<a class="sp"><span class="ph" style="background:linear-gradient(135deg,${s[4]})"></span><button class="sptick" data-sp="${i}" aria-pressed="${s[3]}" aria-label="Seen"><i>${CHECK}</i></button><b>${s[0]}</b><i>${s[1]}</i><small>${s[2]}</small></a>`).join('');
+$('sprow').onclick = e => { const b = e.target.closest('.sptick'); if(!b) return; e.preventDefault(); b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); };
+
+/* a badge just earned: drops in at the top, a buzz, gone after a few seconds (tap to see it in the journal) */
+let tt = 0;
+function toast(b){ const t = tierOf(b);
+  $('toast').innerHTML = `${medal(b)}<span class="tx"><small>Badge earned${b[3].length > 1 ? ' · ' + TIERN[t - 1] : ''}</small><b>${b[1]}</b><span>${b[3][t - 1]} ${b[2]} seen</span></span>`;
+  $('toast').hidden = false; try{ navigator.vibrate && navigator.vibrate([12, 60, 12]); }catch(e){}
+  clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, 4200); }
+$('toast').onclick = () => { $('toast').hidden = true; S.tab = 'badges'; S.open = 4; openSheet(); draw(); };
+
+drawA();
+if(Q.get('sheet')) openSheet();
+if(Q.get('pop')){ BADGES[4][4] = 5; BADGES[4][6] = '3 Dec'; toast(BADGES[4]); clearTimeout(tt); draw(); }
+</script>
+</body>
+</html>
