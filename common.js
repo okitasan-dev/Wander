@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.31.0';
+const WANDER_VERSION = '3.31.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1361,5 +1361,351 @@ function tlPhoto(e){ const p = TL.parts.photo; p.innerHTML = `<img alt="" src="$
 .tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--ground);opacity:.9}
 .tlv-ov i.k-ai{opacity:.45}
 .tlv-ov .win{position:absolute;left:-2px;right:-2px;border-radius:5px;background:color-mix(in srgb,var(--brass) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--brass)}`;
+  document.head.append(css);
+})();
+
+/* ---------- Categories: what a place is (History: Buildings, Religious sites…; Nature: Water, Peaks…) ----------
+   Rules in priority order, first on what sources say it is (strong: types, register entries, OSM tags, the AI guide's kind), then on
+   its name and first lines (weak). Protection labels are set aside first: they say how a place is listed, not what it is. */
+const W = alts => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${alts})(?=$|[^\\p{L}\\p{N}])`, 'iu');
+const CATS = {
+  history: {
+    labels: {bldg: 'Buildings', relig: 'Religious sites', monu: 'Monuments & plaques', indig: 'Indigenous & ancient', event: 'Events & stories', art: 'Art & quirky', museum: 'Museums', folk: 'Folklore', other: 'Other'},
+    rules: [
+      ['indig', W('archaeolog\\p{L}*|prehistor\\p{L}*|neolithic|mesolithic|palaeolithic|paleolithic|bronze age|iron age|hill ?forts?|barrows?|tumul\\p{L}*|cairns?|dolmens?|cromlechs?|menhirs?|standing stones?|stone (?:circle|row)s?|henges?|petroglyph\\p{L}*|pictograph\\p{L}*|rock art|cup and ring|middens?|earthworks?|burial mounds?|mounds?|kofun|pueblos?|cliff dwellings?|village sites?|marae|pā|heiau|ahu|indigenous|aborigin\\p{L}*|first nations|native american\\p{L}*|tribal|crannogs?|brochs?|souterrains?|ring ?forts?|raths?|ogham|roman (?:forts?|villas?|roads?|camps?|walls?)|ancient|antiquity|crop ?marks?|enclosures?|findspots?|stone age|shell mounds?')],
+      ['event', W('battle\\p{L}*|massacres?|assassinat\\p{L}*|site of|scene of|film(?:ing)? locations?|shipwrecks?|wrecks?|disasters?|riots?|murders?|crimes?|uprisings?|sieges?|rebellions?|protests?|explosions?|crash\\p{L}*|historical events?|incidents?|landing sites?|treaty')],
+      ['museum', W('museums?|galler(?:y|ies)|heritage cent(?:re|er)s?|visitor cent(?:re|er)s?|exhibitions?|archives?|interpretive cent(?:re|er)s?')],
+      ['relig', W('church\\p{L}*|cathedrals?|chapels?|abbe(?:y|ys)|prior(?:y|ies)|monaster\\p{L}*|convents?|friar(?:y|ies)|nunner(?:y|ies)|temples?|shrines?|mosques?|synagogues?|basilicas?|minsters?|kirks?|jinja|pagodas?|stupas?|gurdwaras?|missions?|religious|place of worship|parish\\p{L}*|orator(?:y|ies)|meeting ?houses?|torii|wayside (?:cross|shrine)|calvar(?:y|ies)|holy wells?|hermitages?|cemeter(?:y|ies)|graveyards?|burial grounds?')],
+      ['art', W('murals?|public art|sculptures?|artworks?|graffiti|street art|mosaics?|installations?|neon|signs?|time capsules?|curiosit\\p{L}*|oddit\\p{L}*|quirky')],
+      ['monu', W('monuments?|memorial\\p{L}*|statues?|plaques?|markers?|obelisks?|cenotaphs?|fountains?|stolperstein\\p{L}*|bust|columns?|milestones?|boundary stones?|graves?|tombs?|mausole\\p{L}*|commemorat\\p{L}*')],
+      ['bldg', W('building\\p{L}*|houses?|halls?|castles?|palaces?|towers?|bridges?|stations?|hotels?|theat(?:re|er)s?|cinemas?|schools?|colleges?|universit\\p{L}*|mills?|factor(?:y|ies)|warehouses?|lighthouses?|forts?|fortress\\p{L}*|fortifications?|gates?|gatehouses?|walls?|pubs?|inns?|taverns?|bars?|restaurants?|caf[eé]s?|shops?|stores?|markets?|manors?|mansions?|villas?|cottages?|barns?|farm\\p{L}*|ruins?|structures?|architect\\p{L}*|residences?|offices?|banks?|librar(?:y|ies)|court ?houses?|hospitals?|almshouses?|terraces?|tenements?|dwellings?|stadium|arcades?|aqueducts?|viaducts?|tunnels?|canals?|docks?|piers?|quays?|harbou?rs?|mines?|kilns?|brewer(?:y|ies)|distiller(?:y|ies)|streets?|squares?|parks?|gardens?|homes?|estates?|houses? museum')]
+    ],
+    order: ['bldg', 'relig', 'monu', 'indig', 'event', 'art', 'museum', 'folk', 'other']
+  },
+  nature: {
+    labels: {water: 'Water', peak: 'Peaks & landforms', rock: 'Rocks & minerals', tree: 'Trees & plants', wild: 'Wildlife', park: 'Parks & reserves', view: 'Viewpoints', camp: 'Camping & trails', other: 'Other'},
+    rules: [
+      ['view', W('viewpoints?|vistas?|overlooks?|lookouts?|scenic|panoram\\p{L}*|observation|tourism viewpoint')],
+      ['camp', W('camp\\p{L}*|trails?|trailheads?|huts?|shelters?|picnic\\p{L}*|footpaths?|bothies|bothy|greenways?|towpaths?|hik\\p{L}*')],
+      ['wild', W('birds?|birding|wildlife|refuges?|sanctuar(?:y|ies)|rooker(?:y|ies)|colon(?:y|ies)|nesting|roosts?|fauna|seals?|whales?|butterfl\\p{L}*|bats?')],
+      ['water', W('springs?|hot springs?|geysers?|lakes?|ponds?|rivers?|streams?|creeks?|brooks?|burns?|becks?|waterfalls?|falls|cascades?|wetlands?|marsh\\p{L}*|swamps?|bogs?|fens?|bays?|beach\\p{L}*|reservoirs?|canals?|wells?|estuar(?:y|ies)|lagoons?|glaciers?|water|waterway \\p{L}+|tarns?|lochs?|loughs?|onsen|coves?|coast\\p{L}*|shores?|seas?|ocean|aquifers?|watersheds?|deltas?|rapids?|dams?')],
+      ['peak', W('mountains?|mount|mt|peaks?|hills?|volcan\\p{L}*|summits?|ridges?|saddles?|pass(?:es)?|valle(?:y|ys)|gorges?|canyons?|cliffs?|arch(?:es)?|caves?|caverns?|cave entrance|capes?|headlands?|points?|dunes?|sinkholes?|plateaus?|craters?|islands?|isles?|bluffs?|buttes?|mesas?|knolls?|tors?|fells?|crags?|landforms?|escarpments?|scarps?|cirques?|moraines?')],
+      ['rock', W('rocks?|stones?|boulders?|outcrops?|quarr\\p{L}*|mines?|mineshafts?|adits?|fossil\\p{L}*|geolog\\p{L}*|erratics?|minerals?|formations?|strata|lava|basalt|granite|sandstone|limestone|chalk|exposures?|road ?cuts?|survey points?')],
+      ['tree', W('trees?|groves?|forests?|woods?|woodlands?|botanic\\p{L}*|gardens?|arboret\\p{L}*|meadows?|flora|plants?|orchards?|heath\\p{L}*|grasslands?|prairies?|redwoods?|oaks?|yews?|pines?|cedars?|sakura|cherr(?:y|ies)|bamboo|vegetation|copses?|thickets?')],
+      ['park', W('parks?|reserves?|preserves?|protected|conservation|national (?:park|forest|monument)s?|nature reserves?|sssi|wilderness|open spaces?|recreation areas?|commons?|biosphere|ramsar|area of outstanding')]
+    ],
+    order: ['water', 'peak', 'rock', 'tree', 'wild', 'park', 'view', 'camp', 'other']
+  }
+};
+// Protection labels say how a place is listed, not what it is ("Scheduled monument" can be a castle), so they're set aside
+const DESIG_RE = /scheduled (?:ancient )?monument|ancient monument|listed building|(?:grade|category) [^|,;]{1,6}listed|\blisted\b|monument historique|historic monument|registered (?:park|garden)s?(?: and garden)?|national register of historic places|\bnrhp\b|world heritage site|propert(?:y|ies) in care|heritage (?:site|asset|register)|(?:important )?cultural propert(?:y|ies)|national treasure|historic site/gi;
+const CAT_TAGS = ['historic', 'memorial', 'tourism', 'amenity', 'building', 'man_made', 'natural', 'waterway', 'leisure', 'landuse', 'boundary', 'geological', 'religion', 'artwork_type', 'highway', 'garden:type'];
+function catFromText(mode, strong, weak){
+  const C = CATS[mode === 'nature' ? 'nature' : 'history'];
+  const listed = mode !== 'nature' && strong.search(DESIG_RE) >= 0;
+  if(mode !== 'nature') strong = strong.replace(DESIG_RE, ' ');
+  for(const text of [strong, weak || '']) for(const [k, re] of C.rules) if(re.test(text)) return k;
+  return listed ? 'bldg' : 'other';
+}
+
+/* ---------- Your journal: Seen and badges, shared by both pages ----------
+   Seen (wander.seen) is ticked on the main page's cards and species tiles and on the place page; badges are worked out from it
+   here, so a badge earned on either page pops up there. The main page draws the journal (index.html, after the Places library). */
+const jGet = (k, d) => { try{ const v = localStorage.getItem('wander.' + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } };
+const jSet = (k, v) => { try{ localStorage.setItem('wander.' + k, JSON.stringify(v)); }catch(e){} };
+const SEEN_MAX = 5000, SEEN_NEAR = 150;
+const seenLoad = () => { const v = jGet('seen', []); return Array.isArray(v) ? v.filter(e => e && e.id) : []; };
+let SEEN = seenLoad(), seenVer = 0, seenIx = null;
+function seenSave(){ SEEN = SEEN.slice(-SEEN_MAX); jSet('seen', SEEN); seenIx = null; seenVer++; }
+const CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6 9.5 3.6"/></svg>';
+const seenBtnInner = e => `<i>${CHECK_SVG}</i>Seen${e ? ` <small>· ${esc(libWhen(e.at))}</small>` : ''}`;
+// Today, Yesterday, 3 days ago, Dec 3
+function libWhen(t){
+  if(!t) return '';
+  const d = Math.floor((new Date().setHours(0,0,0,0) - new Date(t).setHours(0,0,0,0)) / 864e5);
+  return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? d + ' days ago' : new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: d > 300 ? 'numeric' : undefined});
+}
+// The oldest year in a place's facts or first lines (for Time traveller): "Built 1887", "Est. 1650", "founded in 656", "12th century"
+function oldestYearOf(facts, keys, extract, cc){
+  const ys = [];
+  for(const f of facts || []){ const m = /^(?:built|est\.?|established|founded|opened|erected|constructed|consecrated|completed|planted|first recorded|dates? from)\b[:\s]*(.+)/i.exec(String(f));
+    if(m){ const y = tlYearOf(/^\d{3}\b/.test(m[1]) ? 'in ' + m[1] : m[1], cc); if(y) ys.push(y.y); } }   // "Est. 656": yearOf takes a 3-digit year after "in"
+  if(Array.isArray(keys)) for(const k of keys) if(k && isFinite(k.y)) ys.push(+k.y);
+  if(extract){ const re = /\b(?:built|founded|established|erected|constructed|consecrated|completed|dating from|dates from|dates back to)\s+((?:in|around|about|circa|c\.)?\s*(?:the\s+)?[^.;,]{2,40})/gi; let m;
+    while((m = re.exec(extract.slice(0, 600)))){ const y = tlYearOf(m[1], cc); if(y) ys.push(y.y); } }
+  const ok = ys.filter(y => y <= TL_NOW && y > -12000);
+  return ok.length ? Math.min(...ok) : null;
+}
+
+/* ---------- Badges ---------- */
+const B_IC = {
+  steps: '<path d="M8 4c1.5 0 2.3 2 2 4.5S8.4 12 7.2 12 5.3 10 5.6 7.6 6.7 4 8 4z"/><path d="M6.2 14.5h3l-.4 2.3c-.2 1-2.3 1-2.4 0z"/><path d="M16 9c1.5 0 2.3 2 2 4.5s-1.9 3.5-3.1 3.5-1.9-2-1.6-4.4S14.7 9 16 9z"/><path d="M14.2 19.5h3l-.4 2c-.2 1-2.3 1-2.4 0z"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.2 13.2 8.5 15.5l2.3-4.7z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/>',
+  flame: '<path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.6 3-5.4 3.6-9.4 2.4 1.6 3.4 3.6 3.4 5.6 1-.6 1.6-1.8 1.8-3 1.8 1.6 3.2 4 3.2 6.8 0 3.2-2.4 5.6-6 5.6z"/>',
+  torii: '<path d="M3.5 6c3 1 14 1 17 0"/><path d="M5 9h14"/><path d="M7.5 7v13M16.5 7v13"/><path d="M12 9v3"/>',
+  obelisk: '<path d="M12 3l2 3v12H10V6z"/><path d="M7.5 21h9M8.5 18h7"/>',
+  stones: '<path d="M5 20V9.5C5 8 6 7 7 7s2 1 2 2.5V20"/><path d="M15 20V7c0-1.5 1-2.5 2-2.5s2 1 2 2.5v13"/><path d="M10.5 20v-6c0-1 .7-1.8 1.5-1.8s1.5.8 1.5 1.8v6"/><path d="M3 20h18"/>',
+  house: '<path d="M4 11 12 4.5 20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+  columns: '<path d="M4 9 12 4l8 5z"/><path d="M6 9v9M10 9v9M14 9v9M18 9v9"/><path d="M4 18h16M3.5 20.5h17"/>',
+  lantern: '<path d="M9 4h6M12 4v2"/><path d="M8 7h8c1 2 1 8 0 10H8C7 15 7 9 8 7z"/><path d="M8 12h8M10 17v2h4v-2"/>',
+  book: '<path d="M4 5.5c3-1 5.5-1 8 1 2.5-2 5-2 8-1V19c-3-1-5.5-1-8 1-2.5-2-5-2-8-1z"/><path d="M12 6.5V20"/>',
+  brush: '<path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13c-2 1-2.5 4-2.5 7 3 0 6-.5 7-2.5"/>',
+  scroll: '<path d="M7 4h10a2 2 0 0 1 2 2v1H9"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M9 11h6M9 14.5h6"/>',
+  hourglass: '<path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4 4 5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5-4 8.5s4 4.5 4 8.5"/><path d="M10 18h4"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="M12 8.5 13.2 10.8 15.5 12l-2.3 1.2L12 15.5l-1.2-2.3L8.5 12l2.3-1.2z"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4 7l1 1 2-2M4 12l1 1 2-2M4 17l1 1 2-2"/>',
+  bird: '<path d="M4 13c3 0 5-2 6.5-5C12 5 15 4 17 5.5l3 .5-2.5 1.5C18 13 14 17 8 17c-2 0-3.5-1-4-4z"/><circle cx="16.3" cy="7.2" r=".6"/><path d="M9 17l-1 3M12 16.5l-.5 3"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+  bug: '<ellipse cx="12" cy="13.5" rx="4.5" ry="6"/><path d="M12 7.5v12M9.5 5.5 8 3.5M14.5 5.5 16 3.5M7.5 11H4M7.5 15H4.5M16.5 11H20M16.5 15h3"/>',
+  mushroom: '<path d="M4 12c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5z"/><path d="M10 12v6.5a2 2 0 0 0 4 0V12"/><circle cx="9" cy="8.5" r=".8"/><circle cx="14.5" cy="7.8" r=".8"/>',
+  paw: '<circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12.5 11.5c-3 0-5.5 4-4.5 6s3.2 1 4.5 1 3.5 1 4.5-1-1.5-6-4.5-6z"/>',
+  wave: '<path d="M3 9c3-2.5 6 2.5 9 0s6 2.5 9 0M3 14c3-2.5 6 2.5 9 0s6 2.5 9 0M3 19c3-2.5 6 2.5 9 0s6 2.5 9 0"/>',
+  peak: '<path d="M2.5 19.5 9.5 7l3.5 6 2-3 6.5 9.5z"/><path d="M7.6 10.4l1.9 1.6 1.8-1.4"/>',
+  rock: '<path d="M4 18.5 6.5 10l5-4 6 2.5 2.5 10z"/><path d="M6.5 10 11 13l6.5-4.5M11 13v5.5"/>',
+  tree: '<path d="M12 3.5 6.5 11h3L6 16h12l-3.5-5h3z"/><path d="M12 16v4.5"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  boot: '<path d="M7 3.5h5v8l6.5 3c1.5.7 2 1.8 2 3v1.5H5.5V12z"/><path d="M5.5 16.5h15M12 7h-3M12 10h-3"/>',
+  steam: '<path d="M4 17c2.5 2.5 13.5 2.5 16 0"/><path d="M3 14.5h18"/><path d="M8.5 11.5c-1.5-1.5 1.5-2.5 0-4.5M12 11.5c-1.5-1.5 1.5-2.5 0-4.5M15.5 11.5c-1.5-1.5 1.5-2.5 0-4.5"/>',
+  fish: '<path d="M3.5 12c3-4.5 10-5.5 14 0-4 5.5-11 4.5-14 0z"/><path d="M17.5 12l3-3v6z"/><circle cx="8" cy="11.2" r=".7"/>',
+  rare: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 2.5 14.5 0 17M12 3.5c-2.5 2.5-2.5 14.5 0 17"/>',
+  both: '<path d="M5 20V10l3-3 3 3v10"/><path d="M4 20h16"/><path d="M14 20c0-5 2-8 6-9-.5 5-2.5 8-6 9z"/>',
+  route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.5c6 0 2-7 8-10"/>',
+  map: '<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z"/>',
+  dawn: '<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 5v3M5 9.5l1.8 1.8M19 9.5l-1.8 1.8"/>',
+  ghost: '<path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><circle cx="10" cy="10.5" r=".9"/><circle cx="14" cy="10.5" r=".9"/>',
+  firework: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M5.6 18.4l3.2-3.2M15.2 8.8l3.2-3.2"/>',
+  seasons: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 7.5a4.5 4.5 0 0 1 0 9"/>',
+  fossil: '<path d="M12 12a1.5 1.5 0 1 1 1.5 1.5A3 3 0 0 1 10.5 10.5a4.5 4.5 0 0 1 4.5-4.5 6 6 0 0 1 6 6"/><path d="M21 12a9 9 0 1 1-9-9"/>',
+  runner: '<circle cx="14.5" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2.5V21M6 11l3.5-3.5h4l2.5 3.5 3 1"/><path d="M11 15l1.5-5"/>',
+  cards: '<rect x="3.5" y="6" width="8" height="12" rx="1.5"/><rect x="12.5" y="6" width="8" height="12" rx="1.5"/><path d="M7.5 10v4M16.5 10v4"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M9.5 17h5"/>',
+  castle: '<path d="M4 20V8h3v2h2V8h2v2h2V8h2v2h2V8h3v12z"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/>',
+  mug: '<path d="M5 7h10v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M15 9.5h2a2.5 2.5 0 0 1 0 5h-2M7.5 4v1.5M10 3.5v2M12.5 4v1.5"/>',
+  bell: '<path d="M12 4a5.5 5.5 0 0 1 5.5 5.5c0 4.5 2 6 2 6h-15s2-1.5 2-6A5.5 5.5 0 0 1 12 4z"/><path d="M10 18.5a2 2 0 0 0 4 0"/>',
+  pyramid: '<path d="M12 4 3 20h18z"/><path d="M7.5 12h9M5.3 16h13.4"/>',
+  lock: '<rect x="6" y="10.5" width="12" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'
+};
+const bIcon = (k, size) => `<svg${size ? ` width="${size}" height="${size}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${B_IC[k] || B_IC.rare}</svg>`;
+const TIERC = ['bz', 'sv', 'au'], TIERN = ['Bronze', 'Silver', 'Gold'];
+const dayNum = t => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
+// Everything the badges count, worked out once from Seen
+function jStats(){
+  const P = SEEN.filter(e => e.k !== 'sp'), SP = SEEN.filter(e => e.k === 'sp'), byDay = new Map(), sides = new Map();
+  for(const e of SEEN){ const d = dayNum(e.at); byDay.set(d, (byDay.get(d) || 0) + 1);
+    (sides.get(d) || sides.set(d, new Set()).get(d)).add(e.k === 'place' && e.mode === 'history' ? 'h' : 'n'); }
+  const days = [...byDay.keys()].sort((a, b) => a - b); let run = 0, best = 0;
+  days.forEach((d, i) => { run = i && d === days[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
+  const hist = c => P.filter(e => e.k === 'place' && e.mode === 'history' && e.cat === c).length, nat = c => P.filter(e => e.k === 'place' && e.mode === 'nature' && e.cat === c).length;
+  const grp = (...g) => SP.filter(e => g.includes(e.grp)).length;
+  const hour = e => new Date(e.at).getHours(), md = e => { const d = new Date(e.at); return [d.getMonth() + 1, d.getDate()]; };
+  const ages = P.filter(e => e.yr != null).map(e => TL_NOW - e.yr);
+  // the farthest two things you've seen, in miles (one point per half-degree square keeps this quick)
+  const pts = [...new Map(SEEN.filter(e => e.lat != null).map(e => [Math.round(e.lat * 2) + ':' + Math.round(e.lon * 2), e])).values()].slice(0, 400);
+  let far = 0; for(let i = 0; i < pts.length; i++) for(let j = i + 1; j < pts.length; j++) far = Math.max(far, metres(pts[i], pts[j]));
+  return {P, SP, all: SEEN.length, byDay, maxDay: Math.max(0, ...byDay.values()), days: days.length, streak: best, hist, nat, grp,
+    places: P.filter(e => e.k === 'place').length, springs: P.filter(e => e.k === 'spring').length, fish: P.filter(e => e.k === 'fish').length,
+    both: [...sides.values()].some(s => s.size === 2) ? 1 : 0, age: ages.length ? Math.max(...ages) : 0,
+    listed: P.filter(e => e.listed).length, ai: P.filter(e => e.ai).length, rare: SP.filter(e => e.rare).length, seasonal: SP.filter(e => e.seasonal).length,
+    groups: new Set(SP.map(e => e.grp).filter(Boolean)).size, towns: new Set(SEEN.filter(e => e.town).map(e => e.cc + '|' + e.town)).size,
+    ccs: new Set(SEEN.map(e => e.cc).filter(Boolean)), subs: new Set(SEEN.map(e => e.sub).filter(Boolean)), miles: Math.floor(far / 1609.344),
+    hourAny: f => SEEN.some(e => f(hour(e), e)), dateAny: f => SEEN.some(e => f(...md(e))),
+    histCats: ['bldg', 'relig', 'monu', 'indig', 'event', 'art', 'museum', 'folk'].filter(c => hist(c) > 0).length,
+    inCC: (ccs, f) => SEEN.filter(e => ccs.includes(e.cc) && f(e)).length};
+}
+/* The badges: id, icon, name, what's counted (for "3 of 5 …"), steps (bronze, silver, gold; one step = a gold badge), group, count.
+   Hidden ones show only once earned. Ideas from Seek (badges per kind of wildlife, with levels), Geocaching (a souvenir for each
+   country and state) and Swarm (category stickers that level up, plus some kept secret). */
+const B = (id, ic, name, what, steps, group, val, more) => ({id, ic, name, what, steps, group, val, ...more});
+const BADGES = [
+  B('first', 'steps', 'First steps', 'your first tick', [1], 'Getting started', S => S.all),
+  B('wanderer', 'compass', 'Wanderer', 'places seen', [10, 50, 200], 'Getting started', S => S.P.length),
+  B('bigday', 'sun', 'Big day', 'things seen in one day', [5, 10, 25], 'Getting started', S => S.maxDay),
+  B('regular', 'cal', 'Regular', 'days out with something seen', [3, 10, 30], 'Getting started', S => S.days),
+  B('streak', 'flame', 'On a roll', 'days in a row', [3, 7, 14], 'Getting started', S => S.streak),
+  B('pilgrim', 'torii', 'Pilgrim', 'religious sites', [5, 15, 40], 'History', S => S.hist('relig')),
+  B('monument', 'obelisk', 'Monument hunter', 'monuments and plaques', [5, 20, 50], 'History', S => S.hist('monu')),
+  B('stones', 'stones', 'Old stones', 'Indigenous and ancient sites', [3, 10, 25], 'History', S => S.hist('indig')),
+  B('architect', 'house', 'Architecture buff', 'historic buildings', [10, 30, 75], 'History', S => S.hist('bldg')),
+  B('curator', 'columns', 'Curator', 'museums', [3, 10, 25], 'History', S => S.hist('museum')),
+  B('folklorist', 'lantern', 'Folklorist', 'folklore places', [3, 8, 15], 'History', S => S.hist('folk')),
+  B('stories', 'book', 'Story seeker', 'places where something happened', [3, 10, 25], 'History', S => S.hist('event')),
+  B('artwalk', 'brush', 'Art walk', 'art and quirky places', [3, 10, 25], 'History', S => S.hist('art')),
+  B('register', 'scroll', 'On the register', 'listed or registered places', [5, 20, 50], 'History', S => S.listed),
+  B('time', 'hourglass', 'Time traveller', 'years old', [500, 1000, 2000], 'History', S => S.age, {unit: 'years'}),
+  B('guided', 'spark', 'Well guided', 'places from your AI guides', [5, 15, 40], 'History', S => S.ai),
+  B('lifelist', 'list', 'Life list', 'species seen', [10, 50, 150], 'Nature', S => S.SP.length),
+  B('birder', 'bird', 'Birder', 'birds', [10, 30, 75], 'Nature', S => S.grp('Bird')),
+  B('botanist', 'leaf', 'Botanist', 'plants', [10, 30, 75], 'Nature', S => S.grp('Plant')),
+  B('bugs', 'bug', 'Bug hunter', 'insects and spiders', [5, 20, 50], 'Nature', S => S.grp('Insect', 'Arachnid')),
+  B('fungi', 'mushroom', 'Forager', 'fungi and lichens', [3, 10, 25], 'Nature', S => S.grp('Fungus')),
+  B('critters', 'paw', 'Critter spotter', 'mammals, reptiles and amphibians', [3, 10, 25], 'Nature', S => S.grp('Mammal', 'Reptile', 'Amphibian')),
+  B('allround', 'grid', 'All-rounder', 'kinds of life (birds, plants, insects…)', [3, 6, 9], 'Nature', S => S.groups),
+  B('water', 'wave', "Water's edge", 'lakes, rivers, falls and coasts', [5, 15, 40], 'Nature', S => S.nat('water')),
+  B('peaks', 'peak', 'Peak bagger', 'peaks and landforms', [1, 5, 15], 'Nature', S => S.nat('peak')),
+  B('rocks', 'rock', 'Rockhound', 'rocks and minerals', [3, 10, 25], 'Nature', S => S.nat('rock')),
+  B('trees', 'tree', 'Tree hugger', 'notable trees and gardens', [3, 10, 25], 'Nature', S => S.nat('tree')),
+  B('views', 'eye', 'Room with a view', 'viewpoints', [3, 10, 25], 'Nature', S => S.nat('view')),
+  B('trails', 'boot', 'Trailblazer', 'trails and camps', [3, 10, 25], 'Nature', S => S.nat('camp')),
+  B('springs', 'steam', 'Hot water', 'hot springs', [1, 5, 12], 'Nature', S => S.springs),
+  B('angler', 'fish', 'Angler', 'fishing spots', [1, 5, 12], 'Nature', S => S.fish),
+  B('rare', 'rare', 'Rare find', 'birds eBird flags as rare here', [1, 3, 10], 'Nature', S => S.rare),
+  B('season', 'clock', 'Right on time', 'seasonal visitors, in their season', [1, 5, 15], 'Nature', S => S.seasonal),
+  B('explorer', 'pin', 'Explorer', 'towns', [3, 10, 25], 'Travel', S => S.towns),
+  B('regions', 'map', 'Map filler', 'states, provinces or prefectures', [2, 5, 15], 'Travel', S => S.subs.size),
+  B('globe', 'globe', 'Globetrotter', 'countries', [2, 5, 10], 'Travel', S => S.ccs.size),
+  B('farwide', 'route', 'Far and wide', 'miles between two things you saw', [100, 1000, 5000], 'Travel', S => S.miles, {unit: 'miles'}),
+  B('both', 'both', 'Both worlds', 'a History place and some Nature on one day', [1], 'Travel', S => S.both),
+  // surprises: hidden until earned
+  B('night', 'moon', 'Night owl', 'ticked something between 10 pm and 4 am', [1], 'Surprises', S => +S.hourAny(h => h >= 22 || h < 4), {hidden: 1}),
+  B('lark', 'dawn', 'Up with the lark', 'ticked something before 6 am', [1], 'Surprises', S => +S.hourAny(h => h >= 4 && h < 6), {hidden: 1}),
+  B('ghost', 'ghost', 'Ghost hunter', 'a folklore place, after dark', [1], 'Surprises', S => +S.hourAny((h, e) => e.cat === 'folk' && e.mode === 'history' && (h >= 19 || h < 5)), {hidden: 1}),
+  B('newyear', 'firework', 'First footing', 'out exploring on New Year\'s Day', [1], 'Surprises', S => +S.dateAny((m, d) => m === 1 && d === 1), {hidden: 1}),
+  B('solstice', 'seasons', 'Turn of the season', 'out on a solstice or equinox', [1], 'Surprises', S => +S.dateAny((m, d) => (m === 3 && d >= 19 && d <= 21) || (m === 6 && d >= 20 && d <= 22) || (m === 9 && d >= 22 && d <= 23) || (m === 12 && d >= 21 && d <= 22)), {hidden: 1}),
+  B('deep', 'fossil', 'Deep time', 'a place over 3,000 years old', [1], 'Surprises', S => +(S.age >= 3000), {hidden: 1}),
+  B('marathon', 'runner', 'Marathon', '26 things seen in one day', [1], 'Surprises', S => +(S.maxDay >= 26), {hidden: 1}),
+  B('fullhouse', 'cards', 'Full house', 'a place of every History kind', [1], 'Surprises', S => +(S.histCats >= 8), {hidden: 1}),
+  B('hattrick', 'trophy', 'Hat trick', 'three badges (not souvenirs) earned in one day', [1], 'Surprises', (S, rec) => { const n = new Map();
+    for(const [id, r] of Object.entries(rec)) if(!/^(first|hattrick|cc:|sub:)/.test(id) && !(BADGES.find(b => b.id === id) || {}).hidden) for(const t of r.at || []) if(t){ const d = dayNum(t); n.set(d, (n.get(d) || 0) + 1); }   // not First steps, souvenirs or other surprises: the first tick alone would earn it
+    return +(Math.max(0, ...n.values()) >= 3); }, {hidden: 1}),
+];
+// Regional badges: listed once you've seen something in that country
+const WEST_US = ['US-CA', 'US-NV', 'US-OR', 'US-WA', 'US-ID', 'US-MT', 'US-WY', 'US-UT', 'US-CO', 'US-NM', 'US-AZ'];
+const isH = (e, c) => e.k === 'place' && e.mode === 'history' && e.cat === c;
+const REGIONAL = [
+  B('jp-goshuin', 'torii', 'Goshuin trail', 'temples and shrines in Japan', [10, 30, 88], 'Regional', S => S.inCC(['jp'], e => isH(e, 'relig')), {cc: ['jp']}),
+  B('jp-onsen', 'steam', 'Onsen hopper', 'hot springs in Japan', [1, 3, 10], 'Regional', S => S.inCC(['jp'], e => e.k === 'spring'), {cc: ['jp']}),
+  B('jp-kofun', 'stones', 'Ancient Japan', 'kofun, shell mounds and other ancient sites in Japan', [1, 5, 15], 'Regional', S => S.inCC(['jp'], e => isH(e, 'indig')), {cc: ['jp']}),
+  B('jp-sakura', 'tree', 'Hanami', 'plants seen in Japan in cherry blossom season (late March to April)', [3], 'Regional', S => S.inCC(['jp'], e => e.k === 'sp' && e.grp === 'Plant' && [3, 4].includes(new Date(e.at).getMonth() + 1)), {cc: ['jp']}),
+  B('uk-castle', 'castle', 'Castle keeper', 'castles in Britain and Ireland', [1, 5, 15], 'Regional', S => S.inCC(['gb', 'ie'], e => e.k === 'place' && /\b(castle|caisleán|castell)\b/i.test(e.name)), {cc: ['gb', 'ie']}),
+  B('uk-pubs', 'mug', 'Last orders', 'historic pubs and inns in Britain and Ireland', [1, 5, 15], 'Regional', S => S.inCC(['gb', 'ie'], e => e.k === 'place' && /\b(inn|tavern|arms|pub|public house|alehouse)\b/i.test(e.name)), {cc: ['gb', 'ie']}),
+  B('uk-listed', 'scroll', 'Listed', 'listed and scheduled places in the UK', [10, 40, 100], 'Regional', S => S.inCC(['gb'], e => e.listed), {cc: ['gb']}),
+  B('ie-ancient', 'stones', 'Ancient Ireland', 'ring forts, tombs and other ancient sites in Ireland', [3, 10, 25], 'Regional', S => S.inCC(['ie', 'gb'], e => (e.cc === 'ie' || e.sub === 'GB-NIR') && isH(e, 'indig')), {cc: ['ie']}),
+  B('us-missions', 'bell', 'Mission trail', 'of the California missions', [1, 5, 21], 'Regional', S => S.inCC(['us'], e => e.sub === 'US-CA' && e.k === 'place' && /\bmission\b/i.test(e.name)), {cc: ['us']}),
+  B('us-west', 'steam', 'Wild West waters', 'hot springs in the western states', [1, 5, 15], 'Regional', S => S.inCC(['us'], e => e.k === 'spring' && WEST_US.includes(e.sub)), {cc: ['us']}),
+  B('us-nrhp', 'scroll', 'National Register', 'registered historic places in the US', [5, 20, 50], 'Regional', S => S.inCC(['us'], e => e.listed), {cc: ['us']}),
+  B('nz-aotearoa', 'stones', 'Aotearoa', 'marae, pā and other Māori and ancient sites', [1, 5, 15], 'Regional', S => S.inCC(['nz'], e => isH(e, 'indig')), {cc: ['nz']}),
+  B('fr-mh', 'scroll', 'Monuments historiques', 'listed monuments in France', [5, 20, 50], 'Regional', S => S.inCC(['fr'], e => e.listed), {cc: ['fr']}),
+  B('it-roman', 'columns', 'Roman holiday', 'ancient sites in Italy', [3, 10, 25], 'Regional', S => S.inCC(['it'], e => isH(e, 'indig')), {cc: ['it']}),
+  B('de-burgen', 'castle', 'Burgen und Schlösser', 'castles and palaces in Germany, Austria and Switzerland', [1, 5, 15], 'Regional', S => S.inCC(['de', 'at', 'ch'], e => e.k === 'place' && /(burg|schloss|schloß|festung|château)/i.test(e.name)), {cc: ['de', 'at', 'ch']}),
+  B('mx-ancient', 'pyramid', 'Ancient Mexico', 'ancient sites in Mexico', [1, 5, 15], 'Regional', S => S.inCC(['mx'], e => isH(e, 'indig')), {cc: ['mx']}),
+];
+// Souvenirs: one for each country and each state, province or prefecture you see something in (as Geocaching does)
+const flagOf = cc => /^[a-z]{2}$/.test(cc) ? String.fromCodePoint(...cc.toUpperCase().split('').map(c => 127397 + c.charCodeAt(0))) : '';
+const ccName = cc => { try{ return new Intl.DisplayNames([(typeof state !== 'undefined' && state.userLang) || 'en', 'en'], {type: 'region'}).of(cc.toUpperCase()); }catch(e){ return cc.toUpperCase(); } };
+function souvenirs(S){
+  const out = [];
+  for(const cc of S.ccs) out.push(B('cc:' + cc, '', ccName(cc), 'things seen in ' + ccName(cc), [1, 10, 40], 'Souvenirs', () => S.inCC([cc], () => true), {txt: flagOf(cc) || cc.toUpperCase(), flag: 1}));
+  for(const sub of S.subs){
+    const e = SEEN.slice().reverse().find(x => x.sub === sub && x.region), name = (e && e.region) || sub, code = sub.split('-')[1] || sub;
+    out.push(B('sub:' + sub, '', name, 'things seen in ' + name, [1, 10, 40], 'Souvenirs', () => SEEN.filter(x => x.sub === sub).length, {txt: /^[A-Z]{2,3}$/.test(code) ? code : name.replace(/[^\p{L}]/gu, '').slice(0, 2).toUpperCase()}));
+  }
+  return out;
+}
+const B_GROUPS = ['Getting started', 'History', 'Nature', 'Travel', 'Regional', 'Souvenirs', 'Surprises'];
+const badgeRec = () => { const r = jGet('badges', {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
+// Every badge with its count and tier (the higher of what the count gives now and what was earned before)
+function badgeState(){
+  const S = jStats(), rec = badgeRec();
+  const list = [...BADGES, ...REGIONAL.filter(b => b.cc.some(c => S.ccs.has(c))), ...souvenirs(S)].map(b => {
+    const v = b.val(S, rec) || 0, r = rec[b.id] || {}, t = Math.max(b.steps.filter(s => v >= s).length, r.t || 0);
+    return {b, v, t, at: (r.at || []).filter(Boolean)}; });
+  return {S, rec, list, shown: list.filter(x => !x.b.hidden || x.t), hiddenLeft: list.filter(x => x.b.hidden && !x.t).length,
+    regionalLeft: REGIONAL.filter(b => !b.cc.some(c => S.ccs.has(c))).length};
+}
+// After every tick: record new tiers and say so (quiet after a restore)
+let bToastQ = [], bToastT = 0;
+function badgeCheck(quiet){
+  const {rec, list} = badgeState(), fresh = [];
+  for(const x of [...list.filter(x => x.b.id !== 'hattrick'), ...list.filter(x => x.b.id === 'hattrick')]){
+    const r = rec[x.b.id] || {t: 0, at: []}, now = x.b.id === 'hattrick' ? x.b.steps.filter(s => (x.b.val(null, rec) || 0) >= s).length : x.b.steps.filter(s => x.v >= s).length;
+    if(now > (r.t || 0)){ r.at = r.at || []; for(let i = r.t || 0; i < now; i++) r.at[i] = Date.now(); r.t = now; rec[x.b.id] = r; fresh.push({...x, t: now}); }
+  }
+  if(!fresh.length) return;
+  jSet('badges', rec);
+  if(quiet) return;
+  bToastQ.push(...fresh); if(!bToastT) bToastNext();
+  if(typeof renderJournal === 'function') renderJournal();
+}
+function medalHTML(x, sm){
+  const b = x.b, t = x.t, n = b.steps.length, cls = t ? TIERC[n === 1 ? 2 : Math.min(t, 3) - 1] : 'locked';
+  const face = b.txt ? `<span class="mtx${b.flag ? ' flag' : ''}">${esc(b.txt)}</span>` : bIcon(b.ic);
+  return `<span class="medal ${cls}${sm ? ' sm' : ''}" aria-hidden="true">${face}${n > 1 && t ? `<span class="pips">${b.steps.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>`;
+}
+const nextStep = x => x.b.steps.find(s => x.v < s);
+const bNum = (n, x) => n.toLocaleString();
+function progText(x){
+  const n = nextStep(x), b = x.b; if(!n) return b.steps.length > 1 ? 'Gold · all done' : 'Earned';
+  if(b.unit === 'years') return x.v ? `oldest so far ${bNum(x.v)} years · next ${bNum(n)}` : `a place ${bNum(n)} years old`;
+  if(b.unit === 'miles') return `${bNum(Math.min(x.v, n))} of ${bNum(n)} miles apart`;
+  return `${bNum(Math.min(x.v, n))} of ${bNum(n)} ${b.what}`;
+}
+const bWhen = x => x.at.length ? libWhen(Math.max(...x.at)) : '';
+function bToastNext(){
+  const x = bToastQ.shift(), el = bToastEl();
+  if(!x){ el.hidden = true; bToastT = 0; return; }
+  const multi = x.b.steps.length > 1, step = x.b.steps[x.t - 1];
+  el.innerHTML = `${medalHTML(x)}<span class="tx"><small>Badge earned${multi ? ' · ' + TIERN[x.t - 1] : ''}</small><b>${esc(x.b.name)}</b><span>${x.b.hidden || x.b.steps.length === 1 && step === 1 ? esc(cap(x.b.what)) : x.b.unit ? `${bNum(step)} ${esc(x.b.unit === 'years' ? 'years old' : 'miles apart')}` : `${bNum(step)} ${esc(x.b.what)}`}</span></span>`;
+  el.dataset.badge = x.b.id; el.hidden = false;
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  try{ navigator.vibrate && navigator.vibrate([12, 60, 12]); }catch(e){}
+  clearTimeout(bToastT); bToastT = setTimeout(bToastNext, 4200);
+}
+function bToastEl(){
+  let el = document.getElementById('bToast');
+  if(!el){ el = document.createElement('div'); el.className = 'btoast'; el.id = 'bToast'; el.hidden = true; el.setAttribute('role', 'status'); document.body.append(el);
+    el.onclick = () => { bToastQ = []; clearTimeout(bToastT); bToastT = 0; el.hidden = true; }; }   // the place page: tap to close (the main page opens the journal)
+  return el;
+}
+(function(){   // the Seen button, medals and the badge pop-up, on both pages
+  const css = document.createElement('style');
+  css.textContent = `
+.seenbtn.seenbtn{display:inline-flex;border:0;background:none;align-items:center;gap:6px;height:30px;padding:0 12px 0 9px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--brass);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brass) 55%,transparent);transition:background .2s,color .2s}
+.seenbtn i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;display:grid;place-items:center}
+.seenbtn i svg{width:10px;height:10px;opacity:0}
+.seenbtn.seenbtn[aria-pressed="true"]{background:var(--patina);color:#fff;box-shadow:none}
+.seenbtn[aria-pressed="true"] i{background:#fff;box-shadow:none;color:var(--patina)}
+.seenbtn[aria-pressed="true"] i svg{opacity:1}
+.seenbtn small{font-size:12px;font-weight:400;opacity:.85}
+.seenbtn.pop,.sptick.pop i{animation:jpop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes jpop{0%{transform:scale(.85)}100%{transform:none}}
+.medal{--bz1:#E3A86B;--bz2:#9C5B25;--sv1:#E9EEF1;--sv2:#8E99A1;--au1:#F7DB78;--au2:#B8860B;
+  position:relative;width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,var(--m1),var(--m2) 70%);box-shadow:0 2px 6px rgba(0,0,0,.18),inset 0 -2px 3px rgba(0,0,0,.15)}
+.medal::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--raise);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.medal svg{position:relative;width:24px;height:24px;color:var(--m2)}
+.medal.bz{--m1:var(--bz1);--m2:var(--bz2)} .medal.sv{--m1:var(--sv1);--m2:var(--sv2)} .medal.au{--m1:var(--au1);--m2:var(--au2)}
+.medal.sv svg,.medal.sv .mtx{color:var(--sv-ink,#5E6A72)}
+.medal.locked{--m1:var(--surface);--m2:var(--surface);box-shadow:inset 0 0 0 1.5px var(--rule)}
+.medal.locked svg,.medal.locked .mtx{color:var(--muted);opacity:.55}
+.medal .mtx{position:relative;font:700 15px/1 var(--serif);color:var(--m2);letter-spacing:.02em}
+.medal .mtx.flag{font:22px/1 system-ui,sans-serif;letter-spacing:0}
+.medal.locked .mtx.flag{filter:grayscale(1)}
+.medal.sm{width:40px;height:40px}.medal.sm::before{inset:4px}.medal.sm svg{width:19px;height:19px}
+.medal.sm .mtx{font-size:12px}.medal.sm .mtx.flag{font-size:17px}
+.medal .pips{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.medal .pips i{width:6px;height:6px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1.5px var(--raise)}
+.medal .pips i.on{background:var(--m2)}
+.latest{display:flex;gap:10px;align-items:center;padding:8px 0 10px;overflow-x:auto;scrollbar-width:none}
+.latest button{flex:none;padding:0}
+.btoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:1200;transform:translateX(-50%);width:calc(100% - 28px);max-width:400px;display:flex;align-items:center;gap:14px;
+  padding:12px 16px 12px 12px;border-radius:18px;background:var(--raise);color:var(--ink);box-shadow:0 12px 34px rgba(0,0,0,.25),inset 0 0 0 1px var(--rule);cursor:pointer}
+.btoast[hidden]{display:none}
+.btoast.in{animation:bdrop .5s cubic-bezier(.2,1.4,.4,1)}
+.btoast.in .medal{animation:bspin .9s .15s cubic-bezier(.2,.8,.3,1) backwards}
+.btoast .tx{flex:1;min-width:0}
+.btoast .tx small{display:block;font:600 11px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
+.btoast .tx b{display:block;font:600 18px/1.2 var(--serif);margin-top:1px}
+.btoast .tx span{display:block;font-size:13px;color:var(--muted)}
+@keyframes bdrop{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes bspin{from{transform:rotateY(180deg) scale(.6)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.btoast.in,.btoast.in .medal,.seenbtn.pop,.sptick.pop i{animation:none}}`;
   document.head.append(css);
 })();

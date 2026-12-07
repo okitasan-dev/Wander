@@ -25,7 +25,7 @@
 }}
 /* timeline eras (Dawn): ancient, medieval, early modern, modern, living memory; the same in both modes */
 :root{--e0:#24076b;--e1:#7a0b49;--e2:#a8372c;--e3:#b37107;--e4:#aaa812}
-@media (prefers-color-scheme:dark){:root{--e0:#5f59bb;--e1:#c95a8c;--e2:#f47c6c;--e3:#ffad44;--e4:#e7e665}}
+@media (prefers-color-scheme:dark){:root{--e0:#5f59bb;--e1:#c95a8c;--e2:#f47c6c;--e3:#ffad44;--e4:#e7e665;--sv-ink:#C9D2D8}}
 :root.nature{--ground:#E9F2EA;--surface:#F4F9F4;--raise:#FFFFFF;--ink:#1B2E21;--muted:#56705D;--rule:rgba(37,61,44,.14);
   --brass:#2E6F40;--brass-hi:#68BA7F;--brass-soft:rgba(104,186,127,.17);--on-brass:#F2FFF5;--patina:#68BA7F;--shadow:0 10px 30px rgba(37,61,44,.16)}
 @media (prefers-color-scheme:dark){:root.nature{--ground:#122019;--surface:#192A20;--raise:#203427;--ink:#E3F5E8;--muted:#8FAE98;--rule:rgba(207,255,220,.10);
@@ -61,6 +61,7 @@ h1{font:600 36px/1.1 var(--serif);letter-spacing:-.01em;margin:0}
 .sub{font-size:15px;color:var(--muted);margin-top:6px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .links a,.links button{font-size:14px;font-weight:500;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--rule);background:var(--surface)}
+.links .seenbtn.seenbtn{height:auto;padding:8px 14px 8px 11px;font-size:14px}   /* the Seen button (common.js), as tall as the other links */
 
 /* sections */
 section{padding:0 20px}
@@ -196,7 +197,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </div>
 
 
-<script src="common.js?v=3.31.0"></script>
+<script src="common.js?v=3.31.1"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
@@ -273,10 +274,10 @@ function renderHead(item){
   $('#kind').textContent = item.desc ? cap(item.desc) : '';
   $('#sub').textContent = item.localLabel && item.localLabel !== title ? item.localLabel : '';
   if(item.localLabel) $('#sub').lang = state.local;
-  let links = '';
+  let links = `<button type="button" class="seenbtn" id="seenBtn" aria-pressed="false"></button>`;
   if(item.coord) links += `<a target="_blank" rel="noopener" href="${esc(mapsURL(item.coord[0], item.coord[1]))}">Google Maps</a>`;
   if(navigator.share) links += `<button id="shareBtn">Share</button>`;
-  $('#links').innerHTML = links;
+  $('#links').innerHTML = links; PAGE.item = item; seenDraw();
   if($('#shareBtn')) $('#shareBtn').onclick = ()=>navigator.share({title, url: location.href}).catch(()=>{});
 }
 function addLink(html){ $('#links').insertAdjacentHTML('beforeend', html); }
@@ -355,7 +356,7 @@ async function main(){
   // Events get their own layout: key points and photos first, event facts, no building history
   const event = await eventP;
   if(event) document.body.classList.add('event');
-  const m = {facts:[], events:[]};
+  const m = {facts:[], events:[]}; PAGE.m = m; PAGE.event = event;
   let factRows = [], ev = null;
   const factsP = event
     ? sparql(qEvent(QID, ul)).then(rows=>{ ev = eventFacts(rows); }).catch(()=>{})
@@ -369,7 +370,7 @@ async function main(){
   })();
 
   // Summary (events: key points, with the full introduction one tap away)
-  const article = await articleP;
+  const article = await articleP; PAGE.article = article;
   if(article && article.extract){
     const paras = article.extract.split(/\n+/).map(s=>s.trim()).filter(Boolean);
     const foreign = article.lang !== ul, L = esc(article.lang);
@@ -444,6 +445,38 @@ async function main(){
 }
 /* What to link a passage with: Wikipedia history uses that article's links; AI guide moments use the guide's terms */
 const PAGE = {hist: null, guideKey: ''};
+/* ---------- Seen: the same tick as on the main page's cards (wander.seen; badges and their pop-up are in common.js) ----------
+   This page's place is the card's when the Wikidata item matches, or the same name within 150 m. Ticking it saves what the page
+   knows (category from its types and first lines, the oldest year, a heritage listing) and where, from the last search if it's
+   near, so badges count it like a card. */
+function pageSeen(){
+  const it = PAGE.item; if(!it) return null;
+  const c = it.coord ? {lat: it.coord[0], lon: it.coord[1]} : null, name = it.label || P.get('t') || '';
+  return SEEN.find(e => e.qid === QID || e.id === QID)
+    || (c && name ? SEEN.find(e => e.k === 'place' && e.lat != null && metres(e, c) <= SEEN_NEAR && nameOverlap(name, e.name).cont >= .5) : null) || null;
+}
+function seenDraw(){ const b = $('#seenBtn'), e = pageSeen(); if(!b) return; b.setAttribute('aria-pressed', String(!!e)); b.innerHTML = seenBtnInner(e); b.setAttribute('aria-label', e ? 'Seen: tap to take it back' : 'Mark as seen'); }
+function pageSeenEntry(){
+  const it = PAGE.item, m = PAGE.m || {facts: []}, a = PAGE.article, mode = jGet('mode', 'history') === 'nature' ? 'nature' : 'history';
+  const facts = m.facts.map(([l, v]) => `${l}: ${textOf(v)}`), cc = tlCountry(SESSION.cc, SESSION.sub);
+  const strong = [it.desc, ...m.facts.filter(([l]) => /^(Type|Heritage|Religion|Style)$/.test(l)).map(([, v]) => textOf(v))].filter(Boolean).join(' | ');
+  const name = cap(it.label || P.get('t') || 'Unnamed place'), weak = `${name} | ${((a && a.extract) || '').slice(0, 220)}`;
+  const c = it.coord ? {lat: +(+it.coord[0]).toFixed(5), lon: +(+it.coord[1]).toFixed(5)} : {lat: null, lon: null};
+  const near = c.lat != null && SESSION.pos && metres(SESSION.pos, c) <= 30000;   // the last search's town and region only if it's this place's
+  return {id: QID, k: 'place', name, qid: QID, ...c, at: Date.now(), mode, cat: PAGE.event ? 'event' : catFromText(mode, strong, weak),
+    yr: oldestYearOf(m.facts.filter(([l]) => /^(Founded|Opened|Built)$/.test(l)).map(([l, v]) => `${l} ${textOf(v)}`), m.keys, a && a.extract, cc),
+    listed: m.facts.some(([l]) => l === 'Heritage') || undefined, ai: guideFor(QID) ? 1 : undefined,
+    town: near ? SESSION.city || SESSION.hood || '' : '', cc: near ? SESSION.cc || '' : '', sub: near ? SESSION.sub || '' : '', region: near ? SESSION.region || '' : ''};
+}
+document.addEventListener('click', ev => {
+  if(!ev.target.closest('#seenBtn')) return;
+  const e = pageSeen();
+  if(e) SEEN = SEEN.filter(x => x !== e);
+  else { SEEN.push(pageSeenEntry()); haptic(); }
+  seenSave(); seenDraw(); badgeCheck();
+  const b = $('#seenBtn'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+});
+addEventListener('storage', e => { if(e.key === 'wander.seen'){ SEEN = seenLoad(); seenIx = null; seenVer++; seenDraw(); } });
 /* Where the reader is exploring (the main page's session): whose period names the timeline shows */
 const SESSION = (() => { try{ return JSON.parse(localStorage.getItem('wander.session')) || {}; }catch(e){ return {}; } })();
 

@@ -11,12 +11,16 @@ const P = (name, kind, km, deg, more) => ({name, kind, ...at(km, deg), summary: 
   const srv = await require('./serve.js')(8771);
   const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, serviceWorkers: 'block', acceptDownloads: true});
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
-  await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
+  const ENT = {Q999: ['Hachiman Shrine', 'Shinto shrine', at(.6, 90)], Q555: ['Mission Chapel', 'chapel', at(.2, 0)]};
+  const route = r => { const u = new URL(r.request().url()), h = u.hostname;
     if(/cdnjs|fonts|localhost/.test(h)) return r.continue();
+    if(h === 'www.wikidata.org'){ const q = u.searchParams.get('ids'), e = ENT[q]; if(!e) return r.abort();
+      return J(r, {entities: {[q]: {id: q, labels: {en: {value: e[0]}}, descriptions: {en: {value: e[1]}}, claims: {P625: [{mainsnak: {datavalue: {value: {latitude: e[2].lat, longitude: e[2].lon}}}}]}, sitelinks: {}}}}); }
     if(h === 'nominatim.openstreetmap.org') return J(r, u.pathname === '/search' ? [] : {name: 'Burbank', addresstype: 'city',
       address: {city: 'Burbank', state: 'California', 'ISO3166-2-lvl4': 'US-CA', country: 'United States', country_code: 'us'}, extratags: {}});
     if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
-    return r.abort(); });
+    return r.abort(); };
+  await pg.route(/^https?:\/\//, route);
   await pg.goto('http://localhost:8771/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.radius', '805'); localStorage.setItem('wander.ebirdKey', '"SECRET-KEY-123"'); });
   await pg.reload(); await pg.waitForTimeout(400);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
@@ -150,6 +154,29 @@ const P = (name, kind, km, deg, more) => ({name, kind, ...at(km, deg), summary: 
   pg.once('dialog', d => { console.log('says:', d.message()); d.dismiss(); });
   fs.writeFileSync(OUT + '/not-backup.json', '{"hello":1}'); await pg.setInputFiles('#bkFile', OUT + '/not-backup.json'); await pg.waitForTimeout(300);
   ok('a file that isn\'t a backup changes nothing', await pg.evaluate(() => SEEN.length) === 10);
+
+  // the place page: its own Seen button, the same list, a badge pop-up there, and the main page follows
+  await pg.evaluate(c => { localStorage.setItem('wander.session', JSON.stringify({v: 1, pos: c, cc: 'us', sub: 'US-CA', region: 'California', city: 'Burbank'})); localStorage.removeItem('wander.badges'); }, C);
+  const pp = await ctx.newPage(); pp.on('pageerror', e => errs.push('place: ' + e.message)); await pp.route(/^https?:\/\//, route);
+  await pp.goto('http://localhost:8771/place.html?id=Q999&lang=en&t=Hachiman'); await pp.waitForTimeout(2500);
+  const pbtn = () => pp.$eval('#seenBtn', b => [b.textContent.trim(), b.getAttribute('aria-pressed'), b.parentElement.firstElementChild === b]);
+  let pb = await pbtn(); console.log('place page button:', pb.join(' | '));
+  ok('place page: a Seen button first among its links, not pressed', pb[0] === 'Seen' && pb[1] === 'false' && pb[2]);
+  await pp.click('#seenBtn'); await pp.waitForTimeout(400);
+  pb = await pbtn(); const pe = await pp.evaluate(() => SEEN.find(e => e.qid === 'Q999'));
+  console.log('ticked there:', pb.join(' | '), JSON.stringify(pe));
+  ok('…ticked: "Seen · Today", saved as a religious site in Burbank, California', pb[0] === 'Seen · Today' && pb[1] === 'true' && pe && pe.cat === 'relig' && pe.cc === 'us' && pe.sub === 'US-CA' && pe.town === 'Burbank' && pe.name === 'Hachiman Shrine');
+  const pt = await pp.evaluate(() => { const t = document.getElementById('bToast'); return t && !t.hidden ? t.innerText.replace(/\n/g, ' | ') : ''; });
+  console.log('place page pop-up:', pt);
+  ok('…the badge pop-up shows on the place page too', /Badge earned/i.test(pt));
+  await pp.screenshot({path: OUT + '/journal-place.png'});
+  await pg.waitForTimeout(300);
+  ok('the main page follows at once (11 seen, the tile too)', await pg.evaluate(() => SEEN.length) === 11 && /11/.test(await pg.$eval('#jTabsA [data-jtab="seen"]', b => b.textContent)));
+  await pp.click('#seenBtn'); await pp.waitForTimeout(300);
+  ok('…tapped again there, it comes off on both pages', (await pbtn())[1] === 'false' && await pg.evaluate(() => SEEN.length) === 10);
+  await pp.goto('http://localhost:8771/place.html?id=Q555&lang=en&t=Mission'); await pp.waitForTimeout(2500);
+  ok('a place ticked on its card shows as seen on its page (same name, same spot)', (await pbtn())[1] === 'true');
+  await pp.close();
 
   // dark mode look
   await pg.emulateMedia({colorScheme: 'dark'}); await pg.reload(); await pg.waitForTimeout(500);
