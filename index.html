@@ -388,10 +388,10 @@ body.looking{padding-bottom:calc(env(safe-area-inset-bottom) + 300px)}
 .sheet-head{position:sticky;top:-10px;z-index:3;background:var(--raise);margin:-10px -22px 0;padding:10px 22px 8px;border-radius:22px 22px 0 0;touch-action:none}
 .sheet-head h3{margin:0}
 .row{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
-.row label,.row .lbl{font-size:14px;color:var(--muted);flex:0 0 110px}
+.row>label:not(.chk),.row>.lbl{font-size:14px;color:var(--muted);flex:0 0 110px}   /* the row's name on the left; not the checkboxes inside it */
 select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);flex:1;min-width:0}
 .chk{font-size:14px;display:inline-flex;align-items:center;gap:8px;margin-right:14px;cursor:pointer}   /* a label: the words toggle the box too */
-.chk input{width:18px;height:18px;accent-color:var(--brass)}
+.chk input{width:18px;height:18px;flex:none;accent-color:var(--brass)}
 .row .app-ver{flex:1;font-size:15px}
 .row .srcs{display:flex;flex-direction:column;gap:8px;flex:1}
 /* The Go box: a small field right of "You" under the map; before there is a map (no position yet) a full-width one under the
@@ -708,7 +708,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="common.js?v=3.30.2"></script>
+<script src="common.js?v=3.30.3"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
