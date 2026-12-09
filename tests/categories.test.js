@@ -51,7 +51,8 @@ const N = [
   for(const r of [...res.h, ...res.n]) ok(`${r.title} → ${r.got}${r.got !== r.want ? ' (wanted ' + r.want + ')' : ''}`, r.got === r.want);
   const chips = () => pg.evaluate(() => [...document.querySelectorAll('.lg-cats [data-cat]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'false' ? ' (off)' : '')));
   console.log('chips:', (await chips()).join(' · '));
-  const pins = await pg.evaluate(() => [...document.querySelectorAll('#map .pin')].map(p => p.className.replace('pin ', '')).slice(0, 6));
+  // every pin, also those inside a group circle (grouped pins, 3.33.0), from its icon
+  const pins = await pg.evaluate(() => [...M.pins.values()].map(p => (/class="pin ([^"]+)"/.exec(p.options.icon.options.html) || [])[1] || '').slice(0, 6));
   console.log('pins:', pins.join(' / '));
   ok('pins coloured by category', pins.some(c => /c-relig/.test(c)) && pins.some(c => /src-ai/.test(c)));
   await pg.evaluate(() => document.querySelector('.legend').scrollIntoView({block: 'center'}));
