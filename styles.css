@@ -57,6 +57,10 @@
 :root:is(.st-ios,.st-material) path.look-cone{fill:var(--you);fill-opacity:.6}
 :root:is(.st-ios,.st-material) .tools .tool :is(u,span,a),:root:is(.st-ios,.st-material) .tools a.tool{text-decoration:none}
 
+/* Ask Claude / Ask ChatGPT stay round icons inside the capsule-button rows */
+:root:is(.st-ios,.st-material) .actions .ask-ai button{width:36px;padding:0;color:var(--ink);justify-content:center}
+:root:is(.st-ios,.st-material) .actions .ask-ai button{border:0}
+
 /* ---------- iOS style: Liquid Glass controls, capsule buttons, inset grouped cards ---------- */
 .st-ios .hero h1{font-weight:700;letter-spacing:-.02em}
 .st-ios .card:not(.area){margin:0 16px 12px;padding:16px;border-top:0;border-radius:22px;background:var(--raise)}

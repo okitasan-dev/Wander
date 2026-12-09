@@ -67,10 +67,18 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Settings → Original names on the map off removes the labels', await pg.evaluate(() => document.querySelectorAll('.leaflet-tooltip.orig-label').length === 0));
 
   // Ask Claude
-  await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"]').click()); await pg.waitForTimeout(200);
+  const askBtns = await pg.evaluate(() => [...document.querySelectorAll('article[data-key="Q905"] [data-act="ask"]')].map(b => ({ai: b.dataset.ai, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icon: !!b.querySelector('svg')})));
+  console.log(JSON.stringify(askBtns));
+  ok('two round icon buttons, Claude and ChatGPT, side by side (no words, named for screen readers)', askBtns.length === 2 && askBtns[0].ai === 'claude' && askBtns[1].ai === 'gpt'
+    && askBtns.every(b => b.icon && !b.text) && /Ask Claude/.test(askBtns[0].label) && /Ask ChatGPT/.test(askBtns[1].label));
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="claude"]').click()); await pg.waitForTimeout(200);
   const q = opened.length ? decodeURIComponent(opened[0].split('?q=')[1] || '') : '';
   console.log(q.slice(0, 300));
-  ok('Ask Claude opens claude.ai with a prompt about that place', /^https:\/\/claude\.ai\/new\?q=/.test(opened[0] || '') && /Temple 5/.test(q) && /35\.00/.test(q) && /Buddhist temple/.test(q) && /folklore/.test(q) && /Nearby: /.test(q));
+  ok('Claude\'s opens claude.ai with a prompt about that place', /^https:\/\/claude\.ai\/new\?q=/.test(opened[0] || '') && /Temple 5/.test(q) && /35\.00/.test(q) && /Buddhist temple/.test(q) && /folklore/.test(q) && /Nearby: /.test(q));
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="gpt"]').click()); await pg.waitForTimeout(200);
+  ok('ChatGPT\'s opens chatgpt.com with the same prompt', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[1] || '') && decodeURIComponent(opened[1].split('?q=')[1] || '') === q);
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(300);
+  await pg.screenshot({path: require('./paths').OUT + '/ask-ai.png', clip: await pg.evaluate(() => { const r = document.querySelector('article[data-key="Q905"] .actions').getBoundingClientRect(); return {x: 0, y: r.top + scrollY - 10, width: 390, height: r.height + 20}; }), fullPage: true});
 
   // then and now: a 1920 Commons photo and a 2015 one naming the place, 30 m away
   await pg.evaluate(() => { const it = state.items.get('Q905');
