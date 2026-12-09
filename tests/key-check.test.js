@@ -52,6 +52,33 @@ const J = (r, status, body) => r.fulfill({status, contentType: 'application/json
   ok('opening it again asks nothing more', asked.length === 2);
   await pg.fill('#npsKey', ''); await pg.waitForTimeout(1200);
   ok('clearing a key clears its mark', !(await say('#npsKeyOk')).shown);
+  // 3.36.5: a key is saved as it is typed, not only on leaving the field (the owner saw keys lost after changing the style)
+  await pg.evaluate(() => { $('#ebirdKey').value = ''; $('#npsKey').value = ''; localStorage.removeItem('wander.ebirdKey'); localStorage.removeItem('wander.npsKey'); }); await pg.reload(); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; }); await pg.waitForTimeout(300);
+  await pg.click('#ebirdKey'); await pg.keyboard.type('good-ebird'); await pg.waitForTimeout(1300);   // still in the field
+  ok('a typed key is saved once typing pauses, while still in the field', await pg.evaluate(() => localStorage.getItem('wander.ebirdKey') === '"good-ebird"' && document.activeElement === $('#ebirdKey')));
+  await pg.click('#npsKey'); await pg.keyboard.type('good-nps');   // straight on to the Style picker, no pause
+  await pg.evaluate(() => { const e = $('#uiStyle'); e.value = 'ios'; e.dispatchEvent(new Event('change', {bubbles: true})); });
+  await pg.evaluate(() => { const e = $('#uiStyle'); e.value = 'wander'; e.dispatchEvent(new Event('change', {bubbles: true})); });
+  await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')) || dispatchEvent(new PageTransitionEvent('pagehide')));   // the app goes to the background
+  await pg.reload(); await pg.waitForTimeout(500);
+  ok('typed, then the style changed and the app closed at once: both keys still there after a reload', await pg.evaluate(() => localStorage.getItem('wander.ebirdKey') === '"good-ebird"'
+    && localStorage.getItem('wander.npsKey') === '"good-nps"' && $('#ebirdKey').value === 'good-ebird' && $('#npsKey').value === 'good-nps'));
+  for(const st of ['ios', 'material', 'wander']) await pg.evaluate(st => { const e = $('#uiStyle'); e.value = st; e.dispatchEvent(new Event('change', {bubbles: true})); }, st);
+  ok('switching through all three styles leaves both keys alone', await pg.evaluate(() => localStorage.getItem('wander.ebirdKey') === '"good-ebird"' && localStorage.getItem('wander.npsKey') === '"good-nps"'));
+  // the phone empties a key field when the app comes back (as it does to password fields): the key is kept and shown again
+  ok('key fields are plain fields drawn as dots, not password fields', await pg.evaluate(() => ['#ebirdKey', '#npsKey'].every(id => $(id).type === 'text'
+    && /disc/.test(getComputedStyle($(id)).webkitTextSecurity || ''))));
+  await pg.evaluate(() => { $('#ebirdKey').value = ''; $('#npsKey').value = '';
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'}); document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('pagehide')); });
+  ok('a field emptied by the phone, then the app sent to the background: the saved keys are not erased', await pg.evaluate(() => localStorage.getItem('wander.ebirdKey') === '"good-ebird"' && localStorage.getItem('wander.npsKey') === '"good-nps"'));
+  await pg.evaluate(() => { Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'visible'}); document.dispatchEvent(new Event('visibilitychange')); });
+  ok('back to the front: the fields show the saved keys again', await pg.evaluate(() => $('#ebirdKey').value === 'good-ebird' && $('#npsKey').value === 'good-nps'));
+  await pg.evaluate(() => { $('#ebirdKey').value = ''; $('#settings').open = false; }); await pg.waitForTimeout(100);
+  await pg.evaluate(() => { $('#settings').open = true; }); await pg.waitForTimeout(300);
+  ok('opening Settings also shows the saved key again', await pg.evaluate(() => $('#ebirdKey').value === 'good-ebird'));
+  await pg.click('#npsKey'); await pg.keyboard.press('Control+A'); await pg.keyboard.press('Delete'); await pg.waitForTimeout(1300);
+  ok('deleting a key\'s text on purpose does remove it', await pg.evaluate(() => !JSON.parse(localStorage.getItem('wander.npsKey') || '""')));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();
