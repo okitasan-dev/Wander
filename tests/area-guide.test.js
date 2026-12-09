@@ -22,12 +22,12 @@ const C = {lat: 34.88832, lon: 136.84567}, MI = 1609.34 / 111195;   // the guide
   await pg.goto('file://' + path.resolve(__dirname, '..') + '/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(400);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   await pg.evaluate(t => importGuide(t), fs.readFileSync(path.join(__dirname, 'fixtures', 'tokoname-guide.json'), 'utf8'));
-  const card = () => pg.evaluate(() => { const a = document.querySelector('#areaWrap .card.area'); return a ? {toggle: a.querySelector('[data-act="areatoggle"]').textContent, text: a.innerText,
+  const card = () => pg.evaluate(() => { const a = document.querySelector('#areaWrap .card.area'); return a ? {toggle: (a.querySelector('[data-act="areatoggle"]').getAttribute('aria-label') || '') + ' | ' + a.querySelector('[data-act="areatoggle"]').textContent, text: a.innerText,
     intro: (a.querySelector(':scope > p.text') || {}).textContent || '', gh: (a.querySelector('.gd .gh') || {}).textContent || '', gdLead: (a.querySelector('.gd > p.text') || {}).textContent || ''} : null; });
 
   await pg.evaluate(c => setManual(c.lat, c.lon), C); await pg.waitForTimeout(5000);
   let c = await card(); console.log('closed:', c && c.toggle);
-  ok('closed card: "More about Tokoname" tagged AI guide', c && /^More about Tokoname\s*AI guide$/.test(c.toggle));
+  ok('closed card: one round button, "More about Tokoname", tagged AI guide', c && /^More about Tokoname, with your AI guide \| AI guide$/.test(c.toggle));
   await pg.evaluate(() => document.querySelector('#areaWrap').scrollIntoView()); await pg.screenshot({path: OUT + '/area-guide-closed.png'});
   await pg.click('#areaWrap [data-act="areatoggle"]'); await pg.waitForTimeout(400); c = await card();
   console.log('intro:', c.intro); console.log('heading:', c.gh);
@@ -35,7 +35,7 @@ const C = {lat: 34.88832, lon: 136.84567}, MI = 1609.34 / 111195;   // the guide
   ok('…the AI summary leads the labelled section, named for the guide\'s area', /^From your AI guide · Tokoname, Aichi, Japan$/.test(c.gh) && /^Archaeological evidence from the municipality/.test(c.gdLead));
   ok('…with key points, local finds and sources; its 8-step timeline in the card\'s timeline (3.30.0)', /Six Ancient Kilns/.test(c.text) && /Middle Jomon period/.test(c.text) && /pipe-firing supports/.test(c.text) && /Japan Tourism Agency: Pottery Footpath/.test(c.text)
     && await pg.evaluate(() => { const s = TL.sets.get([...TL.sets.keys()].find(k => k.startsWith('a:'))); return !!s && s.ev.filter(e => e.srcs.includes('ai')).length === 8 && s.ev.some(e => /A Whisker Away depicted/.test(e.text)); }));
-  ok('…no tag once open', /^Show less$/.test(c.toggle.trim()));
+  ok('…no tag once open', /\| Show less$/.test(c.toggle.trim()));
   await pg.evaluate(() => document.querySelector('#areaWrap').scrollIntoView()); await pg.screenshot({path: OUT + '/area-guide-open.png'});
 
   // reach: 5 mi away yes, 7 mi away no

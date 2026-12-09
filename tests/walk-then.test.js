@@ -7,7 +7,7 @@ const LAT = 34.1425, LON = -118.2551;
 (async () => {
   const srv = await require('./serve.js')(8784);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
-  const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  const errs = []; pg.on('pageerror', e => errs.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
   await pg.route(/^https?:\/\//, r => { const h = new URL(r.request().url()).hostname;
     if(h === 'localhost' || /cdnjs|tile\.openstreetmap/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
@@ -25,9 +25,11 @@ const LAT = 34.1425, LON = -118.2551;
     render();
   }, [LAT, LON]);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
-  const walk = await pg.evaluate(() => { const a = document.querySelector('.tools a.tool'); const u = new URL(a.href); return {text: a.textContent, href: a.href, p: Object.fromEntries(u.searchParams)}; });
+  const walk = await pg.evaluate(() => { const a = document.querySelector('#lgTools a[data-tool="walk"]'); const u = new URL(a.href); return {text: a.getAttribute('aria-label'), href: a.href, p: Object.fromEntries(u.searchParams)}; });
   console.log(walk.text, walk.p);
   const wps = walk.p.waypoints.split('|');
+  ok('Walk a loop is a round icon in the row under the map, named "Walk a loop: 9 stops, …"', /^Walk a loop: 9 stops, [\d.]+ mi, in Google Maps$/.test(walk.text)
+    && await pg.evaluate(() => { const a = document.querySelector('.legend #lgTools a[data-tool="walk"]'); return a.classList.contains('lg-btn') && !a.innerText.trim() && !document.querySelector('#listWrap .tools'); }));
   ok('Walk a loop opens Google Maps walking directions', walk.href.startsWith('https://www.google.com/maps/dir/') && walk.p.api === '1' && walk.p.travelmode === 'walking');
   ok('it is a loop from and back to where you are', walk.p.origin === walk.p.destination && walk.p.origin === `${LAT.toFixed(6)},${LON.toFixed(6)}`);
   ok('9 stops, all within the radius (not the place 2 km out)', wps.length === 9 && !walk.p.waypoints.includes((LAT + 2000 / 111320).toFixed(6)));
@@ -39,7 +41,7 @@ const LAT = 34.1425, LON = -118.2551;
   ok('the loop is short (shorter than a west-to-east order)', loopLen.L < loopLen.L2);
   // hide Buildings? no: hide the Wikipedia source and the walk uses the rest
   await pg.evaluate(() => { state.hiddenSrc = new Set(['wiki']); render(); });
-  const w2 = await pg.evaluate(() => new URL(document.querySelector('.tools a.tool').href).searchParams.get('waypoints').split('|').length);
+  const w2 = await pg.evaluate(() => new URL(document.querySelector('#lgTools a[data-tool="walk"]').href).searchParams.get('waypoints').split('|').length);
   ok('a hidden source is left out of the walk (7 OpenStreetMap places left)', w2 === 7);
   await pg.evaluate(() => { state.hiddenSrc = new Set(); render(); });
 
@@ -47,7 +49,7 @@ const LAT = 34.1425, LON = -118.2551;
   await pg.click('[data-tool="then"]'); await pg.waitForTimeout(300);
   const t = await pg.evaluate(() => ({panel: document.querySelector('.then-panel') && document.querySelector('.then-panel').textContent, later: [...document.querySelectorAll('#listWrap article.later')].length,
     laterPins: [...document.querySelectorAll('.leaflet-marker-pane .pin.later')].length, undated: [...document.querySelectorAll('.src.undated')].length,
-    walk: new URL(document.querySelector('.tools a.tool').href).searchParams.get('waypoints').split('|').length}));
+    walk: new URL(document.querySelector('#lgTools a[data-tool="walk"]').href).searchParams.get('waypoints').split('|').length}));
   console.log(JSON.stringify(t));
   ok('In 1900: places built after 1900 are faded on the list (8 of them: 1910–1980)', t.later === 8);
   ok('…and on the map', t.laterPins === 8);
@@ -55,8 +57,8 @@ const LAT = 34.1425, LON = -118.2551;
   ok('the panel says what is faded', /What stood here in 1900/.test(t.panel) && /8 places built later are faded/.test(t.panel) && /1 with no known date/.test(t.panel));
   ok('the walk leaves out places built later', t.walk === 6);
   await pg.evaluate(() => { const r = document.querySelector('#thenYear'); r.value = '1945'; r.dispatchEvent(new Event('input', {bubbles: true})); }); await pg.waitForTimeout(300);
-  const t2 = await pg.evaluate(() => ({later: document.querySelectorAll('#listWrap article.later').length, label: document.querySelector('.then-panel b').textContent, btn: document.querySelector('[data-tool="then"]').textContent}));
-  ok('moving the slider to 1945 fades fewer (4: 1950–1980) and says the year', t2.later === 4 && t2.label === '1945' && /In 1945/.test(t2.btn));
+  const t2 = await pg.evaluate(() => ({later: document.querySelectorAll('#listWrap article.later').length, label: document.querySelector('.then-panel b').textContent, btn: document.querySelector('[data-tool="then"]').getAttribute('aria-label'), _x: document.querySelector('[data-tool="then"]').textContent}));
+  ok('moving the slider to 1945 fades fewer (4: 1950–1980) and says the year', t2.later === 4 && t2.label === '1945' && /What stood here in 1945/.test(t2.btn));
   await pg.click('[data-tool="then-off"]'); await pg.waitForTimeout(300);
   const t3 = await pg.evaluate(() => ({later: document.querySelectorAll('#listWrap article.later').length, panel: !!document.querySelector('.then-panel')}));
   ok('Back to today: nothing faded, panel closed', t3.later === 0 && !t3.panel);

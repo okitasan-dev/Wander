@@ -27,20 +27,29 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.evaluate(() => setManual(34.18172, -118.31143)); await pg.waitForTimeout(1500);
   w = await where(); console.log('with a map:', JSON.stringify(w));
   const row = await pg.evaluate(() => { const lg = document.querySelector('.legend'), box = lg.getBoundingClientRect();
-    const parts = ['#placeInput', '#placeForm button', '.lg-catbtn', '.lg-srcbtn'].map(s => document.querySelector(s).getBoundingClientRect());
-    return {oneLine: new Set(parts.map(p => Math.round(p.top + p.height / 2))).size === 1, inside: parts.every(p => p.left >= 0 && p.right <= innerWidth), order: parts.every((p, i) => !i || p.left >= parts[i - 1].right - 1), field: Math.round(parts[0].width), scrollX: document.documentElement.scrollWidth > innerWidth}; });
+    const parts = ['#placeInput', '.lg-catbtn', '.lg-srcbtn'].map(s => document.querySelector(s).getBoundingClientRect());
+    return {oneLine: new Set(parts.map(p => Math.round(p.top + p.height / 2))).size === 1, inside: parts.every(p => p.left >= 0 && p.right <= innerWidth), order: parts.every((p, i) => !i || p.left >= parts[i - 1].right - 1), arrow: getComputedStyle(document.querySelector('#placeForm button')).display, field: Math.round(parts[0].width), scrollX: document.documentElement.scrollWidth > innerWidth}; });
   console.log('row:', JSON.stringify(row));
-  ok('with a map: the Go box starts the row, then the Types and Sources icons, all on one line inside the screen', w.in === 'legend' && row.oneLine && row.inside && row.order && !row.scrollX && row.field >= 180);
+  ok('with a map: the Go box starts the row, then the Types and Sources icons, all on one line inside the screen; the arrow waits until you type', w.in === 'legend' && row.oneLine && row.inside && row.order && !row.scrollX && row.field >= 180 && row.arrow === 'none');
   ok('Types and Sources are icons, named for screen readers', await pg.evaluate(() => ['.lg-catbtn', '.lg-srcbtn'].every(s => { const b = document.querySelector(s); return b.getBoundingClientRect().width <= 40 && b.getAttribute('aria-label'); })));
   ok('no "You" in the row', await pg.evaluate(() => !document.querySelector('.legend').textContent.includes('You')));
   const clip = async () => { const r = await pg.$eval('.legend', e => { const x = e.getBoundingClientRect(); return {y: x.y + scrollY}; }); return {x: 0, y: r.y - 70, width: 390, height: 140}; };
   await pg.evaluate(() => document.querySelector('.legend').scrollIntoView({block: 'center'})); await pg.waitForTimeout(200);
   await pg.screenshot({path: OUT + '/go-row.png', clip: await clip(), fullPage: true});
 
+  // with places: Walk a loop and What stood here… join the row as round icons, still one line, the field still usable
+  await pg.evaluate(() => { for(let i = 0; i < 4; i++) state.items.set('Q' + (900 + i), {key: 'Q' + (900 + i), qid: 'Q' + (900 + i), lat: 34.18172 + i * .001, lon: -118.31143,
+    versions: {en: {title: 'Spot ' + i, extract: 'A spot.', url: '#'}}, facts: ['Building'], factsLoaded: true, chainChecked: true}); render(); }); await pg.waitForTimeout(300);
+  const row2 = await pg.evaluate(() => { const parts = ['#placeInput', '#lgTools [data-tool="walk"]', '#lgTools [data-tool="then"]', '.lg-catbtn', '.lg-srcbtn'].map(s => document.querySelector(s).getBoundingClientRect());
+    return {oneLine: new Set(parts.map(p => Math.round(p.top + p.height / 2))).size === 1, inside: parts.every(p => p.left >= 0 && p.right <= innerWidth), order: parts.every((p, i) => !i || p.left >= parts[i - 1].right - 1),
+      field: Math.round(parts[0].width), text: document.querySelector('#lgTools').innerText.trim()}; });
+  console.log('row with tools:', JSON.stringify(row2));
+  ok('with places: Walk a loop and What stood here… are icons in the same line, the field still ~140 px wide', row2.oneLine && row2.inside && row2.order && row2.field >= 130 && !row2.text);
+  await pg.screenshot({path: OUT + '/go-row-tools.png', clip: await clip(), fullPage: true});
   await pg.click('#placeInput'); await pg.keyboard.type('Gion Kyoto');
   const typing = await pg.evaluate(() => ({field: Math.round(document.querySelector('#placeInput').getBoundingClientRect().width), btnRight: Math.round(document.querySelector('#placeForm button').getBoundingClientRect().right), types: getComputedStyle(document.querySelector('.lg-catbtn')).display}));
   console.log('typing:', JSON.stringify(typing));
-  ok('typing: the field widens over the row (Types and Sources step aside), the arrow stays on screen', typing.types === 'none' && typing.field > row.field + 60 && typing.btnRight <= 390 - 8);
+  ok('typing: the field widens over the row (Types and Sources step aside), the arrow shows, on screen', typing.types === 'none' && typing.field > row.field + 40 && typing.btnRight <= 390 - 8 && typing.btnRight > 300);
   await pg.screenshot({path: OUT + '/go-row-typing.png', clip: await clip(), fullPage: true});
   await pg.click('#placeForm button'); await pg.waitForTimeout(2500);
   const after = await pg.evaluate(() => ({pos: [+state.pos.lat.toFixed(4), +state.pos.lon.toFixed(4)], value: document.querySelector('#placeInput').value, types: getComputedStyle(document.querySelector('.lg-catbtn')).display, explore: document.querySelector('#explore').textContent}));

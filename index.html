@@ -271,6 +271,7 @@ svg{flex:none}
 .tools .tool{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:var(--brass);padding:7px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface)}
 .tools .tool small{font-size:12.5px;color:var(--muted);font-weight:400}
 .tools .tool[aria-expanded="true"]{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.tools:has(.then-panel){margin-top:12px}
 .then-panel{flex-basis:100%;padding:10px 12px;border-radius:12px;background:var(--brass-soft);font-size:13.5px;color:var(--muted)}
 .then-panel label{display:block;color:var(--ink);font-size:14.5px}
 .then-panel label b{font:600 18px/1.2 var(--serif);color:var(--brass)}
@@ -486,6 +487,30 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .legend .lg-bt{display:none}   /* Types and Sources are icons (named for screen readers and on hover), so the Go box has room */
 .legend .lg-btn{position:relative;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}
 .legend .lg-btn svg{width:18px;height:18px}
+.lg-tools{display:contents}   /* Walk a loop and What stood here…, before Types and Sources */
+.legend a.lg-btn{display:inline-flex;align-items:center;border:1px solid var(--rule);background:var(--surface);color:var(--ink);text-decoration:none}
+.legend #placeInput:placeholder-shown:not(:focus) + button{display:none}   /* the arrow shows once you type, so the row has room for the icons */
+/* closed area cards: the name on one line and a round button that opens it */
+.card.area.closed{align-items:center;padding-top:2px;padding-bottom:12px}
+.card.area.closed h3{font-size:21px}
+.card.area.nat.closed h3{font-size:24px}
+.card.area.secondary.closed{padding-top:2px}
+.area-lvl:has(+ .card.area.closed){padding-top:8px}
+.area-lvl ~ .area-lvl:has(+ .card.area.closed){margin-top:0;padding-top:10px}
+.area-more{grid-column:2;grid-row:1;display:inline-flex;align-items:center;gap:6px;height:34px;min-width:34px;padding:0 7px;justify-content:center;border-radius:999px;
+  border:1px solid var(--rule);background:var(--surface);color:var(--brass)}
+.area-more .agtag{margin:0 0 0 3px}
+/* Settings → Offline */
+.off-box{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.off-note{margin:0;font-size:13.5px;color:var(--muted)}
+.off-list{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.off-item{display:flex;align-items:center;border-top:1px solid var(--rule)}
+.off-item:first-child{border-top:0}
+.off-go{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:9px 12px;text-align:left}
+.off-go b{font-weight:600;font-size:14.5px;color:var(--ink)}
+.off-go small{font-size:12.5px;color:var(--muted)}
+.off-del{flex:none;width:44px;height:44px;display:grid;place-items:center;color:#B3261E}
+.off-btns{display:flex;gap:8px;flex-wrap:wrap}
 .legend .lg-btn .lg-dot{position:absolute;top:3px;right:3px}
 /* places library */
 .lib-row{display:flex;align-items:center;gap:2px;border-top:1px solid var(--rule)}
@@ -659,7 +684,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.34.1">
+<link rel="stylesheet" href="styles.css?v=3.35.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -705,7 +730,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
       <button type="button" data-layer="geo" aria-pressed="false"><i class="sw-geo"></i>Geology</button>
       <button type="button" data-layer="old" aria-pressed="false"><i class="sw-old"></i>Old map</button>
     </div>
-    <div class="legend" aria-label="Go somewhere, or filter the map and list"><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
+    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
   </div>
   <section id="areaWrap"></section>
   <section id="listWrap">
@@ -826,6 +851,10 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
       <div id="jBadgesA" hidden></div>
     </div>
     <button type="button" id="libAll">See all places</button>
+    <div class="row off-row">
+      <span class="lbl">Offline</span>
+      <div class="off-box" id="offBox"></div>
+    </div>
     <div class="row bk-row">
       <span class="lbl">Backup</span>
       <span class="bk-box"><span class="bk-note" id="bkNote"></span>
@@ -911,7 +940,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.34.1"></script>
+<script src="common.js?v=3.35.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2805,7 +2834,7 @@ function natureAreaHTML(){
     n.elev != null ? `${fmtElev(n.elev)} above sea level` : '', n.speciesTotal ? `${n.speciesTotal.toLocaleString()} species seen nearby` : ''].filter(Boolean).join(' · ');
   const toggle = `<button data-act="areatoggle" data-key="nature">${open ? 'Show less' : 'More about the land here'}</button>`;
   const head = `<div><h3>${esc(state.hood || state.city || ag && ag.name || 'The land here')}</h3>${teaser ? `<div class="sub">${esc(teaser)}</div>` : n.loading ? `<div class="sub"><span class="spin"></span>Reading the ground…</div>` : ''}</div>`;
-  if(!open) return `<article class="card area nat" data-key="nature">${head}<div class="actions">${toggle}</div></article>`;
+  if(!open) return `<article class="card area nat closed" data-key="nature">${head}${areaMore('nature', 'More about the land here', false)}</article>`;
   const AI = '<span class="aitag">AI guide · for this area</span>';
   const unitHTML = u => `<p class="lname">${esc(u.name || cap(u.rock || ''))}</p>${u.rock && u.name ? `<p class="lrock">${esc(cap(u.rock))}</p>` : ''}`
     + `${u.interval || u.age ? `<p class="lage">${esc([u.interval, u.age].filter(Boolean).join(' · '))}</p>` : ''}${u.setting ? `<p class="lrock">Formed in ${esc(u.setting)}</p>` : ''}`
@@ -3480,6 +3509,9 @@ function cardHTML(it, opts={}){
     <div class="actions">${actions}</div>
   </article>`;
 }
+// A closed area card's one button: a round chevron (named for screen readers), with the AI guide tag when a guide waits inside
+const areaMore = (k, label, guide) => `<button type="button" class="area-more" data-act="areatoggle" data-key="${k}" aria-expanded="false" aria-label="${esc(label)}${guide ? ', with your AI guide' : ''}" title="${esc(label)}">`
+  + (guide ? '<span class="agtag">AI guide</span>' : '') + '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
 function areaHTML(it, idx){
   const ul = state.userLang;
   const localLang = state.langs.find(l=>l!==ul && it.versions[l]);
@@ -3496,7 +3528,8 @@ function areaHTML(it, idx){
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}`;
   const toggle = `<button data-act="areatoggle" data-key="${k}">${open?'Show less':'More about '+esc(sub||head.title)}${!open && idx===0 && state.areaGuide ? '<span class="agtag">AI guide</span>' : ''}</button>`;   // closed: say the AI guide waits inside
   // Collapsed: just the name and picture
-  if(!open) return `<article class="card area${idx>0?' secondary':''}" data-key="${k}">${headline}<div class="actions">${toggle}</div></article>`;
+  if(!open) return `<article class="card area closed${idx>0?' secondary':''}" data-key="${k}"><div><h3 lang="${esc(localLang||ul)}">${titleLink(it, head.title, localLang, 'area')}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>`
+    + areaMore(k, 'More about ' + (sub||head.title), idx===0 && state.areaGuide) + `</article>`;
   const orig = state.showOrig.has(it.key);
   const bodyV = (uv && uv.extract && !orig) ? uv : (lv || uv);
   const bodyLang = bodyV===uv ? ul : localLang;
@@ -3670,13 +3703,20 @@ function walkURL(w){
 // their facts or first lines give (oldestYear, as Seen uses); places with no known year stay, marked "date unknown".
 function laterThan(it, y){ if(y == null) return false; const k = (it.facts || []).length + '|' + Object.keys(it.versions || {}).length;
   if(it._yrSig !== k){ it._yrSig = k; it._yr = oldestYear(it); } return it._yr != null && it._yr > y; }
-function toolsHTML(rows){
+/* Walk a loop and What stood here… are round icons in the row under the map, beside Types and Sources (named for screen
+   readers and on hover), so they take no room above the list; the year slider opens at the top of the list. Save offline is in Settings. */
+function toolIconsHTML(rows){
   if(!rows.length) return '';
   const w = walkStops(rows), hist = state.mode === 'history', y = state.thenYear;
-  const walk = w ? `<a class="tool" target="_blank" rel="noopener" href="${esc(walkURL(w))}" title="Walking directions in Google Maps through ${w.stops.length} places">`
-    + `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2.2V21M7.5 12.2 9.8 8.5l3.7.4 2.2 3.4 2.3.9M9.8 8.5 8.6 14.7"/></svg>`
-    + `Walk a loop <small>· ${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}, ${esc(fmtDist(w.metres))}</small></a>` : '';
-  const then = hist ? `<button type="button" class="tool" data-tool="then" aria-expanded="${y != null}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg>${y != null ? `In ${esc(fmtYear(y))}` : 'What stood here…'}</button>` : '';
+  const wl = w ? `Walk a loop: ${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}, ${fmtDist(w.metres)}, in Google Maps` : '';
+  const walk = w ? `<a class="lg-btn lg-tool" data-tool="walk" target="_blank" rel="noopener" href="${esc(walkURL(w))}" aria-label="${esc(wl)}" title="${esc(wl)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2.2V21M7.5 12.2 9.8 8.5l3.7.4 2.2 3.4 2.3.9M9.8 8.5 8.6 14.7"/></svg></a>` : '';
+  const tl = y != null ? `What stood here in ${fmtYear(y)} · tap for today` : 'What stood here…';
+  const then = hist ? `<button type="button" class="lg-btn lg-tool" data-tool="then" aria-expanded="${y != null}" aria-label="${esc(tl)}" title="${esc(tl)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg></button>` : '';
+  return walk + then;
+}
+function toolsHTML(rows){
+  const hist = state.mode === 'history', y = state.thenYear;
+  if(!rows.length || !hist || y == null) return '';
   let panel = '';
   if(hist && y != null){
     const ys = rows.map(r => r.it._yr).filter(v => v != null);
@@ -3685,9 +3725,7 @@ function toolsHTML(rows){
       + `<input type="range" id="thenYear" min="${lo}" max="${TL_NOW}" step="1" value="${y}" aria-label="Year">`
       + `<p>${n ? `${n} place${n === 1 ? '' : 's'} built later ${n === 1 ? 'is' : 'are'} faded` : 'Everything here was already standing'}${unk ? ` · ${unk} with no known date stay` : ''}. <button type="button" data-tool="then-off">Back to today</button></p></div>`;
   }
-  const sv = savedHere(), save = canSave() && state.lastLoadTime ? `<button type="button" class="tool" data-tool="save"${saving ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>`
-    + (saving ? `Saving… <small>${saving.done}/${saving.total || '…'}</small>` : sv ? `Saved offline <small>· ${esc(libWhen(sv.at))}, update</small>` : 'Save offline') + `</button>` : '';
-  return walk || then || save ? `<div class="tools" data-key="tools">${walk}${then}${save}${panel}</div>` : '';
+  return `<div class="tools" data-key="tools">${panel}</div>`;
 }
 /* ---------- Featured card: the most notable place within a short walk that has a photo, large at the top (Settings → Show) ---------- */
 const showFeat = () => store.get('featured', true);
@@ -3711,7 +3749,6 @@ const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tool]'); if(!t) return;
   if(t.dataset.tool === 'then'){ state.thenYear = state.thenYear == null ? 1900 : null; render(); oldMapYearSoon(); }
-  if(t.dataset.tool === 'save'){ saveArea(); return; }
   if(t.dataset.tool === 'then-off'){ state.thenYear = null; render(); oldMapYearSoon(); }
 });
 document.addEventListener('input', e => { if(e.target.id === 'thenYear'){ state.thenYear = +e.target.value; renderSoonFast(); oldMapYearSoon(); } });
@@ -3747,12 +3784,13 @@ function render(){
     ...['spring', 'fish'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t])];
   const offCount = hiddenCount + farOff.length;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
+  const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
   morphHTML($('#listWrap'), note + toolsHTML(rows) + featuredHTML(rows) + (rows.length ? html
     : (state.loading ? '' : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
   try{ updateMap(items); updateFarPins(far.filter(farShown)); }catch(e){ console.warn('map', e); }
-  lookApply(true);
+  lookApply(true); renderOffline();
   updatePageLang(document.querySelector('main'), state.userLang);
   const lg = document.querySelector('.legend .g-ai'); if(lg) lg.hidden = !present.has('ai');
   const lv = document.querySelector('.legend .g-voy'); if(lv) lv.hidden = !present.has('voy');
@@ -3837,12 +3875,12 @@ function setHiddenSrc(set){ state.hiddenSrc = set; store.set('hiddenSrc', [...se
 function setHiddenCat(set){ state.hiddenCat = set; store.set('hiddenCat', [...set]); render(); }
 const showEverything = () => { state.hiddenCat = new Set(); store.set('hiddenCat', []); setHiddenSrc(new Set()); };
 /* The Types menu hides or shows a category; the Sources menu does the same for each source. One menu is open at a time. */
-const lgMenu = (id) => document.querySelectorAll('.legend .lg-btn').forEach(b => { const on = b.getAttribute('aria-controls') === id, m = $('#' + b.getAttribute('aria-controls'));
+const lgMenu = (id) => document.querySelectorAll('.legend .lg-btn[aria-controls]').forEach(b => { const on = b.getAttribute('aria-controls') === id, m = $('#' + b.getAttribute('aria-controls'));
   m.hidden = !on; b.setAttribute('aria-expanded', String(on));
   if(on){ const dock = document.querySelector('.dock'), bottom = dock ? dock.getBoundingClientRect().top : innerHeight;   // fit above the dock; a long list scrolls inside the menu
     m.style.maxHeight = Math.max(200, bottom - m.getBoundingClientRect().top - 12) + 'px'; } });
 document.querySelector('.legend').addEventListener('click', e=>{
-  const mb = e.target.closest('.lg-btn');
+  const mb = e.target.closest('.lg-btn[aria-controls]');
   if(mb){ lgMenu(mb.getAttribute('aria-expanded') === 'true' ? null : mb.getAttribute('aria-controls')); return; }
   const all = e.target.closest('[data-all]');
   if(all){ const show = !!all.dataset.show;
@@ -4069,7 +4107,7 @@ async function saveArea(){
     setStatus(`Saved ${esc(name)} for offline: ${area.places} place${area.places === 1 ? '' : 's'}, ${photos.length} photos and ${tiles} map tiles you have looked at.`
       + (tiles < 20 ? ' Look over the map here before you lose signal, and those tiles are kept too.' : ''));
   }catch(e){ setStatus('Could not save this area: ' + esc(e.message)); }
-  saving = null; render();
+  saving = null; render(); renderOffline();
 }
 async function openSaved(a){
   let s = null;
@@ -4082,13 +4120,37 @@ async function openSaved(a){
   setStatus(`${esc(a.name)} · saved ${esc(libWhen(a.at))}${navigator.onLine === false ? ' · offline' : ' · checking for anything new…'}`);
   if(navigator.onLine !== false) refresh();
 }
+/* Settings → Offline: save this spot (or update its copy), and every saved area with Open and Delete (and Delete all) */
+function offlineHTML(){
+  if(!canSave()) return '<p class="off-note">This browser can\'t keep areas for offline use.</p>';
+  const list = savedList().slice().reverse(), here = savedHere();
+  const btn = saving ? `<button type="button" class="mini" disabled>Saving… ${saving.done}/${saving.total || '…'}</button>`
+    : state.pos && state.lastLoadTime ? `<button type="button" class="mini" data-off-save>${here ? 'Update the saved copy here' : 'Save this area'}</button>`
+    : '<span class="off-note">Search somewhere first, then save it here.</span>';
+  const rows = list.map(a => `<div class="off-item"><button type="button" class="off-go" data-off-open="${esc(a.id)}"><b>${esc(a.name)}</b>`
+    + `<small>${a.mode === 'nature' ? 'Nature' : 'History'} · saved ${esc(libWhen(a.at))}${a.places != null ? ` · ${a.places} place${a.places === 1 ? '' : 's'}` : ''}${a.tiles ? ` · ${a.tiles} map tiles` : ''}</small></button>`
+    + `<button type="button" class="off-del" data-off-del="${esc(a.id)}" aria-label="Delete the saved copy of ${esc(a.name)}" title="Delete">`
+    + '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>').join('');
+  return `<p class="off-note">${list.length ? `${list.length} area${list.length === 1 ? '' : 's'} saved: their places, photos and the map you looked at.` : 'Keep this spot\'s places, photos and the map you looked at, for no signal.'}</p>`
+    + (rows ? `<div class="off-list">${rows}</div>` : '') + `<div class="off-btns">${btn}${list.length > 1 ? '<button type="button" class="mini" data-off-delall>Delete all</button>' : ''}</div>`;
+}
+function renderOffline(){ const b = $('#offBox'); if(!b) return; const h = offlineHTML(); if(b._html !== h){ b._html = h; b.innerHTML = h; } }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-off-save],[data-off-open],[data-off-del],[data-off-delall]'); if(!b) return;
+  if(b.hasAttribute('data-off-save')){ saveArea(); return; }
+  if(b.hasAttribute('data-off-delall')){ const list = savedList(); if(!confirm(`Delete all ${list.length} saved areas from this phone?`)) return;
+    for(const a of list) await unsaveArea(a); return; }
+  const a = savedList().find(x => x.id === (b.dataset.offOpen || b.dataset.offDel)); if(!a) return;
+  if(b.dataset.offOpen){ $('#settings').open = false; openSaved(a); return; }
+  if(confirm(`Delete the saved copy of ${a.name}?`)) unsaveArea(a);
+});
 async function unsaveArea(a){
   const list = savedList().filter(x => x.id !== a.id); store.set(SAVED_KEY, list);
   try{ const c = await caches.open(SAVED_CACHE); await c.delete(savedDoc(a.id));
     // its tiles and photos, unless another saved area keeps them
     for(const req of await c.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, a) && !list.some(b => tileInArea(t, b))) await c.delete(req); } }catch(e){}
   libSave(libLoad().map(x => metres(x, a) <= LIB_NEAR ? {...x, kinds: (x.kinds || []).filter(k => k !== 'offline')} : x));
-  renderLib(); render();
+  renderLib(); render(); renderOffline();
 }
 function libPin(r){
   const list = libLoad(); let e = r.saved && list.find(x => x.id === r.saved);
