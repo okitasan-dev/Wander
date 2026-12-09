@@ -1,4 +1,5 @@
-// The Look cone on the map (3.30.2): bright orange with a white edge and a shadow, on the street map and satellite, light and dark
+// The Look cone on the map (3.30.2): bright orange with a white edge and a shadow, on the street map and satellite, light and dark;
+// in iOS and Material styles (3.34.1) the location dot's colour
 const {ROOT, FIX, OUT} = require('./paths');
 const {chromium} = require('playwright'); const fs = require('fs');
 (async () => {
@@ -17,6 +18,15 @@ const {chromium} = require('playwright'); const fs = require('fs');
     const cone = await pg.evaluate(() => { const p = document.querySelector('path.look-cone'); return p && {fill: p.getAttribute('fill'), fo: p.getAttribute('fill-opacity'), stroke: p.getAttribute('stroke'), sw: p.getAttribute('stroke-width'), filter: getComputedStyle(p).filter}; });
     console.log(scheme, JSON.stringify(cone));
     ok(`${scheme}: the cone is bright orange, white-edged, with a shadow`, cone && cone.fill === '#FFA21F' && +cone.fo >= .75 && cone.stroke === '#FFFFFF' && +cone.sw >= 2 && /drop-shadow/.test(cone.filter));
+    // iOS and Material styles: the location dot's colour (blue; orange in Nature), still white-edged
+    for(const [st, nat, want] of [['ios', 0, 'rgb(10, 132, 255)'], ['material', 0, 'rgb(10, 132, 255)'], ['ios', 1, 'rgb(255, 159, 10)']]){
+      const c = await pg.evaluate(([st, nat]) => { applyStyle(st); state.mode = nat ? 'nature' : 'history'; applyModeUI(); const p = document.querySelector('path.look-cone'), cs = getComputedStyle(p);
+        return {fill: cs.fill, stroke: cs.stroke, you: getComputedStyle(document.documentElement).getPropertyValue('--you').trim()}; }, [st, nat]);
+      ok(`${scheme} ${st}${nat ? ' Nature' : ''}: the cone takes the location dot's colour (${c.you}), white-edged`, c.fill === want && c.stroke === 'rgb(255, 255, 255)');
+      if(!nat) await pg.screenshot({path: `${OUT}/cone-${scheme}-${st}.png`, clip: {x: 0, y: 0, width: 390, height: 380}});
+    }
+    await pg.evaluate(() => { applyStyle('wander'); state.mode = 'history'; applyModeUI(); });
+    ok(`${scheme}: back in Wander the cone is amber again`, await pg.evaluate(() => getComputedStyle(document.querySelector('path.look-cone')).fill === 'rgb(255, 162, 31)'));
     await pg.waitForTimeout(1200); await pg.screenshot({path: `${OUT}/cone-${scheme}-street.png`, clip: {x: 0, y: 0, width: 390, height: 380}});
     await pg.click('#layerBtn'); await pg.click('[data-layer="sat"]'); await pg.waitForTimeout(1500);
     ok(`${scheme}: still there on satellite`, await pg.evaluate(() => !!document.querySelector('path.look-cone')));

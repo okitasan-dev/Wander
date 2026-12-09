@@ -24,7 +24,7 @@
     --fill:rgba(118,118,128,.24);--sheet:#1C1C1E;--cell:#2C2C2E;--tonal-ink:var(--brass)}
   :root.st-ios.nature{--brass:#30D158;--brass-hi:#7EE89A;--brass-soft:rgba(48,209,88,.18);--on-brass:#002A0C;--patina:#30D158;--you:#FF9F0A}
   :root.st-material{--ground:#121214;--surface:#2C2C31;--raise:#1C1C1F;--ink:#E6E6EA;--muted:#C7C6CC;--rule:#46464C;
-    --brass:#7D7AFF;--brass-hi:#A5A3FF;--brass-soft:rgba(125,122,255,.2);--on-brass:#FFFFFF;--patina:#40C8E0;--you:#A8C7FA;--shadow:0 4px 14px rgba(0,0,0,.5);
+    --brass:#7D7AFF;--brass-hi:#A5A3FF;--brass-soft:rgba(125,122,255,.2);--on-brass:#FFFFFF;--patina:#40C8E0;--you:#0A84FF;--shadow:0 4px 14px rgba(0,0,0,.5);
     --fill:#2C2C31;--sheet:#1C1C1F;--cell:#2C2C31;--card:#232327;--tonal:#2C2C31;--tonal-ink:#A5A3FF}
   :root.st-material.nature{--brass:#30D158;--brass-hi:#7EE89A;--brass-soft:rgba(48,209,88,.18);--on-brass:#002A0C;--patina:#30D158;--you:#FF9F0A;--tonal-ink:#30D158}
 }
@@ -48,6 +48,9 @@
 .st-material :is(h1,h2.band b,.card h3,.feat-body h3,.sheet-body h3){font-variation-settings:"ROND" 100}
 :root:is(.st-ios,.st-material) .home{font-style:normal}
 
+/* the Look cone: Apple and Google Maps draw the heading beam in the location dot's colour (blue; orange in Nature, as the dot),
+   white-edged so it still shows on satellite photos (Wander keeps its amber, set on the path in index.html) */
+:root:is(.st-ios,.st-material) path.look-cone{fill:var(--you);fill-opacity:.6}
 :root:is(.st-ios,.st-material) .tools .tool :is(u,span,a),:root:is(.st-ios,.st-material) .tools a.tool{text-decoration:none}
 
 /* ---------- iOS style: Liquid Glass controls, capsule buttons, inset grouped cards ---------- */
