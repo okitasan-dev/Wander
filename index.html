@@ -3594,7 +3594,7 @@ function updateFarPins(rows){
 }
 /* Soft placeholder bars while a section loads (instead of a spinner); the words stay for screen readers */
 function skelHTML(label, lines = 3, tiles){
-  return `<div class="skel" role="status"><span class="vh">${esc(label)}</span>${tiles ? '<div class="skel-tiles"><i></i><i></i><i></i></div>' : ''}${Array.from({length: lines}, (_, i) => `<i style="width:${[92, 78, 85, 60][i % 4]}%"></i>`).join('')}</div>`;
+  return `<div class="skel gather" role="status"><span class="vh">${esc(label)}</span>${tiles ? '<div class="skel-tiles"><i></i><i></i><i></i></div>' : ''}${Array.from({length: lines}, (_, i) => `<i style="width:${[92, 78, 85, 60][i % 4]}%"></i>`).join('')}</div>`;
 }
 /* ---------- Ask Claude about one place: a short prompt with what Wander knows, lighter than a whole AI guide ---------- */
 function askPrompt(it){

@@ -34,7 +34,7 @@ const NOWC = {101: 40, 102: 30, 103: 3, 104: 6, 105: 7, 106: 2, 107: 20}, OPPC =
     state.nature = {key: 'nature', lat: 34.1425, lon: -118.2551, season: s, speciesRadius: 800}; state.expanded.add('nature'); render();
     const sec = [...document.querySelectorAll('.layer')].find(x => /In season/.test(x.querySelector('h4').textContent));
     return {list: s.list.map(x => ({sci: x.sci, seasonal: x.seasonal, allYear: x.allYear, opp: x.opp})),
-      tiles: Object.fromEntries([...sec.querySelectorAll('.sp')].map(a => [a.querySelector('i').textContent, a.querySelector('small').textContent])), intro: sec.querySelector('.ldesc').textContent};
+      tiles: Object.fromEntries([...sec.querySelectorAll('.sp')].map(a => [a.querySelector(':scope > i').textContent, a.querySelector(':scope > small').textContent])), intro: sec.querySelector('.ldesc').textContent};
   });
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   const v = sci => out.list.find(x => x.sci === sci) || {};

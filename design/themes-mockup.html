@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wander · style mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&family=Google+Sans+Flex:opsz,wght,ROND@6..144,300..800,0..100&display=swap">
+<!-- Design mockup (not used by the app): the same screen (Gion, Kyoto, stand-in data) in three styles.
+     Wander: today's look. iOS style: after iOS 26/27's Liquid Glass (frosted floating controls with a darkened edge and a bright
+     highlight, capsule buttons, concentric corners, grouped lists, San Francisco: the iPhone's own font, so nothing to download).
+     Material style: after Material 3 Expressive (tonal colour from the accent, big rounded filled cards, pill buttons, a floating
+     toolbar, expressive shapes for the numbers, Google Sans Flex, open source on Google Fonts since Nov 2025).
+     Each style keeps the mode's accent (brass in History, green in Nature).
+     URL options: ?theme=wander|ios|material (one at a time), &dark=1, &nature=1, &sheet=1 (Settings open). Wide screens show all three. -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#d9dcd6;font:15px/1.45 -apple-system,system-ui,sans-serif;color:#222;-webkit-font-smoothing:antialiased}
+body.dark{background:#0b0f10;color:#ddd}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px;background:rgba(240,242,238,.92);backdrop-filter:blur(12px);border-bottom:1px solid rgba(0,0,0,.08)}
+body.dark .bar{background:rgba(16,20,21,.92);border-color:rgba(255,255,255,.08)}
+.bar .seg{display:inline-flex;border-radius:999px;background:rgba(0,0,0,.07);padding:3px}
+body.dark .bar .seg{background:rgba(255,255,255,.1)}
+.bar .seg button{padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:600}
+.bar .seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+body.dark .bar .seg button[aria-pressed=true]{background:#3a3f41}
+.stage{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:22px 12px 60px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.col h2{margin:0;font:600 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+.col p.what{margin:0;max-width:360px;min-height:54px;font-size:12.5px;opacity:.7;text-align:center}
+@media (max-width:899px){.stage.all .col:not(.on){display:none}}
+
+/* ============ the phone ============ */
+.phone{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #111,0 18px 50px rgba(0,0,0,.35);background:var(--ground);color:var(--ink);font:var(--body)}
+.scroll{position:absolute;inset:0;overflow-y:auto;padding-bottom:120px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.map{position:relative;height:300px;overflow:hidden;background:#e8e4da}
+.map .tiles{position:absolute;display:grid;grid-template-columns:repeat(3,256px)}
+.map .tiles img{width:256px;height:256px;display:block}
+.map .ring{position:absolute;left:50%;top:50%;width:170px;height:170px;margin:-85px;border-radius:50%;border:1.5px dashed var(--accent)}
+.map .me{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--you);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.map .pin{position:absolute;width:26px;height:26px;margin:-13px;display:grid;place-items:center;font:600 12px/1 var(--uifont);color:#fff}
+.mapbtns{position:absolute;top:54px;right:12px;display:flex;gap:8px}
+.explore{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 6px 6px 14px;font-size:13.5px}
+.statusbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font:600 15px/1 -apple-system,system-ui,sans-serif;color:#111;z-index:5;pointer-events:none}
+.row-go{display:flex;gap:8px;align-items:center;padding:12px 16px 4px}
+.go{flex:1;display:flex;align-items:center;gap:8px;height:42px;padding:0 6px 0 14px;font-size:15px}
+.go .ph-t{flex:1;opacity:.55}
+.round{width:42px;height:42px;display:grid;place-items:center;flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 2px}
+.tool{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;font-size:14px}
+.tool small{opacity:.7;font-size:12.5px}
+.feat{margin:14px 16px 4px;overflow:hidden}
+.feat .ph{height:190px;background:linear-gradient(180deg,#cfe3ef 0%,#f1d9b5 55%,#7d5e3c 56%,#5a4430 100%);position:relative}
+.feat .ph::before{content:"";position:absolute;left:28%;bottom:44%;width:44%;height:26%;background:#b9332b;clip-path:polygon(0 100%,8% 30%,50% 0,92% 30%,100% 100%)}
+.feat .ph::after{content:"";position:absolute;left:33%;bottom:30%;width:34%;height:15%;background:#d9c9a6;box-shadow:inset 0 -6px 0 #8a2f27}
+.feat .tag{position:absolute;left:12px;top:12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:999px;z-index:2}
+.feat .b{padding:14px 16px 16px}
+.band{display:flex;justify-content:space-between;align-items:baseline;padding:24px 16px 8px}
+.card{position:relative;margin:0 16px 10px;padding:16px}
+.card h3{margin:0;display:flex;align-items:center;gap:10px}
+.num{flex:none;width:26px;height:26px;display:grid;place-items:center;font:600 13px/1 var(--uifont);color:#fff}
+.meta{margin-top:5px;font-size:13px;color:var(--accent);font-weight:500}
+.meta span{color:var(--muted);font-weight:400;margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{font-size:12px;padding:3px 9px}
+.card p{margin:10px 0 0;font-size:15px;line-height:1.5}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{font-size:13.5px;font-weight:500}
+.dock{position:absolute;left:14px;right:14px;bottom:22px;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;z-index:10}
+.dock .db{width:46px;height:46px;display:grid;place-items:center}
+.dock .mode{display:flex;padding:3px;gap:2px}
+.dock .mode i{width:38px;height:38px;display:grid;place-items:center}
+svg{flex:none}
+/* Settings sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;top:120px;z-index:20;overflow-y:auto;padding-bottom:40px}
+.sheet .grab{width:38px;height:5px;border-radius:3px;margin:8px auto 4px;background:var(--muted);opacity:.4}
+.sheet h3{margin:6px 20px 12px}
+.grp-h{margin:16px 20px 6px;font-size:12.5px;color:var(--muted)}
+.grp{margin:0 16px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:8px 14px;font-size:15.5px}
+.r .v{color:var(--muted)}
+.segc{display:inline-flex;padding:2px}
+.segc b{font-weight:500;font-size:13px;padding:5px 10px}
+.sw{width:50px;height:30px;border-radius:15px;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on::after{right:2px}.sw.off::after{left:2px}
+
+/* ============ Wander (today) ============ */
+.t-wander{--ground:#E6E9E4;--surface:#F3F4F0;--raise:#FFFFFF;--ink:#132A2C;--muted:#5B6D6C;--rule:rgba(19,42,44,.13);--accent:#8A672B;--accent-soft:rgba(138,103,43,.10);--on-accent:#FFF9EC;--you:#1C8B7B;
+  --serif:"Source Serif 4",Georgia,serif;--uifont:"Schibsted Grotesk",-apple-system,system-ui,sans-serif;--body:400 16px/1.55 var(--uifont)}
+.t-wander.nature{--ground:#E9F2EA;--surface:#F4F9F4;--ink:#1B2E21;--muted:#56705D;--rule:rgba(37,61,44,.14);--accent:#2E6F40;--accent-soft:rgba(104,186,127,.17);--on-accent:#F2FFF5;--you:#D08A2E}
+.t-wander.dark{--ground:#0C2123;--surface:#122D30;--raise:#17373A;--ink:#E8EEE7;--muted:#8FA7A3;--rule:rgba(232,238,231,.11);--accent:#D0AE70;--accent-soft:rgba(208,174,112,.11);--on-accent:#1E180B;--you:#8DE3D4}
+.t-wander.nature.dark{--ground:#122019;--surface:#192A20;--raise:#203427;--ink:#E3F5E8;--muted:#8FAE98;--accent:#68BA7F;--accent-soft:rgba(104,186,127,.14);--on-accent:#0D1B12;--you:#F0B45C}
+.t-wander .map .tiles{filter:grayscale(.8) contrast(.92) brightness(1.04)}
+.t-wander.dark .map .tiles{filter:invert(1) hue-rotate(185deg) grayscale(.55) brightness(.78) contrast(1.08)}
+.t-wander .map .pin{border-radius:50%;background:var(--accent);border:2px solid #fff}
+.t-wander .mapbtns button,.t-wander .explore{background:var(--raise);border:1px solid var(--rule);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.t-wander .mapbtns button{height:36px;padding:0 13px;font-size:13.5px;font-weight:500}
+.t-wander .explore b{font-weight:600}.t-wander .explore button{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:7px 12px;font-weight:600}
+.t-wander .go{background:var(--raise);border:1px solid var(--rule);border-radius:12px}
+.t-wander .go .arrow,.t-wander .round{border-radius:50%;background:var(--raise);border:1px solid var(--rule);color:var(--accent)}
+.t-wander .go .arrow{width:32px;height:32px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);border:0}
+.t-wander .tool{border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--accent);font-weight:500}
+.t-wander .tool.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.t-wander .feat{border-radius:16px;background:var(--raise);box-shadow:0 10px 30px rgba(19,42,44,.16)}
+.t-wander .feat h4,.t-wander .card h3{font:600 21px/1.25 var(--serif);margin:0}
+.t-wander .band b{font:600 20px/1.2 var(--serif)}.t-wander .band span{font-size:13px;color:var(--muted)}
+.t-wander .card{margin:0;padding:18px 20px 20px;border-top:1px solid var(--rule)}
+.t-wander .num{border-radius:50%;background:var(--accent)}
+.t-wander .chips span{border:1px solid var(--rule);border-radius:5px;color:var(--muted)}
+.t-wander .acts{gap:6px 18px}.t-wander .acts button{color:var(--accent)}
+.t-wander .acts .seen{border:1px solid var(--rule);border-radius:999px;padding:3px 10px}
+.t-wander .dock{background:var(--raise);border:1px solid var(--rule);border-radius:999px;box-shadow:0 10px 30px rgba(19,42,44,.18)}
+.t-wander .dock .db{color:var(--ink)}.t-wander .dock .db.primary{width:64px;height:46px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
+.t-wander .dock .mode{border-radius:999px;background:var(--surface);border:1px solid var(--rule)}.t-wander .dock .mode i{border-radius:50%}.t-wander .dock .mode i.on{background:var(--accent);color:var(--on-accent)}
+.t-wander .sheet{background:var(--raise);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.t-wander .sheet h3{font:600 24px/1.2 var(--serif)}
+.t-wander .grp-h{text-transform:none;font-weight:600;color:var(--ink);font-family:var(--serif);font-size:17px}
+.t-wander .r{border-bottom:1px solid var(--rule);padding:8px 4px}
+.t-wander .segc{border:1px solid var(--rule);border-radius:10px}.t-wander .segc b{border-radius:8px}.t-wander .segc b.on{background:var(--accent);color:var(--on-accent)}
+.t-wander .sw{background:var(--rule)}.t-wander .sw.on{background:var(--accent)}
+
+/* ============ iOS style (Liquid Glass, iOS 26/27) ============ */
+.t-ios{--ground:#F2F2F7;--raise:#FFFFFF;--ink:#000;--muted:rgba(60,60,67,.62);--rule:rgba(60,60,67,.18);--accent:#9A6A1F;--accent-soft:rgba(154,106,31,.13);--on-accent:#fff;--you:#0A84FF;--fill:rgba(118,118,128,.12);
+  --uifont:-apple-system,"SF Pro Text","SF Pro",system-ui,sans-serif;--disp:-apple-system,"SF Pro Display",system-ui,sans-serif;--body:400 17px/1.4 var(--uifont)}
+.t-ios.nature{--accent:#2E8B4A;--accent-soft:rgba(46,139,74,.14);--you:#FF9F0A}
+.t-ios.dark{--ground:#000;--raise:#1C1C1E;--ink:#fff;--muted:rgba(235,235,245,.6);--rule:rgba(84,84,88,.6);--accent:#E0A84F;--accent-soft:rgba(224,168,79,.18);--on-accent:#1a1100;--fill:rgba(118,118,128,.24)}
+.t-ios.nature.dark{--accent:#5BD07A;--accent-soft:rgba(91,208,122,.18);--on-accent:#04210d}
+/* Liquid Glass: blur and lift what is behind, a darkened edge for depth, a bright top highlight */
+.t-ios .glass{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(0,0,0,.14),0 8px 28px rgba(0,0,0,.14)}
+.t-ios.dark .glass{background:rgba(40,40,44,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 .5px rgba(0,0,0,.6),0 8px 28px rgba(0,0,0,.5)}
+.t-ios.dark .map .tiles{filter:invert(1) hue-rotate(185deg) grayscale(.4) brightness(.8)}
+.t-ios .map{height:330px}
+.t-ios .map .pin{border-radius:50%;background:var(--accent);box-shadow:0 0 0 2.5px #fff,0 2px 6px rgba(0,0,0,.3)}
+.t-ios .mapbtns button{height:44px;min-width:44px;padding:0 14px;border-radius:999px;display:grid;place-items:center;color:var(--ink);font-weight:600;font-size:15px}
+.t-ios .explore{border-radius:999px;padding:6px 6px 6px 16px}.t-ios .explore b{font-weight:600}
+.t-ios .explore button{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:8px 14px;font-weight:600}
+.t-ios .large{font:700 34px/1.15 var(--disp);letter-spacing:.01em;margin:16px 20px 2px}
+.t-ios .sub-large{margin:0 20px;color:var(--muted);font-size:15px}
+.t-ios .go{border-radius:12px;background:var(--fill);height:38px}
+.t-ios .go .arrow{display:none}
+.t-ios .round{width:38px;height:38px;border-radius:50%;background:var(--fill);color:var(--accent)}
+.t-ios .tool{height:34px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:15px}
+.t-ios .tool.on{background:var(--accent);color:var(--on-accent)}
+.t-ios .feat{border-radius:26px;background:var(--raise)}
+.t-ios .feat .ph{border-radius:0}
+.t-ios .feat h4{margin:0;font:700 22px/1.2 var(--disp)}
+.t-ios .band{padding:24px 20px 6px}.t-ios .band b{font:700 22px/1.2 var(--disp)}.t-ios .band span{font-size:15px;color:var(--muted)}
+/* an inset grouped list, as in Settings: one rounded group, hairlines between rows, inset from the left */
+.t-ios .cards{margin:0 16px;border-radius:26px;background:var(--raise);overflow:hidden}
+.t-ios .card{margin:0;padding:14px 16px}
+.t-ios .card + .card::before{content:"";position:absolute;top:0;left:52px;right:0;border-top:.5px solid var(--rule)}
+.t-ios .card h3{font:600 17px/1.3 var(--uifont)}
+.t-ios .num{border-radius:50%;background:var(--accent);font-family:var(--uifont)}
+.t-ios .card .meta,.t-ios .chips,.t-ios .card p,.t-ios .acts{margin-left:36px}
+.t-ios .chips span{border-radius:999px;background:var(--fill);color:var(--muted)}
+.t-ios .card p{font-size:15px;color:var(--ink)}
+.t-ios .acts button{height:30px;padding:0 12px;border-radius:999px;background:var(--fill);color:var(--accent);font-weight:600;font-size:14px}
+.t-ios .acts .seen{background:var(--accent-soft)}
+.t-ios .dock{border-radius:999px;height:62px;left:18px;right:18px}
+.t-ios .dock .db{color:var(--ink);border-radius:50%}.t-ios .dock .db.primary{width:54px;height:46px;border-radius:999px;background:var(--accent);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.t-ios .dock .mode{border-radius:999px;background:var(--fill)}.t-ios .dock .mode i{border-radius:50%}.t-ios .dock .mode i.on{background:var(--raise);color:var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.t-ios .sheet{background:var(--ground);border-radius:34px 34px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.2)}
+.t-ios .sheet h3{font:700 28px/1.2 var(--disp)}
+.t-ios .grp-h{text-transform:uppercase;font-size:12.5px;letter-spacing:.02em;margin:22px 36px 6px}
+.t-ios .grp{background:var(--raise);border-radius:26px;overflow:hidden}
+.t-ios .r{padding:9px 18px;position:relative}.t-ios .r + .r::before{content:"";position:absolute;top:0;left:18px;right:0;border-top:.5px solid var(--rule)}
+.t-ios .segc{background:var(--fill);border-radius:9px}.t-ios .segc b{border-radius:7px;font-weight:600}.t-ios .segc b.on{background:var(--raise);box-shadow:0 2px 6px rgba(0,0,0,.14)}
+.t-ios.dark .segc b.on{background:#636366}
+.t-ios .sw{background:rgba(120,120,128,.32)}.t-ios .sw.on{background:#34C759}
+
+/* ============ Material style (Material 3 Expressive) ============ */
+/* tonal colour from the accent: History brass, Nature green */
+.t-material{--ground:#FFF8F3;--c1:#FBF1E8;--c2:#F5E9DD;--c3:#EFE2D4;--ink:#211A12;--muted:#51453A;--rule:#D5C4B4;--accent:#7A5A1E;--onacc:#fff;--pc:#FFDDA8;--onpc:#271900;--sc:#F2DFC7;--onsc:#271904;--tc:#CFE8CF;--ontc:#0B2010;--you:#3F6A55;
+  --uifont:"Google Sans Flex",Roboto,system-ui,sans-serif;--body:400 16px/1.5 var(--uifont)}
+.t-material.nature{--ground:#F6FBF3;--c1:#EEF5EB;--c2:#E8F0E5;--c3:#E2EADF;--ink:#171D17;--muted:#414941;--rule:#C1C9BE;--accent:#2B6A3C;--pc:#ACF3B8;--onpc:#00210C;--sc:#D2E8D2;--onsc:#0F1F12;--tc:#FFDDB3;--ontc:#291800;--you:#8A5100}
+.t-material.dark{--ground:#18120C;--c1:#211A13;--c2:#261E17;--c3:#312820;--ink:#EEE0D2;--muted:#D6C4B1;--rule:#51453A;--accent:#EFBF6C;--onacc:#422C00;--pc:#5D4200;--onpc:#FFDDA8;--sc:#55442E;--onsc:#F2DFC7;--tc:#334B37;--ontc:#CFE8CF}
+.t-material.nature.dark{--ground:#0F1511;--c1:#171D18;--c2:#1B211C;--c3:#252C26;--ink:#DEE4DB;--muted:#C1C9BE;--rule:#414941;--accent:#91D79D;--onacc:#003919;--pc:#0E5227;--onpc:#ACF3B8;--sc:#384B3A;--onsc:#D2E8D2}
+.t-material .map{height:300px;border-radius:0 0 28px 28px}
+.t-material.dark .map .tiles{filter:invert(1) hue-rotate(185deg) grayscale(.3) sepia(.2) brightness(.8)}
+.t-material .map .pin{background:var(--accent);color:var(--onacc);border-radius:9px;transform:rotate(-8deg)}
+.t-material .map .pin b{transform:rotate(8deg)}
+.t-material .mapbtns button{height:40px;padding:0 16px;border-radius:12px;background:var(--sc);color:var(--onsc);font-weight:600;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.t-material .explore{border-radius:16px;background:var(--c3);padding:8px 8px 8px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18)}.t-material .explore b{font-weight:700}
+.t-material .explore button{background:var(--accent);color:var(--onacc);border-radius:999px;padding:10px 16px;font-weight:600}
+.t-material .go{border-radius:999px;background:var(--c3);height:52px;padding:0 6px 0 20px;font-size:16px}
+.t-material .go .arrow{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--onacc)}
+.t-material .round{width:52px;height:52px;border-radius:16px;background:var(--sc);color:var(--onsc)}
+.t-material .tool{height:40px;border-radius:999px;padding:0 16px;background:var(--sc);color:var(--onsc);font-weight:600}
+.t-material .tool.on{background:var(--accent);color:var(--onacc);border-radius:12px}
+.t-material .feat{border-radius:28px;background:var(--pc);color:var(--onpc)}
+.t-material .feat .ph{margin:8px 8px 0;border-radius:22px}
+.t-material .feat .tag{background:var(--accent);color:var(--onacc);text-transform:none;letter-spacing:0;font-size:12.5px;padding:5px 11px}
+.t-material .feat h4{margin:0;font:600 26px/1.15 var(--uifont);font-variation-settings:"ROND" 100}
+.t-material .feat .meta{color:inherit;opacity:.85}
+.t-material .band{padding:26px 20px 10px}.t-material .band b{font:600 22px/1.2 var(--uifont);font-variation-settings:"ROND" 100}.t-material .band span{font-size:14px;color:var(--muted)}
+.t-material .card{border-radius:24px;background:var(--c2);padding:18px}
+.t-material .card h3{font:600 19px/1.25 var(--uifont);font-variation-settings:"ROND" 60}
+/* the number in an expressive shape (Material's shape library: a soft "cookie") */
+.t-material .num{width:30px;height:30px;background:var(--accent);color:var(--onacc);font-family:var(--uifont);font-weight:700;
+  clip-path:polygon(50% 0%,63% 7%,79% 6%,86% 21%,98% 32%,94% 50%,98% 68%,86% 79%,79% 94%,63% 93%,50% 100%,37% 93%,21% 94%,14% 79%,2% 68%,6% 50%,2% 32%,14% 21%,21% 6%,37% 7%)}
+.t-material .chips span{border-radius:8px;border:1px solid var(--rule);color:var(--muted);padding:5px 10px}
+.t-material .acts button{height:40px;padding:0 16px;border-radius:999px;background:var(--sc);color:var(--onsc);font-weight:600;font-size:14px}
+.t-material .acts .seen{background:var(--accent);color:var(--onacc)}
+.t-material .dock{left:50%;right:auto;transform:translateX(-50%);width:auto;gap:4px;height:68px;border-radius:999px;background:var(--c3);padding:0 10px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.t-material .dock .db{width:48px;height:48px;border-radius:50%;color:var(--ink)}.t-material .dock .db.primary{width:56px;height:56px;border-radius:18px;background:var(--pc);color:var(--onpc)}
+.t-material .dock .mode{border-radius:999px;background:var(--c1);margin-left:4px}.t-material .dock .mode i{border-radius:999px;width:44px}.t-material .dock .mode i.on{background:var(--accent);color:var(--onacc)}
+.t-material .sheet{background:var(--c1);border-radius:28px 28px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+.t-material .sheet h3{font:500 26px/1.2 var(--uifont);font-variation-settings:"ROND" 100}
+.t-material .grp-h{color:var(--accent);font-weight:600;font-size:14px;margin:20px 24px 8px}
+.t-material .grp{display:flex;flex-direction:column;gap:2px}
+.t-material .r{background:var(--c3);padding:12px 18px;border-radius:6px}
+.t-material .r:first-child{border-radius:20px 20px 6px 6px}.t-material .r:last-child{border-radius:6px 6px 20px 20px}.t-material .r:only-child{border-radius:20px}
+.t-material .segc{gap:2px}.t-material .segc b{background:var(--sc);color:var(--onsc);padding:7px 12px;border-radius:6px;font-weight:600}
+.t-material .segc b:first-child{border-radius:999px 6px 6px 999px}.t-material .segc b:last-child{border-radius:6px 999px 999px 6px}
+.t-material .segc b.on{background:var(--accent);color:var(--onacc);border-radius:999px}
+.t-material .sw{width:52px;height:32px;border-radius:16px;background:var(--c3);border:2px solid var(--rule)}
+.t-material .sw.on{background:var(--accent);border-color:var(--accent)}
+.t-material .sw::after{top:6px;width:16px;height:16px;background:var(--muted);box-shadow:none}.t-material .sw.off::after{left:6px}
+.t-material .sw.on::after{top:2px;width:24px;height:24px;right:2px;background:var(--onacc)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="seg" id="segT"><button data-t="all">All three</button><button data-t="wander">Wander</button><button data-t="ios">iOS style</button><button data-t="material">Material style</button></div>
+  <div class="seg"><button data-o="dark">Dark</button><button data-o="nature">Nature</button><button data-o="sheet">Settings open</button></div>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const opt = {theme: P.get('theme') || 'all', dark: P.get('dark') === '1', nature: P.get('nature') === '1', sheet: P.get('sheet') === '1'};
+const I = {
+  walk: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2.2V21M7.5 12.2 9.8 8.5l3.7.4 2.2 3.4 2.3.9M9.8 8.5 8.6 14.7"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg>',
+  save: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
+  filt: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>',
+  gps: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+  look: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z" fill="currentColor" fill-opacity=".25"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
+  ai: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.5 3C12.6 8.4 12.6 8.4 18 10.5C12.6 12.6 12.6 12.6 10.5 18C8.4 12.6 8.4 12.6 3 10.5C8.4 8.4 8.4 8.4 10.5 3Z"/><path d="M18.5 14.9C19.2 16.8 19.2 16.8 21.1 17.5C19.2 18.2 19.2 18.2 18.5 20.1C17.8 18.2 17.8 18.2 15.9 17.5C17.8 16.8 17.8 16.8 18.5 14.9Z" fill="currentColor" stroke="none"/></svg>',
+  set: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  hist: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 12 4l8.5 5"/><path d="M5 9h14"/><path d="M6.5 9v8.5M10.2 9v8.5M13.8 9v8.5M17.5 9v8.5"/><path d="M4 20h16"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 19.5C5 11 10 5.5 19.5 4.5c.5 9.5-5 14.5-13 14.5"/><path d="M5.5 19.5 14 11"/></svg>',
+  check: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6 9.5 3.6"/></svg>'
+};
+// three map tiles around Gion (zoom 16), the same for each style
+const z = 16, lat = 35.0037, lon = 135.7788, n = 2 ** z, tx = Math.floor((lon + 180) / 360 * n), ty = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n);
+const tiles = [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => `<img alt="" src="https://tile.openstreetmap.org/${z}/${tx + dx}/${ty + dy}.png">`)).join('');
+const PL = opt.nature
+  ? [['Maruyama Park', '240 ft', 'N', ['Park', 'Weeping cherry'], 'A public park famed for its weeping cherry, at the foot of the Higashiyama hills, on old fan gravels from the hills behind.'],
+     ['Mount Kachō', '0.5 mi', 'E', ['Peak', '220 m'], 'A forested hill of Higashiyama, Tamba-belt chert and sandstone, with a path up from Chion-in.']]
+  : [['Yasaka Shrine', '80 ft', 'E', ['Shinto shrine', 'Est. 656', 'Important Cultural Property'], 'Known to locals as Gion-san, the shrine gave the district its name; its main hall dates from 1654.'],
+     ['Chion-in Sanmon', '0.2 mi', 'NE', ['Temple gate', 'Est. 1621', 'National Treasure'], 'The largest wooden gate in Japan, at the head of the Jōdo school of Buddhism.']];
+function screen(t){
+  const cls = `phone t-${t}${opt.dark ? ' dark' : ''}${opt.nature ? ' nature' : ''}`, ios = t === 'ios', g = ios ? ' glass' : '';
+  const pins = [[38, 30, 1], [62, 42, 2], [70, 66, 3], [30, 70, 4], [52, 22, 5]].map(([x, y, k]) => `<div class="pin" style="left:${x}%;top:${y}%"><b>${k}</b></div>`).join('');
+  const card = (p, i) => `<article class="card"><h3><span class="num">${i + 1}</span>${p[0]}</h3><div class="meta">${p[1]}<span>${p[2]}</span></div>`
+    + `<div class="chips">${p[3].map(c => `<span>${c}</span>`).join('')}</div><p>${p[4]}</p>`
+    + `<div class="acts"><button class="seen">${I.check} Seen</button><button>More</button><button>Article</button><button>Map</button><button>Ask Claude</button></div></article>`;
+  const sheet = !opt.sheet ? '' : `<div class="sheet"><div class="grab"></div><h3>Settings</h3>
+    <p class="grp-h">Search</p><div class="grp"><div class="r">Search radius<span class="v">½ mi</span></div><div class="r">Sight range<span class="v">500 ft</span></div></div>
+    <p class="grp-h">Appearance</p><div class="grp"><div class="r">Light or dark<span class="segc"><b class="${opt.dark ? '' : 'on'}">Auto</b><b>Light</b><b class="${opt.dark ? 'on' : ''}">Dark</b></span></div>
+      <div class="r">Style<span class="segc"><b class="${t === 'wander' ? 'on' : ''}">Wander</b><b class="${t === 'ios' ? 'on' : ''}">iOS</b><b class="${t === 'material' ? 'on' : ''}">Material</b></span></div></div>
+    <p class="grp-h">Show</p><div class="grp"><div class="r">Featured card at the top<span class="sw on"></span></div><div class="r">Original names on the map<span class="sw on"></span></div><div class="r">Remember places I've been<span class="sw off"></span></div></div></div>`;
+  return `<div class="${cls}"><div class="statusbar"><span>9:41</span><span>●●●</span></div><div class="scroll">
+    <div class="map"><div class="tiles" style="left:${-256 * 1.5 + 195}px;top:${-256 * 1.5 + 150}px">${tiles}</div><div class="ring"></div>${pins}<div class="me"></div>
+      <div class="mapbtns"><button class="${g}" title="Map style">${I.layers}</button><button class="${g}">Hide map</button></div>
+      <div class="explore${g}"><span>Exploring <b>Gion, Kyoto</b></span><button>Back to me</button></div></div>
+    ${ios ? `<h1 class="large">${opt.nature ? 'Gion' : 'Gion'}</h1><p class="sub-large">${opt.nature ? 'Terrace gravels · 160 ft · 804 species' : 'Higashiyama, Kyoto · 47 places within 1 mi'}</p>` : ''}
+    <div class="row-go"><div class="go"><span class="ph-t">Go to a place…</span><span class="arrow">${I.arrow}</span></div><button class="round">${I.grid}</button><button class="round">${I.filt}</button></div>
+    <div class="tools"><button class="tool">${I.walk} Walk a loop <small>· 9 stops, 1.4 mi</small></button>${opt.nature ? '' : `<button class="tool">${I.clock} What stood here…</button>`}<button class="tool">${I.save} Save offline</button></div>
+    <section class="feat"><div class="ph"><span class="tag">Featured · ${opt.nature ? 'Parks' : 'Religious sites'}</span></div><div class="b"><h4>${PL[0][0]}</h4><div class="meta">${PL[0][1]} <span>${PL[0][2]}</span></div><p style="margin:8px 0 0;font-size:15px">${PL[0][4]}</p></div></section>
+    <div class="band"><b>In sight</b><span>within 500 ft · 2 places</span></div>
+    <div class="cards">${PL.map(card).join('')}</div>
+  </div>
+  <nav class="dock${g}"><button class="db primary">${I.gps}</button><button class="db">${I.look}</button><button class="db">${I.refresh}</button><button class="db">${I.ai}</button><button class="db">${I.set}</button>
+    <span class="mode"><i class="${opt.nature ? '' : 'on'}">${I.hist}</i><i class="${opt.nature ? 'on' : ''}">${I.leaf}</i></span></nav>${sheet}</div>`;
+}
+const WHAT = {wander: "Today's look: serif headings, cards divided by lines, a white dock.",
+  ios: 'After iOS 26/27 Liquid Glass: frosted floating controls, capsule buttons, a large title, grouped rounded lists, San Francisco.',
+  material: 'After Material 3 Expressive: tonal colours from the accent, big rounded filled cards, pill buttons, a floating toolbar, Google Sans Flex.'};
+function draw(){
+  document.body.classList.toggle('dark', opt.dark);
+  const list = opt.theme === 'all' ? ['wander', 'ios', 'material'] : [opt.theme];
+  const st = document.getElementById('stage'); st.className = 'stage' + (opt.theme === 'all' ? ' all' : '');
+  st.innerHTML = list.map((t, i) => `<div class="col${i === 0 ? ' on' : ''}"><h2>${{wander: 'Wander', ios: 'iOS style', material: 'Material style'}[t]}</h2><p class="what">${WHAT[t]}</p>${screen(t)}</div>`).join('');
+  document.querySelectorAll('#segT button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === opt.theme)));
+  document.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-pressed', String(opt[b.dataset.o])));
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), o = e.target.closest('[data-o]');
+  if(t){ opt.theme = t.dataset.t; draw(); } if(o){ opt[o.dataset.o] = !opt[o.dataset.o]; draw(); } });
+draw();
+</script>
+</body>
+</html>

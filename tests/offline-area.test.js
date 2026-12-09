@@ -8,6 +8,8 @@ const LAT = 34.1425, LON = -118.2551;
   const srv = await require('./serve.js')(8786);
   const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 390, height: 844}}); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  // Wikimedia photos come from a stand-in (Wikimedia often refuses the sandbox); routed on the context so the service worker's requests are caught too
+  await ctx.route(/upload\.wikimedia\.org/, r => r.fulfill({status: 200, contentType: 'image/jpeg', headers: {'access-control-allow-origin': '*'}, body: require('fs').readFileSync(require('./paths').FIX + '/sp2.jpg')}));
   await pg.route(/^https?:\/\//, r => { const h = new URL(r.request().url()).hostname;
     if(h === 'localhost' || /cdnjs|fonts|tile\.openstreetmap|upload\.wikimedia/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
@@ -33,7 +35,7 @@ const LAT = 34.1425, LON = -118.2551;
   console.log(r.status, '|', r.btn, '|', r.keys.length, 'saved entries');
   ok('the area is listed as saved, with its places', r.list.length === 1 && r.list[0].places === 6 && /Glendale/.test(r.list[0].name));
   ok('its cards are saved (the snapshot)', r.keys.some(k => /__saved\/a.+\.json$/.test(k)));
-  ok("the card's photo is saved (the 960 px copy too where Wikimedia has one; this sample is smaller)", r.keys.some(k => /250px-Example/.test(k)));
+  ok("the card's photo is saved, at both sizes", r.keys.some(k => /250px-Example/.test(k)) && r.keys.some(k => /960px-Example/.test(k)));
   ok('map tiles already seen here are kept, and none are fetched ahead', r.keys.includes(fake) && r.list[0].tiles >= 1 && r.keys.filter(k => /tile\.openstreetmap/.test(k)).length === r.list[0].tiles);
   ok('the tool now says "Saved offline"', /Saved offline/.test(r.btn) && /Saved Glendale.* for offline: 6 places/.test(r.status));
   // the normal tile cache is cleared: the saved tile still answers through the service worker
