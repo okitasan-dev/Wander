@@ -9,7 +9,7 @@ const J=(r,body)=>r.fulfill({status:200,contentType:'application/json',headers:{
     if(h==='www.wikidata.org') return J(r,{entities:{}}); if(/wikipedia|wikivoyage|commons/.test(h)) return J(r,{query:{pages:[],geosearch:[]}}); if(/overpass/.test(h)) return J(r,{elements:[]});
     return J(r,{}); });
   await pg.goto('http://localhost:8781/index.html'); await pg.evaluate(()=>{ localStorage.clear(); localStorage.setItem('wander.mode','"nature"'); }); await pg.reload(); await pg.waitForTimeout(300);
-  await pg.evaluate(()=>{ document.querySelector('#settings').open = true; });
+  await pg.evaluate(()=>{ document.querySelector('#settings').open = true; document.querySelector('#setMain').open = true; });
   await pg.fill('#ebirdKey', KEY); await pg.dispatchEvent('#ebirdKey', 'change');
   await pg.evaluate(()=>{ document.querySelector('#settings').open = false; setManual(34.1366,-118.2942); });
   await pg.waitForFunction(()=>state.nature && state.nature.ebird, null, {timeout:90000}); await pg.waitForTimeout(6000);

@@ -24,7 +24,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   let {pg, ctx} = await open('dark');
   let s = await look(pg); console.log('dark phone, Auto:', JSON.stringify(s));
   ok('Auto follows a dark phone', s.setting === 'auto' && dark(s.bg) && s.bar === '#0C2123');
-  await pg.evaluate(() => { document.querySelector('#settings').open = true; }); await pg.waitForTimeout(300); await pg.selectOption('#appearance', 'light'); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { document.querySelector('#settings').open = true; document.querySelector('#setMain').open = true; }); await pg.waitForTimeout(300); await pg.selectOption('#appearance', 'light'); await pg.waitForTimeout(150);
   s = await look(pg); console.log('dark phone, Light:', JSON.stringify(s));
   ok('Light turns dark mode off at once, status bar too', !dark(s.bg) && s.bar === '#E6E9E4');
   await pg.reload(); await pg.waitForTimeout(400);
@@ -43,10 +43,10 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   // phone in light mode
   ({pg, ctx} = await open('light'));
   s = await look(pg); ok('Auto follows a light phone', s.setting === 'auto' && !dark(s.bg));
-  await pg.evaluate(() => { document.querySelector('#settings').open = true; }); await pg.waitForTimeout(300); await pg.selectOption('#appearance', 'dark'); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { document.querySelector('#settings').open = true; document.querySelector('#setMain').open = true; }); await pg.waitForTimeout(300); await pg.selectOption('#appearance', 'dark'); await pg.waitForTimeout(150);
   s = await look(pg); console.log('light phone, Dark:', JSON.stringify(s));
   ok('Dark works on a light phone, status bar too', dark(s.bg) && s.bar === '#0C2123');
-  await pg.evaluate(() => { document.querySelector('#settings').open = true; }); await pg.waitForTimeout(300); await pg.selectOption('#appearance', 'auto'); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { document.querySelector('#settings').open = true; document.querySelector('#setMain').open = true; }); await pg.waitForTimeout(300); await pg.selectOption('#appearance', 'auto'); await pg.waitForTimeout(150);
   s = await look(pg); ok('back to Auto follows the phone again', !dark(s.bg) && s.bar === '#E6E9E4');
   await ctx.close();
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);

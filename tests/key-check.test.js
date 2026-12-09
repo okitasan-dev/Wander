@@ -17,7 +17,7 @@ const J = (r, status, body) => r.fulfill({status, contentType: 'application/json
     return r.abort(); });
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   await pg.goto('http://localhost:8797/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.mode', '"nature"'); }); await pg.reload(); await pg.waitForTimeout(300);
-  await pg.evaluate(() => { $('#settings').open = true; }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; }); await pg.waitForTimeout(300);
   const say = id => pg.evaluate(id => { const e = $(id); return {cls: e.className, text: e.textContent.trim(), icon: !!e.querySelector('svg'), shown: getComputedStyle(e).display !== 'none'}; }, id);
   ok('no key: nothing shown, nothing asked', !(await say('#ebirdKeyOk')).shown && !(await say('#npsKeyOk')).shown && asked.length === 0);
 
@@ -45,10 +45,10 @@ const J = (r, status, body) => r.fulfill({status, contentType: 'application/json
   // the saved keys are checked when Settings opens again (once per visit)
   await pg.evaluate(() => { $('#ebirdKey').value = 'good-ebird'; $('#ebirdKey').dispatchEvent(new Event('change')); }); await pg.waitForTimeout(400);
   await pg.reload(); await pg.waitForTimeout(400); asked.length = 0;
-  await pg.evaluate(() => { $('#settings').open = true; }); await pg.waitForTimeout(1200);
+  await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; }); await pg.waitForTimeout(1200);
   ok('after a reload, opening Settings checks both saved keys', /\bok\b/.test((await say('#ebirdKeyOk')).cls) && /\bok\b/.test((await say('#npsKeyOk')).cls) && asked.length === 2);
   await pg.evaluate(() => { $('#settings').open = false; }); await pg.waitForTimeout(200);
-  await pg.evaluate(() => { $('#settings').open = true; }); await pg.waitForTimeout(600);
+  await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; }); await pg.waitForTimeout(600);
   ok('opening it again asks nothing more', asked.length === 2);
   await pg.fill('#npsKey', ''); await pg.waitForTimeout(1200);
   ok('clearing a key clears its mark', !(await say('#npsKeyOk')).shown);

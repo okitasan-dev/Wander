@@ -17,7 +17,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
 
   // 10: tap the words, not the box
-  await pg.evaluate(() => { $('#settings').open = true; }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; }); await pg.waitForTimeout(300);
   const before = await pg.$eval('#srcOsm', e => e.checked);
   await pg.click('#srcOsmLbl'); await pg.waitForTimeout(200);
   const after = await pg.evaluate(() => ({box: $('#srcOsm').checked, saved: JSON.parse(localStorage.getItem('wander.useOsm'))}));

@@ -49,7 +49,7 @@ const LAT = 35.0037, LON = 135.7788;
   const feat = await pg.evaluate(() => { const f = document.querySelector('#listWrap .feat'); return f && {title: f.querySelector('h3').textContent, img: f.querySelector('img').getAttribute('src')}; });
   console.log('featured', JSON.stringify(feat));
   ok('the featured card shows the place with a photo, at 960 px', feat && /Temple 5/.test(feat.title) && /\/960px-T\.jpg/.test(feat.img));
-  await pg.evaluate(() => { $('#settings').open = true; }); await pg.click('#optFeat'); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; }); await pg.click('#optFeat'); await pg.waitForTimeout(300);
   ok('Settings → Show → Featured card off hides it, and is remembered', await pg.evaluate(() => !document.querySelector('#listWrap .feat') && localStorage.getItem('wander.featured') === 'false'));
   await pg.click('#optFeat'); await pg.evaluate(() => { $('#settings').open = false; }); await pg.waitForTimeout(300);
 
