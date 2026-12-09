@@ -529,7 +529,10 @@ function morphChildren(from, to){
     // cards, comparing them all again took most of each redraw, about once a second while walking. What other code added to it
     // since (Wikipedia links, a translation) stays, as it would have been redrawn the same way.
     const html = k ? nc.outerHTML : null;
-    if(!match){ if(k) nc._html = html; from.insertBefore(nc, cur); continue; }
+    // a keyed element seen for the first time fades in (.arrive, in each page's CSS); the class goes when it has played, so a card that
+    // only moves (the list reorders as you walk) doesn't play it again
+    if(!match){ if(k){ nc._html = html; if(nc.classList){ nc.classList.add('arrive'); nc.addEventListener('animationend', () => nc.classList.remove('arrive'), {once: true}); } }
+      from.insertBefore(nc, cur); continue; }
     if(match === cur) cur = cur.nextSibling; else from.insertBefore(match, cur);
     if(k && match._html === html) continue;
     morphNode(match, nc);

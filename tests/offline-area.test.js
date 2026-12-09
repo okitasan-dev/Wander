@@ -1,0 +1,61 @@
+// Save offline (service worker on): the tool saves this spot's cards and land card, the cards' photos, and the map tiles of the area
+// already seen (none fetched ahead: OpenStreetMap's policy); the saved tiles are served after the normal tile cache is gone; the area
+// shows in Places as "Saved offline", opens from the saved copy, and "Remove saved copy" deletes it. Simulated data services.
+const {chromium} = require('playwright');
+const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
+const LAT = 34.1425, LON = -118.2551;
+(async () => {
+  const srv = await require('./serve.js')(8786);
+  const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 390, height: 844}}); const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  await pg.route(/^https?:\/\//, r => { const h = new URL(r.request().url()).hostname;
+    if(h === 'localhost' || /cdnjs|fonts|tile\.openstreetmap|upload\.wikimedia/.test(h)) return r.continue();
+    if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
+    if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
+    return r.abort(); });
+  await pg.goto('http://localhost:8786/index.html'); await pg.evaluate(() => localStorage.clear());
+  await pg.evaluate(() => navigator.serviceWorker.ready); await pg.reload(); await pg.waitForFunction(() => navigator.serviceWorker.controller, null, {timeout: 30000});
+  await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
+  await pg.evaluate(([la, lo]) => { state.items.clear();
+    for(let i = 0; i < 6; i++) state.items.set('Q' + (600 + i), {key: 'Q' + (600 + i), qid: 'Q' + (600 + i), lat: la + i * .0008, lon: lo, versions: {en: {title: 'Landmark ' + i, extract: 'A landmark.', url: '#'}}, facts: ['Building'], factsLoaded: true, chainChecked: true,
+      thumb: i === 0 ? 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Example.jpg/250px-Example.jpg' : undefined});
+    render(); }, [LAT, LON]);
+  await pg.waitForTimeout(5000);   // the map's tiles load (and the service worker keeps them, as you look)
+  // a stand-in tile of this area in the normal tile cache, to follow it into the saved copy (z16 tile here)
+  const fake = await pg.evaluate(async ([la, lo]) => { const z = 16, n = 2 ** z, x = Math.floor((lo + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2 * n);
+    const u = `https://tile.openstreetmap.org/${z}/${x}/${y}.png?stand-in`; await (await caches.open('wander-tiles-v2')).put(u, new Response('stand-in tile')); return u; }, [LAT, LON]);
+  let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
+  ok('Save offline is among the tools', await pg.evaluate(() => /Save offline/.test(document.querySelector('[data-tool="save"]').textContent)));
+  await pg.click('[data-tool="save"]');
+  await pg.waitForFunction(() => /Saved offline/.test((document.querySelector('[data-tool="save"]') || {}).textContent || ''), null, {timeout: 60000}).catch(() => {});
+  const r = await pg.evaluate(async () => { const c = await caches.open('wander-saved-v1'), keys = (await c.keys()).map(k => k.url);
+    return {list: JSON.parse(localStorage.getItem('wander.savedAreas') || '[]'), keys, status: $('#status').textContent, btn: document.querySelector('[data-tool="save"]').textContent}; });
+  console.log(r.status, '|', r.btn, '|', r.keys.length, 'saved entries');
+  ok('the area is listed as saved, with its places', r.list.length === 1 && r.list[0].places === 6 && r.list[0].name === 'Glendale');
+  ok('its cards are saved (the snapshot)', r.keys.some(k => /__saved\/a.+\.json$/.test(k)));
+  ok("the card's photo is saved, at both sizes", r.keys.some(k => /250px-Example/.test(k)) && r.keys.some(k => /960px-Example/.test(k)));
+  ok('map tiles already seen here are kept, and none are fetched ahead', r.keys.includes(fake) && r.list[0].tiles >= 1 && r.keys.filter(k => /tile\.openstreetmap/.test(k)).length === r.list[0].tiles);
+  ok('the tool now says "Saved offline"', /Saved offline/.test(r.btn) && /Saved Glendale for offline/.test(r.status));
+  // the normal tile cache is cleared: the saved tile still answers through the service worker
+  const back = await pg.evaluate(async u => { await caches.delete('wander-tiles-v2'); const res = await fetch(u.replace('?stand-in', '?stand-in'), {mode: 'cors'}).catch(() => null); return res ? await res.text() : null; }, fake);
+  ok('a saved tile is served from the saved copy after the tile cache is gone', back === 'stand-in tile');
+  // Places: tagged, and opening it shows the saved copy
+  await pg.evaluate(([la, lo]) => { state.items.clear(); state.pos = {lat: la + .05, lon: lo}; render(); }, [LAT, LON]);
+  await pg.evaluate(() => jOpenSheet ? jOpenSheet() : ($('#lib').open = true)); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { const b = document.querySelector('#libFilter [data-f="offline"]'); if(b) b.click(); }); await pg.waitForTimeout(300);
+  const row = await pg.evaluate(() => { const r = [...document.querySelectorAll('#libList .lib-row')].find(x => /Saved offline/.test(x.textContent)); return r && r.textContent; });
+  ok('Places lists it as "Saved offline" (and the Offline filter finds it)', !!row && /Glendale/.test(row));
+  await pg.evaluate(() => [...document.querySelectorAll('#libList .lib-row')].find(x => /Saved offline/.test(x.textContent)).querySelector('.lib-go').click());
+  await pg.waitForTimeout(1500);
+  const opened = await pg.evaluate(() => ({n: [...state.items.values()].filter(i => /^Landmark/.test((Object.values(i.versions)[0] || {}).title)).length, status: $('#status').textContent, pos: state.pos}));
+  console.log(JSON.stringify(opened));
+  ok('opening it from Places brings back its cards from the saved copy', opened.n === 6 && Math.abs(opened.pos.lat - LAT) < 1e-4);
+  // remove the saved copy
+  await pg.evaluate(() => jOpenSheet ? jOpenSheet() : ($('#lib').open = true)); await pg.waitForTimeout(300);
+  pg.once('dialog', d => d.accept());
+  await pg.evaluate(() => { const b = document.querySelector('#libList [data-lib-unsave]'); if(b) b.click(); }); await pg.waitForTimeout(800);
+  const gone = await pg.evaluate(async () => ({list: JSON.parse(localStorage.getItem('wander.savedAreas') || '[]').length, keys: (await (await caches.open('wander-saved-v1')).keys()).map(k => k.url)}));
+  ok('Remove saved copy deletes it and its tiles', gone.list === 0 && !gone.keys.some(k => /__saved\//.test(k)) && !gone.keys.some(k => /tile\.openstreetmap/.test(k)));
+  console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
+  await b.close(); srv.close(); process.exit(fails ? 1 : 0);
+})();

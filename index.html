@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
 <style>
 :root{
   --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
@@ -58,8 +59,8 @@ svg{flex:none}
 .look-cone{filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}   /* the Look cone on the map */
 @media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.55) brightness(.78) contrast(1.08)}}
 /* satellite and terrain keep their own colours (only dimmed a little at night) */
-#map.lay-sat .leaflet-tile-pane,#map.lay-topo .leaflet-tile-pane{filter:none}
-@media (prefers-color-scheme:dark){#map.lay-sat .leaflet-tile-pane{filter:brightness(.85)}#map.lay-topo .leaflet-tile-pane{filter:brightness(.8) contrast(1.05)}}
+#map.lay-sat .leaflet-tile-pane,#map.lay-topo .leaflet-tile-pane,#map.lay-old .leaflet-tile-pane{filter:none}
+@media (prefers-color-scheme:dark){#map.lay-sat .leaflet-tile-pane,#map.lay-old .leaflet-tile-pane{filter:brightness(.85)}#map.lay-topo .leaflet-tile-pane{filter:brightness(.8) contrast(1.05)}}
 #layerBtn{display:inline-grid;place-items:center;padding:7px 9px!important}
 #mapWrap.collapsed #layerBtn{display:none}
 .layer-menu{position:absolute;right:12px;top:56px;z-index:600;display:flex;flex-direction:column;min-width:168px;padding:6px;border-radius:16px;
@@ -72,6 +73,7 @@ svg{flex:none}
 .layer-menu .sw-street{background:linear-gradient(135deg,#ece8df 0 40%,#fff 40% 48%,#dcd7cb 48%)}
 .layer-menu .sw-sat{background:linear-gradient(135deg,#3d4d2e 0 35%,#6b6a52 35% 55%,#2f3f45 55%)}
 .layer-menu .sw-geo{background:linear-gradient(160deg,#e6a95c 0 30%,#9cc27a 30% 55%,#c58fb8 55% 78%,#7fb2d6 78%)}
+.layer-menu .sw-old{background:repeating-linear-gradient(90deg,#d9c79c 0 5px,#c4ae7c 5px 6px),#d9c79c;box-shadow:inset 0 0 0 1px #a88b55}
 .layer-menu .sw-topo{background:repeating-radial-gradient(circle at 70% 70%,#e9e4c8 0 3px,#cdbf8f 3px 4px)}
 .mapbtns{position:absolute;right:12px;top:12px;z-index:500;display:flex;gap:8px}
 #mapWrap.collapsed .mapbtns{position:static;justify-content:flex-end;padding:10px 16px}
@@ -121,12 +123,12 @@ svg{flex:none}
 /* places only an AI guide knows: a white inner ring */
 .num.src-ai{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
 .pin.src-ai{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.35),0 0 0 2px var(--surface)}
-:root.nature #map:not(.lay-sat):not(.lay-topo) .leaflet-tile-pane{filter:grayscale(.55) sepia(.25) hue-rotate(50deg) saturate(1.15) contrast(.92) brightness(1.04)}
-@media (prefers-color-scheme:dark){:root.nature #map:not(.lay-sat):not(.lay-topo) .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.6) sepia(.3) hue-rotate(60deg) brightness(.74) contrast(1.08)}}
+:root.nature #map:not(.lay-sat):not(.lay-topo):not(.lay-old) .leaflet-tile-pane{filter:grayscale(.55) sepia(.25) hue-rotate(50deg) saturate(1.15) contrast(.92) brightness(1.04)}
+@media (prefers-color-scheme:dark){:root.nature #map:not(.lay-sat):not(.lay-topo):not(.lay-old) .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.6) sepia(.3) hue-rotate(60deg) brightness(.74) contrast(1.08)}}
 :root.nature .osm{color:#0F2A17}
 @media (prefers-color-scheme:dark){:root.nature .osm{color:#fff}}
 .nat-only{display:none}
-:root:not(.nature) .nat-row,.row[hidden]{display:none}
+:root:not(.nature) .nat-row,.row[hidden],:root.nature .hist-only{display:none}
 /* hot springs and fishing: their own pins, chips and list */
 .lg.spring{background:#E0703A}
 .lg.fish{background:#2F7FB8}
@@ -138,6 +140,7 @@ svg{flex:none}
 .farhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 20px 4px}
 .farhead b{font:600 17px/1.3 var(--serif)}
 .farfilter{display:flex;gap:6px}
+.farfilter.ftemp{flex-basis:100%;flex-wrap:wrap}   /* water temperature, under All / Wild / Developed */
 .farfilter button{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--ink)}
 .farfilter button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
 .card.far h3 .fi{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;margin-right:9px;flex:none;color:#fff;vertical-align:2px}
@@ -205,6 +208,78 @@ svg{flex:none}
 .mode-tg[aria-checked="true"]::before{transform:translateX(30px)}
 .mode-tg span{position:relative;z-index:1;width:28px;height:36px;display:grid;place-items:center;color:var(--muted);transition:color .2s}
 .mode-tg[aria-checked="false"] .mt-h,.mode-tg[aria-checked="true"] .mt-n{color:var(--on-brass)}
+/* Places: a saved area's "Remove saved copy" */
+.lib-unsave{font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:4px 2px;flex:none}
+.tools .tool[disabled]{opacity:.7}
+/* National parks nearby (Nature land card): each park's current alerts */
+.nps-park{margin:8px 0 12px}
+.nps-park .lname small{font-family:var(--sans);font-size:12.5px;color:var(--muted);font-weight:400}
+.nps-alerts{list-style:none;margin:6px 0 0;padding:0}
+.nps-alerts li{margin:0 0 9px;font-size:14px;line-height:1.4}
+.nps-alerts li a{color:var(--ink)}
+.nps-alerts li small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.nps-alerts .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--brass-soft);color:var(--brass);margin-right:6px}
+.nps-alerts .tag.closed{background:#b3261e;color:#fff}
+.nps-alerts .tag.danger{background:#8c1d18;color:#fff}
+.nps-alerts .tag.caution{background:#e8a33d;color:#2a1a00}
+.lg.nps{background:#6b4f2a}
+/* then and now: the old photo on top, cut away from the right as the slider moves */
+.tn{grid-column:1 / -1;margin-top:12px}
+.tn h4{margin:0 0 8px}
+.tn-frame{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--surface)}
+.tn-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tn-frame .tn-then{clip-path:inset(0 calc(100% - var(--cut)) 0 0);filter:sepia(.15)}
+.tn-y{position:absolute;bottom:8px;font-size:12px;font-weight:600;color:#fff;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:999px}
+.tn-y1{left:8px}.tn-y2{right:8px}
+.tn input[type=range]{width:100%;margin:8px 0 0;accent-color:var(--brass)}
+.tn-src{font-size:12px;color:var(--muted);margin:2px 0 0}
+.tn-src a{color:var(--muted)}
+.card .src.tntag{color:var(--brass)}
+/* grouped pins: a circle with how many places it holds */
+.pin-group{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--brass);color:var(--on-brass);border:2.5px solid var(--raise);box-shadow:0 2px 6px rgba(0,0,0,.3);font:600 14px/1 var(--sans)}
+/* featured card: a big photo of the most notable place within a short walk, at the top of the list */
+.feat{margin:14px 20px 6px;border-radius:16px;overflow:hidden;background:var(--raise);box-shadow:var(--shadow)}
+.feat-img{display:block;position:relative;width:100%;padding:0;aspect-ratio:16/9;background:var(--surface)}
+.feat-img img{width:100%;height:100%;object-fit:cover;display:block}
+.feat-tag{position:absolute;left:12px;top:12px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+.feat-body{padding:14px 16px 16px}
+.feat-body h3{margin:0;font:600 22px/1.25 var(--serif);display:flex;align-items:flex-start}
+.feat-body h3 a.ttl{color:inherit;text-decoration:none}
+.feat-body .meta{font-size:13px;color:var(--brass);font-weight:500;margin-top:5px}
+.feat-body .meta .dir{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:400;margin-left:8px}
+.feat-body p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--ink)}
+/* softer arrivals: a new card, land-card section or photo tile fades in (common.js marks it .arrive when it is first inserted);
+   placeholder bars while a section loads */
+@media (prefers-reduced-motion:no-preference){
+  .arrive{animation:arrive .5s ease-out both}
+  @keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .skel i{animation:shimmer 1.4s ease-in-out infinite}
+  @keyframes shimmer{0%,100%{opacity:.55}50%{opacity:1}}
+}
+.skel{margin:12px 0 4px}
+.skel i{display:block;height:11px;border-radius:6px;background:var(--rule);margin:9px 0}
+.skel-tiles{display:flex;gap:10px;margin-bottom:12px}
+.skel-tiles i{width:96px;height:96px;border-radius:10px;margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* original names on the map (History): a small label beside a pin, a larger one for the area */
+.leaflet-tooltip.orig-label{background:rgba(255,255,255,.88);border:0;box-shadow:0 1px 3px rgba(0,0,0,.18);border-radius:5px;padding:1px 6px;font:italic 500 12.5px/1.25 var(--serif);color:#1d5a50;white-space:nowrap}
+.leaflet-tooltip.orig-label::before{display:none}
+.orig-area{transform:translate(-50%,-50%);width:max-content;max-width:220px;text-align:center;font:italic 600 17px/1.2 var(--serif);color:#1d5a50;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 10px #fff;pointer-events:none}
+@media (prefers-color-scheme:dark){.leaflet-tooltip.orig-label{background:rgba(12,33,35,.85);color:#8fe0cf}.orig-area{color:#8fe0cf;text-shadow:0 0 3px #0c2123,0 0 6px #0c2123,0 0 10px #0c2123}}
+/* tools above the list: Walk a loop, What stood here… (and its year slider) */
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 20px 2px}
+.tools .tool{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:var(--brass);padding:7px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface)}
+.tools .tool small{font-size:12.5px;color:var(--muted);font-weight:400}
+.tools .tool[aria-expanded="true"]{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
+.then-panel{flex-basis:100%;padding:10px 12px;border-radius:12px;background:var(--brass-soft);font-size:13.5px;color:var(--muted)}
+.then-panel label{display:block;color:var(--ink);font-size:14.5px}
+.then-panel label b{font:600 18px/1.2 var(--serif);color:var(--brass)}
+.then-panel input[type=range]{width:100%;margin:8px 0 2px;accent-color:var(--brass)}
+.then-panel p{margin:2px 0 0}
+.then-panel p button{color:var(--brass);font-weight:500;font-size:13.5px;padding:2px 0;margin-left:4px}
+.card.later{opacity:.36}
+.card .src.undated{font-style:italic}
+.pin.later{opacity:.28}
 .hidden-note{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 20px 0;padding:9px 12px;border-radius:10px;background:var(--brass-soft);font-size:13.5px;color:var(--muted)}
 .hidden-note button{color:var(--brass);font-weight:500;font-size:13.5px;flex:none}
 .lg{width:11px;height:11px;border-radius:50%;display:inline-block}
@@ -616,8 +691,9 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
       <button type="button" data-layer="sat" aria-pressed="false"><i class="sw-sat"></i>Satellite</button>
       <button type="button" data-layer="topo" aria-pressed="false"><i class="sw-topo"></i>Terrain</button>
       <button type="button" data-layer="geo" aria-pressed="false"><i class="sw-geo"></i>Geology</button>
+      <button type="button" data-layer="old" aria-pressed="false"><i class="sw-old"></i>Old map</button>
     </div>
-    <div class="legend" aria-label="Go somewhere, or filter the map and list"><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
+    <div class="legend" aria-label="Go somewhere, or filter the map and list"><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
   </div>
   <section id="areaWrap"></section>
   <section id="listWrap">
@@ -630,8 +706,8 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </main>
 
 <footer>
-  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
-  <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes and watersheds from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
+  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
+  <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes and watersheds from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
   <span class="ver" id="ver"></span>
 </footer>
 
@@ -690,6 +766,11 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
       <input type="password" id="ebirdKey" placeholder="Paste your eBird API key" autocomplete="off" spellcheck="false">
       <a class="mini" id="ebirdGet" target="_blank" rel="noopener" href="https://ebird.org/api/keygen">Get one</a>
     </div>
+    <div class="row nat-row">
+      <label for="npsKey">National Park Service key</label>
+      <input type="password" id="npsKey" placeholder="Paste your NPS API key" autocomplete="off" spellcheck="false">
+      <a class="mini" target="_blank" rel="noopener" href="https://www.nps.gov/subjects/developer/get-started.htm">Get one</a>
+    </div>
     <div class="row">
       <label for="appearance">Appearance</label>
       <select id="appearance">
@@ -708,6 +789,13 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
         <label class="chk"><input type="checkbox" id="srcWiki" checked disabled> Wikipedia</label>
         <label class="chk"><input type="checkbox" id="srcOsm"> <span id="srcOsmLbl">Street plaques and landmarks</span></label>
         <label class="chk"><input type="checkbox" id="srcWd"> <span id="srcWdLbl">Heritage registers</span></label>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lbl">Show</span>
+      <div class="srcs">
+        <label class="chk"><input type="checkbox" id="optFeat"> Featured card at the top</label>
+        <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
     <h4>Your journal</h4>
@@ -783,7 +871,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
     <div id="jPlacesB">
     <p class="note">Places you've searched for, been to and made guides for. Tap one to explore it from wherever you are.</p>
     <div class="lib-filter" id="libFilter">
-      <button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="guide" aria-pressed="false">Guides</button><button type="button" data-f="searched" aria-pressed="false">Searched</button><button type="button" data-f="visited" aria-pressed="false">Been to</button><button type="button" data-f="sample" aria-pressed="false">Samples</button>
+      <button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="guide" aria-pressed="false">Guides</button><button type="button" data-f="searched" aria-pressed="false">Searched</button><button type="button" data-f="visited" aria-pressed="false">Been to</button><button type="button" data-f="sample" aria-pressed="false">Samples</button><button type="button" data-f="offline" aria-pressed="false">Offline</button>
     </div>
     <div class="lib-list" id="libList"></div>
     <div class="lib-opts">
@@ -802,6 +890,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 <div class="bpop" id="bPop" hidden role="dialog" tabindex="-1"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="common.js?v=3.32.2"></script>
 <script>
 "use strict";
@@ -855,7 +944,7 @@ const state = {
   loads:0,
   useOsm: store.get('useOsm', true), useWd: store.get('useWd', true),
   mode: store.get('mode', 'history') === 'nature' ? 'nature' : 'history', nature: null,
-  far: new Map(), farAt: null, farRadius: store.get('farRadius', 40234), springFilter: store.get('springFilter', 'all'), farMore: new Set()
+  far: new Map(), farAt: null, farRadius: store.get('farRadius', 40234), springFilter: store.get('springFilter', 'all'), springTemp: store.get('springTemp', 'all'), farMore: new Set()
 };
 
 /* ---------- utils ---------- */
@@ -1093,7 +1182,7 @@ function tlMoments({hist, histLang, v, keys, events, guide, photos, qid}){
 function placeDetailsHTML(it){
   const m = it.more, ul = state.userLang;
   if(!m) return '';
-  if(m.loading) return `<p class="gather"><span class="spin"></span>Gathering facts…</p>`;
+  if(m.loading) return skelHTML('Gathering facts…', 3);
   let h = '';
   if(m.facts.length) h += `<dl class="factgrid">${m.facts.map(([l,v])=>`<div${v.replace(/<[^>]+>/g,'').length>22?' class="wide"':''}><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   // One timeline: Wikipedia's dated sentences, Wikidata's dates and milestones, the AI guide's timeline
@@ -1869,6 +1958,42 @@ function groupChips(sec, groups, counts, more){   // more: GBIF has records here
 }
 /* ---------- eBird (with your own key, kept on this device): birds reported lately, rare ones nearby, birding hotspots ---------- */
 const ebirdKey = () => String(store.get('ebirdKey', '') || '').trim();
+/* ---------- National Park Service (US, with your own key, kept on this device): park places, visitor centres and current alerts ----------
+   The API has no search by distance, so the parks of your state are listed once (their centres), those within NPS_NEAR are kept,
+   and their places, visitor centres and alerts come in one request each. Places within the search radius become Nature cards. */
+const npsKey = () => String(store.get('npsKey', '') || '').trim();
+const NPS_NEAR = 65000, npsParks = new Map();
+async function npsGet(path, params){
+  const r = await fetch('https://developer.nps.gov/api/v1/' + path + '?' + new URLSearchParams(params), {headers: {'X-Api-Key': npsKey()}});
+  if(!r.ok) throw new Error(r.status === 429 ? 'too many requests this hour' : r.status === 403 ? 'the key was not accepted' : 'NPS ' + r.status);
+  return r.json();
+}
+async function loadNPS(lat, lon){
+  const st = (/^US-([A-Z]{2})$/.exec(state.sub || '') || [])[1]; if(!st) return null;
+  if(!npsParks.has(st)) npsParks.set(st, npsGet('parks', {stateCode: st, limit: '200'}).then(d => d.data || []).catch(e => { npsParks.delete(st); throw e; }));
+  const parks = (await npsParks.get(st)).map(p => ({code: p.parkCode, name: p.fullName, url: p.url, lat: parseFloat(p.latitude), lon: parseFloat(p.longitude), designation: p.designation}))
+    .filter(p => isFinite(p.lat)).map(p => ({...p, d: hav({lat, lon}, p)})).filter(p => p.d <= NPS_NEAR).sort((a, b) => a.d - b.d).slice(0, 6);
+  if(!parks.length) return {parks: [], places: []};
+  const codes = parks.map(p => p.code).join(',');
+  const [pl, vc, al] = await Promise.all([npsGet('places', {parkCode: codes, limit: '500'}).catch(() => ({data: []})), npsGet('visitorcenters', {parkCode: codes, limit: '60'}).catch(() => ({data: []})),
+    npsGet('alerts', {parkCode: codes, limit: '60'}).catch(() => ({data: []}))]);
+  const parkOf = code => parks.find(p => p.code === code) || {};
+  const places = [...(pl.data || []).map(x => ({kind: 'place', name: x.title, lat: parseFloat(x.latitude), lon: parseFloat(x.longitude), url: x.url, text: x.listingDescription || '',
+      img: ((x.images || [])[0] || {}).url, park: ((x.relatedParks || [])[0] || {}).fullName || ''})),
+    ...(vc.data || []).map(x => ({kind: 'visitor', name: x.name, lat: parseFloat(x.latitude), lon: parseFloat(x.longitude), url: x.url, text: x.description || '', park: parkOf(x.parkCode).name || ''}))]
+    .filter(x => x.name && isFinite(x.lat) && isFinite(x.lon));
+  for(const p of parks) p.alerts = (al.data || []).filter(a => a.parkCode === p.code).map(a => ({title: a.title, cat: a.category, text: a.description || '', url: a.url || `https://www.nps.gov/${p.code}/planyourvisit/conditions.htm`}));
+  return {parks, places};
+}
+function mergeNPS(r){
+  for(const x of r.places){
+    if(!state.pos || hav(state.pos, x) > Math.max(state.radius * 1.3, 1500)) continue;
+    const key = 'nps:' + (x.url || x.name); if(state.items.has(key)) continue;
+    state.items.set(key, {key, src: 'National Park Service', lat: x.lat, lon: x.lon, versions: {[state.userLang]: {title: x.name, extract: x.text, url: x.url || ''}},
+      facts: [x.kind === 'visitor' ? 'Visitor center' : 'National park place', x.park].filter(Boolean), thumb: x.img && /^https:/.test(x.img) ? x.img : undefined,
+      isNew: state.loads > 1, addedAt: Date.now(), factsLoaded: true});
+  }
+}
 async function ebirdGet(path, params){
   const r = await fetch('https://api.ebird.org/v2/' + path + '?' + new URLSearchParams(params), {headers: {'X-eBirdApiToken': ebirdKey()}});
   if(!r.ok) throw new Error('eBird ' + r.status);
@@ -1901,6 +2026,8 @@ function mergeHotspots(spots){
   }
 }
 $('#ebirdKey').value = ebirdKey();
+$('#npsKey').value = npsKey();
+$('#npsKey').onchange = e => { store.set('npsKey', e.target.value.trim()); npsParks.clear(); if(state.mode === 'nature' && state.pos){ state.nature = null; refresh(); } };
 $('#ebirdKey').onchange = e => { store.set('ebirdKey', e.target.value.trim()); if(state.mode === 'nature' && state.pos){ state.nature = null; refresh(); } };
 
 async function loadNature(lat, lon, live = () => true){
@@ -1912,6 +2039,8 @@ async function loadNature(lat, lon, live = () => true){
   // soil and climate are slower: they fill in when they answer
   const later = (p, k) => p.then(v => { if(state.nature === n){ n[k] = v; renderSoon(); } }).catch(() => {});
   later(loadSoil(lat, lon), 'soil'); later(loadClimate(lat, lon), 'climate');
+  if(npsKey() && state.cc === 'us') loadNPS(lat, lon).then(r => { if(state.nature !== n || !r) return; n.nps = r; mergeNPS(r); renderSoon(); })
+    .catch(e => { if(state.nature === n){ n.npsError = e.message; renderSoon(); } });
   if(ebirdKey()) loadEbird(lat, lon, Math.max(state.radius, 800)).then(eb => { if(state.nature !== n || !eb) return; n.ebird = eb; mergeHotspots(eb.spots); renderSoon();
     enrichTaxa(eb.list).then(() => { if(state.nature === n) renderSoon(); }); }).catch(e => { if(state.nature === n){ n.ebirdError = e.message; renderSoon(); } });
   if(!state.skyline || hav(state.skyline, {lat, lon}) > 3000) loadSkyline(lat, lon).then(sk => { state.skyline = sk; if(look.on) lookApply(true); }).catch(() => {});
@@ -2152,6 +2281,28 @@ async function loadPhotos(lat, lon){
   const old = list.filter(x => x.year && x.year < 1950).sort((a, b) => a.year - b.year);
   return [...old, ...list.filter(x => !old.includes(x))];
 }
+/* Then and now: a place with a Commons photo from before 1950 and a recent one of the same spot (taken within 120 m and naming it),
+   or else the card's own picture, gets a slider in its opened card that fades between them */
+const TN = {cut: new Map()};
+function thenNowFor(it){
+  const ph = state.photos && state.photos.list; if(!ph || it.lat == null) return null;
+  const names = Object.values(it.versions || {}).map(v => v.title).filter(Boolean);
+  const here = x => x.lat != null && hav(x, it) < 120 && names.some(n => nameOverlap(x.title, n).cont >= .5);
+  const old = ph.filter(x => x.year && x.year < 1950 && here(x)).sort((a, b) => a.year - b.year)[0]; if(!old) return null;
+  const recent = ph.filter(x => x.year && x.year >= 1990 && here(x)).sort((a, b) => b.year - a.year)[0];
+  const now = recent ? {src: recent.thumb, year: recent.year, url: recent.url} : it.thumb && it.thumb !== old.thumb ? {src: it.thumb, year: null, url: ''} : null;
+  return now ? {old, now} : null;
+}
+function thenNowHTML(it){
+  const tn = thenNowFor(it); if(!tn) return '';
+  const cut = TN.cut.has(it.key) ? TN.cut.get(it.key) : 50, k = esc(it.key);
+  return `<div class="tn" style="--cut:${cut}%"><h4>Then and now</h4><div class="tn-frame"><img alt="Today" src="${esc(bigThumb(tn.now.src))}" loading="lazy">`
+    + `<img class="tn-then" alt="${esc(String(tn.old.year))}" src="${esc(bigThumb(tn.old.thumb))}" loading="lazy"><span class="tn-y tn-y1">${tn.old.year}</span><span class="tn-y tn-y2">${tn.now.year || 'Today'}</span></div>`
+    + `<input type="range" min="0" max="100" value="${cut}" data-tn="${k}" aria-label="Fade between ${tn.old.year} and today">`
+    + `<p class="tn-src"><a target="_blank" rel="noopener" href="${esc(tn.old.url)}">${tn.old.year} photo</a>${tn.now.url ? ` · <a target="_blank" rel="noopener" href="${esc(tn.now.url)}">${tn.now.year} photo</a>` : ''} · Wikimedia Commons</p></div>`;
+}
+document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-tn]'); if(!r) return;
+  TN.cut.set(r.dataset.tn, +r.value); r.closest('.tn').style.setProperty('--cut', r.value + '%'); });
 // A card without a picture borrows a Commons photo taken right there that names it
 function matchPhotos(){
   const ph = state.photos && state.photos.list; if(!ph) return;
@@ -2218,6 +2369,30 @@ async function loadFacts(){
   const chunks = []; for(let i = 0; i < all.length; i += 40) chunks.push(all.slice(i, i + 40));
   await Promise.all(chunks.map(factsFor));
   render();
+  if(state.mode === 'history' && showOrig()) loadOrigNames(items.filter(it => !it.chain)).then(n => { if(n) render(); }).catch(() => {});
+}
+/* ---------- Original names on the map (History): a place's Indigenous or older name, as a small label beside its pin ----------
+   From the AI guide's indigenousName, else Wikidata's native-language and official names (P1705, P1448) in an Indigenous or older
+   language (ORIG_LANGS, as the "Name in …" facts use), looked up for every card in one small query. */
+const showOrig = () => store.get('origLabels', true);
+async function loadOrigNames(items){
+  const need = items.filter(it => it.qid && !it._origAsked); if(!need.length) return 0;
+  need.forEach(it => { it._origAsked = true; }); let found = 0;
+  for(let i = 0; i < need.length; i += 80){ const part = need.slice(i, i + 80);
+    const rows = await sparql(`SELECT ?item ?n WHERE { VALUES ?item { ${part.map(it => 'wd:' + it.qid).join(' ')} } { ?item wdt:P1705 ?n } UNION { ?item wdt:P1448 ?n } }`);
+    const by = new Map(part.map(it => [it.qid, it]));
+    for(const r of rows){ const it = by.get(r.item.value.split('/').pop()), lang = String(r.n['xml:lang'] || '').toLowerCase().split('-')[0], v = String(r.n.value || '').trim();
+      if(!it || it.origName || !ORIG_LANGS.has(lang) || !v) continue;
+      const titles = Object.values(it.versions || {}).map(x => String(x.title || '').toLowerCase());
+      if(titles.includes(v.toLowerCase())) continue;   // the name it already goes by
+      it.origName = {v, lang}; found++; } }
+  return found;
+}
+function origNameOf(it){
+  const g = it.ai && it.ai.indigenousName;
+  if(g) return String(g).split(/:|\s[–—-]\s/)[0].trim().slice(0, 48);   // "Tāmaki Makaurau (Māori): Tāmaki desired by many" → the name and its people
+  if(it.origName) return `${it.origName.v} (${langName(it.origName.lang)})`;
+  return '';
 }
 async function factsFor(need){
   need.forEach(it=>it.factsLoaded=true);
@@ -2268,6 +2443,7 @@ async function refresh(force){
     await loadArea(lat, lon, live); if(!live()) return;
     libAfterArea({lat, lon}); updateExplore();
     if(M.map && store.get('mapLayer', 'street') === 'geo' && M.geoCC !== state.cc) setLayer('geo');
+    if(M.map && store.get('mapLayer', 'street') === 'old' && M.oldCC !== state.cc) setLayer('old');
     const nat = state.mode === 'nature', md = MD();
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${nat ? md.reading : `Reading ${state.langs.map(langName).join(' and ')} Wikipedia…`}</span>`);
     // The other sources start now and join as each answers (below), in a fixed order so the same place found twice still merges.
@@ -2336,7 +2512,7 @@ function stopGPS(){
 function setManual(lat, lon){
   stopGPS(); cancelSearch(); state.manual=true; state.remote=true; state.lastLoad=null; state.lastLoadTime=0; state.items.clear(); state.areaKey=''; state.loads=0;
   M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';
-  for(const p of M.pins.values()) p.remove(); M.pins.clear();
+  for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
   onFix(lat, lon, null);
   $('#settings').open=false; window.scrollTo({top:0});
 }
@@ -2372,7 +2548,7 @@ function catOf(it){
   it._cat = cat; it._catSig = sig; return cat;
 }
 const pinClass = it => 'c-' + catOf(it) + (srcClass(it) === 'ai' ? ' src-ai' : '');
-const srcClass = it => !it.src ? 'wiki' : it.src==='OpenStreetMap' ? 'osm' : it.src==='AI guide' ? 'ai' : it.src==='Wikivoyage' ? 'voy' : it.src==='eBird' ? 'ebird' : 'wd';
+const srcClass = it => !it.src ? 'wiki' : it.src==='OpenStreetMap' ? 'osm' : it.src==='AI guide' ? 'ai' : it.src==='Wikivoyage' ? 'voy' : it.src==='eBird' ? 'ebird' : it.src==='National Park Service' ? 'nps' : 'wd';
 function placeGoBox(){
   const f = $('#placeForm'), lg = document.querySelector('.legend'), onMap = $('#mapWrap').classList.contains('show');
   if(onMap && f.parentElement !== lg) lg.prepend(f);
@@ -2414,6 +2590,17 @@ function recenter(){
 }
 // Move a drawn pin to where its place is now: an AI guide's pin is moved to its looked-up address after it was first drawn
 function movePin(p, it){ const ll = p.getLatLng(); if(ll.lat !== it.lat || ll.lng !== it.lon) p.setLatLng([it.lat, it.lon]); }
+/* Grouped pins: where numbered pins crowd (central Kyoto, London), nearby ones join a circle with their count; tapping it or zooming
+   in splits it. Leaflet.markercluster; without it (not loaded) the pins go straight on the map as before. */
+function pinLayer(){
+  if(M.cluster !== undefined) return M.cluster;
+  M.cluster = L.markerClusterGroup ? L.markerClusterGroup({maxClusterRadius: 38, disableClusteringAtZoom: 18, showCoverageOnHover: false, spiderfyOnMaxZoom: true, zoomToBoundsOnClick: true,
+    iconCreateFunction: c => L.divIcon({className: '', html: `<div class="pin-group"><b>${c.getChildCount()}</b></div>`, iconSize: [36, 36], iconAnchor: [18, 18]})}) : null;
+  if(M.cluster) M.map.addLayer(M.cluster);
+  return M.cluster;
+}
+const pinAdd = p => { const g = pinLayer(); g ? g.addLayer(p) : p.addTo(M.map); };
+const pinRemove = p => { const g = M.cluster; g && g.hasLayer(p) ? g.removeLayer(p) : p.remove(); };
 function updateMap(ordered){
   if(!state.pos) return;
   initMap(); if(!M.map) return;
@@ -2425,6 +2612,13 @@ function updateMap(ordered){
     if(hav({lat:c.lat, lon:c.lng}, state.pos) > 3000) M.map.setView(ll, 16, {animate:false}); else M.map.panTo(ll, {animate:true});
     M.programmatic = false;
   }
+  // the area's own original name (an AI guide's, else Wikidata's "Name in …"), a larger label in the middle of the area
+  const ag = state.areaGuide, aname = state.mode !== 'history' || !showOrig() ? '' : ag && ag.indigenousName ? String(ag.indigenousName).split(/:|\s[–—-]\s/)[0].trim().slice(0, 48)
+    : ((((state.area[0] || {}).details || {}).facts || []).filter(f => /^Name in /.test(f[0])).map(f => `${f[1].replace(/<[^>]+>/g, '')} (${f[0].replace(/^Name in /, '')})`)[0] || '');
+  const at = aname ? (ag && ag.indigenousName && ag.lat != null ? [ag.lat, ag.lon] : M.area ? [M.area.getBounds().getCenter().lat, M.area.getBounds().getCenter().lng] : null) : null;
+  const asig = at ? aname + '|' + at.join(',') : '';
+  if(M.origAreaSig !== asig){ if(M.origArea){ M.origArea.remove(); M.origArea = null; } M.origAreaSig = asig;
+    if(at) M.origArea = L.marker(at, {icon: L.divIcon({className: '', html: `<div class="orig-area">${esc(aname)}</div>`, iconSize: null}), interactive: false, keyboard: false, zIndexOffset: -3000}).addTo(M.map); }
   // neighbourhood outline
   if(state.areaGeo !== M.areaGeo){
     if(M.area){ M.area.remove(); M.area=null; }
@@ -2435,19 +2629,21 @@ function updateMap(ordered){
   const keep = new Set();
   ordered.forEach((it, i)=>{
     keep.add(it.key);
-    const n = i+1, cls = pinClass(it) + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');
+    const n = i+1, cls = pinClass(it) + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '') + (it._later ? ' later' : '');
     const seen = !!seenOf(it), sig = n+'|'+cls+(seen?'|s':'');
     let p = M.pins.get(it.key);
     const icon = () => L.divIcon({className:'', html:`<div class="pin ${cls}">${n}${seen ? SEEN_DOT : ''}</div>`, iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-12]});
     if(!p){
-      p = L.marker([it.lat, it.lon], {icon:icon(), zIndexOffset: -n}).addTo(M.map);
+      p = L.marker([it.lat, it.lon], {icon:icon(), zIndexOffset: -n}); pinAdd(p);
       p.on('click', ()=>{ const cur = state.items.get(it.key) || it; const {v} = bestVersion(cur);
         p.unbindPopup(); p.bindPopup(`<b>${p.num}. ${esc(v ? v.title : '')}</b><br><button data-goto="${esc(it.key)}">Show details</button>`).openPopup(); });
       p.sig = sig; p.num = n; M.pins.set(it.key, p);
     } else if(p.sig !== sig){ p.setIcon(icon()); p.setZIndexOffset(-n); p.sig = sig; p.num = n; }
     movePin(p, it);   // a place can move after its pin is drawn (an AI guide's address looked up)
+    const on = state.mode === 'history' && showOrig() ? origNameOf(it) : '';
+    if(p._orig !== on){ p.unbindTooltip(); if(on) p.bindTooltip(esc(on), {permanent: true, direction: 'right', offset: [13, 0], className: 'orig-label', interactive: false}); p._orig = on; }
   });
-  for(const [k,p] of M.pins) if(!keep.has(k)){ p.remove(); M.pins.delete(k); }
+  for(const [k,p] of M.pins) if(!keep.has(k)){ pinRemove(p); M.pins.delete(k); }
 }
 function showOnMap(it){
   if(!M.map || it.lat==null) return;
@@ -2456,7 +2652,8 @@ function showOnMap(it){
   window.scrollTo({top:0, behavior:'smooth'});
   const far = String(it.key || '').startsWith('far:');
   M.programmatic = true; M.map.setView([it.lat, it.lon], far ? 13 : Math.max(M.map.getZoom(), 17)); M.programmatic = false;
-  const p = M.pins.get(it.key) || (far && M.far && M.far.get(it.key)); if(p) p.fire('click');
+  const p = M.pins.get(it.key) || (far && M.far && M.far.get(it.key));
+  if(p && M.cluster && M.cluster.hasLayer(p)) M.cluster.zoomToShowLayer(p, () => p.fire('click')); else if(p) p.fire('click');   // a grouped pin: open its group first
 }
 /* Map style: street (OpenStreetMap), satellite (Esri imagery, with road and place labels on top) or terrain (OpenTopoMap) */
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
@@ -2465,7 +2662,8 @@ const LAYERS = {
   sat: {url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', o: {maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'},
     labels: [ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']},
   topo: {url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', o: {maxZoom: 19, maxNativeZoom: 17, subdomains: 'abc', attribution: '© OpenStreetMap, SRTM · style © OpenTopoMap (CC-BY-SA)'}},
-  geo: {}   // the street map with a geologic map on top: the national survey's where Wander knows one, Macrostrat elsewhere
+  geo: {},   // the street map with a geologic map on top: the national survey's where Wander knows one, Macrostrat elsewhere
+  old: {}    // the street map with an old map on top (oldOverlays)
 };
 const GEO_TILES = {
   gb: {wms: ['https://map.bgs.ac.uk/arcgis/services/BGS_Detailed_Geology/MapServer/WMSServer', 'BGS.50k.Bedrock'], attribution: 'Geology © UKRI (British Geological Survey)'},
@@ -2490,9 +2688,28 @@ function setLayer(k){
   document.querySelectorAll('#layerMenu [data-layer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === k)));
   if(!M.map) return;
   (M.base || []).forEach(l => l.remove());
-  const def = k === 'geo' ? LAYERS.street : LAYERS[k];
-  M.base = [L.tileLayer(def.url, def.o), ...(def.labels || []).map((u, i) => L.tileLayer(u, {maxZoom: 19, maxNativeZoom: 18, zIndex: 2 + i})), ...(k === 'geo' ? geoOverlays() : [])];
+  const def = k === 'geo' || k === 'old' ? LAYERS.street : LAYERS[k];
+  M.base = [L.tileLayer(def.url, def.o), ...(def.labels || []).map((u, i) => L.tileLayer(u, {maxZoom: 19, maxNativeZoom: 18, zIndex: 2 + i})), ...(k === 'geo' ? geoOverlays() : []), ...(k === 'old' ? oldOverlays() : [])];
   M.base.forEach(l => l.addTo(M.map));
+}
+/* Old map: Japan's survey agency's air photos (US Army 1945–50 over 1961–69, so the oldest there is shows), or in the US the USGS
+   historical topographic map nearest the year slider's year (or the oldest, from about 1900, when the slider is off); the street
+   map under them. Elsewhere the street map, with a note. Both services allow the app to use them (checked Dec 2026). */
+const USGS_OLD = 'https://historical1.arcgis.com/arcgis/rest/services/USGS_Historical_Topographic_Maps/ImageServer/exportImage?';
+const OldTopo = L.TileLayer.extend({
+  getTileUrl(c){ const s = this.getTileSize(), nw = L.CRS.EPSG3857.project(this._map.unproject([c.x * s.x, c.y * s.y], c.z)), se = L.CRS.EPSG3857.project(this._map.unproject([(c.x + 1) * s.x, (c.y + 1) * s.y], c.z));
+    return USGS_OLD + new URLSearchParams({bbox: [nw.x, se.y, se.x, nw.y].map(v => v.toFixed(1)).join(','), bboxSR: '3857', imageSR: '3857', size: `${s.x},${s.y}`, format: 'jpgpng', f: 'image',
+      mosaicRule: JSON.stringify({mosaicMethod: 'esriMosaicAttribute', sortField: 'DateCurrent', sortValue: String(this.options.year), ascending: true})}); }
+});
+const oldYear = () => state.thenYear != null ? state.thenYear : 1900;
+function oldOverlays(){
+  M.oldCC = state.cc; M.oldYear = oldYear();
+  if(state.cc === 'jp') return [
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/ort_old10/{z}/{x}/{y}.png', {minZoom: 10, maxZoom: 19, maxNativeZoom: 17, zIndex: 3, attribution: 'Air photos 1961–69 © GSI Japan'}),
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/ort_USA10/{z}/{x}/{y}.png', {minZoom: 10, maxZoom: 19, maxNativeZoom: 17, zIndex: 4, attribution: 'US Army air photos 1945–50 via GSI Japan'})];
+  if(state.cc === 'us') return [new OldTopo('', {year: M.oldYear, maxZoom: 19, zIndex: 3, attribution: 'Historical topographic maps: USGS, Esri'})];
+  setStatus('No old map for this area yet: Wander has them for Japan (air photos from 1945) and the US (USGS maps from the 1880s on).');
+  return [];
 }
 function layerMenu(open){ $('#layerMenu').hidden = !open; $('#layerBtn').setAttribute('aria-expanded', String(open)); }
 $('#layerBtn').onclick = e => { e.stopPropagation(); layerMenu($('#layerMenu').hidden); };
@@ -2503,13 +2720,13 @@ document.addEventListener('click', e => { if(!$('#layerMenu').hidden && !e.targe
    Everything else (GPS, map, radius, Look, Places) is shared. */
 const MODES = {
   history: {hero: 'Explore the history around you.', areaHead: 'About this area', theme: ['#E6E9E4', '#0C2123'],
-    legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing'},
+    legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing'},
     names: {wiki: 'Wikipedia', osm: 'plaques and landmarks', wd: 'heritage and archaeological sites', voy: 'Wikivoyage sights', ai: 'AI guide places'},
     srcs: ['Street plaques and landmarks', 'Heritage registers and archaeological sites'], checking: 'Checking plaques and heritage registers…',
     empty: 'Nothing with a Wikipedia article within {r}. Try a bigger radius in Settings.'},
   nature: {hero: 'Explore the land around you.', areaHead: 'About this land', theme: ['#E9F2EA', '#122019'],
-    legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing'},
-    names: {wiki: 'Wikipedia', osm: 'natural features', wd: 'Wikidata entries', voy: 'Wikivoyage outdoor listings', ebird: 'birding hotspots', ai: 'AI guide places'},
+    legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing'},
+    names: {wiki: 'Wikipedia', osm: 'natural features', wd: 'Wikidata entries', voy: 'Wikivoyage outdoor listings', ebird: 'birding hotspots', nps: 'National Park Service places', ai: 'AI guide places'},
     srcs: ['Springs, peaks, trees and other features', 'Wikidata entries without an article'], reading: 'Reading the landscape…',
     checking: 'Checking maps and nature records…', empty: 'No natural features found within {r}. Try a bigger radius in Settings.'}
 };
@@ -2534,7 +2751,7 @@ function setMode(m){
   state.mode = m; store.set('mode', m); haptic();
   state.gen++; state.loading = false; setBusy(false);   // a search still running for the other mode is dropped
   state.items.clear(); state.nature = null; state.loads = 0; state.lastLoad = null; state.lastLoadTime = 0; state.expanded.clear();
-  for(const p of M.pins.values()) p.remove(); M.pins.clear();
+  for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
   state.far.clear(); state.farAt = null; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
   applyModeUI(); render();
   if(state.pos) refresh(); else setStatus('');
@@ -2608,7 +2825,7 @@ function natureAreaHTML(){
     + (faults.length ? `<p class="lrock">Faults nearby: ${faults.map(r => esc((bestVersion(r.it).v || {}).title || '')).join(', ')}</p>` : '')
     + `${aiText(gd.hazards)}</section>`;
   const pickedG = sec => { const g = natGroup[sec], x = g && n.byGroup && n.byGroup[sec + '|' + g]; return !g || (x && x.error) ? null : x || {loading: true}; };
-  const gload = `<p class="gather"><span class="spin"></span>Loading…</p>`;
+  const gload = skelHTML('Loading…', 2, true);
   const seP = pickedG('season'), se = seP && !seP.loading ? seP : n.season, MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   if(n.season && (se.list.length || seP)){
     const mname = MONTHS[se.month - 1], seasonal = se.list.filter(x => x.seasonal), short = m => MONTHS[(m + 11) % 12].slice(0, 3);
@@ -2624,6 +2841,12 @@ function natureAreaHTML(){
       + (!(seP && seP.loading) && se.flowering && se.flowering.length ? `<p class="lname ltop">Flowering now</p><p class="lsrc">Plants photographed in flower here in ${esc(span)}:</p>${speciesRow(se.flowering.map(sp => stile({...sp, seasonal: false, group: 'Plant'})))}` : '')
       + `</section>`;
   }
+  if(n.nps && n.nps.parks.length){
+    const CAT = c => /closure/i.test(c) ? 'closed' : /danger/i.test(c) ? 'danger' : /caution/i.test(c) ? 'caution' : '';
+    layers += `<section class="layer"><h4>National parks nearby</h4>${n.nps.parks.map(p => `<div class="nps-park"><p class="lname"><a target="_blank" rel="noopener" href="${esc(p.url)}">${esc(p.name)}</a> <small>${esc(fmtDist(p.d))} to its centre</small></p>`
+      + (p.alerts.length ? `<ul class="nps-alerts">${p.alerts.slice(0, 5).map(a => `<li><span class="tag ${CAT(a.cat)}">${esc(a.cat || 'Alert')}</span><a target="_blank" rel="noopener" href="${esc(a.url)}">${esc(a.title)}</a>${a.text ? `<small>${esc(trimText(a.text, 180))}</small>` : ''}</li>`).join('')}</ul>` : '<p class="lsrc">No current alerts.</p>')
+      + `</div>`).join('')}<p class="lsrc">From the National Park Service</p></section>`;
+  } else if(n.npsError) layers += `<p class="lsrc">The National Park Service didn't answer (${esc(n.npsError)}). Check the key in Settings.</p>`;
   const eb = n.ebird;
   if(eb && eb.list.length){
     const etile = sp => `<a class="sp" target="_blank" rel="noopener" href="${esc(sp.url)}">${spTick(sp, 'Bird')}${sp.photo ? `<img loading="lazy" alt="" src="${esc(sp.photo)}" onerror="this.outerHTML='<span class=ph></span>'">` : '<span class="ph"></span>'}`
@@ -2658,7 +2881,7 @@ function natureAreaHTML(){
     + speciesRow(li.list.map(sp => `<a class="sp" target="_blank" rel="noopener" href="${esc(sp.url)}">${spTick(sp)}${sp.photo ? `<img loading="lazy" alt="" src="${esc(sp.photo)}" onerror="this.outerHTML='<span class=ph></span>'">` : '<span class="ph"></span>'}`
       + `<b>${esc(sp.common)}</b><i>${esc(sp.sci)}</i><small>${sp.group ? esc(sp.group) + ' · ' : ''}${sp.count.toLocaleString()} ${sp.src === 'gbif' ? 'records · GBIF' : 'sightings'}</small></a>`))) + `</section>`;
   if(state.photos && state.photos.list.length) layers += `<section class="layer"><h4>Photos around here</h4>${photosHTML()}</section>`;
-  if(n.loading) layers += `<p class="gather"><span class="spin"></span>Reading the ground…</p>`;
+  if(n.loading) layers += skelHTML('Reading the ground…', 4);
   else if(!layers) layers = `<p class="ldesc">No geology, elevation or species records came back for this spot. An AI guide (the sparkles button) can fill these in.</p>`;
   if(!n.loading && !ag && !svc) layers += `<p class="lsrc">No geologic map answered for this spot. Make an AI guide to fill in the bedrock from local surveys.</p>`;
   const intro = ag && ag.summary ? `<p class="text" lang="${esc(state.userLang)}"${wlTerms(ag.terms) ? ` data-wl="t:${wlTerms(ag.terms)}"` : ''}>${esc(ag.summary)}</p>` : '';
@@ -3151,22 +3374,26 @@ async function geocodeGuide(id){
 /* ---------- picking up where you left off ---------- */
 /* What Wander last showed is kept on the device: reopening shows it at once, then refreshes it. */
 const SESSION_KEY = 'wander.session', SESSION_MAX_AGE = 24 * 3600e3, STALE = 30 * 60e3;
-function saveSession(){
-  if(!state.pos || !state.lastLoadTime) return;
-  try{
+function sessionSnapshot(){
     const items = [...state.items.values()].filter(it => it.src !== 'AI guide').map(({ai, ...it}) => (it.more && it.more.loading ? {...it, more: undefined} : it));
     const area = state.area.map(a => (a.details && a.details.loading ? {...a, details: undefined} : a));
-    localStorage.setItem(SESSION_KEY, JSON.stringify({v: 1, mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
+    return {v: 1, mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
       far: [...state.far.values()].filter(x => x.src !== 'AI guide').map(({ai, ...x}) => x), farAt: state.farAt, farFish: state.farFish || null, photos: state.photos || null, savedAt: Date.now(), loadedAt: state.lastLoadTime, pos: state.pos, manual: state.manual, remote: !!state.remote,
       place: state.place, cc: state.cc, sub: state.sub || '', region: state.region || '', hood: state.hood, city: state.city, langs: state.langs, areaKey: state.areaKey, area, areaGeo: state.areaGeo,
-      lastLoad: state.lastLoad, items, expanded: [...state.expanded]}));
-  }catch(e){ /* storage full: skip */ }
+      lastLoad: state.lastLoad, items, expanded: [...state.expanded]};
+}
+function saveSession(){
+  if(!state.pos || !state.lastLoadTime) return;
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify(sessionSnapshot())); }catch(e){ /* storage full: skip */ }
 }
 let sessionTimer = null;
 function saveSessionSoon(){ clearTimeout(sessionTimer); sessionTimer = setTimeout(saveSession, 1500); }
 function restoreSession(){
   let s = null; try{ s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }catch(e){}
   if(!s || s.v !== 1 || !s.pos || Date.now() - s.savedAt > SESSION_MAX_AGE || (s.mode || 'history') !== state.mode) return false;
+  return restoreFrom(s);
+}
+function restoreFrom(s){
   Object.assign(state, {pos: s.pos, manual: !!s.manual, remote: s.remote == null ? !!s.manual : !!s.remote, place: s.place || '', cc: s.cc || '', sub: s.sub || '', region: s.region || '', hood: s.hood || '', city: s.city || '', langs: s.langs || [state.userLang],
     areaKey: s.areaKey || '', area: s.area || [], areaGeo: s.areaGeo || null, lastLoad: s.lastLoad || s.pos, lastLoadTime: s.loadedAt || s.savedAt,
     items: new Map((s.items || []).map(it => [it.key, it])), expanded: new Set(s.expanded || []), nature: s.nature || null,
@@ -3212,13 +3439,14 @@ function cardHTML(it, opts={}){
   if(it.lat!=null && !opts.area && M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
   if(it.lat!=null && !opts.area) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(it.lat, it.lon))}">Google Maps</a>`;
   if(it.heLink && !REG_SRC.test(it.src || '')) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.heLink)}">Listing</a>`;
+  if(!opts.area) actions += `<button data-act="ask" data-key="${k}">Ask Claude</button>`;
   const langNote = bodyLang!==ul ? ` <span class="lang">(${esc(langName(bodyLang))})</span>` : '';
   const num = opts.num ? `<span class="num ${pinClass(it)}">${opts.num}${seenOf(it) ? SEEN_DOT : ''}</span>` : '';
-  return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}" data-key="${k}">
+  return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}${opts.later?' later':''}" data-key="${k}">
     <div>
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}
-      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}</div>`:''}
+      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
     </div>
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
@@ -3227,7 +3455,7 @@ function cardHTML(it, opts={}){
     ${it.inscription?`<blockquote class="inscr" lang="${esc(it.inscrLang)}"><span class="cap">Inscription</span>${esc(it.inscription)}</blockquote>` + xlateHTML(it.inscription, it.inscrLang, {about: head.title}) :''}
     ${expanded && it.regText ? `<p class="text voy-note"><b>${esc(it.regSrc)}:</b> ${esc(trimText(it.regText, 600))}</p>` : ''}
     ${expanded && it.voyText ? `<p class="text voy-note"><b>Wikivoyage:</b> ${esc(it.voyText)}</p>` : ''}
-    ${expanded ? (it.ai ? guideHTML(it.ai, {noTl: it.more && !it.more.loading}) : '') + placeDetailsHTML(it) : ''}
+    ${expanded ? thenNowHTML(it) + (it.ai ? guideHTML(it.ai, {noTl: it.more && !it.more.loading}) : '') + placeDetailsHTML(it) : ''}
     <div class="actions">${actions}</div>
   </article>`;
 }
@@ -3272,7 +3500,7 @@ function areaHTML(it, idx){
   }
   if(ag) more = guideHTML(ag, {summary: true, name: true, noTl: true}) + more;
   more += factoidsHTML(d.factoids);
-  const loading = d.loading ? `<p class="gather"><span class="spin"></span>Gathering facts about ${esc(head.title)}…</p>` : '';
+  const loading = d.loading ? skelHTML(`Gathering facts about ${head.title}…`, 4) : '';
   let actions = toggle + (idx===0 ? `<button data-act="guide" data-key="${k}">AI guide</button>` : '');
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">Article</a>`;
@@ -3295,9 +3523,22 @@ function farRows(){
 // Does it pass the Wild/Developed filter? (the chip counts these, so it matches the list)
 function farFilterOK(r){
   const it = r.it;
-  if(it.topic === 'spring'){ const f = state.springFilter; if(f === 'wild' && it.developed === true) return false; if(f === 'dev' && it.developed !== true) return false; }
+  if(it.topic === 'spring'){ const f = state.springFilter; if(f === 'wild' && it.developed === true) return false; if(f === 'dev' && it.developed !== true) return false;
+    const t = state.springTemp; if(t !== 'all'){ const F = springTempF(it); if(F == null || SPRING_TEMPS[t](F) === false) return false; } }   // a temperature filter shows only springs with a known temperature
   return true;
 }
+// Hot-spring temperatures: soakable is about body temperature to a hot tub (95–108°F); hotter needs mixing or cooling, cooler is a warm swim
+const SPRING_TEMPS = {soak: F => F >= 95 && F <= 108, hot: F => F > 108, warm: F => F < 95};
+function springTempF(it){
+  if(it.tempF != null && isFinite(it.tempF)) return +it.tempF;
+  const t = String((it.ai && it.ai.temperature) || ''); let m;   // the AI guide's "104°F (40°C)", "40 °C", "100-104 F"
+  if((m = /(\d{2,3}(?:\.\d)?)\s*°?\s*F\b/i.exec(t))) return Math.round(+m[1]);
+  if((m = /(\d{2,3}(?:\.\d)?)\s*°?\s*C\b/i.exec(t))) return Math.round(+m[1] * 9 / 5 + 32);
+  return null;
+}
+// A rough driving time: roads run about a third longer than the straight line, slower close in (town and mountain roads)
+function driveText(d){ if(d < 3000) return ''; const road = d * 1.35 / 1000, min = road / (d < 15000 ? 40 : 65) * 60;
+  return min < 55 ? `about ${Math.max(5, Math.round(min / 5) * 5)} min drive` : `about ${(Math.round(min / 30) / 2).toString().replace(/\.0$/, '')} hr drive`; }
 const farShown = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r);
 function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
@@ -3311,8 +3552,9 @@ function farCardHTML(r){
   if(M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(it.lat, it.lon))}">Google Maps</a>`;
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">Source</a>`;
+  actions += `<button data-act="ask" data-key="${k}">Ask Claude</button>`;
   return `<article class="card far" data-key="${k}"><div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
-    + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
+    + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
     + (it.statusNote && !(it.summary || '').includes(it.statusNote.replace(/^Wikipedia: /, '').replace(/…$/, '')) ? `<p class="fnote">${esc(it.statusNote)}</p>` : '')   // the reason, unless the summary already says it
     + (open ? (details.length ? `<dl class="fdl">${details.map(([l, v]) => `<dt>${l}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '') + guideHTML({...ai, summary: '', species: undefined}) : '')
@@ -3329,7 +3571,9 @@ function farHTML(rows){
       + (shown.length > cut.length ? `<button type="button" class="farmore" data-farmore="${topic}">Show all ${shown.length}</button>` : '');
   };
   const f = state.springFilter;
-  const filt = `<div class="farfilter">${[['all', 'All'], ['wild', 'Wild'], ['dev', 'Developed']].map(([v, l]) => `<button type="button" data-springf="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>`;
+  const tf = state.springTemp;
+  const filt = `<div class="farfilter">${[['all', 'All'], ['wild', 'Wild'], ['dev', 'Developed']].map(([v, l]) => `<button type="button" data-springf="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>`
+    + `<div class="farfilter ftemp" aria-label="Water temperature">${[['all', 'Any temperature'], ['soak', 'Soakable 95–108°F'], ['hot', 'Too hot'], ['warm', 'Warm']].map(([v, l]) => `<button type="button" data-springt="${v}" aria-pressed="${tf === v}">${l}</button>`).join('')}</div>`;
   const fishIntro = ff && ff.list.length ? `<p class="fishlist">Fish recorded within ${esc(lbl)} on iNaturalist (${ff.total} species): ${ff.list.slice(0, 10).map(x => `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.name)}</a>`).join(', ')}</p>` : '';
   return `<h2 class="band"><b>Excursions</b><span>within ${esc(lbl)}</span></h2>` + sec('spring', 'Hot springs', '', filt) + sec('fish', 'Fishing', fishIntro, '');
 }
@@ -3348,6 +3592,112 @@ function updateFarPins(rows){
   });
   for(const [k, p] of M.far) if(!keep.has(k)){ p.remove(); M.far.delete(k); }
 }
+/* Soft placeholder bars while a section loads (instead of a spinner); the words stay for screen readers */
+function skelHTML(label, lines = 3, tiles){
+  return `<div class="skel" role="status"><span class="vh">${esc(label)}</span>${tiles ? '<div class="skel-tiles"><i></i><i></i><i></i></div>' : ''}${Array.from({length: lines}, (_, i) => `<i style="width:${[92, 78, 85, 60][i % 4]}%"></i>`).join('')}</div>`;
+}
+/* ---------- Ask Claude about one place: a short prompt with what Wander knows, lighter than a whole AI guide ---------- */
+function askPrompt(it){
+  const far = String(it.key || '').startsWith('far:'), spring = far && it.topic === 'spring', fish = far && it.topic === 'fish', nat = state.mode === 'nature';
+  const v = far ? null : bestVersion(it).v, name = far ? it.name : (v && v.title) || 'this place';
+  const local = far ? '' : Object.entries(it.versions || {}).filter(([l, x]) => l !== state.userLang && x.title && x.title !== name).map(([l, x]) => `${x.title} (${langName(l)})`)[0] || '';
+  const f = n => (+n).toFixed(5), ul = state.userLang;
+  const known = [...(it.facts || []).slice(0, 8), it.tempF != null ? `${it.tempF}°F` : '', it.developed === true ? 'developed' : it.developed === false ? 'wild' : '', it.status || ''].filter(Boolean);
+  const summary = trimText(String((it.ai && it.ai.summary) || it.summary || (v && v.extract) || ''), 400);
+  const others = state.langs.filter(l => l !== ul).map(langName).join(' and ');
+  const near = (state.nearby || []).filter(r => r.it !== it).slice(0, 6).map(r => (bestVersion(r.it).v || {}).title).filter(Boolean);
+  const ask = spring ? 'Tell me about this hot spring: water temperature and whether it is soakable, what is there, how to get there (road, 4WD, hike, trailhead), land status and permits, best season and conditions, and safety (scalding water, Naegleria fowleri, unstable ground). Say whether it is open or closed now, as far as recent sources show.'
+    : fish ? 'Tell me about fishing here: the fish (native, wild or stocked, with stocking times where published), best seasons and times, how to fish it, access and parking, land status, and the official regulations page (link it rather than restating limits).'
+    : nat ? 'Tell me about the natural history of this spot: what it is made of and how it formed, its water, plants and animals (native or introduced, and when to see them), how people have used and changed it, and exactly what to look for when I stand there.'
+    : 'Tell me the history of this place: when and why it was made, who was involved, notable events and people tied to it, what came before it here (including Indigenous history, if any is tied to the spot), any folklore or legends (told as legend, kept apart from what is documented), and exactly what to look for when I stand there.';
+  return `I'm walking in ${state.place || 'this area'} and looking at ${name}${local ? ` (${local})` : ''}, at ${f(it.lat)}, ${f(it.lon)}.
+${known.length ? `What my app already knows: ${known.join('; ')}.
+` : ''}${summary ? `Its summary: ${summary}
+` : ''}${near.length ? `Nearby: ${near.join(', ')}.
+` : ''}
+${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}. Keep it to what a walker would want to read on the spot, about 300 words, in ${langName(ul)}. Link a source for every fact; don't invent details, and say when something is uncertain.`;
+}
+/* ---------- Tools above the list: a walking loop through the best places here, and "what stood here in…" ---------- */
+// Walk this route: up to WALK_STOPS places within the search radius (what the list shows, so hidden types and sources and places
+// built after the year slider's year stay out), the most notable first (a Wikipedia article, a listing, an AI guide, a photo; places
+// already Seen count for less), visited in a short loop from where you are, opened as walking directions in Google Maps.
+// Google Maps takes 9 stops in a link (possibly fewer in a phone's browser; check on the phone).
+const WALK_STOPS = 9;
+function walkScore(r){
+  const it = r.it, listed = (it.facts || []).some(f => String(f).search(DESIG_RE) >= 0);
+  return (it.src ? 0 : 3) + (listed || REG_SRC.test(it.src || '') ? 2 : 0) + (it.ai ? 2 : 0) + (it.thumb ? 1 : 0) - (seenOf(it) ? 2 : 0);
+}
+function walkStops(rows){
+  const pick = rows.filter(r => r.d <= state.radius && r.it.lat != null && !r.it._later)
+    .sort((a, b) => walkScore(b) - walkScore(a) || a.d - b.d).slice(0, WALK_STOPS).map(r => r.it);
+  if(!pick.length || !state.pos) return null;
+  // nearest first from you, then swap pairs (2-opt) while that shortens the loop back to you
+  const left = pick.slice(), tour = []; let at = state.pos;
+  while(left.length){ let bi = 0; left.forEach((p, i) => { if(hav(at, p) < hav(at, left[bi])) bi = i; }); at = left.splice(bi, 1)[0]; tour.push(at); }
+  const pts = [state.pos, ...tour, state.pos], len = a => a.slice(1).reduce((s, p, i) => s + hav(a[i], p), 0);
+  for(let improved = true; improved; ){ improved = false;
+    for(let i = 1; i < pts.length - 2; i++) for(let j = i + 1; j < pts.length - 1; j++){
+      const next = [...pts.slice(0, i), ...pts.slice(i, j + 1).reverse(), ...pts.slice(j + 1)];
+      if(len(next) < len(pts) - 1){ pts.splice(0, pts.length, ...next); improved = true; } } }
+  return {stops: pts.slice(1, -1), metres: len(pts)};
+}
+function walkURL(w){
+  const ll = p => `${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}`;
+  return 'https://www.google.com/maps/dir/?' + new URLSearchParams({api: '1', origin: ll(state.pos), destination: ll(state.pos), waypoints: w.stops.map(ll).join('|'), travelmode: 'walking'});
+}
+// What stood here in…: places built after the chosen year fade on the list and the map (History). Their year is the oldest one
+// their facts or first lines give (oldestYear, as Seen uses); places with no known year stay, marked "date unknown".
+function laterThan(it, y){ if(y == null) return false; const k = (it.facts || []).length + '|' + Object.keys(it.versions || {}).length;
+  if(it._yrSig !== k){ it._yrSig = k; it._yr = oldestYear(it); } return it._yr != null && it._yr > y; }
+function toolsHTML(rows){
+  if(!rows.length) return '';
+  const w = walkStops(rows), hist = state.mode === 'history', y = state.thenYear;
+  const walk = w ? `<a class="tool" target="_blank" rel="noopener" href="${esc(walkURL(w))}" title="Walking directions in Google Maps through ${w.stops.length} places">`
+    + `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2.2V21M7.5 12.2 9.8 8.5l3.7.4 2.2 3.4 2.3.9M9.8 8.5 8.6 14.7"/></svg>`
+    + `Walk a loop <small>· ${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}, ${esc(fmtDist(w.metres))}</small></a>` : '';
+  const then = hist ? `<button type="button" class="tool" data-tool="then" aria-expanded="${y != null}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg>${y != null ? `In ${esc(fmtYear(y))}` : 'What stood here…'}</button>` : '';
+  let panel = '';
+  if(hist && y != null){
+    const ys = rows.map(r => r.it._yr).filter(v => v != null);
+    const lo = Math.max(-1000, Math.floor(Math.min(TL_NOW - 100, ...ys) / 50) * 50), n = rows.filter(r => r.it._later).length, unk = rows.filter(r => r.it._yr == null).length;
+    panel = `<div class="then-panel"><label for="thenYear">What stood here in <b>${esc(fmtYear(y))}</b></label>`
+      + `<input type="range" id="thenYear" min="${lo}" max="${TL_NOW}" step="1" value="${y}" aria-label="Year">`
+      + `<p>${n ? `${n} place${n === 1 ? '' : 's'} built later ${n === 1 ? 'is' : 'are'} faded` : 'Everything here was already standing'}${unk ? ` · ${unk} with no known date stay` : ''}. <button type="button" data-tool="then-off">Back to today</button></p></div>`;
+  }
+  const sv = savedHere(), save = canSave() && state.lastLoadTime ? `<button type="button" class="tool" data-tool="save"${saving ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>`
+    + (saving ? `Saving… <small>${saving.done}/${saving.total || '…'}</small>` : sv ? `Saved offline <small>· ${esc(libWhen(sv.at))}, update</small>` : 'Save offline') + `</button>` : '';
+  return walk || then || save ? `<div class="tools" data-key="tools">${walk}${then}${save}${panel}</div>` : '';
+}
+/* ---------- Featured card: the most notable place within a short walk that has a photo, large at the top (Settings → Show) ---------- */
+const showFeat = () => store.get('featured', true);
+const bigThumb = u => String(u || '').replace(/\/(\d+)px-/, (m, w) => +w < 960 ? '/960px-' : m).replace(/([?&]width=)\d+/, '$1960');   // Wikimedia's standard 960 px width
+function featuredHTML(rows){
+  if(!showFeat() || !rows.length) return '';
+  const near = Math.max(WALK, state.sight), pool = rows.filter(r => r.it.thumb && !r.it._later && r.d <= state.radius);
+  const pick = (pool.filter(r => r.d <= near).length ? pool.filter(r => r.d <= near) : pool).sort((a, b) => walkScore(b) - walkScore(a) || a.d - b.d)[0];
+  if(!pick) return '';
+  const it = pick.it, {v, lang} = bestVersion(it), title = (v && v.title) || '', n = rows.indexOf(pick) + 1;
+  const line = trimText(String((it.ai && it.ai.summary) || (v && v.extract) || ''), 170);
+  const CL = CATS[state.mode === 'nature' ? 'nature' : 'history'], cat = CL.labels[catOf(it)] || '';
+  return `<section class="feat" data-key="feat:${esc(it.key)}" aria-label="Featured place"><button type="button" class="feat-img" data-feat="${esc(it.key)}" aria-label="Show ${esc(title)} in the list">`
+    + `<img alt="" src="${esc(bigThumb(it.thumb))}" onerror="this.src='${esc(it.thumb)}';this.onerror=null"><span class="feat-tag">Featured${cat && cat !== 'Other' ? ' · ' + esc(cat) : ''}</span></button>`
+    + `<div class="feat-body"><h3 lang="${esc(lang || state.userLang)}"><span class="num ${pinClass(it)}">${n}</span>${titleLink(it, title)}</h3>`
+    + `<div class="meta">${fmtDist(pick.d)}<span class="dir">${arrowSVG(pick.b)}<span class="dl">${compassName(pick.b)}</span></span></div>`
+    + (line ? `<p>${esc(line)}</p>` : '') + `</div></section>`;
+}
+document.addEventListener('click', e => { const f = e.target.closest('[data-feat]'); if(f) scrollToCard(f.dataset.feat); });
+const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tool]'); if(!t) return;
+  if(t.dataset.tool === 'then'){ state.thenYear = state.thenYear == null ? 1900 : null; render(); oldMapYearSoon(); }
+  if(t.dataset.tool === 'save'){ saveArea(); return; }
+  if(t.dataset.tool === 'then-off'){ state.thenYear = null; render(); oldMapYearSoon(); }
+});
+document.addEventListener('input', e => { if(e.target.id === 'thenYear'){ state.thenYear = +e.target.value; renderSoonFast(); oldMapYearSoon(); } });
+// the US old map shows the edition nearest the slider's year: redrawn once the slider rests
+let oldYearT = null;
+function oldMapYearSoon(){ clearTimeout(oldYearT); oldYearT = setTimeout(() => { if(M.map && store.get('mapLayer', 'street') === 'old' && state.cc === 'us' && M.oldYear !== oldYear()) setLayer('old'); }, 600); }
+let rtFast = null; function renderSoonFast(){ if(rtFast) return; rtFast = requestAnimationFrame(() => { rtFast = null; render(); }); }   // the slider redraws as it moves
 function render(){
   if(!state.pos) return;
   applyGuides(); mergeDupes(); updateExplore();
@@ -3363,12 +3713,12 @@ function render(){
   const isHidden = r => state.hiddenSrc.has(srcClass(r.it)) || state.hiddenCat.has(r.cat);
   const hiddenCount = rows.filter(isHidden).length;
   if(hiddenCount) rows.splice(0, rows.length, ...rows.filter(r=>!isHidden(r)));
-  rows.forEach(r=>{ r.band = r.d > state.radius*1.3 ? 3 : bandOf(r.d); });
+  rows.forEach(r=>{ r.band = r.d > state.radius*1.3 ? 3 : bandOf(r.d); r.it._later = state.mode === 'history' && laterThan(r.it, state.thenYear); });
   state.nearby = rows;
   let html = '', band = -1;
   rows.forEach((r, i)=>{
     if(r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band).length); }
-    html += cardHTML(r.it, {num:i+1, band:r.band});
+    html += cardHTML(r.it, {num:i+1, band:r.band, later: r.it._later, undated: state.mode === 'history' && state.thenYear != null && r.it._yr == null});
   });
   const SRC_NAMES = MD().names, CL = CATS[state.mode === 'nature' ? 'nature' : 'history'];
   const far = farRows(), farOff = far.filter(r=>state.hiddenSrc.has(r.it.topic) && farFilterOK(r));   // Excursions switched off with their chips
@@ -3376,7 +3726,7 @@ function render(){
     ...['spring', 'fish'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t])];
   const offCount = hiddenCount + farOff.length;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
-  morphHTML($('#listWrap'), note + (rows.length ? html
+  morphHTML($('#listWrap'), note + toolsHTML(rows) + featuredHTML(rows) + (rows.length ? html
     : (state.loading ? '' : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
@@ -3386,6 +3736,7 @@ function render(){
   const lg = document.querySelector('.legend .g-ai'); if(lg) lg.hidden = !present.has('ai');
   const lv = document.querySelector('.legend .g-voy'); if(lv) lv.hidden = !present.has('voy');
   const le = document.querySelector('.legend .g-ebird'); if(le) le.hidden = !present.has('ebird');
+  const ln = document.querySelector('.legend .g-nps'); if(ln) ln.hidden = !present.has('nps');
   document.querySelectorAll('.legend [data-src]').forEach(b=>{ b.setAttribute('aria-pressed', String(!state.hiddenSrc.has(b.dataset.src)));
     b.querySelector('.lg-n').textContent = perSrc[b.dataset.src] || 0; });   // how many places each source has in range, shown or hidden
   // the Types menu: the categories with places in range, in a fixed order
@@ -3430,6 +3781,7 @@ document.addEventListener('click', e=>{
     if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
+  if(b.dataset.act==='ask'){ window.open('https://claude.ai/new?q=' + encodeURIComponent(askPrompt(it)), '_blank', 'noopener'); }
   if(b.dataset.act==='guide'){ openGuide(); }
   if(b.dataset.act==='orig'){ state.showOrig.has(key)?state.showOrig.delete(key):state.showOrig.add(key); render(); }
 });
@@ -3561,9 +3913,14 @@ $('#farRadius').onchange = e=>{ state.farRadius = +e.target.value; store.set('fa
   if(state.mode === 'nature' && state.pos){ const g = state.gen; loadFar(state.pos.lat, state.pos.lon, () => g === state.gen); } render(); };
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-springf]'); if(f){ state.springFilter = f.dataset.springf; store.set('springFilter', state.springFilter); render(); }
+  const tb = e.target.closest('[data-springt]'); if(tb){ state.springTemp = tb.dataset.springt; store.set('springTemp', state.springTemp); render(); }
   const m = e.target.closest('[data-farmore]'); if(m){ state.farMore.add(m.dataset.farmore); render(); }
 });
 $('#radius').onchange = e=>{ state.radius=+e.target.value; store.set('radius',state.radius); state.lastLoadTime=0; refresh(); };
+$('#optFeat').checked = showFeat();
+$('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
+$('#optOrig').checked = showOrig();
+$('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.target.checked && state.mode === 'history') loadOrigNames([...state.items.values()].filter(it => !it.chain)).then(() => render()).catch(() => {}); render(); };
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
 $('#srcOsm').onchange = e=>{ state.useOsm=e.target.checked; store.set('useOsm',state.useOsm); if(!state.useOsm) for(const [k,it] of state.items) if(it.src==='OpenStreetMap') state.items.delete(k); state.lastLoadTime=0; refresh(); };
 $('#srcWd').onchange = e=>{ state.useWd=e.target.checked; store.set('useWd',state.useWd); if(!state.useWd) for(const [k,it] of state.items) if(it.src&&it.src.startsWith('Wikidata')) state.items.delete(k); state.lastLoadTime=0; refresh(); };
@@ -3580,7 +3937,7 @@ ulSel.onchange = e=>{ state.userLang=e.target.value; store.set('userLang',state.
 const LIB_KEY = 'places', LIB_NEAR = 800, LIB_MAX = 50;
 const LIB_SAMPLES = [['Gion, Kyoto', 35.0037, 135.7788], ['Le Marais, Paris', 48.8575, 2.3600], ['Alfama, Lisbon', 38.7115, -9.1300],
   ['Barri Gòtic, Barcelona', 41.3839, 2.1763], ['Old Town, Prague', 50.0875, 14.4213]].map(([name, lat, lon]) => ({id: 's:' + name, name, lat, lon}));
-const LIB_TAGS = {guide: 'Guide', searched: 'Searched', visited: 'Been to', sample: 'Sample'};
+const LIB_TAGS = {guide: 'Guide', searched: 'Searched', visited: 'Been to', sample: 'Sample', offline: 'Saved offline'};
 const libLoad = () => { const v = store.get(LIB_KEY, []); return Array.isArray(v) ? v : []; };
 function libSave(list){
   const keep = list.filter(e => e.pinned || (e.kinds || []).length);
@@ -3620,6 +3977,7 @@ function libRowHTML(r){
   const canX = r.saved && libLoad().some(e => e.id === r.saved && e.kinds.some(k => k !== 'pin'));
   return `<div class="lib-row"><button type="button" class="lib-go" data-lib-go="${esc(r.id)}"><b>${esc(r.name)}</b><small>${bits.join(' · ')}</small></button>`
     + `<button type="button" class="lib-pin" data-lib-pin="${esc(r.id)}" aria-pressed="${r.pinned ? 'true' : 'false'}" aria-label="${r.pinned ? 'Unpin' : 'Pin to the top'}">${LIB_STAR}</button>`
+    + (r.tags && r.tags.has('offline') ? `<button type="button" class="lib-unsave" data-lib-unsave="${esc(r.id)}">Remove saved copy</button>` : '')
     + (canX ? `<button type="button" class="lib-x" data-lib-x="${esc(r.id)}" aria-label="Remove from history">${LIB_X}</button>` : '') + `</div>`;
 }
 let libFilter = '';
@@ -3637,7 +3995,77 @@ function renderLib(){
 }
 function libGo(r){
   libRecord('opened', r, r.name); state.libPending = null;
-  $('#lib').open = false; setManual(r.lat, r.lon);
+  $('#lib').open = false;
+  const sv = r.tags && r.tags.has('offline') && savedList().find(a => metres(a, r) <= LIB_NEAR);
+  if(sv) openSaved(sv); else setManual(r.lat, r.lon);
+}
+/* ---------- Saved for offline (the "Save offline" tool above the list) ----------
+   Saves what Wander shows for this spot (cards, the land card, Excursions, photos' links: the session snapshot) and the cards'
+   photos into the cache "wander-saved-v1", which the service worker also answers from and never trims. Map tiles: OpenStreetMap's
+   tile policy forbids fetching tiles ahead for offline use, so none are downloaded; the tiles of this area already seen on the map
+   (kept as you look, in "wander-tiles-v2") are copied in, so they stay. Opening a saved area (Places) shows the saved copy at once,
+   then searches again if there is a connection. */
+const SAVED_CACHE = 'wander-saved-v1', SAVED_KEY = 'savedAreas', SAVED_MAX = 10;
+const savedList = () => { const v = store.get(SAVED_KEY, []); return Array.isArray(v) ? v : []; };
+const savedHere = () => state.pos ? savedList().find(a => a.mode === state.mode && metres(a, state.pos) <= 300) : null;
+const canSave = () => typeof caches !== 'undefined' && window.isSecureContext;
+const savedDoc = id => location.origin + location.pathname.replace(/[^/]*$/, '') + '__saved/' + id + '.json';
+let saving = null;
+// Which tile (z, x, y) a cached tile address is, for OpenStreetMap, Macrostrat, Japan's survey ({z}/{x}/{y}) and Esri ({z}/{y}/{x})
+function tileOf(u){ let m = /\/tile\/(\d+)\/(\d+)\/(\d+)/.exec(u); if(m) return {z: +m[1], y: +m[2], x: +m[3]};
+  m = /\/(\d{1,2})\/(\d+)\/(\d+)\.(?:png|jpe?g)/.exec(u); return m ? {z: +m[1], x: +m[2], y: +m[3]} : null; }
+function tileInArea(t, a){ const n = 2 ** t.z, lon = t.x / n * 360 - 180, lon2 = (t.x + 1) / n * 360 - 180,
+    lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * t.y / n))) * 180 / Math.PI, lat2 = Math.atan(Math.sinh(Math.PI * (1 - 2 * (t.y + 1) / n))) * 180 / Math.PI;
+  const dLat = a.r / 111320, dLon = a.r / (111320 * Math.cos(a.lat * Math.PI / 180));
+  return lon2 >= a.lon - dLon && lon <= a.lon + dLon && lat >= a.lat - dLat && lat2 <= a.lat + dLat; }
+async function saveArea(){
+  if(saving || !state.pos || !state.lastLoadTime || !canSave()) return;
+  const old = savedHere(), id = old ? old.id : 'a' + Date.now().toString(36), name = libName() || state.place || 'Saved area';
+  const area = {id, name, lat: +state.pos.lat.toFixed(5), lon: +state.pos.lon.toFixed(5), r: Math.round(state.radius * 1.3 + 200), mode: state.mode, at: Date.now()};
+  saving = {done: 0, total: 0}; render();
+  try{
+    const c = await caches.open(SAVED_CACHE);
+    await c.put(savedDoc(id), new Response(JSON.stringify({...sessionSnapshot(), savedOffline: id}), {headers: {'content-type': 'application/json'}}));
+    // the cards' photos (Wikimedia allows the app to keep them), at the size the list and the featured card use
+    const photos = [...new Set([...state.items.values()].flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []).concat(((state.photos || {}).list || []).map(x => x.thumb))
+      .filter(u => /^https:\/\/upload\.wikimedia\.org\//.test(u)))].slice(0, 160);
+    // map tiles of this area already seen (none fetched ahead: OpenStreetMap's tile policy)
+    const seen = [];
+    for(const name of ['wander-tiles-v2']){ const tc = await caches.open(name);
+      for(const req of await tc.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, area)) seen.push([tc, req]); } }
+    saving.total = photos.length + seen.length; render();
+    let i = 0, tiles = 0;
+    const work = async () => { while(i < photos.length){ const u = photos[i++];
+      try{ if(!(await c.match(u))){ const r = await fetch(u, {mode: 'cors', credentials: 'omit'}); if(r.ok) await c.put(u, r); } }catch(e){}
+      saving.done++; if(saving.done % 8 === 0) renderSoon(); } };
+    await Promise.all(Array.from({length: 4}, work));
+    for(const [tc, req] of seen){ try{ const r = await tc.match(req); if(r){ await c.put(req, r); tiles++; } }catch(e){} saving.done++; }
+    area.tiles = tiles; area.places = state.items.size;
+    store.set(SAVED_KEY, [...savedList().filter(a => a.id !== id), area].slice(-SAVED_MAX));
+    libRecord('offline', area, name);
+    setStatus(`Saved ${esc(name)} for offline: ${area.places} place${area.places === 1 ? '' : 's'}, ${photos.length} photos and ${tiles} map tiles you have looked at.`
+      + (tiles < 20 ? ' Look over the map here before you lose signal, and those tiles are kept too.' : ''));
+  }catch(e){ setStatus('Could not save this area: ' + esc(e.message)); }
+  saving = null; render();
+}
+async function openSaved(a){
+  let s = null;
+  try{ const r = await (await caches.open(SAVED_CACHE)).match(savedDoc(a.id)); if(r) s = await r.json(); }catch(e){}
+  if(!s){ setManual(a.lat, a.lon); return; }
+  if((s.mode || 'history') !== state.mode) setMode(s.mode || 'history');
+  stopGPS(); cancelSearch(); for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
+  restoreFrom(s); state.manual = true; state.remote = true; state.lastLoadTime = 0;
+  render(); window.scrollTo({top: 0});
+  setStatus(`${esc(a.name)} · saved ${esc(libWhen(a.at))}${navigator.onLine === false ? ' · offline' : ' · checking for anything new…'}`);
+  if(navigator.onLine !== false) refresh();
+}
+async function unsaveArea(a){
+  const list = savedList().filter(x => x.id !== a.id); store.set(SAVED_KEY, list);
+  try{ const c = await caches.open(SAVED_CACHE); await c.delete(savedDoc(a.id));
+    // its tiles and photos, unless another saved area keeps them
+    for(const req of await c.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, a) && !list.some(b => tileInArea(t, b))) await c.delete(req); } }catch(e){}
+  libSave(libLoad().map(x => metres(x, a) <= LIB_NEAR ? {...x, kinds: (x.kinds || []).filter(k => k !== 'offline')} : x));
+  renderLib(); render();
 }
 function libPin(r){
   const list = libLoad(); let e = r.saved && list.find(x => x.id === r.saved);
@@ -3647,8 +4075,9 @@ function libPin(r){
 }
 function libRemove(r){ libSave(libLoad().map(x => x.id === r.saved ? {...x, kinds: []} : x)); renderLib(); }   // a pinned place keeps its pin
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-lib-go],[data-lib-pin],[data-lib-x]'); if(!b) return;
-  const id = b.dataset.libGo || b.dataset.libPin || b.dataset.libX, r = libEntries().find(x => x.id === id); if(!r) return;
+  const b = e.target.closest('[data-lib-go],[data-lib-pin],[data-lib-x],[data-lib-unsave]'); if(!b) return;
+  const id = b.dataset.libGo || b.dataset.libPin || b.dataset.libX || b.dataset.libUnsave, r = libEntries().find(x => x.id === id); if(!r) return;
+  if(b.dataset.libUnsave){ const a = savedList().find(x => metres(x, r) <= LIB_NEAR); if(a && confirm(`Remove the saved copy of ${a.name}?`)) unsaveArea(a); return; }
   if(b.dataset.libGo) libGo(r); else if(b.dataset.libPin) libPin(r); else libRemove(r);
 });
 $('#libAll').onclick = () => jOpenSheet();
@@ -3871,7 +4300,7 @@ $('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = 
 /* ---------- Back up / Restore: the journal, places, guides and settings in one file ----------
    Left out: the eBird key (a secret) and caches (the last search, translations, species names), which refill by themselves.
    A restore adds the file's ticks, badges, places and guides to what's here, and takes its settings. */
-const BK_SKIP = /^wander\.(ebirdKey|session|taxa|xl|wl|updSkip|scroll)$/;
+const BK_SKIP = /^wander\.(ebirdKey|npsKey|session|taxa|xl|wl|updSkip|scroll)$/;
 function backupData(){
   const data = {};
   for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(!k || !k.startsWith('wander.') || BK_SKIP.test(k)) continue;

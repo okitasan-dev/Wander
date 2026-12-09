@@ -9,10 +9,12 @@
      The map library and fonts are saved with the app, so the first visit is enough. */
 const APP = 'wander-app-v3.32.2', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
-const KEEP = [APP, DATA, STATIC, TILES, IMAGES];
+const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
+const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED];
 const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 // Loaded by the pages before they can draw: saved with the app. Leaflet is needed; the fonts only look nicer.
-const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
+const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css'];   // grouped pins
 const FONTS = 'https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap';
 const LIMITS = {[DATA]: 400, [TILES]: 600, [IMAGES]: 150};
 
@@ -79,9 +81,9 @@ async function networkFirst(name, req, opts = {}){
 // opaque answer as about 7 MB of storage, whatever its real size (600 tiles: about 4 GB). For hosts that allow CORS (checked:
 // OpenStreetMap tiles, Macrostrat tiles, Wikimedia uploads) the copy is fetched in CORS form, which counts at its real size and
 // can still answer the <img>. Other hosts (Esri, OpenTopoMap and the national surveys, not checkable from the sandbox) as before.
-const CORS_OK = /^(tile\.openstreetmap\.org|tiles\.macrostrat\.org|upload\.wikimedia\.org)$/;
+const CORS_OK = /^(tile\.openstreetmap\.org|tiles\.macrostrat\.org|upload\.wikimedia\.org|cyberjapandata\.gsi\.go\.jp|historical1\.arcgis\.com)$/;
 async function cacheFirst(name, req){
-  const c = await caches.match(req, {cacheName: name, ignoreVary: true}); if(c) return c;
+  const c = await caches.match(req, {cacheName: name, ignoreVary: true}) || await caches.match(req, {cacheName: SAVED, ignoreVary: true}); if(c) return c;
   if(req.mode === 'no-cors' && CORS_OK.test(new URL(req.url).hostname)){
     try{ const res = await fetch(req.url, {mode: 'cors', credentials: 'omit'}); if(res.ok){ put(name, req, res.clone()); return res; } }catch(e){ /* fall back to the plain request */ }
   }
@@ -113,7 +115,8 @@ self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;
   const url = new URL(req.url), host = url.hostname;
   if(url.origin === location.origin && url.pathname.includes('/design/')) return;   // design mockups: always fresh from the network, never saved
-  const geoTile = host === 'tiles.macrostrat.org' || (host === 'gbank.gsj.jp' && url.pathname.includes('/tiles/')) || /^GetMap$/i.test(url.searchParams.get('REQUEST') || '');
+  const geoTile = host === 'tiles.macrostrat.org' || host === 'cyberjapandata.gsi.go.jp' || (host === 'historical1.arcgis.com' && url.pathname.endsWith('/exportImage')) ||   // old maps too
+    (host === 'gbank.gsj.jp' && url.pathname.includes('/tiles/')) || /^GetMap$/i.test(url.searchParams.get('REQUEST') || '');
   if(url.origin === location.origin){
     e.respondWith(appFile(req));
   } else if(geoTile){

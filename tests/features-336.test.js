@@ -1,0 +1,116 @@
+// Features from Dec 2026 (simulated services): Ask Claude on a card, hot-spring temperature filter and drive time, original names
+// on the map, the featured card and its switch, grouped pins, softer arrivals, then and now, and the old-map layer menu entry.
+const {chromium} = require('playwright');
+const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
+const {FIX} = require('./paths'); const fs = require('fs');
+const LAT = 35.0037, LON = 135.7788;
+(async () => {
+  const srv = await require('./serve.js')(8785);
+  const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}); const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(e.message)); const opened = [];
+  await ctx.exposeFunction('noteOpen', u => opened.push(u));
+  await pg.addInitScript(() => { window.open = (u) => { window.noteOpen(u); return null; }; });
+  await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
+    if(h === 'localhost' || /cdnjs/.test(h)) return r.continue();
+    if(/tile\.openstreetmap|upload\.wikimedia/.test(h)) return r.fulfill({status: 200, contentType: 'image/jpeg', headers: {'access-control-allow-origin': '*'}, body: fs.readFileSync(FIX + '/sp2.jpg')});
+    if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Gion', addresstype: 'quarter', address: {quarter: 'Gion', city: 'Kyoto', country_code: 'jp'}, extratags: {}});
+    if(h === 'query.wikidata.org'){ const q = u.searchParams.get('query') || '';
+      if(/wdt:P1705 \?n \} UNION/.test(q)) return J(r, {results: {bindings: [{item: {value: 'http://www.wikidata.org/entity/Q900'}, n: {value: 'Pa Kōrero', 'xml:lang': 'mi'}},
+        {item: {value: 'http://www.wikidata.org/entity/Q901'}, n: {value: 'Same name', 'xml:lang': 'mi'}}, {item: {value: 'http://www.wikidata.org/entity/Q902'}, n: {value: 'Name in French', 'xml:lang': 'fr'}}]}});
+      return J(r, {results: {bindings: []}}); }
+    return r.abort(); });
+  await pg.goto('http://localhost:8785/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
+  let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
+
+  // 40 places packed into a small square (grouped pins), three with Wikidata IDs for names, one with a photo near you (featured)
+  await pg.evaluate(([la, lo]) => {
+    state.items.clear();
+    for(let i = 0; i < 40; i++) state.items.set('Q' + (900 + i), {key: 'Q' + (900 + i), qid: 'Q' + (900 + i), lat: la + (i % 7) * .00025, lon: lo + Math.floor(i / 7) * .0003,
+      versions: {en: {title: i === 1 ? 'Same name' : 'Temple ' + i, extract: 'A Buddhist temple founded long ago. It has a fine gate.', url: '#'}}, facts: ['Buddhist temple', 'Important Cultural Property'],
+      thumb: i === 5 ? 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/T.jpg/250px-T.jpg' : undefined, factsLoaded: true, chainChecked: true});
+    render(); return document.querySelectorAll('#listWrap .arrive').length; }, [LAT, LON]).then(n => { global.arriveNow = n; });
+  await pg.waitForTimeout(900);
+  // softer arrivals: new cards carry .arrive until their fade has played, then lose it
+  const arrive = global.arriveNow, arriveLater = await pg.evaluate(() => document.querySelectorAll('#listWrap .arrive').length);
+  ok('new cards fade in (marked .arrive), and the mark goes once the fade has played', arrive > 0 && arriveLater === 0);
+  // grouped pins at the starting zoom
+  const g = await pg.evaluate(() => ({groups: document.querySelectorAll('.pin-group').length, pins: document.querySelectorAll('.leaflet-marker-pane .pin').length, known: M.pins.size}));
+  console.log('pins', JSON.stringify(g));
+  ok('crowded pins are grouped into circles with a count', g.groups > 0 && g.pins < 40 && g.known === 40);
+  await pg.evaluate(() => M.map.setZoom(18)); await pg.waitForTimeout(900);
+  ok('zoomed right in, every pin is shown', await pg.evaluate(() => document.querySelectorAll('.leaflet-marker-pane .pin').length === 40));
+  // the Map button on a card in a group opens that pin
+  await pg.evaluate(() => M.map.setZoom(15)); await pg.waitForTimeout(700);
+  await pg.evaluate(() => showOnMap(state.items.get('Q930'))); await pg.waitForTimeout(1500);
+  ok('Map on a grouped card zooms to it and opens its pin', await pg.evaluate(() => !!document.querySelector('.leaflet-popup-content') && /Temple 30/.test(document.querySelector('.leaflet-popup-content').textContent)));
+
+  // featured card and its switch
+  const feat = await pg.evaluate(() => { const f = document.querySelector('#listWrap .feat'); return f && {title: f.querySelector('h3').textContent, img: f.querySelector('img').getAttribute('src')}; });
+  console.log('featured', JSON.stringify(feat));
+  ok('the featured card shows the place with a photo, at 960 px', feat && /Temple 5/.test(feat.title) && /\/960px-T\.jpg/.test(feat.img));
+  await pg.evaluate(() => { $('#settings').open = true; }); await pg.click('#optFeat'); await pg.waitForTimeout(300);
+  ok('Settings → Show → Featured card off hides it, and is remembered', await pg.evaluate(() => !document.querySelector('#listWrap .feat') && localStorage.getItem('wander.featured') === 'false'));
+  await pg.click('#optFeat'); await pg.evaluate(() => { $('#settings').open = false; }); await pg.waitForTimeout(300);
+
+  // original names on the map (History)
+  await pg.evaluate(() => loadOrigNames([...state.items.values()]).then(() => render())); await pg.waitForTimeout(600);
+  const orig = await pg.evaluate(() => { M.map.setZoom(18); return new Promise(res => setTimeout(() => res([...document.querySelectorAll('.leaflet-tooltip.orig-label')].map(t => t.textContent)), 900)); });
+  console.log('labels', orig);
+  ok('a Māori name from Wikidata labels its pin', orig.includes('Pa Kōrero (Māori)'));
+  ok('a name the place already goes by, or in a non-Indigenous language, is not a label', !orig.some(t => /Same name|French/.test(t)));
+  await pg.evaluate(() => { const it = state.items.get('Q903');
+    addGuide(normalizeGuide({wander: 1, area: {name: 'Gion', lat: state.pos.lat, lon: state.pos.lon, summary: 'An area.'}, places: [{id: 'Q903', name: 'Temple 3', lat: it.lat, lon: it.lon, summary: 'A temple.', indigenousName: 'Tāmaki Makaurau (Māori): Tāmaki desired by many'}]})); render(); });
+  await pg.waitForTimeout(400);
+  ok("an AI guide's original name labels its pin (name and people only)", await pg.evaluate(() => [...document.querySelectorAll('.leaflet-tooltip.orig-label')].some(t => t.textContent === 'Tāmaki Makaurau (Māori)')));
+  await pg.evaluate(() => { $('#optOrig').checked = false; $('#optOrig').dispatchEvent(new Event('change')); }); await pg.waitForTimeout(300);
+  ok('Settings → Original names on the map off removes the labels', await pg.evaluate(() => document.querySelectorAll('.leaflet-tooltip.orig-label').length === 0));
+
+  // Ask Claude
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"]').click()); await pg.waitForTimeout(200);
+  const q = opened.length ? decodeURIComponent(opened[0].split('?q=')[1] || '') : '';
+  console.log(q.slice(0, 300));
+  ok('Ask Claude opens claude.ai with a prompt about that place', /^https:\/\/claude\.ai\/new\?q=/.test(opened[0] || '') && /Temple 5/.test(q) && /35\.00/.test(q) && /Buddhist temple/.test(q) && /folklore/.test(q) && /Nearby: /.test(q));
+
+  // then and now: a 1920 Commons photo and a 2015 one naming the place, 30 m away
+  await pg.evaluate(() => { const it = state.items.get('Q905');
+    state.photos = {lat: state.pos.lat, lon: state.pos.lon, list: [{title: 'Temple 5 gate in 1920', thumb: 'https://upload.wikimedia.org/x/250px-old.jpg', url: 'https://commons.wikimedia.org/wiki/File:old.jpg', year: 1920, lat: it.lat + .0002, lon: it.lon},
+      {title: 'Temple 5 gate today', thumb: 'https://upload.wikimedia.org/x/250px-new.jpg', url: 'https://commons.wikimedia.org/wiki/File:new.jpg', year: 2015, lat: it.lat, lon: it.lon + .0002}]};
+    render(); });
+  ok('a card with a then-and-now pair says so when closed', await pg.evaluate(() => /Then & now/.test(document.querySelector('article[data-key="Q905"] .meta').textContent)));
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="more"]').click()); await pg.waitForTimeout(400);
+  const tn = await pg.evaluate(() => { const t = document.querySelector('article[data-key="Q905"] .tn'); if(!t) return null; const r = t.querySelector('input'); r.value = 20; r.dispatchEvent(new Event('input', {bubbles: true}));
+    return {imgs: [...t.querySelectorAll('img')].map(i => i.getAttribute('src')), years: [...t.querySelectorAll('.tn-y')].map(y => y.textContent), cut: t.style.getPropertyValue('--cut')}; });
+  console.log(JSON.stringify(tn));
+  ok('opened, it shows the 1920 photo over the 2015 one, both at 960 px', tn && tn.imgs.some(s => /960px-old/.test(s)) && tn.imgs.some(s => /960px-new/.test(s)) && tn.years.join() === '1920,2015');
+  ok('the slider moves the cut', tn && tn.cut === '20%');
+  await pg.evaluate(() => render()); await pg.waitForTimeout(200);
+  ok('…and keeps it through a redraw', await pg.evaluate(() => document.querySelector('article[data-key="Q905"] .tn').style.getPropertyValue('--cut') === '20%'));
+
+  // hot springs (Nature): temperature filter and drive time
+  await pg.evaluate(() => { setMode('nature'); }); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000}); await pg.waitForTimeout(1500);
+  await pg.evaluate(([la, lo]) => { state.far.clear();
+    [['Soak', 102, 9000], ['Scald', 160, 20000], ['Tepid', 80, 30000], ['Unknown', null, 40000]].forEach(([n, t, d], i) =>
+      state.far.set('far:t' + i, {key: 'far:t' + i, topic: 'spring', name: n, lat: la + d / 111320, lon: lo, src: 'NOAA thermal springs list', tempF: t, developed: false, facts: []}));
+    // a hot-springs AI guide's spring, with its temperature in words
+    addGuide(normalizeGuide({wander: 1, mode: 'nature', topic: 'springs', area: {name: 'Hills', lat: la, lon: lo, summary: 'Springs.'},
+      places: [{name: 'AI warm', lat: la + 12000 / 111320, lon: lo, temperature: '38 °C', developed: false, summary: 'A warm pool.'}]}));
+    state.farAt = {lat: la, lon: lo, r: state.farRadius}; render(); }, [LAT, LON]);
+  const names = () => pg.evaluate(() => [...document.querySelectorAll('#listWrap article.card.far h3')].map(h => h.textContent.trim()));
+  ok('All temperatures shows all five', (await names()).length === 5);
+  await pg.click('[data-springt="soak"]'); await pg.waitForTimeout(200);
+  ok('Soakable 95–108°F: the 102°F spring and the AI guide\'s 38 °C one', (await names()).join() === 'Soak,AI warm');
+  await pg.click('[data-springt="hot"]'); await pg.waitForTimeout(200);
+  ok('Too hot: the 160°F one', (await names()).join() === 'Scald');
+  await pg.click('[data-springt="warm"]'); await pg.waitForTimeout(200);
+  ok('Warm: the 80°F one; unknown temperatures only under All', (await names()).join() === 'Tepid' && await pg.evaluate(() => localStorage.getItem('wander.springTemp') === '"warm"'));
+  await pg.click('[data-springt="all"]'); await pg.waitForTimeout(200);
+  const meta = await pg.evaluate(() => [...document.querySelectorAll('#listWrap article.card.far .meta')].map(m => m.textContent));
+  console.log(meta.slice(0, 3));
+  ok('spring cards give a rough drive time', /about \d+ min drive/.test(meta[0]) && /drive/.test(meta[4]));
+
+  // old map in the layer menu
+  ok('the map styles include Old map', await pg.evaluate(() => !!document.querySelector('#layerMenu [data-layer="old"]')));
+  console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
+  await b.close(); srv.close(); process.exit(fails ? 1 : 0);
+})();
