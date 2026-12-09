@@ -7,11 +7,11 @@
      seconds, otherwise the copy kept from last time.
    - Libraries, fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
      The map library and fonts are saved with the app, so the first visit is enough. */
-const APP = 'wander-app-v3.33.1', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
+const APP = 'wander-app-v3.34.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED];
-const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 // Loaded by the pages before they can draw: saved with the app. Leaflet is needed; the fonts only look nicer.
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css'];   // grouped pins

@@ -1,0 +1,139 @@
+/* Wander's looks (Settings → Appearance → Style, wander.style; designed in design/themes-mockup.html).
+   Wander is the page's own CSS (no class). iOS style (:root.st-ios) and Material style (:root.st-material) override its
+   colour tokens, fonts and shapes here, for both pages. Both use Apple's colours (indigo in History, green in Nature) on
+   neutral grey: the owner's choice, as neither company would design around brass. Pins and list numbers keep a colour per
+   category in every style (Apple's system hues, the darker legible shades, in iOS and Material).
+   Loaded before each page's appearance script, so its dark-mode blocks follow Settings → Appearance like the pages' own. */
+
+/* ---------- colours and fonts ---------- */
+:root.st-ios{--ground:#F2F2F7;--surface:#FFFFFF;--raise:#FFFFFF;--ink:#1C1C1E;--muted:#6C6C70;--rule:rgba(60,60,67,.16);
+  --brass:#5856D6;--brass-hi:#7D7AFF;--brass-soft:rgba(88,86,214,.12);--on-brass:#FFFFFF;--patina:#30B0C7;--you:#0A84FF;--shadow:0 8px 26px rgba(0,0,0,.12);
+  --fill:rgba(118,118,128,.12);--sheet:#F2F2F7;--cell:#FFFFFF;--tonal:var(--fill);--tonal-ink:var(--brass);
+  --serif:-apple-system,"SF Pro Display",BlinkMacSystemFont,"Helvetica Neue","Noto Sans JP","Noto Sans SC","Noto Sans",system-ui,sans-serif;
+  --sans:-apple-system,"SF Pro Text",BlinkMacSystemFont,"Helvetica Neue","Noto Sans JP","Noto Sans SC","Noto Sans",system-ui,sans-serif}
+:root.st-ios.nature{--brass:#248A3D;--brass-hi:#34C759;--brass-soft:rgba(52,199,89,.15);--on-brass:#FFFFFF;--patina:#34C759;--you:#FF9F0A}
+:root.st-material{--ground:#F9F9FB;--surface:#E7E7EA;--raise:#F3F3F5;--ink:#1B1B1F;--muted:#46464C;--rule:#D3D2D8;
+  --brass:#5856D6;--brass-hi:#7D7AFF;--brass-soft:rgba(88,86,214,.12);--on-brass:#FFFFFF;--patina:#30B0C7;--you:#0A84FF;--shadow:0 3px 12px rgba(0,0,0,.16);
+  --fill:#E7E7EA;--sheet:#F3F3F5;--cell:#E7E7EA;--card:#EEEEF0;--tonal:#E7E7EA;--tonal-ink:var(--brass);
+  --serif:"Google Sans Flex",Roboto,"Noto Sans JP","Noto Sans SC","Noto Sans",system-ui,sans-serif;
+  --sans:"Google Sans Flex",Roboto,"Noto Sans JP","Noto Sans SC","Noto Sans",system-ui,sans-serif}
+:root.st-material.nature{--brass:#248A3D;--brass-hi:#34C759;--brass-soft:rgba(52,199,89,.15);--on-brass:#FFFFFF;--patina:#34C759;--you:#FF9F0A}
+@media (prefers-color-scheme:dark){
+  :root.st-ios{--ground:#000000;--surface:#1C1C1E;--raise:#1C1C1E;--ink:#FFFFFF;--muted:#98989F;--rule:rgba(84,84,88,.55);
+    --brass:#7D7AFF;--brass-hi:#A5A3FF;--brass-soft:rgba(125,122,255,.2);--on-brass:#FFFFFF;--patina:#40C8E0;--you:#0A84FF;--shadow:0 10px 30px rgba(0,0,0,.6);
+    --fill:rgba(118,118,128,.24);--sheet:#1C1C1E;--cell:#2C2C2E;--tonal-ink:var(--brass)}
+  :root.st-ios.nature{--brass:#30D158;--brass-hi:#7EE89A;--brass-soft:rgba(48,209,88,.18);--on-brass:#002A0C;--patina:#30D158;--you:#FF9F0A}
+  :root.st-material{--ground:#121214;--surface:#2C2C31;--raise:#1C1C1F;--ink:#E6E6EA;--muted:#C7C6CC;--rule:#46464C;
+    --brass:#7D7AFF;--brass-hi:#A5A3FF;--brass-soft:rgba(125,122,255,.2);--on-brass:#FFFFFF;--patina:#40C8E0;--you:#A8C7FA;--shadow:0 4px 14px rgba(0,0,0,.5);
+    --fill:#2C2C31;--sheet:#1C1C1F;--cell:#2C2C31;--card:#232327;--tonal:#2C2C31;--tonal-ink:#A5A3FF}
+  :root.st-material.nature{--brass:#30D158;--brass-hi:#7EE89A;--brass-soft:rgba(48,209,88,.18);--on-brass:#002A0C;--patina:#30D158;--you:#FF9F0A;--tonal-ink:#30D158}
+}
+/* categories (pins, list numbers, menus): the same meaning, Apple's hues */
+:root:is(.st-ios,.st-material) :is(.c-bldg,.c-peak){background:#8B6B45}
+:root:is(.st-ios,.st-material) .c-relig{background:#8944AB}
+:root:is(.st-ios,.st-material) .c-monu{background:#00829B}
+:root:is(.st-ios,.st-material) .c-indig{background:#C93400}
+:root:is(.st-ios,.st-material) .c-event{background:#D70015}
+:root:is(.st-ios,.st-material) :is(.c-art,.c-camp){background:#D30F45}
+:root:is(.st-ios,.st-material) .c-museum{background:#0064E0}
+:root:is(.st-ios,.st-material) .c-folk{background:#3634A3}
+:root:is(.st-ios,.st-material) .c-water{background:#0071A4}
+:root:is(.st-ios,.st-material) .c-rock{background:#6E6E73}
+:root:is(.st-ios,.st-material) .c-tree{background:#248A3D}
+:root:is(.st-ios,.st-material) .c-wild{background:#A05A00}
+:root:is(.st-ios,.st-material) .c-park{background:#0C817B}
+:root:is(.st-ios,.st-material) .c-view{background:#AF52DE}
+:root:is(.st-ios,.st-material) .c-other{background:#8E8E93}
+:root.st-material{font-variation-settings:"ROND" 30}
+.st-material :is(h1,h2.band b,.card h3,.feat-body h3,.sheet-body h3){font-variation-settings:"ROND" 100}
+:root:is(.st-ios,.st-material) .home{font-style:normal}
+
+:root:is(.st-ios,.st-material) .tools .tool :is(u,span,a),:root:is(.st-ios,.st-material) .tools a.tool{text-decoration:none}
+
+/* ---------- iOS style: Liquid Glass controls, capsule buttons, inset grouped cards ---------- */
+.st-ios .hero h1{font-weight:700;letter-spacing:-.02em}
+.st-ios .card:not(.area){margin:0 16px 12px;padding:16px;border-top:0;border-radius:22px;background:var(--raise)}
+.st-ios .card:not(.area):is(.inview,.flash){background:color-mix(in srgb,var(--brass) 9%,var(--raise))}
+.st-ios .card.inview::before{display:none}
+.st-ios .card h3{font-weight:600;letter-spacing:-.01em}
+.st-ios .card.area h3{font-weight:700;letter-spacing:-.025em}
+.st-ios h2.band b{font-weight:700}
+.st-ios .card .thumb{border-radius:12px}
+.st-ios .actions{gap:8px}
+.st-ios .actions :is(button,a){display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:var(--fill);font-weight:600}
+.st-ios .actions .seenbtn.seenbtn:not([aria-pressed="true"]){background:var(--brass-soft);box-shadow:none}
+.st-ios .feat{margin:14px 16px 12px;border-radius:24px;box-shadow:none}
+.st-ios .tools .tool{border:0;background:var(--brass-soft);font-weight:600}
+.st-ios .tools .tool[aria-expanded="true"]{background:var(--brass)}
+.st-ios #placeForm input{border:0;background:var(--fill);border-radius:12px}
+.st-ios #placeForm button{border-radius:50%;width:38px;height:38px}
+.st-ios .legend .lg-btn{border:0;background:var(--fill)}
+.st-ios .legend .lg-btn[aria-expanded="true"]{background:var(--brass-soft)}
+.st-ios .legend .lg-menu,.st-ios .layer-menu{border-radius:18px}
+/* glass: blur and lift what is behind, a darkened edge for depth, a bright top highlight */
+.st-ios :is(.mapbtns button,.explore,.dock,.layer-menu){background:color-mix(in srgb,var(--raise) 62%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.05),0 0 0 .5px rgba(0,0,0,.12),0 6px 22px rgba(0,0,0,.16)}
+@media (prefers-color-scheme:dark){.st-ios :is(.mapbtns button,.explore,.dock,.layer-menu){border-color:rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 .5px rgba(0,0,0,.6),0 6px 22px rgba(0,0,0,.5)}}
+.st-ios .mapbtns button{font-size:14px;font-weight:600}
+.st-ios .explore{border-radius:999px}
+.st-ios .dock{border-radius:999px}
+.st-ios .dock button{border-radius:999px}
+.st-ios .dock button.mode-tg{background:var(--fill);border:0}
+.st-ios .mode-tg::before{border-radius:999px}
+.st-ios .sheet-body,.st-ios .sheet-head{background:var(--sheet)}
+.st-ios .sheet-body{border-radius:28px 28px 0 0}
+.st-ios .sheet-body h3{font-weight:700}
+/* Settings rows as inset grouped lists */
+.st-ios .sheet .row{background:var(--cell);padding:11px 16px;border-bottom:.5px solid var(--rule)}
+.st-ios .sheet .row:not(.row + .row){border-radius:12px 12px 0 0;margin-top:14px}
+.st-ios .sheet .row:not(:has(+ .row)){border-radius:0 0 12px 12px;border-bottom:0}
+.st-ios .sheet .row:not(.row + .row):not(:has(+ .row)){border-radius:12px}
+.st-ios .sheet .row>:is(label:not(.chk),.lbl){color:var(--ink)}
+.st-ios .sheet :is(select,input[type=text],input[type=password]){border:0;background:var(--fill)}
+.st-ios :is(#settingsDone,#guideDone){border-radius:999px;background:var(--brass);color:var(--on-brass);font-weight:600}
+.st-ios .leaflet-popup-content-wrapper{border-radius:16px}
+.st-ios .links :is(a,button){border:0;background:var(--fill);font-weight:600;color:var(--brass)}
+
+/* ---------- Material style: neutral surfaces, big rounded filled cards, pill buttons, a floating toolbar ---------- */
+.st-material .card:not(.area){margin:0 12px 10px;padding:18px;border-top:0;border-radius:24px;background:var(--card)}
+.st-material .card:not(.area):is(.inview,.flash){background:color-mix(in srgb,var(--brass) 10%,var(--card))}
+.st-material .card.inview::before{display:none}
+.st-material .card h3{font-weight:600}
+.st-material .card.area h3{font-weight:500}
+.st-material .card .thumb{border-radius:16px}
+.st-material :is(.pin,.num){border-radius:10px}
+.st-material .actions{gap:8px}
+.st-material .actions :is(button,a){display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;background:var(--tonal);color:var(--tonal-ink);font-weight:600}
+.st-material .actions .seenbtn.seenbtn:not([aria-pressed="true"]){background:var(--tonal);box-shadow:none}
+.st-material .actions .seenbtn.seenbtn{height:38px}
+.st-material .feat{margin:14px 12px 10px;border-radius:28px;background:var(--card);box-shadow:none}
+.st-material .feat-img{width:calc(100% - 16px);margin:8px 8px 0;border-radius:22px;overflow:hidden}
+.st-material .feat-tag{background:var(--brass);text-transform:none;letter-spacing:0;font-size:12.5px;padding:5px 11px}
+.st-material .tools .tool{border:0;height:40px;padding:0 16px;background:var(--tonal);color:var(--tonal-ink);font-weight:600}
+.st-material .tools .tool[aria-expanded="true"]{background:var(--brass);color:var(--on-brass);border-radius:12px}
+.st-material #placeForm input{border:0;background:var(--surface);border-radius:999px;height:48px;padding:0 18px}
+.st-material #placeForm button{border-radius:50%;width:44px;height:44px}
+.st-material .legend .lg-btn{width:44px;height:44px;border:0;border-radius:14px;background:var(--tonal)}
+.st-material .legend .lg-btn svg{color:var(--tonal-ink)}
+.st-material .legend .lg-menu,.st-material .layer-menu{border-radius:16px;border:0;background:var(--raise)}
+.st-material .mapbtns button{border:0;border-radius:12px;background:var(--tonal);color:var(--tonal-ink);font-weight:600;font-size:14px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.st-material .explore{border:0;border-radius:16px;background:var(--raise);-webkit-backdrop-filter:none;backdrop-filter:none}
+.st-material .dock{border:0;border-radius:999px;background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.st-material .dock button{border-radius:999px}
+.st-material .dock button.primary{border-radius:18px}
+.st-material .dock button.mode-tg{background:var(--raise);border:0}
+.st-material .mode-tg::before{border-radius:999px}
+.st-material .sheet-body,.st-material .sheet-head{background:var(--sheet)}
+.st-material .sheet-body{border-radius:28px 28px 0 0}
+.st-material .sheet-body h3{font-weight:500}
+.st-material .sheet .row{background:var(--cell);padding:12px 18px;border-bottom:0;margin-bottom:2px;border-radius:6px}
+.st-material .sheet .row:not(.row + .row){border-radius:20px 20px 6px 6px;margin-top:14px}
+.st-material .sheet .row:not(:has(+ .row)){border-radius:6px 6px 20px 20px}
+.st-material .sheet .row:not(.row + .row):not(:has(+ .row)){border-radius:20px}
+.st-material .sheet .row>:is(label:not(.chk),.lbl){color:var(--ink)}
+.st-material .sheet :is(select,input[type=text],input[type=password]){border:0;background:var(--ground);border-radius:12px}
+.st-material :is(#settingsDone,#guideDone){border-radius:999px;background:var(--brass);color:var(--on-brass);font-weight:600}
+.st-material .leaflet-popup-content-wrapper{border-radius:16px}
+.st-material .links :is(a,button){border:0;background:var(--tonal);color:var(--tonal-ink);font-weight:600}

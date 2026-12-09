@@ -155,6 +155,7 @@ body.event #guideSec{order:2} body.event #facts{order:4} body.event #trivia{orde
 .err{padding:120px 24px 40px;max-width:520px}
 .err h1{font-size:28px;margin-bottom:12px}
 </style>
+<link rel="stylesheet" href="styles.css?v=3.34.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -167,6 +168,17 @@ function applyAppearance(a){
   document.documentElement.style.colorScheme = a === 'dark' || a === 'light' ? a : '';   // form controls and scrollbars
 }
 try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'auto'); }catch(e){}
+/* Settings → Appearance → Style (wander.style): Wander, iOS style or Material style (styles.css). Set before the page is drawn. */
+const STYLE_THEME = {ios: ['#F2F2F7', '#000000'], material: ['#F9F9FB', '#121214']};   // the phone's status bar, light and dark
+const GSF = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,300..800,0..100&display=swap';
+function applyStyle(s){
+  const r = document.documentElement; r.classList.remove('st-ios', 'st-material');
+  if(STYLE_THEME[s]) r.classList.add('st-' + s);
+  if(s === 'material' && !document.getElementById('gsf')){ const l = document.createElement('link'); l.id = 'gsf'; l.rel = 'stylesheet'; l.href = GSF; document.head.append(l); }
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if(!m.dataset.wander) m.dataset.wander = m.content;
+    m.content = STYLE_THEME[s] ? STYLE_THEME[s][m.dataset.scheme === 'dark' ? 1 : 0] : m.dataset.wander; });
+}
+try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }catch(e){}
 </script>
 </head>
 <body lang="en">
@@ -197,7 +209,7 @@ try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'a
 </div>
 
 
-<script src="common.js?v=3.33.1"></script>
+<script src="common.js?v=3.34.0"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.

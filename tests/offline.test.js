@@ -12,7 +12,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const BASE = fs.readFileSync(path.join(ROOT, 'common.js'), 'utf8').match(/WANDER_VERSION = '([\d.]+)'/)[1];
 const NEXT = BASE.replace(/\d+$/, n => +n + 1);
 const S = {slow: false, down: false, version: BASE, staleJs: false};
-const TYPES = {'.html': 'text/html', '.js': 'application/javascript', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json'};
+const TYPES = {'.html': 'text/html', '.js': 'application/javascript', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.css': 'text/css'};
 const srv = http.createServer((req, res) => {
   if(S.down) return req.socket.destroy();   // no connection (Playwright's offline switch doesn't reach the service worker)
   const send = () => {

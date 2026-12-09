@@ -2,7 +2,7 @@
 // network answers: several services refuse requests from a page with no origin (file://), and service workers need http.
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = require('./paths').ROOT;
-const TYPES = {'.html':'text/html', '.js':'application/javascript', '.png':'image/png', '.webmanifest':'application/manifest+json', '.json':'application/json'};
+const TYPES = {'.html':'text/html', '.js':'application/javascript', '.png':'image/png', '.webmanifest':'application/manifest+json', '.json':'application/json', '.css':'text/css'};
 module.exports = port => new Promise(res => {
   const srv = http.createServer((req, resp) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if(p.endsWith('/')) p += 'index.html';
