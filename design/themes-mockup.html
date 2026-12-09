@@ -11,7 +11,8 @@
      highlight, capsule buttons, concentric corners, grouped lists, San Francisco: the iPhone's own font, so nothing to download).
      Material style: after Material 3 Expressive (tonal colour from the accent, big rounded filled cards, pill buttons, a floating
      toolbar, expressive shapes for the numbers, Google Sans Flex, open source on Google Fonts since Nov 2025).
-     Each style keeps the mode's accent (brass in History, green in Nature).
+     Colours: Wander keeps brass (History) and forest green (Nature); iOS uses Apple's indigo and green on neutral grey;
+     Material uses its baseline lilac-purple palette (History) and a moss-green one (Nature).
      URL options: ?theme=wander|ios|material (one at a time), &dark=1, &nature=1, &sheet=1 (Settings open). Wide screens show all three. -->
 <style>
 *{box-sizing:border-box}
@@ -124,11 +125,11 @@ svg{flex:none}
 .t-wander .sw{background:var(--rule)}.t-wander .sw.on{background:var(--accent)}
 
 /* ============ iOS style (Liquid Glass, iOS 26/27) ============ */
-.t-ios{--ground:#F2F2F7;--raise:#FFFFFF;--ink:#000;--muted:rgba(60,60,67,.62);--rule:rgba(60,60,67,.18);--accent:#9A6A1F;--accent-soft:rgba(154,106,31,.13);--on-accent:#fff;--you:#0A84FF;--fill:rgba(118,118,128,.12);
+.t-ios{--ground:#F2F2F7;--raise:#FFFFFF;--ink:#000;--muted:rgba(60,60,67,.62);--rule:rgba(60,60,67,.18);--accent:#5856D6;--accent-soft:rgba(88,86,214,.13);--on-accent:#fff;--you:#0A84FF;--fill:rgba(118,118,128,.12);
   --uifont:-apple-system,"SF Pro Text","SF Pro",system-ui,sans-serif;--disp:-apple-system,"SF Pro Display",system-ui,sans-serif;--body:400 17px/1.4 var(--uifont)}
-.t-ios.nature{--accent:#2E8B4A;--accent-soft:rgba(46,139,74,.14);--you:#FF9F0A}
-.t-ios.dark{--ground:#000;--raise:#1C1C1E;--ink:#fff;--muted:rgba(235,235,245,.6);--rule:rgba(84,84,88,.6);--accent:#E0A84F;--accent-soft:rgba(224,168,79,.18);--on-accent:#1a1100;--fill:rgba(118,118,128,.24)}
-.t-ios.nature.dark{--accent:#5BD07A;--accent-soft:rgba(91,208,122,.18);--on-accent:#04210d}
+.t-ios.nature{--accent:#248A3D;--accent-soft:rgba(52,199,89,.15);--you:#FF9F0A}
+.t-ios.dark{--ground:#000;--raise:#1C1C1E;--ink:#fff;--muted:rgba(235,235,245,.6);--rule:rgba(84,84,88,.6);--accent:#7D7AFF;--accent-soft:rgba(125,122,255,.2);--on-accent:#fff;--fill:rgba(118,118,128,.24)}
+.t-ios.nature.dark{--accent:#30D158;--accent-soft:rgba(48,209,88,.18);--on-accent:#002a0c}
 /* Liquid Glass: blur and lift what is behind, a darkened edge for depth, a bright top highlight */
 .t-ios .glass{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(0,0,0,.14),0 8px 28px rgba(0,0,0,.14)}
@@ -174,12 +175,12 @@ svg{flex:none}
 .t-ios .sw{background:rgba(120,120,128,.32)}.t-ios .sw.on{background:#34C759}
 
 /* ============ Material style (Material 3 Expressive) ============ */
-/* tonal colour from the accent: History brass, Nature green */
-.t-material{--ground:#FFF8F3;--c1:#FBF1E8;--c2:#F5E9DD;--c3:#EFE2D4;--ink:#211A12;--muted:#51453A;--rule:#D5C4B4;--accent:#7A5A1E;--onacc:#fff;--pc:#FFDDA8;--onpc:#271900;--sc:#F2DFC7;--onsc:#271904;--tc:#CFE8CF;--ontc:#0B2010;--you:#3F6A55;
+/* tonal palettes: History Material's baseline lilac-purple, Nature a moss-green seed */
+.t-material{--ground:#FEF7FF;--c1:#F7F2FA;--c2:#F3EDF7;--c3:#ECE6F0;--ink:#1D1B20;--muted:#49454F;--rule:#CAC4D0;--accent:#6750A4;--onacc:#fff;--pc:#EADDFF;--onpc:#21005D;--sc:#E8DEF8;--onsc:#1D192B;--tc:#FFD8E4;--ontc:#31111D;--you:#0B57D0;
   --uifont:"Google Sans Flex",Roboto,system-ui,sans-serif;--body:400 16px/1.5 var(--uifont)}
-.t-material.nature{--ground:#F6FBF3;--c1:#EEF5EB;--c2:#E8F0E5;--c3:#E2EADF;--ink:#171D17;--muted:#414941;--rule:#C1C9BE;--accent:#2B6A3C;--pc:#ACF3B8;--onpc:#00210C;--sc:#D2E8D2;--onsc:#0F1F12;--tc:#FFDDB3;--ontc:#291800;--you:#8A5100}
-.t-material.dark{--ground:#18120C;--c1:#211A13;--c2:#261E17;--c3:#312820;--ink:#EEE0D2;--muted:#D6C4B1;--rule:#51453A;--accent:#EFBF6C;--onacc:#422C00;--pc:#5D4200;--onpc:#FFDDA8;--sc:#55442E;--onsc:#F2DFC7;--tc:#334B37;--ontc:#CFE8CF}
-.t-material.nature.dark{--ground:#0F1511;--c1:#171D18;--c2:#1B211C;--c3:#252C26;--ink:#DEE4DB;--muted:#C1C9BE;--rule:#414941;--accent:#91D79D;--onacc:#003919;--pc:#0E5227;--onpc:#ACF3B8;--sc:#384B3A;--onsc:#D2E8D2}
+.t-material.nature{--ground:#F9FAEF;--c1:#F3F4E9;--c2:#EEEFE3;--c3:#E8E9DE;--ink:#1A1C16;--muted:#44483D;--rule:#C5C8BA;--accent:#4C662B;--pc:#CDEDA3;--onpc:#102000;--sc:#DCE7C8;--onsc:#151E0B;--tc:#BCECE7;--ontc:#00201E;--you:#0B57D0}
+.t-material.dark{--ground:#141218;--c1:#1D1B20;--c2:#211F26;--c3:#2B2930;--ink:#E6E0E9;--muted:#CAC4D0;--rule:#49454F;--accent:#D0BCFF;--onacc:#381E72;--pc:#4F378B;--onpc:#EADDFF;--sc:#4A4458;--onsc:#E8DEF8;--tc:#633B48;--ontc:#FFD8E4;--you:#A8C7FA}
+.t-material.nature.dark{--ground:#12140E;--c1:#1A1C16;--c2:#1E201A;--c3:#282B24;--ink:#E2E3D8;--muted:#C5C8BA;--rule:#44483D;--accent:#B1D18A;--onacc:#1F370A;--pc:#354E16;--onpc:#CDEDA3;--sc:#404A33;--onsc:#DCE7C8;--tc:#1F4E4B;--ontc:#BCECE7;--you:#A8C7FA}
 .t-material .map{height:300px;border-radius:0 0 28px 28px}
 .t-material.dark .map .tiles{filter:invert(1) hue-rotate(185deg) grayscale(.3) sepia(.2) brightness(.8)}
 .t-material .map .pin{background:var(--accent);color:var(--onacc);border-radius:9px;transform:rotate(-8deg)}
@@ -285,7 +286,7 @@ function screen(t){
 }
 const WHAT = {wander: "Today's look: serif headings, cards divided by lines, a white dock.",
   ios: 'After iOS 26/27 Liquid Glass: frosted floating controls, capsule buttons, a large title, grouped rounded lists, San Francisco.',
-  material: 'After Material 3 Expressive: tonal colours from the accent, big rounded filled cards, pill buttons, a floating toolbar, Google Sans Flex.'};
+  material: 'After Material 3 Expressive: tonal colours from one seed colour, big rounded filled cards, pill buttons, a floating toolbar, Google Sans Flex.'};
 function draw(){
   document.body.classList.toggle('dark', opt.dark);
   const list = opt.theme === 'all' ? ['wander', 'ios', 'material'] : [opt.theme];
