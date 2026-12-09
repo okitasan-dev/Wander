@@ -648,17 +648,22 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .gsrc a{color:var(--muted)}
 .sheet-body p.note{font-size:14px;color:var(--muted);margin:0 0 6px;line-height:1.45}
 .sheet-body h4{font:500 13px/1.3 var(--sans);color:var(--muted);margin:22px 0 0}
-/* Settings → Search & display: folds away so Your journal leads */
-.set-group{border-bottom:1px solid var(--rule)}
-.set-group>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Settings → Search & display: folds away so Your journal leads. Its heading is a button: a filled, rounded panel with an
+   icon, the current choices underneath and a round arrow; the rows open below it. */
+.set-group{margin-top:8px}
+.set-group>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:16px;cursor:pointer;
+  background:var(--surface);border:1px solid var(--rule);box-shadow:0 1px 3px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
 .set-group>summary::-webkit-details-marker{display:none}
-.sg-t{font-weight:600;font-size:15px;color:var(--ink);flex:none}
-.sg-sum{flex:1;min-width:0;text-align:right;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.set-group[open] .sg-sum{visibility:hidden}
-.sg-chev{flex:none;color:var(--brass);transition:transform .2s}
+.set-group>summary:active{transform:scale(.985);background:var(--brass-soft)}
+.set-group[open]>summary{margin-bottom:4px}
+.sg-ico{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--brass-soft);color:var(--brass)}
+.sg-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sg-t{font-weight:600;font-size:15.5px;color:var(--ink)}
+.sg-sum{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-chev{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--brass);color:var(--on-brass);transition:transform .2s}
 .set-group[open] .sg-chev{transform:rotate(180deg)}
 .set-group>.row:last-child{border-bottom:0}
-.set-group + h4{margin-top:16px}
+.set-group + h4{margin-top:18px}
 .coords small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-bottom:2px}
 .coords{flex:1;min-width:0;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
 /* Settings: whether a key works (a check mark or a cross, under the field) */
@@ -700,7 +705,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.36.1">
+<link rel="stylesheet" href="styles.css?v=3.36.2">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -787,7 +792,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
   <div class="sheet-body">
     <div class="sheet-head"><div class="grab"></div><h3>Settings</h3></div>
     <details class="set-group" id="setMain">
-    <summary><span class="sg-t">Search &amp; display</span><span class="sg-sum" id="setSum"></span><svg class="sg-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <summary><span class="sg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="sg-txt"><span class="sg-t">Search &amp; display</span><span class="sg-sum" id="setSum"></span></span><span class="sg-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
     <div class="row">
       <label for="radius">Search radius</label>
       <select id="radius">
@@ -961,7 +966,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.36.1"></script>
+<script src="common.js?v=3.36.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
