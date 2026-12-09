@@ -650,6 +650,11 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .sheet-body h4{font:500 13px/1.3 var(--sans);color:var(--muted);margin:22px 0 0}
 .coords small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-bottom:2px}
 .coords{flex:1;min-width:0;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+/* Settings: whether a key works (a check mark or a cross, under the field) */
+.key-ok{flex-basis:100%;display:inline-flex;align-items:center;gap:5px;margin:-2px 0 0 120px;font-size:13px;color:var(--muted)}
+.key-ok:empty{display:none}
+.key-ok.ok{color:#1E7F3E}.key-ok.bad{color:#B3261E}
+@media (prefers-color-scheme:dark){.key-ok.ok{color:#5BD07A}.key-ok.bad{color:#FF8A80}}
 .mini{font-size:13px;font-weight:500;color:var(--brass);border:1px solid var(--brass)!important;border-radius:999px;padding:5px 12px}
 .seg{display:flex;gap:10px 14px;flex:1;flex-wrap:wrap}
 .lbl .help{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:5px;border-radius:50%;border:1px solid var(--rule);background:var(--surface);
@@ -684,7 +689,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.35.0">
+<link rel="stylesheet" href="styles.css?v=3.36.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -800,13 +805,15 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
     </div>
     <div class="row nat-row">
       <label for="ebirdKey">eBird key</label>
-      <input type="password" id="ebirdKey" placeholder="Paste your eBird API key" autocomplete="off" spellcheck="false">
+      <input type="password" id="ebirdKey" placeholder="Paste your eBird API key" autocomplete="off" spellcheck="false" aria-describedby="ebirdKeyOk">
       <a class="mini" id="ebirdGet" target="_blank" rel="noopener" href="https://ebird.org/api/keygen">Get one</a>
+      <span class="key-ok" id="ebirdKeyOk" role="status" aria-live="polite"></span>
     </div>
     <div class="row nat-row">
       <label for="npsKey">National Park Service key</label>
-      <input type="password" id="npsKey" placeholder="Paste your NPS API key" autocomplete="off" spellcheck="false">
+      <input type="password" id="npsKey" placeholder="Paste your NPS API key" autocomplete="off" spellcheck="false" aria-describedby="npsKeyOk">
       <a class="mini" target="_blank" rel="noopener" href="https://www.nps.gov/subjects/developer/get-started.htm">Get one</a>
+      <span class="key-ok" id="npsKeyOk" role="status" aria-live="polite"></span>
     </div>
     <div class="row">
       <label for="appearance">Appearance</label>
@@ -940,7 +947,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.35.0"></script>
+<script src="common.js?v=3.36.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2076,8 +2083,39 @@ function mergeHotspots(spots){
 }
 $('#ebirdKey').value = ebirdKey();
 $('#npsKey').value = npsKey();
-$('#npsKey').onchange = e => { store.set('npsKey', e.target.value.trim()); npsParks.clear(); if(state.mode === 'nature' && state.pos){ state.nature = null; refresh(); } };
-$('#ebirdKey').onchange = e => { store.set('ebirdKey', e.target.value.trim()); if(state.mode === 'nature' && state.pos){ state.nature = null; refresh(); } };
+$('#npsKey').onchange = e => { store.set('npsKey', e.target.value.trim()); npsParks.clear(); keyCheck('nps'); if(state.mode === 'nature' && state.pos){ state.nature = null; refresh(); } };
+$('#ebirdKey').onchange = e => { store.set('ebirdKey', e.target.value.trim()); keyCheck('ebird'); if(state.mode === 'nature' && state.pos){ state.nature = null; refresh(); } };
+/* Settings: each key is checked with one small request to its own service (the key goes only there), as it is typed or pasted
+   and when Settings opens: a check mark when the service accepts it, a cross when it says the key is wrong. Answers are
+   remembered for the visit, so opening Settings again asks nothing. */
+const KEY_CHECK = {
+  ebird: {input: '#ebirdKey', out: '#ebirdKeyOk', url: 'https://api.ebird.org/v2/data/obs/US/recent?maxResults=1&back=1', head: k => ({'X-eBirdApiToken': k})},
+  nps: {input: '#npsKey', out: '#npsKeyOk', url: 'https://developer.nps.gov/api/v1/parks?limit=1&fields=parkCode', head: k => ({'X-Api-Key': k})}
+};
+const keyAnswers = new Map(), KEY_ICON = {ok: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  bad: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'};
+const KEY_SAY = {ok: 'Key works', limit: 'Key works (today\'s limit reached)', bad: 'Not accepted: check the key', unknown: 'Couldn\'t check it now (no connection?)', checking: 'Checking…'};
+function keyShow(which, st){
+  const c = KEY_CHECK[which], el = $(c.out); if(!el) return;
+  el.className = 'key-ok' + (st ? ' ' + st : ''); el.innerHTML = st ? (KEY_ICON[st === 'limit' ? 'ok' : st] || '') + esc(KEY_SAY[st]) : '';
+}
+const keyTimers = {};
+async function keyCheck(which){
+  const c = KEY_CHECK[which], k = String($(c.input).value || '').trim();
+  clearTimeout(keyTimers[which]);
+  if(!k){ keyShow(which, ''); return; }
+  if(keyAnswers.has(which + ':' + k)){ keyShow(which, keyAnswers.get(which + ':' + k)); return; }
+  keyShow(which, 'checking');
+  let st = 'unknown';
+  try{
+    const r = await fetch(c.url, {headers: c.head(k), signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined});
+    st = r.ok ? 'ok' : r.status === 429 ? 'limit' : r.status === 401 || r.status === 403 ? 'bad' : 'unknown';
+  }catch(e){}
+  if(st !== 'unknown') keyAnswers.set(which + ':' + k, st);
+  if(String($(c.input).value || '').trim() === k) keyShow(which, st);   // only if the field still holds that key
+}
+Object.keys(KEY_CHECK).forEach(w => { $(KEY_CHECK[w].input).addEventListener('input', () => { clearTimeout(keyTimers[w]); keyTimers[w] = setTimeout(() => keyCheck(w), 800); }); });
+$('#settings').addEventListener('toggle', () => { if($('#settings').open) Object.keys(KEY_CHECK).forEach(w => { if(String($(KEY_CHECK[w].input).value || '').trim()) keyCheck(w); }); });
 
 async function loadNature(lat, lon, live = () => true){
   const n = {key: 'nature', loading: true, lat, lon}, keep = state.nature;

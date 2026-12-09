@@ -45,7 +45,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
     return pg;
   };
   let pg = await open();
-  await pg.goto('file://' + ROOT + '/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(400);
+  await pg.goto('file://' + ROOT + '/index.html'); await pg.evaluate(st => { localStorage.clear(); if(st) localStorage.setItem('wander.style', JSON.stringify(st)); }, process.env.WANDER_STYLE || ''); await pg.reload(); await pg.waitForTimeout(400);   // WANDER_STYLE=ios|material: the same run in that style (for its pictures)
 
   // dates given in words, and merging
   const unit = await pg.evaluate(() => ({
@@ -77,7 +77,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
       && s.some(e => e.kind === 'photo' && e.y === 1935) && !s.some(e => e.y === 2015 && e.kind === 'photo') && s.some(e => e.srcs.includes('wiki') && e.y === 2005); }));
   ok('…a guide timeline in the area card no longer shows as a separate list', !(await pg.evaluate(() => [...document.querySelectorAll('#areaWrap .gd h4')].some(h => h.textContent === 'Timeline'))));
   await pg.evaluate(() => document.querySelector('#areaWrap .tlp').scrollIntoView({block: 'center'})); await pg.waitForTimeout(200);
-  await pg.screenshot({path: OUT + '/timeline-card.png'});
+  await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'card.png'});
   // a moment opens in place, and stays open through a redraw
   await pg.click('#areaWrap .tlp-list li:nth-child(2)'); await pg.waitForTimeout(150);
   await pg.evaluate(() => { state.photos.list = [...state.photos.list]; render(); }); await pg.waitForTimeout(150);
@@ -94,10 +94,11 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   let v = await view(); console.log(JSON.stringify({...v, eg: v.eg.slice(0, 60)}));
   ok('Open timeline: the full view, named for the area (no moments count under it), Centuries by default', v.shown && v.title === 'Tokoname' && !v.count && v.zoom === 'Centuries');
   ok('…Japan\'s own periods beside the line (Edo, Meiji, Shōwa…) and centuries ("1900s")', ['Edo', 'Shōwa'].every(x => v.pers.includes(x)) && v.bands.includes('1900s'));
-  ok('…the line coloured by era', /#b37107/i.test(v.eg) && /#aaa812/i.test(v.eg));
+  const ERA = process.env.WANDER_STYLE ? [/#FF9500/i, /#FFCC00/i] : [/#b37107/i, /#aaa812/i];   // iOS and Material: Apple's brighter hues (styles.css)
+  ok('…the line coloured by era', ERA[0].test(v.eg) && ERA[1].test(v.eg));
   ok('…moments as rows and groups, long empty stretches folded, Now at the end', v.rows >= 5 && v.groups >= 1 && v.folds >= 1 && /^Now · \d{4}$/.test(v.now));
   ok('…nothing scrolls sideways', v.sideways <= 0);
-  await pg.screenshot({path: OUT + '/timeline-view.png'});
+  await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'view.png'});
   // a fold opens, and folds back
   const f0 = v.folds; await pg.evaluate(() => document.querySelector('.tlv-fold').click()); await pg.waitForTimeout(400); v = await view();
   ok('a fold opens (one fewer) with a "fold back" pill', v.folds === f0 - 1 && v.refolds === 1);
@@ -113,7 +114,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   await pg.evaluate(() => { const r = [...document.querySelectorAll('.tlv-row')].find(r => /1889/.test(r.querySelector('.d').textContent)); r.scrollIntoView({block: 'center'}); r.click(); });
   await pg.waitForTimeout(500); v = await view(); console.log('opened:', v.open.replace(/\n/g, ' | '));
   ok('a moment opens in place: whole text, its period ("Meiji period"), sources and close', /Meiji period/.test(v.open) && /Wikipedia ›/.test(v.open) && /close ▴/.test(v.open));
-  await pg.screenshot({path: OUT + '/timeline-open.png'});
+  await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'open.png'});
   await pg.evaluate(() => document.querySelector('.tlv-row.open .cl').click()); await pg.waitForTimeout(400); v = await view();
   ok('…close ▴ closes it', !v.open);
   // a photo moment: large photo, full screen on tap
@@ -129,7 +130,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   await pg.click('.tlv-zoom [data-z="all"]'); await pg.waitForTimeout(400); v = await view();
   const allH = await pg.evaluate(() => document.querySelector('.tlv-canvas').offsetHeight);
   ok('All fits the timeline to the screen (about one screen tall)', v.zoom === 'All' && allH < 1400 && v.sideways <= 0);
-  await pg.screenshot({path: OUT + '/timeline-all.png'});
+  await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'all.png'});
   await pg.click('.tlv-zoom [data-z="dec"]'); await pg.waitForTimeout(400); v = await view();
   ok('Decades: taller than All, remembered for next time', v.zoom === 'Decades' && await pg.evaluate(() => document.querySelector('.tlv-canvas').offsetHeight) > allH && await pg.evaluate(() => localStorage.getItem('wander.tlZoom')) === '"dec"');
   // Back closes it; so does ×
@@ -148,7 +149,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
       return {tlp: !!t, li: t ? t.querySelectorAll('.tlp-list li').length : 0, sep: [...a.querySelectorAll('.gd h4')].map(h => h.textContent), brief: /History in brief|Milestones/.test(a.innerText)}; }, key);
     console.log('place card:', JSON.stringify(pc));
     ok('a place card shows its moments as a timeline (not a separate guide list), with no "History in brief"', pc.tlp && pc.li >= 2 && !pc.sep.includes('Timeline') && !pc.brief);
-    await pg.screenshot({path: OUT + '/timeline-placecard.png'});
+    await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'placecard.png'});
   } else ok('a guide place with a timeline exists', false);
   await pg.context().close();
 
@@ -171,7 +172,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   await pg.click('#history .tlp-open'); await pg.waitForTimeout(500);
   v = await view(); console.log('place view periods:', v.pers.join(', '));
   ok('…opens the full view with England\'s periods (from where you were exploring)', v.shown && v.pers.some(x => /Tudor|Victorian|Stuart|Georgian/.test(x)));
-  await pg.screenshot({path: OUT + '/timeline-place.png'});
+  await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'place.png'});
   await pg.context().close();
 
   console.log(fails ? `${fails} FAILED` : 'all passed'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);

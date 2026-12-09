@@ -33,6 +33,8 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('…cards are rounded', parseFloat(i.card) >= 20);
   ok('…the pin keeps its category, in Apple\'s purple', i.pin === 'rgb(137, 68, 171)');
   ok('…remembered', await pg.evaluate(() => localStorage.getItem('wander.style') === '"ios"'));
+  ok('…the timeline\'s eras in Apple\'s brighter hues (indigo to yellow)', await pg.evaluate(() => { const cs = getComputedStyle(document.documentElement);
+    return ['--e0', '--e1', '--e2', '--e3', '--e4'].map(v => cs.getPropertyValue(v).trim()).join() === '#5856D6,#AF52DE,#FF2D55,#FF9500,#FFCC00'; }));
   ok('…the map ring takes the new accent', await pg.evaluate(() => M.ring && M.ring.options.color.trim() === '#5856D6'));
 
   // a reload draws iOS from the first frame (the class is set in <head>, before the body)
@@ -43,8 +45,8 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
 
   // dark: Appearance → Dark gives iOS's black and the brighter indigo
   await sel('#appearance', 'dark'); await pg.waitForTimeout(200);
-  const d = await pg.evaluate(() => ({g: getComputedStyle(document.documentElement).getPropertyValue('--ground').trim(), a: getComputedStyle(document.documentElement).getPropertyValue('--brass').trim()}));
-  ok('iOS dark: black ground, brighter indigo', d.g === '#000000' && d.a === '#7D7AFF');
+  const d = await pg.evaluate(() => ({g: getComputedStyle(document.documentElement).getPropertyValue('--ground').trim(), a: getComputedStyle(document.documentElement).getPropertyValue('--brass').trim(), e0: getComputedStyle(document.documentElement).getPropertyValue('--e0').trim()}));
+  ok('iOS dark: black ground, brighter indigo, the night eras', d.g === '#000000' && d.a === '#7D7AFF' && d.e0 === '#5E5CE6');
   await sel('#appearance', 'auto');
   // Nature: Apple's green
   await pg.evaluate(() => setMode('nature')); await pg.waitForTimeout(400);
@@ -71,7 +73,8 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   // back to Wander
   await sel('#uiStyle', 'wander'); await pg.waitForTimeout(300);
   const w2 = await look();
-  ok('Wander again: everything back (class, colours, status bar)', !/st-/.test(w2.cls) && w2.ground === '#E6E9E4' && w2.accent === '#8A672B' && w2.bar === '#E6E9E4');
+  ok('Wander again: everything back (class, colours, status bar, its own eras)', !/st-/.test(w2.cls) && w2.ground === '#E6E9E4' && w2.accent === '#8A672B' && w2.bar === '#E6E9E4'
+    && await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--e0').trim() === '#24076b'));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();
