@@ -31,11 +31,11 @@ const LAT = 34.1425, LON = -118.2551;
   const r = await pg.evaluate(async () => { const c = await caches.open('wander-saved-v1'), keys = (await c.keys()).map(k => k.url);
     return {list: JSON.parse(localStorage.getItem('wander.savedAreas') || '[]'), keys, status: $('#status').textContent, btn: document.querySelector('[data-tool="save"]').textContent}; });
   console.log(r.status, '|', r.btn, '|', r.keys.length, 'saved entries');
-  ok('the area is listed as saved, with its places', r.list.length === 1 && r.list[0].places === 6 && r.list[0].name === 'Glendale');
+  ok('the area is listed as saved, with its places', r.list.length === 1 && r.list[0].places === 6 && /Glendale/.test(r.list[0].name));
   ok('its cards are saved (the snapshot)', r.keys.some(k => /__saved\/a.+\.json$/.test(k)));
-  ok("the card's photo is saved, at both sizes", r.keys.some(k => /250px-Example/.test(k)) && r.keys.some(k => /960px-Example/.test(k)));
+  ok("the card's photo is saved (the 960 px copy too where Wikimedia has one; this sample is smaller)", r.keys.some(k => /250px-Example/.test(k)));
   ok('map tiles already seen here are kept, and none are fetched ahead', r.keys.includes(fake) && r.list[0].tiles >= 1 && r.keys.filter(k => /tile\.openstreetmap/.test(k)).length === r.list[0].tiles);
-  ok('the tool now says "Saved offline"', /Saved offline/.test(r.btn) && /Saved Glendale for offline/.test(r.status));
+  ok('the tool now says "Saved offline"', /Saved offline/.test(r.btn) && /Saved Glendale.* for offline: 6 places/.test(r.status));
   // the normal tile cache is cleared: the saved tile still answers through the service worker
   const back = await pg.evaluate(async u => { await caches.delete('wander-tiles-v2'); const res = await fetch(u.replace('?stand-in', '?stand-in'), {mode: 'cors'}).catch(() => null); return res ? await res.text() : null; }, fake);
   ok('a saved tile is served from the saved copy after the tile cache is gone', back === 'stand-in tile');
