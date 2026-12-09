@@ -69,6 +69,12 @@ const J = (r, status, body) => r.fulfill({status, contentType: 'application/json
   // the phone empties a key field when the app comes back (as it does to password fields): the key is kept and shown again
   ok('key fields are plain fields drawn as dots, not password fields', await pg.evaluate(() => ['#ebirdKey', '#npsKey'].every(id => $(id).type === 'text'
     && /disc/.test(getComputedStyle($(id)).webkitTextSecurity || ''))));
+  // the dots come from the phone's own font in every style (Wander's and Material's fonts have no dot: phones drew empty boxes)
+  for(const st of ['wander', 'ios', 'material']){
+    const f = await pg.evaluate(st => { applyStyle(st); return getComputedStyle($('#ebirdKey')).fontFamily; }, st);
+    ok(`${st}: the key field's dots use the phone's own font (${f.split(',')[0]})`, /^-apple-system/.test(f) && !/Schibsted|Google Sans/.test(f));
+  }
+  await pg.evaluate(() => applyStyle('wander'));
   await pg.evaluate(() => { $('#ebirdKey').value = ''; $('#npsKey').value = '';
     Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'}); document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('pagehide')); });
   ok('a field emptied by the phone, then the app sent to the background: the saved keys are not erased', await pg.evaluate(() => localStorage.getItem('wander.ebirdKey') === '"good-ebird"' && localStorage.getItem('wander.npsKey') === '"good-nps"'));

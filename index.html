@@ -671,7 +671,8 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .coords small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-bottom:2px}
 .coords{flex:1;min-width:0;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
 /* Settings: the key fields are text fields drawn as dots (not password fields, which phones empty and offer to save) */
-.keyfield{-webkit-text-security:disc;text-security:disc;font-family:var(--sans);letter-spacing:.06em}
+.keyfield{-webkit-text-security:disc;text-security:disc;letter-spacing:.06em;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important}   /* the phone's own font: Wander's and Material's fonts have no dot, so phones drew empty boxes */
 .keyfield::placeholder{letter-spacing:0}
 /* Settings: whether a key works (a check mark or a cross, under the field) */
 .key-ok{flex-basis:100%;display:inline-flex;align-items:center;gap:5px;margin:-2px 0 0 120px;font-size:13px;color:var(--muted)}
@@ -712,7 +713,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.36.5">
+<link rel="stylesheet" href="styles.css?v=3.36.6">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -973,7 +974,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.36.5"></script>
+<script src="common.js?v=3.36.6"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
