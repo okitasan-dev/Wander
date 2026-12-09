@@ -12,7 +12,8 @@
      Material style: after Material 3 Expressive (tonal colour from the accent, big rounded filled cards, pill buttons, a floating
      toolbar, expressive shapes for the numbers, Google Sans Flex, open source on Google Fonts since Nov 2025).
      Colours: Wander keeps brass (History) and forest green (Nature); iOS uses Apple's indigo and green on neutral grey;
-     Material uses its baseline lilac-purple palette (History) and a moss-green one (Nature).
+     Material uses the same iOS colours, with plain grey surfaces (no tinted backgrounds or cards).
+     Pins and card numbers keep a colour per category in every style (Wander's own; Apple's system hues in iOS and Material).
      URL options: ?theme=wander|ios|material (one at a time), &dark=1, &nature=1, &sheet=1 (Settings open). Wide screens show all three. -->
 <style>
 *{box-sizing:border-box}
@@ -175,12 +176,12 @@ svg{flex:none}
 .t-ios .sw{background:rgba(120,120,128,.32)}.t-ios .sw.on{background:#34C759}
 
 /* ============ Material style (Material 3 Expressive) ============ */
-/* tonal palettes: History Material's baseline lilac-purple, Nature a moss-green seed */
-.t-material{--ground:#FEF7FF;--c1:#F7F2FA;--c2:#F3EDF7;--c3:#ECE6F0;--ink:#1D1B20;--muted:#49454F;--rule:#CAC4D0;--accent:#6750A4;--onacc:#fff;--pc:#EADDFF;--onpc:#21005D;--sc:#E8DEF8;--onsc:#1D192B;--tc:#FFD8E4;--ontc:#31111D;--you:#0B57D0;
+/* the iOS colours (indigo, green) on neutral grey surfaces: nothing tinted but the controls */
+.t-material{--ground:#F9F9FB;--c1:#F3F3F5;--c2:#EEEEF0;--c3:#E7E7EA;--ink:#1B1B1F;--muted:#46464C;--rule:#C7C6CC;--sc:#E7E7EA;--accent:#5856D6;--onacc:#fff;--pc:#5856D6;--onpc:#fff;--onsc:#5856D6;--you:#0A84FF;
   --uifont:"Google Sans Flex",Roboto,system-ui,sans-serif;--body:400 16px/1.5 var(--uifont)}
-.t-material.nature{--ground:#F9FAEF;--c1:#F3F4E9;--c2:#EEEFE3;--c3:#E8E9DE;--ink:#1A1C16;--muted:#44483D;--rule:#C5C8BA;--accent:#4C662B;--pc:#CDEDA3;--onpc:#102000;--sc:#DCE7C8;--onsc:#151E0B;--tc:#BCECE7;--ontc:#00201E;--you:#0B57D0}
-.t-material.dark{--ground:#141218;--c1:#1D1B20;--c2:#211F26;--c3:#2B2930;--ink:#E6E0E9;--muted:#CAC4D0;--rule:#49454F;--accent:#D0BCFF;--onacc:#381E72;--pc:#4F378B;--onpc:#EADDFF;--sc:#4A4458;--onsc:#E8DEF8;--tc:#633B48;--ontc:#FFD8E4;--you:#A8C7FA}
-.t-material.nature.dark{--ground:#12140E;--c1:#1A1C16;--c2:#1E201A;--c3:#282B24;--ink:#E2E3D8;--muted:#C5C8BA;--rule:#44483D;--accent:#B1D18A;--onacc:#1F370A;--pc:#354E16;--onpc:#CDEDA3;--sc:#404A33;--onsc:#DCE7C8;--tc:#1F4E4B;--ontc:#BCECE7;--you:#A8C7FA}
+.t-material.nature{--accent:#248A3D;--pc:#248A3D;--onsc:#248A3D;--you:#FF9F0A}
+.t-material.dark{--ground:#121214;--c1:#1C1C1F;--c2:#232327;--c3:#2C2C31;--ink:#E6E6EA;--muted:#C7C6CC;--rule:#46464C;--sc:#2C2C31;--accent:#7D7AFF;--onacc:#fff;--pc:#7D7AFF;--onpc:#fff;--onsc:#A5A3FF}
+.t-material.nature.dark{--accent:#30D158;--onacc:#002a0c;--pc:#30D158;--onpc:#002a0c;--onsc:#30D158}
 .t-material .map{height:300px;border-radius:0 0 28px 28px}
 .t-material.dark .map .tiles{filter:invert(1) hue-rotate(185deg) grayscale(.3) sepia(.2) brightness(.8)}
 .t-material .map .pin{background:var(--accent);color:var(--onacc);border-radius:9px;transform:rotate(-8deg)}
@@ -193,11 +194,11 @@ svg{flex:none}
 .t-material .round{width:52px;height:52px;border-radius:16px;background:var(--sc);color:var(--onsc)}
 .t-material .tool{height:40px;border-radius:999px;padding:0 16px;background:var(--sc);color:var(--onsc);font-weight:600}
 .t-material .tool.on{background:var(--accent);color:var(--onacc);border-radius:12px}
-.t-material .feat{border-radius:28px;background:var(--pc);color:var(--onpc)}
+.t-material .feat{border-radius:28px;background:var(--c2);color:var(--ink)}
 .t-material .feat .ph{margin:8px 8px 0;border-radius:22px}
 .t-material .feat .tag{background:var(--accent);color:var(--onacc);text-transform:none;letter-spacing:0;font-size:12.5px;padding:5px 11px}
 .t-material .feat h4{margin:0;font:600 26px/1.15 var(--uifont);font-variation-settings:"ROND" 100}
-.t-material .feat .meta{color:inherit;opacity:.85}
+.t-material .feat .meta{color:var(--accent)}
 .t-material .band{padding:26px 20px 10px}.t-material .band b{font:600 22px/1.2 var(--uifont);font-variation-settings:"ROND" 100}.t-material .band span{font-size:14px;color:var(--muted)}
 .t-material .card{border-radius:24px;background:var(--c2);padding:18px}
 .t-material .card h3{font:600 19px/1.25 var(--uifont);font-variation-settings:"ROND" 60}
@@ -223,6 +224,13 @@ svg{flex:none}
 .t-material .sw.on{background:var(--accent);border-color:var(--accent)}
 .t-material .sw::after{top:6px;width:16px;height:16px;background:var(--muted);box-shadow:none}.t-material .sw.off::after{left:6px}
 .t-material .sw.on::after{top:2px;width:24px;height:24px;right:2px;background:var(--onacc)}
+/* category colours (as in the app): Wander's own; Apple's system hues (the darker, legible shades) for iOS and Material */
+.k-bldg{--k:#8A672B}.k-relig{--k:#7A4E8C}.k-monu{--k:#2B6C61}.k-museum{--k:#2F6FA3}.k-event{--k:#A23B3B}
+.k-water{--k:#3577B5}.k-peak{--k:#8A5A3C}.k-tree{--k:#2E6F40}.k-park{--k:#5E8F35}.k-view{--k:#6E5BA6}
+:is(.t-ios,.t-material) :is(.k-bldg,.k-peak){--k:#8B6B45}:is(.t-ios,.t-material) .k-relig{--k:#8944AB}:is(.t-ios,.t-material) .k-monu{--k:#00829B}
+:is(.t-ios,.t-material) .k-museum{--k:#0064E0}:is(.t-ios,.t-material) .k-event{--k:#D70015}:is(.t-ios,.t-material) .k-water{--k:#0071A4}
+:is(.t-ios,.t-material) .k-tree{--k:#248A3D}:is(.t-ios,.t-material) .k-park{--k:#0C817B}:is(.t-ios,.t-material) .k-view{--k:#AF52DE}
+.phone .map .pin,.phone .num{background:var(--k,var(--accent))!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -261,8 +269,9 @@ const PL = opt.nature
      ['Chion-in Sanmon', '0.2 mi', 'NE', ['Temple gate', 'Est. 1621', 'National Treasure'], 'The largest wooden gate in Japan, at the head of the Jōdo school of Buddhism.']];
 function screen(t){
   const cls = `phone t-${t}${opt.dark ? ' dark' : ''}${opt.nature ? ' nature' : ''}`, ios = t === 'ios', g = ios ? ' glass' : '';
-  const pins = [[38, 30, 1], [62, 42, 2], [70, 66, 3], [30, 70, 4], [52, 22, 5]].map(([x, y, k]) => `<div class="pin" style="left:${x}%;top:${y}%"><b>${k}</b></div>`).join('');
-  const card = (p, i) => `<article class="card"><h3><span class="num">${i + 1}</span>${p[0]}</h3><div class="meta">${p[1]}<span>${p[2]}</span></div>`
+  const PK = opt.nature ? ['park', 'peak', 'water', 'tree', 'view'] : ['relig', 'relig', 'bldg', 'monu', 'museum'];
+  const pins = [[38, 30, 1], [62, 42, 2], [70, 66, 3], [30, 70, 4], [52, 22, 5]].map(([x, y, k]) => `<div class="pin k-${PK[k - 1]}" style="left:${x}%;top:${y}%"><b>${k}</b></div>`).join('');
+  const card = (p, i) => `<article class="card"><h3><span class="num k-${PK[i]}">${i + 1}</span>${p[0]}</h3><div class="meta">${p[1]}<span>${p[2]}</span></div>`
     + `<div class="chips">${p[3].map(c => `<span>${c}</span>`).join('')}</div><p>${p[4]}</p>`
     + `<div class="acts"><button class="seen">${I.check} Seen</button><button>More</button><button>Article</button><button>Map</button><button>Ask Claude</button></div></article>`;
   const sheet = !opt.sheet ? '' : `<div class="sheet"><div class="grab"></div><h3>Settings</h3>
@@ -286,7 +295,7 @@ function screen(t){
 }
 const WHAT = {wander: "Today's look: serif headings, cards divided by lines, a white dock.",
   ios: 'After iOS 26/27 Liquid Glass: frosted floating controls, capsule buttons, a large title, grouped rounded lists, San Francisco.',
-  material: 'After Material 3 Expressive: tonal colours from one seed colour, big rounded filled cards, pill buttons, a floating toolbar, Google Sans Flex.'};
+  material: 'After Material 3 Expressive: neutral surfaces, big rounded filled cards, pill buttons, a floating toolbar, Google Sans Flex.'};
 function draw(){
   document.body.classList.toggle('dark', opt.dark);
   const list = opt.theme === 'all' ? ['wander', 'ios', 'material'] : [opt.theme];
