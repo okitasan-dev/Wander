@@ -88,7 +88,6 @@ The dock's right-hand switch toggles **History** (columns icon) and **Nature** (
   - Birds lately (eBird)
   - Plants: native, introduced and street trees, with plant-group chips
   - Life, with group chips
-  - Photos
 - **AI content in the card** sits in boxes labelled "AI guide · for this area".
 - **Show less:** open area cards (this one and History's) have a Show less right under the heading as well as at the bottom; closing from the bottom scrolls back up to the card.
 - **Closed area cards are one line** (3.35.0, both modes, the owner asked for less room): the name (and Nature's one-line summary) with a round chevron button on the right (`areaMore`, `.area-more`, `aria-label` "More about …"), carrying the **AI guide** tag when a guide waits inside; no picture and no separate "More about …" line until opened; "Right here"/"Wider area" labels sit closer.
@@ -109,7 +108,7 @@ The dock's right-hand switch toggles **History** (columns icon) and **Nature** (
 | Nominatim (OSM) | Reverse geocoding: neighbourhood (or hamlet), city, `cc`, and `state.sub` (`ISO3166-2-lvl4`, e.g. `GB-SCT`, which picks the UK register). Area cards use zoom 14, 12 (skipped when zoom 14 is already a town or city) and 10, closest first. |
 | Wikipedia | Geosearch and extracts in the user's language and the local one |
 | Wikivoyage | Reads the 2 nearest destination articles per language (up to 3 languages) and parses `{{see}}`/`{{do}}`/`{{listing}}`/`{{vCard}}`/`{{voir}}`… templates with coordinates. History mode takes sights; Nature mode takes outdoor keywords. A match adds "Wikivoyage: …" to that card. |
-| Wikimedia Commons | Geosearch for files (ns 6), photos from before 1950 first; used as a fallback thumbnail for a matching card. Only standard thumbnail widths (250/330/500/960/1280) work; others give 400. |
+| Wikimedia Commons | Geosearch for files (ns 6), photos from before 1950 first; used as a fallback thumbnail for a matching card (same name within 60 m), for Then & now and for old photos on the area card's timeline. The "Photos around here" gallery (History area card, Nature land card) was removed in 3.36.4: the owner found it showed too many personal photos. Only standard thumbnail widths (250/330/500/960/1280) work; others give 400. |
 | OSM tiles, Esri imagery, OpenTopoMap | Street, Satellite and Terrain layers |
 | Macrostrat tiles plus national geology | Geology layer: BGS (GB), GSJ (JP, max zoom 13), Geoscience Australia, BRGM (FR, **unverified**, it blocks the sandbox) |
 

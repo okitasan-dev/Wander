@@ -709,7 +709,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.36.3">
+<link rel="stylesheet" href="styles.css?v=3.36.4">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -970,7 +970,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.36.3"></script>
+<script src="common.js?v=3.36.4"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2423,12 +2423,6 @@ function matchPhotos(){
     if(hit) it.thumb = hit.thumb;
   }
 }
-function photosHTML(){
-  const ph = state.photos && state.photos.list; if(!ph || !ph.length) return '';
-  const old = ph.filter(x => x.year && x.year < 1950).length;
-  return `<p class="ldesc">${ph.length} photos on Wikimedia Commons were taken within ${esc(fmtDist(Math.min(Math.max(state.radius, 400), 2000)))}${old ? `, ${old} of them before 1950 (shown first)` : ''}. Tap one for its author and licence.</p>`
-    + speciesRow(ph.map(x => `<a class="sp photo" target="_blank" rel="noopener" href="${esc(x.url)}"><img loading="lazy" alt="" src="${esc(x.thumb)}" onerror="this.outerHTML='<span class=ph></span>'"><b>${esc(x.title)}</b><small>${x.year ? x.year : ''}</small></a>`));
-}
 
 /* Not places: articles about a chain, company, organization, agency, sports team or tournament (Acapulco, In-N-Out, the
    Onassis Foundation, the LAPD, the LA Open…) are pinned to one branch, an office or a venue, so they turned up as places.
@@ -2991,7 +2985,6 @@ function natureAreaHTML(){
     + (liP && liP.loading ? gload : `<p class="ldesc">${li.total.toLocaleString()} ${esc(groupNoun(LIFE_GROUPS, liP ? natGroup.life : ''))} recorded within ${esc(fmtDist(n.speciesRadius))} on iNaturalist${(liP ? li.gbif : n.gbif) && (liP ? li.gbif : n.gbif).species ? `, and ${gbifCount(liP ? li.gbif : n.gbif)} in GBIF's records from museums, surveys, eBird and more` : ''}. Seen most often:</p>`
     + speciesRow(li.list.map(sp => `<a class="sp" target="_blank" rel="noopener" href="${esc(sp.url)}">${spTick(sp)}${sp.photo ? `<img loading="lazy" alt="" src="${esc(sp.photo)}" onerror="this.outerHTML='<span class=ph></span>'">` : '<span class="ph"></span>'}`
       + `<b>${esc(sp.common)}</b><i>${esc(sp.sci)}</i><small>${sp.group ? esc(sp.group) + ' · ' : ''}${sp.count.toLocaleString()} ${sp.src === 'gbif' ? 'records · GBIF' : 'sightings'}</small></a>`))) + `</section>`;
-  if(state.photos && state.photos.list.length) layers += `<section class="layer"><h4>Photos around here</h4>${photosHTML()}</section>`;
   if(n.loading) layers += skelHTML('Reading the ground…', 4);
   else if(!layers) layers = `<p class="ldesc">No geology, elevation or species records came back for this spot. An AI guide (the sparkles button) can fill these in.</p>`;
   if(!n.loading && !ag && !svc) layers += `<p class="lsrc">No geologic map answered for this spot. Make an AI guide to fill in the bedrock from local surveys.</p>`;
@@ -3626,7 +3619,6 @@ function areaHTML(it, idx){
     ${facts?`<dl class="factgrid">${facts}</dl>`:''}
     ${loading}
     ${more?`<div class="more">${more}</div>`:''}
-    ${idx === 0 && state.photos && state.photos.list.length ? `<div class="more"><h4>Photos around here</h4>${photosHTML()}</div>` : ''}
     <div class="actions">${actions}</div>
   </article>`;
 }
