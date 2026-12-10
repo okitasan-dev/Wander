@@ -12,5 +12,14 @@ const {chromium}=require('playwright');
   await pg.evaluate(()=>document.querySelectorAll('details.sheet').forEach(x=>x.open=false)); await pg.click('#gpsBtn'); await pg.waitForTimeout(500); await st('after tap 2');
   await ctx.setGeolocation({latitude:34.19, longitude:-118.32}); await pg.waitForTimeout(1500); await st('moved while off'); console.log('status:', await pg.$eval('#status', e=>e.textContent));
   await pg.evaluate(()=>document.querySelectorAll('details.sheet').forEach(x=>x.open=false)); await pg.click('#gpsBtn'); await pg.waitForTimeout(1500); await st('after tap 3');
+  // 3.48.2: explore far away, drag the map, then the GPS button brings the map back to the dot, not just the dot
+  await pg.evaluate(()=>setManual(35.0037, 135.7756)); await pg.waitForTimeout(800);
+  const box = await pg.$eval('#map', e=>{ const r=e.getBoundingClientRect(); return {x:r.x+r.width/2, y:r.y+r.height/2}; });
+  await pg.mouse.move(box.x, box.y); await pg.mouse.down(); await pg.mouse.move(box.x+120, box.y+60, {steps:6}); await pg.mouse.up(); await pg.waitForTimeout(300);
+  console.log('after drag follow', await pg.evaluate(()=>M.follow));
+  await pg.evaluate(()=>document.querySelectorAll('details.sheet').forEach(x=>x.open=false)); await pg.click('#gpsBtn'); await pg.waitForTimeout(2000);
+  const back = await pg.evaluate(()=>{ const c=M.map.getCenter(); return {d: Math.round(hav({lat:c.lat, lon:c.lng}, state.pos)), follow: M.follow, pos: [state.pos.lat, state.pos.lon]}; });
+  console.log('after GPS tap from exploring', JSON.stringify(back));
+  console.log(back.d < 50 && back.follow && Math.abs(back.pos[0]-34.19) < .001 ? 'PASS map back on the dot' : 'FAIL map not back on the dot');
   console.log('errors', errs); await b.close(); if(srv && srv.close) srv.close(); process.exit(0);
 })();
