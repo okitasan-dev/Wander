@@ -1,6 +1,6 @@
 // Tools above the list. Walk a loop: up to 9 places within the radius, the most notable first, in a short loop from where you are,
 // as Google Maps walking directions (hidden types and places built after the year slider's year left out). What stood here…:
-// the year slider (History) fades places built later on the list and the map, keeps undated ones marked, and Back to today.
+// the year slider (History) shows only what stood in that year (built later and undated fold away), and Back to today.
 const {chromium} = require('playwright');
 const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
 const LAT = 34.1425, LON = -118.2551;
@@ -45,23 +45,44 @@ const LAT = 34.1425, LON = -118.2551;
   ok('a hidden source is left out of the walk (7 OpenStreetMap places left)', w2 === 7);
   await pg.evaluate(() => { state.hiddenSrc = new Set(); render(); });
 
-  // What stood here in 1900
+  // What stood here in 1900 (3.36.7): only what stood then, in the list and on the map; built later and undated fold away at the end
+  await pg.evaluate(() => { localStorage.setItem('wander.featured', 'true'); state.items.get('Q713').thumb = 'https://upload.wikimedia.org/x/250px-a.jpg'; render(); });   // a featured place (built 1980)
+  ok('before: a featured card shows', await pg.evaluate(() => !!document.querySelector('#listWrap .feat')));
   await pg.click('[data-tool="then"]'); await pg.waitForTimeout(300);
-  const t = await pg.evaluate(() => ({panel: document.querySelector('.then-panel') && document.querySelector('.then-panel').textContent, later: [...document.querySelectorAll('#listWrap article.later')].length,
-    laterPins: [...document.querySelectorAll('.leaflet-marker-pane .pin.later')].length, undated: [...document.querySelectorAll('.src.undated')].length,
-    walk: new URL(document.querySelector('#lgTools a[data-tool="walk"]').href).searchParams.get('waypoints').split('|').length}));
-  console.log(JSON.stringify(t));
-  ok('In 1900: places built after 1900 are faded on the list (8 of them: 1910–1980)', t.later === 8);
-  ok('…and on the map', t.laterPins === 8);
-  ok('the undated place is kept and marked "date unknown"', t.undated === 1);
-  ok('the panel says what is faded', /What stood here in 1900/.test(t.panel) && /8 places built later are faded/.test(t.panel) && /1 with no known date/.test(t.panel));
-  ok('the walk leaves out places built later', t.walk === 6);
+  const look = () => pg.evaluate(() => ({panel: document.querySelector('.then-panel') && document.querySelector('.then-panel p').textContent,
+    cards: [...document.querySelectorAll('#listWrap article.card:not(.area)')].map(a => a.dataset.key), later: document.querySelectorAll('#listWrap article.later').length,
+    pins: [...document.querySelectorAll('.leaflet-marker-pane .pin')].length + [...document.querySelectorAll('.leaflet-marker-pane .pin-group')].reduce((n, g) => n + +g.textContent, 0),
+    groups: [...document.querySelectorAll('.then-group .then-gh')].map(b => b.textContent.trim() + '|' + b.getAttribute('aria-expanded')), feat: !!document.querySelector('#listWrap .feat'),
+    walk: new URL(document.querySelector('#lgTools a[data-tool="walk"]').href).searchParams.get('waypoints').split('|').length,
+    sticky: getComputedStyle(document.querySelector('.tools')).position}));
+  let t = await look(); console.log(JSON.stringify(t));
+  ok('In 1900: only the 5 places standing then are in the list', t.cards.length === 5 && t.later === 0);
+  ok('…and on the map (5 pins)', t.pins === 5);
+  ok('built later (8) and no known date (1) fold into two closed rows at the end', t.groups.length === 2 && /^Built after 1900\s*8\|false$/.test(t.groups[0]) && /^No known date\s*1\|false$/.test(t.groups[1]));
+  ok('the panel sums it up, its counts opening the folds', /^5 stood here · 8 built later · 1 no known date/.test(t.panel) && /Back to today/.test(t.panel));
+  ok('the featured card steps aside', !t.feat);
+  ok('the panel stays at the top while scrolling', t.sticky === 'sticky');
+  ok('the walk uses only what stood then', t.walk === 5);
+  await pg.evaluate(() => window.scrollTo(0, 600)); await pg.waitForTimeout(200);
+  await pg.screenshot({path: require('./paths').OUT + '/then-1900.png'});
+  // a count in the panel opens its fold: the 8 later places, faded, numbered on, their pins back
+  await pg.click('.then-panel [data-then-show="later"]'); await pg.waitForTimeout(500);
+  t = await look(); console.log(JSON.stringify(t));
+  ok('tapping "8 built later" opens that fold: 8 faded cards after the 5, their pins back (13)', t.cards.length === 13 && t.later === 8 && t.pins === 13 && /\|true$/.test(t.groups[0]));
+  await pg.screenshot({path: require('./paths').OUT + '/then-later.png'});
+  await pg.click('.then-group [data-then-show="later"]'); await pg.waitForTimeout(300);
+  ok('tapping the fold\'s row closes it again', (await look()).cards.length === 5);
+  // ‹ −10 / +10 ›
+  await pg.click('[data-then-step="10"]'); await pg.waitForTimeout(300);
+  t = await look();
+  ok('+10 makes it 1910: one more place stood (6)', await pg.evaluate(() => document.querySelector('.then-panel label b').textContent === '1910') && t.cards.length === 6);
+  await pg.click('[data-then-step="-10"]'); await pg.waitForTimeout(300);
   await pg.evaluate(() => { const r = document.querySelector('#thenYear'); r.value = '1945'; r.dispatchEvent(new Event('input', {bubbles: true})); }); await pg.waitForTimeout(300);
-  const t2 = await pg.evaluate(() => ({later: document.querySelectorAll('#listWrap article.later').length, label: document.querySelector('.then-panel b').textContent, btn: document.querySelector('[data-tool="then"]').getAttribute('aria-label'), _x: document.querySelector('[data-tool="then"]').textContent}));
-  ok('moving the slider to 1945 fades fewer (4: 1950–1980) and says the year', t2.later === 4 && t2.label === '1945' && /What stood here in 1945/.test(t2.btn));
+  const t2 = await pg.evaluate(() => ({cards: document.querySelectorAll('#listWrap article.card:not(.area)').length, label: document.querySelector('.then-panel b').textContent, btn: document.querySelector('[data-tool="then"]').getAttribute('aria-label')}));
+  ok('moving the slider to 1945 shows more (9 stood; 4 built later)', t2.cards === 9 && t2.label === '1945' && /What stood here in 1945/.test(t2.btn));
   await pg.click('[data-tool="then-off"]'); await pg.waitForTimeout(300);
-  const t3 = await pg.evaluate(() => ({later: document.querySelectorAll('#listWrap article.later').length, panel: !!document.querySelector('.then-panel')}));
-  ok('Back to today: nothing faded, panel closed', t3.later === 0 && !t3.panel);
+  const t3 = await pg.evaluate(() => ({later: document.querySelectorAll('#listWrap article.later').length, cards: document.querySelectorAll('#listWrap article.card:not(.area)').length, panel: !!document.querySelector('.then-panel'), groups: document.querySelectorAll('.then-group').length, feat: !!document.querySelector('#listWrap .feat')}));
+  ok('Back to today: every place back, nothing faded, no folds, featured card back', t3.later === 0 && t3.cards === 14 && !t3.panel && !t3.groups && t3.feat);
   await pg.evaluate(() => setMode('nature')); await pg.waitForTimeout(500);
   ok('Nature mode has no year slider', await pg.evaluate(() => !document.querySelector('[data-tool="then"]')));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);

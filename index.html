@@ -271,8 +271,21 @@ svg{flex:none}
 .tools .tool{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;color:var(--brass);padding:7px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface)}
 .tools .tool small{font-size:12.5px;color:var(--muted);font-weight:400}
 .tools .tool[aria-expanded="true"]{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
-.tools:has(.then-panel){margin-top:12px}
-.then-panel{flex-basis:100%;padding:10px 12px;border-radius:12px;background:var(--brass-soft);font-size:13.5px;color:var(--muted)}
+.tools:has(.then-panel){margin-top:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding-top:6px;margin-bottom:4px}   /* stays at the top while you scroll */
+.then-panel{flex-basis:100%;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--brass) 10%,var(--ground));box-shadow:0 4px 14px rgba(0,0,0,.12);font-size:13.5px;color:var(--muted)}
+.then-top{display:flex;align-items:center;gap:8px}
+.then-top label{flex:1}
+.then-steps{display:inline-flex;gap:4px}
+.then-steps button{font-size:12.5px;font-weight:600;color:var(--brass);padding:5px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--brass) 40%,transparent)}
+.then-panel p b{color:var(--ink);font-weight:600}
+.then-fold{color:var(--brass);font-weight:600;font-size:13.5px;padding:2px 0;text-decoration:underline;text-underline-offset:2px}
+.then-panel p .then-off{float:right}
+.then-group{margin:14px 20px 0}
+.then-gh{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:12px;border:1px dashed var(--rule);color:var(--muted);font-size:14px;text-align:left}
+.then-gh span{flex:1}
+.then-gh b{color:var(--ink)}
+.then-gh svg{color:var(--brass);transition:transform .2s}
+.then-gh[aria-expanded="true"] svg{transform:rotate(180deg)}
 .then-panel label{display:block;color:var(--ink);font-size:14.5px}
 .then-panel label b{font:600 18px/1.2 var(--serif);color:var(--brass)}
 .then-panel input[type=range]{width:100%;margin:8px 0 2px;accent-color:var(--brass)}
@@ -713,7 +726,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.36.6">
+<link rel="stylesheet" href="styles.css?v=3.37.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -974,7 +987,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.36.6"></script>
+<script src="common.js?v=3.37.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1019,6 +1032,7 @@ const store = {
 };
 const navLang = (navigator.language||'en').split('-')[0].toLowerCase();
 const state = {
+  thenShow: new Set(),
   pos:null, lastLoad:null, lastLoadTime:0, loading:false, gen:0, watchId:null, manual:false,
   items:new Map(), area:[], areaKey:'', place:'', langs:[],
   userLang: store.get('userLang', UI_LANGS.includes(navLang)?navLang:'en'),
@@ -3802,24 +3816,29 @@ function toolIconsHTML(rows){
   const then = hist ? `<button type="button" class="lg-btn lg-tool" data-tool="then" aria-expanded="${y != null}" aria-label="${esc(tl)}" title="${esc(tl)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg></button>` : '';
   return walk + then;
 }
-function toolsHTML(rows){
+/* What stood here… (3.36.7, redesigned with the owner): while the slider is on, the list and the map show only what stood in that
+   year. Places built later, and places with no known date, fold into two rows at the end of the list (tap to show them, faded);
+   their pins leave the map. The panel stays pinned at the top while you scroll, with ‹ −10 and +10 › for exact years and a
+   summary whose counts open those folds. The featured card steps aside. state.thenShow: which folds are open. */
+function toolsHTML(all){
   const hist = state.mode === 'history', y = state.thenYear;
-  if(!rows.length || !hist || y == null) return '';
-  let panel = '';
-  if(hist && y != null){
-    const ys = rows.map(r => r.it._yr).filter(v => v != null);
-    const lo = Math.max(-1000, Math.floor(Math.min(TL_NOW - 100, ...ys) / 50) * 50), n = rows.filter(r => r.it._later).length, unk = rows.filter(r => r.it._yr == null).length;
-    panel = `<div class="then-panel"><label for="thenYear">What stood here in <b>${esc(fmtYear(y))}</b></label>`
-      + `<input type="range" id="thenYear" min="${lo}" max="${TL_NOW}" step="1" value="${y}" aria-label="Year">`
-      + `<p>${n ? `${n} place${n === 1 ? '' : 's'} built later ${n === 1 ? 'is' : 'are'} faded` : 'Everything here was already standing'}${unk ? ` · ${unk} with no known date stay` : ''}. <button type="button" data-tool="then-off">Back to today</button></p></div>`;
-  }
+  if(!all.length || !hist || y == null) return '';
+  const ys = all.map(r => r.it._yr).filter(v => v != null);
+  const lo = Math.max(-1000, Math.floor(Math.min(TL_NOW - 100, ...ys) / 50) * 50);
+  const n = all.filter(r => r.it._later).length, unk = all.filter(r => r.it._yr == null).length, stood = all.length - n - unk;
+  const fold = (k, txt) => `<button type="button" class="then-fold" data-then-show="${k}" aria-expanded="${state.thenShow.has(k)}">${txt}</button>`;
+  const panel = `<div class="then-panel"><div class="then-top"><label for="thenYear">What stood here in <b>${esc(fmtYear(y))}</b></label>`
+    + `<span class="then-steps"><button type="button" data-then-step="-10" aria-label="10 years earlier">‹ −10</button><button type="button" data-then-step="10" aria-label="10 years later">+10 ›</button></span></div>`
+    + `<input type="range" id="thenYear" min="${lo}" max="${TL_NOW}" step="1" value="${y}" aria-label="Year">`
+    + `<p><b>${stood} stood here</b>${n ? ' · ' + fold('later', `${n} built later`) : ''}${unk ? ' · ' + fold('unk', `${unk} no known date`) : ''}`
+    + `<button type="button" class="then-off" data-tool="then-off">Back to today</button></p></div>`;
   return `<div class="tools" data-key="tools">${panel}</div>`;
 }
 /* ---------- Featured card: the most notable place within a short walk that has a photo, large at the top (Settings → Show) ---------- */
 const showFeat = () => store.get('featured', true);
 const bigThumb = u => String(u || '').replace(/\/(\d+)px-/, (m, w) => +w < 960 ? '/960px-' : m).replace(/([?&]width=)\d+/, '$1960');   // Wikimedia's standard 960 px width
 function featuredHTML(rows){
-  if(!showFeat() || !rows.length) return '';
+  if(!showFeat() || !rows.length || (state.mode === 'history' && state.thenYear != null)) return '';   // not while What stood here… is on
   const near = Math.max(WALK, state.sight), pool = rows.filter(r => r.it.thumb && !r.it._later && r.d <= state.radius);
   const pick = (pool.filter(r => r.d <= near).length ? pool.filter(r => r.d <= near) : pool).sort((a, b) => walkScore(b) - walkScore(a) || a.d - b.d)[0];
   if(!pick) return '';
@@ -3836,8 +3855,16 @@ document.addEventListener('click', e => { const f = e.target.closest('[data-feat
 const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tool]'); if(!t) return;
-  if(t.dataset.tool === 'then'){ state.thenYear = state.thenYear == null ? 1900 : null; render(); oldMapYearSoon(); }
-  if(t.dataset.tool === 'then-off'){ state.thenYear = null; render(); oldMapYearSoon(); }
+  if(t.dataset.tool === 'then'){ state.thenYear = state.thenYear == null ? 1900 : null; state.thenShow.clear(); render(); oldMapYearSoon(); }
+  if(t.dataset.tool === 'then-off'){ state.thenYear = null; state.thenShow.clear(); render(); oldMapYearSoon(); }
+});
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-then-step]');
+  if(st && state.thenYear != null){ const r = $('#thenYear'); state.thenYear = Math.max(+(r ? r.min : -1000), Math.min(TL_NOW, state.thenYear + +st.dataset.thenStep)); render(); oldMapYearSoon(); return; }
+  const f = e.target.closest('[data-then-show]'); if(!f) return;
+  const k = f.dataset.thenShow; if(state.thenShow.has(k)) state.thenShow.delete(k); else state.thenShow.add(k);
+  render();
+  if(state.thenShow.has(k) && !f.closest('.then-group')){ const g = document.querySelector(`.then-group[data-key="then-${k}"]`); if(g) g.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 });
 document.addEventListener('input', e => { if(e.target.id === 'thenYear'){ state.thenYear = +e.target.value; renderSoonFast(); oldMapYearSoon(); } });
 // the US old map shows the edition nearest the slider's year: redrawn once the slider rests
@@ -3861,11 +3888,27 @@ function render(){
   if(hiddenCount) rows.splice(0, rows.length, ...rows.filter(r=>!isHidden(r)));
   rows.forEach(r=>{ r.band = r.d > state.radius*1.3 ? 3 : bandOf(r.d); r.it._later = state.mode === 'history' && laterThan(r.it, state.thenYear); });
   state.nearby = rows;
+  // What stood here…: only what stood in that year; built later and undated fold into two rows at the end (see toolsHTML)
+  const allRows = rows.slice(), thenOn = state.mode === 'history' && state.thenYear != null;
+  let foldHTML = '';
+  if(thenOn){
+    const later = rows.filter(r=>r.it._later), unk = rows.filter(r=>!r.it._later && r.it._yr == null);
+    rows.splice(0, rows.length, ...rows.filter(r=>!r.it._later && r.it._yr != null));
+    const group = (k, list, title) => { if(!list.length) return; const open = state.thenShow.has(k);
+      foldHTML += `<div class="then-group" data-key="then-${k}"><button type="button" class="then-gh" data-then-show="${k}" aria-expanded="${open}"><span>${title}</span><b>${list.length}</b>`
+        + `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>`;
+      if(open) list.forEach(r=>{ rows.push(r); foldHTML += cardHTML(r.it, {num: rows.length, band: r.band, later: true, undated: k === 'unk'}); }); };
+    group('later', later, `Built after ${fmtYear(state.thenYear)}`);
+    group('unk', unk, 'No known date');
+  }
   let html = '', band = -1;
   rows.forEach((r, i)=>{
-    if(r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band).length); }
-    html += cardHTML(r.it, {num:i+1, band:r.band, later: r.it._later, undated: state.mode === 'history' && state.thenYear != null && r.it._yr == null});
+    if(thenOn && (r.it._later || r.it._yr == null)) return;   // drawn in their fold
+    if(r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band && !(thenOn && (x.it._later || x.it._yr == null))).length); }
+    html += cardHTML(r.it, {num:i+1, band:r.band});
   });
+  if(thenOn && !html) html = `<div class="empty">Nothing here has a known date before ${esc(fmtYear(state.thenYear))}. Slide later, or open the folds below.</div>`;
+  html += foldHTML;
   const SRC_NAMES = MD().names, CL = CATS[state.mode === 'nature' ? 'nature' : 'history'];
   const far = farRows(), farOff = far.filter(r=>state.hiddenSrc.has(r.it.topic) && farFilterOK(r));   // Excursions switched off with their chips
   const offNames = [...[...state.hiddenCat].filter(c=>perCat[c]).map(c=>CL.labels[c]), ...[...state.hiddenSrc].filter(x=>present.has(x)).map(x=>SRC_NAMES[x]),
@@ -3873,7 +3916,7 @@ function render(){
   const offCount = hiddenCount + farOff.length;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
   const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
-  morphHTML($('#listWrap'), note + toolsHTML(rows) + featuredHTML(rows) + (rows.length ? html
+  morphHTML($('#listWrap'), note + toolsHTML(allRows) + featuredHTML(rows) + (rows.length ? html
     : (state.loading ? '' : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
