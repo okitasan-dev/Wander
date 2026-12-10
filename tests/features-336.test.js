@@ -72,8 +72,8 @@ const LAT = 35.0037, LON = 135.7788;
   const askBtns = await pg.evaluate(() => [...document.querySelectorAll('article[data-key="Q905"] [data-act="ask"]')].map(b => ({ai: b.dataset.ai, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icon: !!b.querySelector('svg'),
     link: b.tagName === 'A' && b.target === '_blank' && /noopener/.test(b.rel), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height)})));
   console.log(JSON.stringify(askBtns));
-  ok('two round icon buttons, Claude and ChatGPT, side by side (no words, named for screen readers)', askBtns.length === 2 && askBtns[0].ai === 'claude' && askBtns[1].ai === 'gpt'
-    && askBtns.every(b => b.icon && !b.text) && /Ask Claude/.test(askBtns[0].label) && /Ask ChatGPT/.test(askBtns[1].label));
+  ok('two round icon buttons, ChatGPT first, then Claude, side by side (no words, named for screen readers)', askBtns.length === 2 && askBtns[0].ai === 'gpt' && askBtns[1].ai === 'claude'
+    && askBtns.every(b => b.icon && !b.text) && /Ask ChatGPT/.test(askBtns[0].label) && /Ask Claude/.test(askBtns[1].label));
   ok('…real links opening a new tab (not window.open, which left a blank window behind on iPhone), still round icons', askBtns.every(b => b.link && b.w >= 30 && b.w <= 40 && b.h >= 28 && b.h <= 40));
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="claude"]').click()); await pg.waitForTimeout(200);
   const q = opened.length ? decodeURIComponent(opened[0].split('?q=')[1] || '') : '';
