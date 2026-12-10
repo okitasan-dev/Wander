@@ -786,7 +786,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.48.2">
+<link rel="stylesheet" href="styles.css?v=3.49.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1052,7 +1052,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.48.2"></script>
+<script src="common.js?v=3.49.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1193,6 +1193,17 @@ async function loadOldMaps(){
     OLDMAPS.set(k, {town: state.city, all: 'https://www.loc.gov/collections/sanborn-maps/?' + new URLSearchParams({fa}), years: [...by.values()].sort((a, b) => a.year - b.year)});
   }
   state.oldMaps = OLDMAPS.get(k);
+}
+/* Wikipedia list articles found nearby (3.49.0): not places, so they're links on the first area card ("People from Glendale, California"). */
+function listsHTML(){
+  const ul = state.userLang, seen = new Set();
+  const rows = [...state.items.values()].filter(it => it.list && (!state.pos || it.lat == null || hav(state.pos, it) <= 10000)).map(it => {
+    const v = it.versions[ul] || Object.values(it.versions || {})[0]; if(!v || !v.url || seen.has(v.title)) return null; seen.add(v.title);
+    const lang = it.versions[ul] ? ul : Object.keys(it.versions)[0];
+    return {v, lang, name: cap(v.title.replace(/^lists? of /i, ''))};
+  }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  if(!rows.length) return '';
+  return `<h4>Lists about this area</h4><ul class="factoids lists">${rows.map(r => `<li lang="${esc(r.lang)}"><a target="_blank" rel="noopener" href="${esc(r.v.url)}">${esc(r.name)}</a>${r.lang !== ul ? ` <span class="lang">(${esc(langName(r.lang))})</span>` : ''}</li>`).join('')}</ul>`;
 }
 function oldMapsHTML(ag){
   const om = state.oldMaps && state.oldMaps.years.length ? state.oldMaps : null, ai = (ag && ag.oldMaps) || [];
@@ -1402,6 +1413,7 @@ async function loadNearby(lat, lon, live = () => true){
       if(!it){ it = {key, qid, versions:{}, lat:p.coordinates[0].lat, lon:p.coordinates[0].lon, isNew: state.loads>0, addedAt:Date.now()}; state.items.set(key,it); added++; }
       it.versions[lang] = {title:p.title, extract:p.extract||'', url:p.fullurl};
       delete it.src;  // now backed by a Wikipedia article
+      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.49.0: a list article is not a place
       if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
       const ll = (p.langlinks||[]).find(x=>x.lang===ul);
       if(lang!==ul && ll) it.userTitle = ll.title || ll['*'];
@@ -2569,7 +2581,11 @@ function matchPhotos(){
    its place type and stays), unless it is listed heritage, or its intro says this is the first, original or flagship location
    here, or a historic building or landmark (chainKeep). Checked as Wikipedia cards arrive (chainCheck), so they never show,
    and again for every other card in loadFacts. it.chain marks a skipped card. */
-const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q18608583 wd:Q157031';   // chain, law enforcement agency, sports team, sports club, recurring sporting event, foundation (and every subclass)
+const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q18608583 wd:Q157031 wd:Q13406463';   // chain, law enforcement agency, sports team, sports club, recurring sporting event, foundation, Wikimedia list article (and every subclass)
+/* 3.49.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
+   out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
+   instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
+const LIST_TITLE = /^(lists? of |liste (der|des|de|di|von|over) |lista (de|di|dos|das) |lijst van |список )|一覧$|列表$|목록$/i;
 const CHAIN_ONLY_TYPES = 'wd:Q4830453 wd:Q783794 wd:Q6881511 wd:Q891723 wd:Q658255 wd:Q431289 wd:Q167270 wd:Q43229 wd:Q163740 wd:Q79913 wd:Q327333 wd:Q2659904 wd:Q2990946';
    // business, company, enterprise, public company, subsidiary, brand, trademark, organization, nonprofit, NGO, government agency, government organization, golf tournament
 function chainKeep(it){
@@ -2595,8 +2611,10 @@ async function chainCheck(items){
     {
       const by = new Map();   // QID → {types: Map(type → not-a-place?), listed}
       for(const b of rows){ const id = b.item.value.split('/').pop(), e = by.get(id) || {types: new Map(), listed: b.listed && b.listed.value === 'true'}; by.set(id, e);
-        if(b.t){ const t = b.t.value.split('/').pop(); e.types.set(t, e.types.get(t) || !!b.root || direct.has(t)); } }
+        if(b.t){ const t = b.t.value.split('/').pop(); e.types.set(t, e.types.get(t) || !!b.root || direct.has(t)); }
+        if(b.root && b.root.value.endsWith('/Q13406463')) e.list = true; }
       for(const it of part){ const e = by.get(it.qid); if(!e) continue; it.chainChecked = true;
+        if(e.list){ it.list = it.chain = true; hid++; continue; }
         if(e.types.size && [...e.types.values()].every(Boolean) && !e.listed && !chainKeep(it)){ it.chain = true; hid++; } }
     }
   }));
@@ -2739,7 +2757,7 @@ function startGPS(){
   if(!('geolocation' in navigator)){ setStatus('This browser has no location access. Type a place in the Go box instead.'); return; }
   if(!window.isSecureContext){ setStatus('GPS needs the page to be opened over https://. Type a place in the Go box instead, or host the file (see notes).'); $('#placeInput').focus(); return; }
   stopGPS(); state.manual=false; state.remote=false; updateExplore();
-  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.48.2: after exploring and panning, follow was left off)
+  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.49.0: after exploring and panning, follow was left off)
   setStatus('<span class="spin"></span>Getting your location…');
   state.watchId = navigator.geolocation.watchPosition(
     p => onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
@@ -3922,6 +3940,7 @@ function areaHTML(it, idx){
   }
   if(ag) more = guideHTML(ag, {summary: true, name: true, noTl: true}) + more;
   more += factoidsHTML(d.factoids);
+  if(idx === 0) more += listsHTML();
   if(idx === 0) more += oldMapsHTML(ag);   // 3.40.0: old maps of this town (Library of Congress) and the AI guide's
   const loading = d.loading ? skelHTML(`Gathering facts about ${head.title}…`, 4) : '';
   let actions = toggle + (idx===0 ? `<button data-act="guide" data-key="${k}">AI guide</button>` : '');
@@ -4932,7 +4951,7 @@ $('#bkFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.
 bkNote();
 
 // The map shows where you're exploring when it isn't where you are
-// 3.48.2 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
+// 3.49.0 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
 // GPS button brings you back (it stops the search and starts GPS, as Back to me did). Kept as a no-op for the code that calls it.
 function updateExplore(){}
 
