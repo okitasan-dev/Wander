@@ -1,13 +1,15 @@
-// Settings → Appearance → Style: Wander, iOS style, Material style (styles.css). Wander by default; a choice applies at once
-// (colours, fonts, category colours, status bar), is remembered and drawn right from the first frame after a reload, follows
-// Appearance's dark mode and Nature mode, reaches the place page, and Wander again takes it all back.
+// Settings → Appearance → Style: iOS style or Material style (styles.css; Wander's own look went in 3.47.0). iOS by default and for
+// an old saved "wander"; a choice applies at once (colours, fonts, category colours, status bar), is remembered and drawn right
+// from the first frame after a reload, follows Appearance's dark mode and Nature mode, reaches the place page; Wander's fonts
+// are no longer loaded.
 const {chromium} = require('playwright');
 const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
 (async () => {
   const srv = await require('./serve.js')(8795);
   const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block', colorScheme: 'light'});
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
-  await pg.route(/^https?:\/\//, r => { const h = new URL(r.request().url()).hostname;
+  const fontsAsked = [];
+  await pg.route(/^https?:\/\//, r => { const h = new URL(r.request().url()).hostname; if(/fonts\.googleapis/.test(h)) fontsAsked.push(r.request().url());
     if(h === 'localhost' || /cdnjs|tile\.openstreetmap|fonts\./.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
     if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
@@ -22,17 +24,14 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.evaluate(() => setManual(34.1425, -118.2551)); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
   await pg.evaluate(() => { state.items.clear(); state.items.set('Q1', {key: 'Q1', qid: 'Q1', lat: 34.1428, lon: -118.2551, versions: {en: {title: 'Church of St. Mark', extract: 'A church.', url: '#'}},
     facts: ['Church building'], factsLoaded: true, chainChecked: true}); render(); }); await pg.waitForTimeout(400);
-  const w = await look(); console.log(JSON.stringify(w));
-  ok('Wander by default: no style class, its own colours and status bar', !/st-/.test(w.cls) && w.ground === '#E6E9E4' && w.accent === '#8A672B' && w.bar === '#E6E9E4');
-  ok('…a religious site\'s pin in Wander\'s purple', w.pin === 'rgb(122, 78, 140)');
-  ok('the Style choice sits in Settings, set to Wander', await pg.evaluate(() => { const s = document.querySelector('#uiStyle'); return s && s.value === 'wander' && [...s.options].map(o => o.text).join() === 'Wander,iOS style,Material style'; }));
-
-  await sel('#uiStyle', 'ios'); await pg.waitForTimeout(300);
   const i = await look(); console.log(JSON.stringify(i));
-  ok('iOS style at once: grey ground, indigo, the system font, a grey status bar', /st-ios/.test(i.cls) && i.ground === '#F2F2F7' && i.accent === '#5856D6' && /-apple-system|SF Pro/.test(i.font) && i.bar === '#F2F2F7');
+  ok('the Style choice in Settings offers only iOS style and Material style, set to iOS', await pg.evaluate(() => { const s = document.querySelector('#uiStyle'); return s && s.value === 'ios' && [...s.options].map(o => o.text).join() === 'iOS style,Material style'; }));
+  ok('…Wander\'s fonts (Source Serif, Schibsted Grotesk) are not loaded', !fontsAsked.some(u => /Schibsted|Source\+Serif/.test(u)) && await pg.evaluate(() => !document.querySelector('link[href*="Schibsted"]')));
+  ok('iOS style by default: grey ground, indigo, the system font, a grey status bar', /st-ios/.test(i.cls) && i.ground === '#F2F2F7' && i.accent === '#5856D6' && /-apple-system|SF Pro/.test(i.font) && i.bar === '#F2F2F7');
   ok('…cards are rounded', parseFloat(i.card) >= 20);
   ok('…the pin keeps its category, in Apple\'s purple', i.pin === 'rgb(137, 68, 171)');
-  ok('…remembered', await pg.evaluate(() => localStorage.getItem('wander.style') === '"ios"'));
+  await sel('#uiStyle', 'material'); await sel('#uiStyle', 'ios'); await pg.waitForTimeout(200);
+  ok('…remembered once chosen', await pg.evaluate(() => localStorage.getItem('wander.style') === '"ios"'));
   ok('…the timeline\'s eras in Apple\'s brighter hues (indigo to yellow)', await pg.evaluate(() => { const cs = getComputedStyle(document.documentElement);
     return ['--e0', '--e1', '--e2', '--e3', '--e4'].map(v => cs.getPropertyValue(v).trim()).join() === '#5856D6,#AF52DE,#FF2D55,#FF9500,#FFCC00'; }));
   ok('…the map ring takes the new accent', await pg.evaluate(() => M.ring && M.ring.options.color.trim() === '#5856D6'));
@@ -70,11 +69,11 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
     && getComputedStyle(document.documentElement).getPropertyValue('--brass').trim() === '#5856D6' && document.querySelector('meta[name="theme-color"][data-scheme="light"]').content === '#F9F9FB'));
   await pg.goto('http://localhost:8795/index.html'); await pg.waitForTimeout(500);
 
-  // back to Wander
-  await sel('#uiStyle', 'wander'); await pg.waitForTimeout(300);
+  // an old saved "wander" (from before 3.47.0) is iOS now, from the first frame
+  await pg.evaluate(() => localStorage.setItem('wander.style', '"wander"')); await pg.reload(); await pg.waitForTimeout(500);
   const w2 = await look();
-  ok('Wander again: everything back (class, colours, status bar, its own eras)', !/st-/.test(w2.cls) && w2.ground === '#E6E9E4' && w2.accent === '#8A672B' && w2.bar === '#E6E9E4'
-    && await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--e0').trim() === '#24076b'));
+  ok('an old saved Wander style opens as iOS style (class, colours, status bar), and Settings shows iOS', /st-ios/.test(w2.cls) && w2.ground === '#F2F2F7' && w2.accent === '#5856D6' && w2.bar === '#F2F2F7'
+    && await pg.evaluate(() => document.querySelector('#uiStyle').value === 'ios'));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();

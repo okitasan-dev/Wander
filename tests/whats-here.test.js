@@ -82,7 +82,7 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   ok('Photo & ask: the photo shows in the pin with a Send to AI button', await pg.evaluate(() => !document.querySelector('.spot-shot').hidden && !!document.querySelector('.spot-shot img') && document.querySelector('.spot-send').textContent === 'Send to AI'));
   await pg.click('.spot-send'); await pg.waitForTimeout(200);
   const sh = await pg.evaluate(() => window.__shared); console.log(JSON.stringify({files: sh && sh.files, text: sh && sh.text.slice(0, 160)}));
-  ok('…Send hands the photo and the question (read and translate any sign) to the share sheet', sh && sh.files.length === 1 && /read any sign or inscription in it and translate it/.test(sh.text) && /Akiya 1-chome/.test(sh.text) && /```json/.test(sh.text));
+  ok('…Send hands the photo and the question to the share sheet: read and translate any sign, then search further on what it mentions, with the location, in Japanese too', sh && sh.files.length === 1 && /read any sign or inscription in it and translate it/.test(sh.text) && /use what it says as leads \(the place's name, and the people, dates and events it mentions\): search further on them, with this location for context and in Japanese/.test(sh.text) && /Akiya 1-chome/.test(sh.text) && /```json/.test(sh.text));
   ok('…and the offer to add the answer is waiting', await pg.evaluate(() => store.get('spotPending', 0) > 0));
   // no share sheet with files: the question goes to the clipboard
   await pg.evaluate(() => { navigator.canShare = () => false; }); await pg.click('.spot-send'); await pg.waitForTimeout(200);

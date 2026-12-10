@@ -13,7 +13,7 @@ const {chromium} = require('playwright');
     return {open: $('#setMain').open, radiusShown: $('#radius').checkVisibility(), sum: $('#setSum').textContent, head: $('#setMain summary .sg-t').textContent,
       journalTop: Math.round(j.getBoundingClientRect().top - body.getBoundingClientRect().top), tilesShown: $('#jTabsA').getBoundingClientRect().bottom < innerHeight}; });
   let s = await look(); console.log(JSON.stringify(s));
-  ok('closed at first: "Search & display" with a summary (½ mi · 500 ft sight · Wander), the rows hidden', !s.open && !s.radiusShown && s.head === 'Search & display' && s.sum === '½ mi · 500 ft sight · Wander');
+  ok('closed at first: "Search & display" with a summary (½ mi · 500 ft sight · iOS style), the rows hidden', !s.open && !s.radiusShown && s.head === 'Search & display' && s.sum === '½ mi · 500 ft sight · iOS style');
   ok('Your journal comes right after it, its tiles on screen', s.journalTop < 200 && s.tilesShown);
   await pg.screenshot({path: require('./paths').OUT + '/settings-fold.png'});
   await pg.click('#setMain summary'); await pg.waitForTimeout(300);

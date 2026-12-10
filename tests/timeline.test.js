@@ -95,7 +95,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   ok('Open timeline: the full view, named for the area (no moments count under it), at its own best zoom (Tokoname: Centuries)', v.shown && v.title === 'Tokoname' && !v.count && v.zoom === 'Centuries'
     && await pg.evaluate(() => tlAutoZoom(TL.V.ev) === 'cen'));
   ok('…Japan\'s own periods beside the line (Edo, Meiji, Shōwa…) and centuries ("1900s")', ['Edo', 'Shōwa'].every(x => v.pers.includes(x)) && v.bands.includes('1900s'));
-  const ERA = process.env.WANDER_STYLE ? [/#FF9500/i, /#FFCC00/i] : [/#b37107/i, /#aaa812/i];   // iOS and Material: Apple's brighter hues (styles.css)
+  const ERA = [/#FF9500/i, /#FFCC00/i];   // iOS (the default since 3.47.0) and Material: Apple's brighter hues (styles.css)
   ok('…the line coloured by era', ERA[0].test(v.eg) && ERA[1].test(v.eg));
   ok('…moments as rows and groups, long empty stretches folded, Now at the end', v.rows >= 5 && v.groups >= 1 && v.folds >= 1 && /^Now · \d{4}$/.test(v.now));
   ok('…nothing scrolls sideways', v.sideways <= 0);
@@ -184,7 +184,7 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   // dark mode: the era colours change
   pg = await open('dark');
   await pg.goto('file://' + ROOT + '/index.html'); await pg.waitForTimeout(300);
-  ok('dark mode has its own era colours', await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--e0').trim()) === '#5f59bb');
+  ok('dark mode has its own era colours (iOS\'s night hues)', await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--e0').trim()) === '#5E5CE6');
   await pg.context().close();
 
   // the place page: the horizontal strip is gone; the preview opens the same view

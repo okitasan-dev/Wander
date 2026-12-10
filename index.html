@@ -7,8 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wander">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
 <title>Wander — local history around you</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
 <style>
@@ -784,7 +782,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.46.2">
+<link rel="stylesheet" href="styles.css?v=3.47.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -797,17 +795,20 @@ function applyAppearance(a){
   document.documentElement.style.colorScheme = a === 'dark' || a === 'light' ? a : '';   // form controls and scrollbars
 }
 try{ applyAppearance(JSON.parse(localStorage.getItem('wander.appearance')) || 'auto'); }catch(e){}
-/* Settings → Appearance → Style (wander.style): Wander, iOS style or Material style (styles.css). Set before the page is drawn. */
+/* Settings → Appearance → Style (wander.style): iOS style or Material style (styles.css). Set before the page is drawn.
+   3.47.0 (the owner): Wander's own look is no longer offered; a saved "wander" (or nothing) is iOS. The page's own CSS stays
+   underneath, as the two styles are written on top of it, but its fonts (Source Serif, Schibsted Grotesk) are no longer loaded. */
+const styleOf = v => v === 'material' ? 'material' : 'ios';
 const STYLE_THEME = {ios: ['#F2F2F7', '#000000'], material: ['#F9F9FB', '#121214']};   // the phone's status bar, light and dark
 const GSF = 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,300..800,0..100&display=swap';
 function applyStyle(s){
-  const r = document.documentElement; r.classList.remove('st-ios', 'st-material');
+  s = styleOf(s); const r = document.documentElement; r.classList.remove('st-ios', 'st-material');
   if(STYLE_THEME[s]) r.classList.add('st-' + s);
   if(s === 'material' && !document.getElementById('gsf')){ const l = document.createElement('link'); l.id = 'gsf'; l.rel = 'stylesheet'; l.href = GSF; document.head.append(l); }
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if(!m.dataset.wander) m.dataset.wander = m.content;
     m.content = STYLE_THEME[s] ? STYLE_THEME[s][m.dataset.scheme === 'dark' ? 1 : 0] : m.dataset.wander; });
 }
-try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }catch(e){}
+try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }catch(e){ applyStyle('ios'); }
 </script>
 </head>
 <body lang="en">
@@ -924,7 +925,6 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
     <div class="row">
       <label for="uiStyle">Style</label>
       <select id="uiStyle">
-        <option value="wander">Wander</option>
         <option value="ios">iOS style</option>
         <option value="material">Material style</option>
       </select>
@@ -1047,7 +1047,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.46.2"></script>
+<script src="common.js?v=3.47.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2871,7 +2871,7 @@ function spotPrompt(s, ai, photo){
   const hist = state.mode === 'history';
   const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   return `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.
-${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it.\n` : ''}${near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : ''}
+${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it. Then use what it says as leads (the place's name, and the people, dates and events it mentions): search further on them, with this location for context${loc ? ` and in ${loc}` : ''}, to find out more about what happened here and about the place, and say where the sign and your sources agree or differ.\n` : ''}${near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : ''}
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
 It may be small and little known, so search by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
 ${ai === 'gpt' ? 'Where you can, show photos of it and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.'} About 250 words, in ${ul}; link a source for every fact and don't invent details.
@@ -3083,7 +3083,7 @@ function applyModeUI(){
   document.querySelectorAll('.legend [data-src]').forEach(x => { x.querySelector('.lg-t').textContent = md.legend[x.dataset.src]; });
   const hero = $('#heroTitle'); if(hero) hero.textContent = md.hero;   // only there before the first results
   $('#srcOsmLbl').textContent = md.srcs[0]; $('#srcWdLbl').textContent = md.srcs[1];
-  const th = STYLE_THEME[store.get('style', 'wander')] || md.theme;   // iOS and Material use the same greys in both modes
+  const th = STYLE_THEME[styleOf(store.get('style', 'ios'))] || md.theme;   // iOS and Material use the same greys in both modes
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = th[m.dataset.scheme === 'dark' ? 1 : 0]; });
   if(M.map){   // the map's circles take the new colours
     if(M.ring) M.ring.setStyle({color: cssv('--brass')});
@@ -4443,7 +4443,7 @@ ulSel.innerHTML = UI_LANGS.map(l=>`<option value="${l}">${esc(langName(l))}</opt
 ulSel.value = state.userLang;
 $('#appearance').value = store.get('appearance', 'auto');
 $('#appearance').onchange = e => { store.set('appearance', e.target.value); applyAppearance(e.target.value); };
-$('#uiStyle').value = store.get('style', 'wander');
+$('#uiStyle').value = styleOf(store.get('style', 'ios'));
 $('#uiStyle').onchange = e => { store.set('style', e.target.value); applyStyle(e.target.value); applyModeUI(); };
 ulSel.onchange = e=>{ state.userLang=e.target.value; store.set('userLang',state.userLang); state.items.clear(); state.areaKey=''; state.loads=0; state.lastLoadTime=0; refresh(); };
 /* ---------- Places library: samples, searches, places you've been, and AI guides ----------

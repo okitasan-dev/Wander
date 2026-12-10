@@ -1,5 +1,6 @@
 // Offline and weak-signal opening (home-screen app). The service worker is on here (other tests block it).
-// - First visit saves the app, the map library and the fonts; Settings → App says "saved for offline".
+// - First visit saves the app and the map library (since 3.47.0 there are no Wander fonts to save: iOS style uses the phone's
+//   own font); Settings → App says "saved for offline".
 // - A server that takes 20 s to answer (one bar of signal) no longer gives a white screen: the app opens from its copy.
 // - No connection at all: the app opens with its map.
 // - A new version downloads in the background: the running page stays as it is, Settings offers "ready · Reload",
@@ -44,7 +45,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   const state = () => pg.evaluate(() => ({ver: document.getElementById('ver')?.textContent, app: document.getElementById('appVer')?.textContent,
     reload: !!document.getElementById('appReload') && !document.getElementById('appReload').hidden,
     pop: (p => p && !p.hidden && p.getBoundingClientRect().height > 0 ? p.innerText.replace(/\s+/g, ' ').trim() : '')(document.getElementById('updPop')), leaflet: typeof L, map: !!document.querySelector('.leaflet-container'),
-    font: document.fonts.check('16px "Schibsted Grotesk"'), text: document.body.innerText.length}));
+    font: /st-ios/.test(document.documentElement.className) && /-apple-system/.test(getComputedStyle(document.body).fontFamily), text: document.body.innerText.length}));
   const caches = () => pg.evaluate(async () => { const o = {}; for(const k of await window.caches.keys()) o[k] = (await (await window.caches.open(k)).keys()).map(r => r.url.replace(location.origin, '')); return o; });
 
   // 1. First visit, online
@@ -54,7 +55,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   console.log('first visit:', JSON.stringify(st)); console.log('saved:', Object.entries(c).map(([k, v]) => k + ' ' + v.length).join(', '));
   ok('the app files are saved', ['/', '/index.html', '/place.html', '/common.js'].every(u => (c['wander-app-v' + BASE] || []).includes(u)));
   ok('the map library is saved on the first visit', (c['wander-static-v1'] || []).filter(u => /leaflet\.min\.(js|css)$/.test(u)).length === 2);
-  ok('the fonts are saved on the first visit', (c['wander-static-v1'] || []).some(u => u.includes('fonts.gstatic.com')));
+  ok('no fonts to fetch: Wander\'s own are gone, nothing from Google Fonts saved', !(c['wander-static-v1'] || []).some(u => /fonts\.(gstatic|googleapis)\.com/.test(u)));
   ok('Settings → App: version, saved for offline', st.app === `Version ${BASE} · saved for offline` && !st.reload);
 
   // 2. One bar of signal: the server takes 20 s
@@ -69,7 +70,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await ctx.setOffline(true); S.down = true; t = Date.now();
   await pg.goto(URL0).catch(() => {}); await pg.waitForSelector('.leaflet-container', {timeout: 5000}).catch(() => {});
   st = await state(); console.log('offline:', JSON.stringify(st));
-  ok('offline: the app opens with its map and fonts', st.map && st.leaflet === 'object' && st.font && st.ver === 'Wander ' + BASE);
+  ok('offline: the app opens with its map, in iOS style with the phone\'s own font', st.map && st.leaflet === 'object' && st.font && st.ver === 'Wander ' + BASE);
   await pg.goto(URL0 + 'place.html?id=Q42&lang=en').catch(() => {}); await pg.waitForTimeout(800);
   ok('offline: the place page opens too', await pg.evaluate(() => document.body.innerText.length > 20 && !!document.querySelector('script[src^="common.js"]')));
   await pg.screenshot({path: OUT + '/offline-place.png'});

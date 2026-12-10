@@ -7,15 +7,15 @@
      seconds, otherwise the copy kept from last time.
    - Libraries, fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
      The map library and fonts are saved with the app, so the first visit is enough. */
-const APP = 'wander-app-v3.46.2', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
+const APP = 'wander-app-v3.47.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED];
 const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-// Loaded by the pages before they can draw: saved with the app. Leaflet is needed; the fonts only look nicer.
+// Loaded by the pages before they can draw: saved with the app. (Wander's own fonts went with its look in 3.47.0; Material's
+// Google Sans Flex is saved on first use like any font.)
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css'];   // grouped pins
-const FONTS = 'https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap';
 const LIMITS = {[DATA]: 400, [TILES]: 600, [IMAGES]: 150};
 
 async function saveOnce(cache, url){
@@ -24,11 +24,6 @@ async function saveOnce(cache, url){
   if(!res.ok) throw new Error(url + ' ' + res.status);
   await cache.put(url, res.clone());
   return res;
-}
-async function saveFonts(cache){
-  const res = await saveOnce(cache, FONTS); if(!res) return;
-  const files = [...(await res.text()).matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]);
-  await Promise.all(files.map(u => saveOnce(cache, u).catch(() => {})));
 }
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -46,7 +41,6 @@ self.addEventListener('install', e => {
     await Promise.all(got.map(([u, res]) => app.put(u, res)));
     const lib = await caches.open(STATIC);
     await Promise.all(LIBS.map(u => saveOnce(lib, u)));
-    await saveFonts(lib).catch(() => {});
     await self.skipWaiting();
   })());
 });
