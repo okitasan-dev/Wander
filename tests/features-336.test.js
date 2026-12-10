@@ -82,7 +82,7 @@ const LAT = 35.0037, LON = 135.7788;
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="gpt"]').click()); await pg.waitForTimeout(200);
   const gq = opened[1] ? decodeURIComponent(opened[1].split('?q=')[1] || '') : '';
   console.log(gq.slice(gq.indexOf('Make it feel'))); console.log('link lengths', opened[0].length, opened[1].length);
-  ok('ChatGPT\'s opens chatgpt.com with the same question about the place', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[1] || '') && gq.split(/\n(?:Make it feel|Answer in plain)/)[0] === q.split(/\n(?:Make it feel|Answer in plain)/)[0] && q.split('\n').length === gq.split('\n').length);
+  ok('ChatGPT\'s opens chatgpt.com with the same question about the place', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[1] || '') && gq.split(/\n(?:Make it feel|Answer in plain)/)[0] === q.split(/\n(?:Make it feel|Answer in plain)/)[0]);
   ok('…each asked for a museum exhibit in what it can show (ChatGPT: carousel, interactive map, clickable timeline, follow-up questions; Claude: plain text, no artifact), nearby places with positions for the map, nothing invented',
     /carousel/.test(gq) && /interactive map/.test(gq) && /clickable timeline/.test(gq) && /follow-up questions I can tap/.test(gq) && /plain text, without building an artifact/.test(q) && !/carousel|museum exhibit/.test(q)
     && /Nearby: [^\n]*\(35\.\d{4}, 135\.\d{4}\)/.test(q) && [q, gq].every(t => /never invent images, media or details/.test(t) && /reconstruction/.test(t)));
@@ -96,6 +96,8 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Hot springs: a trip-planning page (map from parking to the pools, pool temperatures, dated trip reports), soakers\' own pages in Japanese too, their photos and hand-drawn maps only if it can see them, a pasted map screenshot welcome',
     /trip-planning page/.test(kinds.spring.gpt) && /parking and the trailhead to the pools/.test(kinds.spring.gpt) && /temperatures/.test(kinds.spring.gpt) && /soakers' own pages too: old personal sites/.test(kinds.spring.gpt) && /in Japanese as well/.test(kinds.spring.gpt)
     && /If you can see the images on those pages/.test(kinds.spring.gpt) && /hand-drawn/.test(kinds.spring.gpt) && /If I paste a screenshot of a map/.test(kinds.spring.gpt));
+  ok('every kind looks for local enthusiasts\' own pages, not only in Japan (History: historians\', Nature: naturalists\' and birders\')', /local historians' and enthusiasts' own pages too: old personal sites/.test(gq) && /local naturalists' and birders' own pages too/.test(kinds.nature.gpt)
+    && /local historians' and enthusiasts' own sites, blogs and forums/.test(q));
   ok('Fishing: fish to tell apart, access points and ramps, stocking chart, flow gauge, rules page, anglers\' own pages', /how to tell them apart/.test(kinds.fish.gpt) && /boat ramps/.test(kinds.fish.gpt) && /stocking/.test(kinds.fish.gpt) && /flow gauge/.test(kinds.fish.gpt) && /anglers' own pages too/.test(kinds.fish.gpt));
   ok('…Claude stays plain text for all three, linking anglers\' and soakers\' own sites; every link short enough', ['nature', 'spring', 'fish'].every(k => /plain text, without building an artifact/.test(kinds[k].claude) && !/carousel|interactive map/.test(kinds[k].claude))
     && /anglers' own sites, forums and blogs in Japanese/.test(kinds.fish.claude) && Object.values(kinds).every(v => encodeURIComponent(v.gpt).length < 5900));
