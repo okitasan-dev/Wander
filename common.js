@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.42.0';
+const WANDER_VERSION = '3.42.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -441,8 +441,8 @@ function normalizeGuide(g){
   const url = v => { const u = str(v, 600); return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
   const sources = v => arr(v, 8, s => { const u = url(s && s.url); return u ? {title: str(s.title, 120) || u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: u} : null; });
   const timeline = v => arr(v, 12, t => { const text = str(t && t.text, 300), date = str(t && t.date, 40); return text ? {date, text} : null; });
-  const body = p => ({ summary: str(p.summary, 900), indigenousName: str(p.indigenousName || p.originalName, 240), keyPoints: arr(p.keyPoints, 6, k => str(k, 300)), timeline: timeline(p.timeline),
-    trivia: arr(p.trivia, 6, k => str(k, 300)), sources: sources(p.sources),
+  const body = p => ({ summary: str(p.summary, 900), indigenousName: str(p.indigenousName || p.originalName, 240), keyPoints: arr(p.keyPoints, 12, k => str(k, 300)), timeline: timeline(p.timeline),
+    trivia: arr(p.trivia, 12, k => str(k, 300)), sources: sources(p.sources),
     terms: arr(p.terms, 8, t => { const text = str(t && t.text, 80), title = str(t && (t.wiki || t.title), 150), lang = String((t && t.lang) || 'en').toLowerCase();
       return text && title && /^[a-z]{2,3}(-[a-z]+)?$/.test(lang) ? {text, title, lang} : null; }) });
   // Nature guides: what the ground is made of, for the card's sections (each a sentence or two)
@@ -521,17 +521,23 @@ function mergeVoices(a, b){   // the same writer's newer words win field by fiel
   const out = {...(a || {})};
   for(const [k, w] of Object.entries(b || {})){ const o = out[k] || {}; delete out[k];
     out[k] = {summary: w.summary || o.summary || '', seeToday: w.seeToday || o.seeToday || '',
-      keyPoints: unionBy([...(w.keyPoints||[]), ...(o.keyPoints||[])], normText, 8), trivia: unionBy([...(w.trivia||[]), ...(o.trivia||[])], normText, 8)}; }
+      keyPoints: unionBy([...(w.keyPoints||[]), ...(o.keyPoints||[])], normText, 20), trivia: unionBy([...(w.trivia||[]), ...(o.trivia||[])], normText, 20)}; }
   return out;
 }
 function voicePref(){ try{ return JSON.parse(localStorage.getItem('wander.guideVoice') || '""') || ''; }catch(e){ return ''; } }
-/* A guide entry in the chosen writer's words (the one written last when the chosen writer didn't cover it); _voice is whose,
-   _voices every writer who did. A field that writer left empty falls back to the shared one. */
+/* A guide entry with the chosen writer's summary (the one written last when the chosen writer wrote none); _voice is whose,
+   _voices every writer with a summary to switch to. 3.42.1 (the owner: switching and scrolling back and forth was hard): only the
+   summary switches. Everything else melds: every writer's key points and local finds (each distinct one, no cap of 8; the
+   writers' own lists also bring back points an older merge cut), and each different "What to look for", the chosen one first. */
 function voiced(e){
   if(!e || !e.voices) return e;
-  const keys = Object.keys(e.voices); if(!keys.length) return e;
-  const pref = voicePref(), k = keys.includes(pref) ? pref : keys[keys.length - 1], w = e.voices[k], v = {...e, _voice: k, _voices: keys};
-  for(const f of VOICE_FIELDS){ const x = w[f]; if(Array.isArray(x) ? x.length : x) v[f] = x; }
+  const ws = Object.values(e.voices); if(!ws.length) return e;
+  const ks = Object.keys(e.voices).filter(k => e.voices[k].summary), pref = voicePref(), k = ks.includes(pref) ? pref : ks[ks.length - 1];
+  const v = {...e, _voice: k, _voices: ks};
+  if(k) v.summary = e.voices[k].summary;
+  v.keyPoints = unionBy([...(e.keyPoints || []), ...ws.flatMap(w => w.keyPoints || [])], normText, 40);
+  v.trivia = unionBy([...(e.trivia || []), ...ws.flatMap(w => w.trivia || [])], normText, 40);
+  v.seeToday = unionBy([k && e.voices[k].seeToday, ...ws.map(w => w.seeToday), e.seeToday].filter(Boolean), normText, 4).join(' ');
   return v;
 }
 (function(){   // the writer switch, on both pages: a small segmented pill
@@ -549,8 +555,8 @@ function voiced(e){
 /* 3.42.0: whose words these are, and a switch when more than one assistant wrote about this place (the choice holds for every card) */
 function voiceHTML(g){
   const ks = g._voices || []; if(!ks.length) return '';
-  if(ks.length === 1) return `<p class="gvoice one">Written by ${esc(writerName(ks[0]))}</p>`;
-  return `<p class="gvoice" role="group" aria-label="Whose writing to show"><span>Written by</span>${ks.map(k => `<button type="button" data-voice="${esc(k)}" aria-pressed="${k === g._voice}">${esc(writerName(k))}</button>`).join('')}</p>`;
+  if(ks.length === 1) return `<p class="gvoice one">Summary by ${esc(writerName(ks[0]))}</p>`;
+  return `<p class="gvoice" role="group" aria-label="Whose summary to show"><span>Summary by</span>${ks.map(k => `<button type="button" data-voice="${esc(k)}" aria-pressed="${k === g._voice}">${esc(writerName(k))}</button>`).join('')}</p>`;
 }
 const guideWriters = g => { const s = new Set(g.by ? [g.by] : []); for(const e of [g.area, ...(g.places || [])]) for(const k of Object.keys((e && e.voices) || {})) s.add(k); return [...s]; };
 function loadGuides(){ try{ const v = JSON.parse(localStorage.getItem(GUIDE_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
@@ -651,9 +657,9 @@ function mergeEntry(a, b){
     people: unionBy([...(b.people||[]), ...(a.people||[])], x => normText(x.name), 8),
     photos: unionBy([...(b.photos||[]), ...(a.photos||[])], x => x.url, 4),
     ...(a.oldMaps || b.oldMaps ? {oldMaps: unionBy([...(b.oldMaps||[]), ...(a.oldMaps||[])], m => m.url, 8)} : {}),
-    keyPoints: unionBy([...(b.keyPoints||[]), ...(a.keyPoints||[])], normText, 8),
+    keyPoints: unionBy([...(b.keyPoints||[]), ...(a.keyPoints||[])], normText, 40),   // 3.42.1: every distinct point (was 8), as the owner asked
     timeline: byDate(unionBy([...(a.timeline||[]), ...(b.timeline||[])], t => (t.date||'') + '|' + normText(t.text).slice(0, 40), 14)),
-    trivia: unionBy([...(b.trivia||[]), ...(a.trivia||[])], normText, 8),
+    trivia: unionBy([...(b.trivia||[]), ...(a.trivia||[])], normText, 40),
     sources: unionBy([...(b.sources||[]), ...(a.sources||[])], s => s.url, 12),
     terms: unionBy([...(b.terms||[]), ...(a.terms||[])], t => t.text.toLowerCase(), 10),
     ...(a.ground || b.ground ? {ground: mergeGround(a.ground, b.ground)} : {}),

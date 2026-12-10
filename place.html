@@ -155,7 +155,7 @@ body.event #guideSec{order:2} body.event #facts{order:4} body.event #trivia{orde
 .err{padding:120px 24px 40px;max-width:520px}
 .err h1{font-size:28px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.42.0">
+<link rel="stylesheet" href="styles.css?v=3.42.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -209,7 +209,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 </div>
 
 
-<script src="common.js?v=3.42.0"></script>
+<script src="common.js?v=3.42.1"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
@@ -406,7 +406,7 @@ async function main(){
   const drawTrivia = () => { if(!wikiTrivia) return; const trivia = [...(gp ? gp.trivia.map(esc) : []), ...wikiTrivia];
     if(trivia.length) section('trivia', 'Did you know', `<ul class="factoids">${trivia.map(f=>`<li>${f}</li>`).join('')}</ul>`); };
   const drawGuide = () => { if(!gp) return;
-    let h = voiceHTML(gp) + (gp.summary ? `<p class="gh-sum">${esc(gp.summary)}</p>` : '');
+    let h = gp.summary ? `<p class="gh-sum">${esc(gp.summary)}</p>${voiceHTML(gp)}` : '';
     if(gp.indigenousName) h += `<p class="see"><b>Original name</b>${esc(gp.indigenousName)}</p>`;
     if(gp.seeToday) h += `<p class="see"><b>What to look for${gp.kind ? ` · ${esc(gp.kind)}` : ''}</b>${esc(gp.seeToday)}${gp.located ? `<small>Location: ${esc(gp.located)}</small>` : ''}</p>`;
     if(gp.keyPoints.length) h += `<ul class="points">${gp.keyPoints.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;

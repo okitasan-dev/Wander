@@ -1,17 +1,17 @@
-// Whose writing (3.42.0, the owner's request): two assistants' guides for the same area merge as before, but each one's own words
-// (summary, what to look for, key points, local finds) are kept under its name, and a switch on the card picks whose to read,
-// for every card, remembered. Facts (timeline, sources…) stay shared. A guide that doesn't say who wrote it gets a question
+// Whose writing (3.42.0, the owner's request): two assistants' guides for the same area merge as before, but each one's summary is
+// kept under its name, and a switch right under the summary picks whose to read, for every card, remembered. Since 3.42.1 only the
+// summary switches: key points (all of them, no cap of 8), local finds, each "What to look for", timeline and sources meld. A guide that doesn't say who wrote it gets a question
 // after import; a later part of the same reply takes the answer given for part 1. Prompts ask for "by". (Simulated services.)
 const {chromium} = require('playwright');
 const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
 const C = {lat: 34.15248, lon: -118.26897};
 const place = (name, lat, lon, o) => ({id: null, name, kind: 'Building', lat, lon, ...o});
 const CLAUDE = {wander: 1, by: 'Claude', area: {name: 'Glendale', lat: C.lat, lon: C.lon, summary: 'Claude tells the area this way.', keyPoints: ['Claude area point']},
-  places: [place('Shared Hall', 34.1530, -118.2690, {summary: 'Claude words about the hall.', seeToday: 'Claude: look at the cornice.', keyPoints: ['Claude point'],
+  places: [place('Shared Hall', 34.1530, -118.2690, {summary: 'Claude words about the hall.', seeToday: 'Claude: look at the cornice.', keyPoints: ['Claude point', 'Claude two', 'Claude three', 'Claude four', 'Claude five', 'Claude six'], trivia: ['Claude find'],
       timeline: [{date: '1912', text: 'The hall was built.'}], sources: [{title: 'Claude source', url: 'https://example.org/claude'}]}),
     place('Only Claude Pond', 34.1510, -118.2700, {summary: 'A pond only Claude wrote about.'})]};
 const GPT = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summary: 'ChatGPT tells the area another way.', keyPoints: ['ChatGPT area point']},
-  places: [place('Shared Hall', 34.1531, -118.2691, {summary: 'ChatGPT words about the hall.', keyPoints: ['ChatGPT point'],
+  places: [place('Shared Hall', 34.1531, -118.2691, {summary: 'ChatGPT words about the hall.', seeToday: 'ChatGPT: see the clock tower.', keyPoints: ['ChatGPT point', 'GPT two', 'GPT three', 'GPT four', 'GPT five', 'Claude six'], trivia: ['ChatGPT find'],
       timeline: [{date: '1930', text: 'The hall was renamed.'}], sources: [{title: 'ChatGPT source', url: 'https://example.org/gpt'}]}),
     place('Only GPT Park', 34.1520, -118.2680, {summary: 'A park only ChatGPT wrote about.'})]};
 (async () => {
@@ -50,11 +50,13 @@ const GPT = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summary
 
   const card = name => pg.evaluate(name => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === name); if(!it) return null;
     state.expanded.add(it.key); render(); const el = document.querySelector(`article[data-key="${CSS.escape(it.key)}"]`);
-    return {txt: el ? el.innerText : '', btns: el ? [...el.querySelectorAll('[data-voice]')].map(x => x.textContent + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')) : []}; }, name);
+    const sw = el && el.querySelector('.gvoice'), prev = sw && sw.previousElementSibling;
+    return {kp: el ? el.querySelectorAll('.kp li').length : 0, under: !!prev && prev.matches('p.text') && /about the hall|wrote about/.test(prev.textContent), txt: el ? el.innerText : '', btns: el ? [...el.querySelectorAll('[data-voice]')].map(x => x.textContent + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')) : []}; }, name);
   let hall = await card('Shared Hall'); console.log(JSON.stringify(hall.btns), hall.txt.slice(0, 500));
   ok('the shared place: a switch Claude | ChatGPT, ChatGPT (written last) chosen', hall.btns.join() === 'Claude,ChatGPT*');
-  ok('…ChatGPT\'s summary and key point, not Claude\'s', /ChatGPT words about the hall/.test(hall.txt) && /ChatGPT point/.test(hall.txt) && !/Claude words/.test(hall.txt) && !/Claude point/.test(hall.txt));
-  ok('…ChatGPT left "What to look for" empty, so Claude\'s shows (nothing lost)', /Claude: look at the cornice/.test(hall.txt));
+  ok('…ChatGPT\'s summary, not Claude\'s, with the switch right under it', /ChatGPT words about the hall/.test(hall.txt) && !/Claude words/.test(hall.txt) && hall.under);
+  ok('…key points from both, all 11 distinct ones (no cap of 8; "Claude six" once), and both writers\' local finds', hall.kp === 11 && /ChatGPT point/.test(hall.txt) && /Claude point/.test(hall.txt) && /Claude find/.test(hall.txt) && /ChatGPT find/.test(hall.txt));
+  ok('…both "What to look for" lines, the chosen writer\'s first', /ChatGPT: see the clock tower\. Claude: look at the cornice\./.test(hall.txt));
   ok('…facts shared: both timeline moments and both sources', /1912/.test(hall.txt) && /1930/.test(hall.txt) && /Claude source/.test(hall.txt) && /ChatGPT source/.test(hall.txt));
   await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Shared Hall'); document.querySelector(`article[data-key="${CSS.escape(it.key)}"] .gvoice`).scrollIntoView({block: 'center'}); });
   await pg.screenshot({path: require('./paths').OUT + '/guide-writers-card.png'});
@@ -64,17 +66,17 @@ const GPT = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summary
   await pg.click('.gvoice [data-voice="claude"]'); await pg.waitForTimeout(250);
   const y1 = await pg.evaluate(() => document.querySelector('.gvoice [data-voice="claude"]').getBoundingClientRect().top);
   hall = await card('Shared Hall');
-  ok('tapping Claude: Claude\'s summary and key point, the switch now on Claude', /Claude words about the hall/.test(hall.txt) && /Claude point/.test(hall.txt) && !/ChatGPT words/.test(hall.txt) && hall.btns.join() === 'Claude*,ChatGPT');
+  ok('tapping Claude: Claude\'s summary, the switch now on Claude; key points still both writers\' 11', /Claude words about the hall/.test(hall.txt) && !/ChatGPT words/.test(hall.txt) && hall.btns.join() === 'Claude*,ChatGPT' && hall.kp === 11 && /Claude: look at the cornice\. ChatGPT: see/.test(hall.txt));
   ok('…the switch stayed put on screen (' + Math.round(y0) + ' → ' + Math.round(y1) + ')', Math.abs(y1 - y0) < 3);
   ok('…remembered as wander.guideVoice', await pg.evaluate(() => store.get('guideVoice') === 'claude'));
-  const park = await card('Only GPT Park'); console.log(JSON.stringify(park));
-  ok('a place only ChatGPT covered: its words, "Written by ChatGPT", no switch', /A park only ChatGPT wrote about/.test(park.txt) && /Written by ChatGPT/.test(park.txt) && !park.btns.length);
+  const park = await card('Only GPT Park');
+  ok('a place only ChatGPT covered: its words, "Summary by ChatGPT" under them, no switch', /A park only ChatGPT wrote about/.test(park.txt) && /Summary by ChatGPT/.test(park.txt) && park.under && !park.btns.length);
 
   // the area card's guide section switches too
   const areaTxt = () => pg.evaluate(() => { state.area = [{key: 'A1', qid: 'Q485716', versions: {en: {title: 'Glendale, California', extract: 'Glendale is a city.', url: '#'}}, details: {}}];
     state.expanded.add('A1'); render(); const c = document.querySelector('#areaWrap .card.area'); return c ? c.innerText : ''; });
   let at = await areaTxt();
-  ok('area card: Claude\'s area summary and key point with the switch', /Claude tells the area this way/.test(at) && /Claude area point/.test(at) && !/ChatGPT tells/.test(at));
+  ok('area card: Claude\'s area summary with the switch, both writers\' area points', /Claude tells the area this way/.test(at) && /Claude area point/.test(at) && /ChatGPT area point/.test(at) && !/ChatGPT tells/.test(at));
   await pg.click('#areaWrap [data-voice="chatgpt"]'); await pg.waitForTimeout(250);
   at = await areaTxt(); hall = await card('Shared Hall');
   ok('…ChatGPT there switches the area and every card', /ChatGPT tells the area another way/.test(at) && /ChatGPT words about the hall/.test(hall.txt));

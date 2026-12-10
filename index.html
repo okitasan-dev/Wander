@@ -760,7 +760,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.42.0">
+<link rel="stylesheet" href="styles.css?v=3.42.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1022,7 +1022,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.42.0"></script>
+<script src="common.js?v=3.42.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3114,7 +3114,7 @@ function natureAreaHTML(){
   if(n.loading) layers += skelHTML('Reading the ground…', 4);
   else if(!layers) layers = `<p class="ldesc">No geology, elevation or species records came back for this spot. An AI guide (the sparkles button) can fill these in.</p>`;
   if(!n.loading && !ag && !svc) layers += `<p class="lsrc">No geologic map answered for this spot. Make an AI guide to fill in the bedrock from local surveys.</p>`;
-  const intro = ag && ag.summary ? `<p class="text" lang="${esc(state.userLang)}"${wlTerms(ag.terms) ? ` data-wl="t:${wlTerms(ag.terms)}"` : ''}>${esc(ag.summary)}</p>` : '';
+  const intro = ag && ag.summary ? `<p class="text" lang="${esc(state.userLang)}"${wlTerms(ag.terms) ? ` data-wl="t:${wlTerms(ag.terms)}"` : ''}>${esc(ag.summary)}</p>${voiceHTML(ag)}` : '';
   const more = ag ? guideHTML(ag) : '';
   return `<article class="card area nat open" data-key="nature">${head}<div class="actions top">${toggle}</div>${intro}<div class="layers">${layers}</div>${more ? `<div class="more">${more}</div>` : ''}`
     + `<div class="actions">${toggle}<button data-act="guide" data-key="nature">AI guide</button></div></article>`;
@@ -3337,7 +3337,7 @@ function mergeDupes(){
   }
 }
 function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (area cards); o.name: name the guide's area in the heading; o.noTl: its timeline is in the card's own
-  let h = o.summary && g.summary ? `<p class="text">${esc(g.summary)}</p>` : '';
+  let h = o.summary && g.summary ? `<p class="text">${esc(g.summary)}</p>${voiceHTML(g)}` : '';   // the writer switch right under the summary it switches
   if(g.indigenousName) h += `<p class="see"><b>Original name</b>${esc(g.indigenousName)}</p>`;
   if(g.seeToday) h += `<p class="see"><b>What to look for${g.kind ? ` · ${esc(g.kind)}` : ''}</b>${esc(g.seeToday)}${g.located ? `<small>Location: ${esc(g.located)}</small>` : ''}</p>`;
   // 3.39.0: where to see it from, who lets you in, and what hasn't been confirmed on site
@@ -3359,7 +3359,7 @@ function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (ar
   if(g.trivia && g.trivia.length) h += `<h4>Local finds</h4><ul class="factoids">${g.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   if(g.sources && g.sources.length) h += `<ul class="gsrc">${g.sources.map(s=>`<li><a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.title)}</a></li>`).join('')}</ul>`;
   const wk = wlTerms(g.terms);
-  return h || (g._voices || []).length ? `<div class="more gd"${wk ? ` data-wl="t:${wk}"` : ''}><p class="gh">From your AI guide${o.name && g.name ? ` · ${esc(g.name)}` : ''}</p>${voiceHTML(g)}${h}</div>` : '';
+  return h ? `<div class="more gd"${wk ? ` data-wl="t:${wk}"` : ''}><p class="gh">From your AI guide${o.name && g.name ? ` · ${esc(g.name)}` : ''}</p>${h}</div>` : '';
 }
 const GUIDE_HINTS = {
   jp:'Cultural Heritage Online (bunka.nii.ac.jp), Japan Search (jpsearch.go.jp), prefecture and city 文化財 pages, temple and shrine websites',
@@ -3696,7 +3696,7 @@ function cardHTML(it, opts={}){
     </div>
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
-    ${it.ai && it.ai.summary ? `<p class="text" lang="${esc(ul)}"${expanded && wlTerms(it.ai.terms) ? ` data-wl="t:${wlTerms(it.ai.terms)}"` : ''}>${esc(expanded ? it.ai.summary : trimText(it.ai.summary, limit))}</p>`
+    ${it.ai && it.ai.summary ? `<p class="text" lang="${esc(ul)}"${expanded && wlTerms(it.ai.terms) ? ` data-wl="t:${wlTerms(it.ai.terms)}"` : ''}>${esc(expanded ? it.ai.summary : trimText(it.ai.summary, limit))}</p>${expanded ? voiceHTML(it.ai) : ''}`
       : text || !it.src ? `<p class="text" lang="${esc(bodyLang)}"${expanded && !it.src && /wikipedia\.org/.test(bodyV.url||'') ? ` data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}"` : ''}>${esc(text||'No summary available yet.')}${text?langNote:''}</p>` + (text ? xlateHTML(full, bodyLang, {about: head.title, googleURL: !it.src && lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}) : '') : ''}
     ${it.inscription?`<blockquote class="inscr" lang="${esc(it.inscrLang)}"><span class="cap">Inscription</span>${esc(it.inscription)}</blockquote>` + xlateHTML(it.inscription, it.inscrLang, {about: head.title}) :''}
     ${expanded && it.regText ? `<p class="text voy-note"><b>${esc(it.regSrc)}:</b> ${esc(trimText(it.regText, 600))}</p>` : ''}
@@ -3805,7 +3805,7 @@ function farCardHTML(r){
   actions += askButtons(k);
   return `<article class="card far" data-key="${k}"><div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
-    + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
+    + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
     + (it.statusNote && !(it.summary || '').includes(it.statusNote.replace(/^Wikipedia: /, '').replace(/…$/, '')) ? `<p class="fnote">${esc(it.statusNote)}</p>` : '')   // the reason, unless the summary already says it
     + (open ? (details.length ? `<dl class="fdl">${details.map(([l, v]) => `<dt>${l}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '') + guideHTML({...ai, summary: '', species: undefined}) : '')
     + `<div class="actions">${actions}</div></article>`;
