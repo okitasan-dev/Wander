@@ -761,7 +761,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.43.4">
+<link rel="stylesheet" href="styles.css?v=3.44.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1023,7 +1023,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.43.4"></script>
+<script src="common.js?v=3.44.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3452,7 +3452,7 @@ function guideKnown(mode, topic, reach){
 // Hot springs and fishing: a wider radius, and every kind of source, the obscure and the secret especially
 const FAR_HINTS = {
   springs: {us: 'NOAA\'s Thermal Springs List and USGS Professional Paper 492, state geological survey geothermal reports, national forest and BLM pages', jp: 'onsen databases and prefectural onsen lists, 野湯 (wild hot spring) blogs and maps', is: 'Icelandic lists of natural pools (heitar laugar)', nz: 'GNS Science geothermal data, regional council lists', ca: 'provincial geothermal and park pages'},
-  fishing: {us: 'the state fish and wildlife agency (stocking reports and schedules, access-point and boat-launch maps, lake and stream surveys), USGS stream gauges for flows', ca: 'provincial fish and wildlife stocking reports', gb: 'Environment Agency fisheries and fish-stocking data, Angling Trust and club waters', jp: '漁協 (fishing cooperative) pages, 管理釣り場 lists, local 釣果 reports', nz: 'Fish & Game regional pages'}
+  fishing: {us: 'the state fish and wildlife agency (stocking reports and schedules, access-point and boat-launch maps, lake and stream surveys), USGS stream gauges for flows', ca: 'provincial fish and wildlife stocking reports', gb: 'Environment Agency fisheries and fish-stocking data, Angling Trust and club waters', jp: '漁協 (fishing cooperative) pages, 管理釣り場 lists, local 釣果 reports, anglers\' own 渓流釣り (mountain-stream fishing) blogs and old personal sites with their spot maps', nz: 'Fish & Game regional pages'}
 };
 function farPrompt(topic, deep, radius){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, sp = topic === 'springs', mi = Math.round(radius / 1609.344);
@@ -3466,8 +3466,8 @@ function farPrompt(topic, deep, radius){
 
 RESEARCH
 - Search widely and dig deep. ${sp
-  ? 'Use geothermal and geological survey lists and reports, national forest, park and public-land pages, hot-spring guidebooks and other books, soaking blogs and trip reports, hiking, backpacking and climbing forums, Reddit and other community threads, old newspaper and magazine pieces, and maps people have published'
-  : 'Use fish and wildlife agency pages (stocking reports and schedules, access-point and boat-launch maps, lake and stream surveys, regulations), fly-shop and guide-service fishing reports, fishing clubs, forums and Reddit threads, blogs, books and old magazine articles, and maps people have published'}${hint ? ` (here: ${hint})` : ''}. Search in ${locals.length ? `${locals.join(' and ')} as well as English` : 'English and any local language'}, and favour native and local sources over national roundups.
+  ? 'Use geothermal and geological survey lists and reports, national forest, park and public-land pages, hot-spring guidebooks and other books, soaking blogs and trip reports, soakers' old personal websites, hiking, backpacking and climbing forums, Reddit and other community threads, old newspaper and magazine pieces, and maps people have published'
+  : 'Use fish and wildlife agency pages (stocking reports and schedules, access-point and boat-launch maps, lake and stream surveys, regulations), fly-shop and guide-service fishing reports, fishing clubs, forums and Reddit threads, blogs, anglers' old personal websites, books and old magazine articles, and maps people have published'}${hint ? ` (here: ${hint})` : ''}. Search in ${locals.length ? `${locals.join(' and ')} as well as English` : 'English and any local language'}, and favour native and local sources over national roundups.
 - ${deep ? 'Deep dive: use your deep research mode if you have one, up to about 40 searches, and cover 30–45 places.' : 'Keep it quick: about 15–20 searches, then stop. Cover the 15–25 best places, spread across the area.'}
 - ${sp
   ? 'Include developed springs (resorts, spas, onsen, pay pools, campground pools) with developed: true, and wild, primitive and undeveloped ones with developed: false. For each: water temperature and whether it is soakable or too hot; what is there (rock-ringed pools, a tub, river-edge seeps, a single pipe); how to get there (road, 4WD, hike distance and trailhead); land status (public, private, permit, closed, tribal); the best season and conditions (high river water, snow, road closures); clothing-optional or not; and safety (scalding water, Naegleria fowleri in warm fresh water, unstable ground).'
@@ -3876,9 +3876,22 @@ function askHref(a){ const it = findItem(a.dataset.key); if(!it) return; const a
 document.addEventListener('pointerdown', e => { const a = e.target.closest('a[data-act="ask"]'); if(a) askHref(a); }, true);
 // How each assistant is asked to present its answer: what it can show in the chat besides text (kept short: the prompt travels in a link)
 const ASK_SHOW = {
-  gpt: (nat, pins) => `Make it feel like a small museum exhibit about this spot, using your built-in rich content wherever it is supported, shown right in the chat rather than described or only linked: real images (${nat ? 'photos of the plants, animals, rocks and landforms, old photographs and maps of the spot, annotated diagrams of how it formed' : 'archival photographs, postcards, paintings, old maps, newspaper clippings, documents and portraits of the people involved'}) as pictures, a carousel or a then-and-now pair; an interactive map pinning this place${pins ? ', the nearby places above' : ''}${nat ? '' : ' and any vanished buildings'}, with walking distances; a clickable timeline; a table or chart where numbers tell the story; videos, archival footage or oral histories where they exist; and a few follow-up questions I can tap. Pick what suits this place rather than everything.`,
+  /* 3.44.0 (the owner's request): what to show depends on the place. History: a museum exhibit. Nature: species to tell apart,
+     how the ground formed, the seasons. Hot springs and fishing: a trip-planning page. For those two, soakers' and anglers' own
+     pages are worth finding (old personal sites, forums, blogs, in the local language: Japanese anglers' pages, say); their
+     photos and hand-drawn maps are asked for only "if you can see them", and a map you screenshot can be pasted into the chat. */
+  gpt: o => {
+    const rich = 'using your built-in rich content wherever it is supported, shown right in the chat rather than described or only linked', tap = 'and a few follow-up questions I can tap.';
+    const pinsNear = o.pins ? ', the nearby places above' : '';
+    if(o.kind === 'spring' || o.kind === 'fish') return `Show it like a trip-planning page, ${rich}: ${o.kind === 'spring'
+        ? 'photos of the pools and the way in; an interactive map from parking and the trailhead to the pools, with river crossings and walking distance; a table of the pools and their temperatures; recent trip reports in date order, so I can see whether floods, fires or closures changed it; a month-by-month chart of when it can be reached (snow, river levels)'
+        : `photos of the fish here and how to tell them apart (wild or stocked, look-alikes); an interactive map of access points, parking and boat ramps${pinsNear}; a chart of stocking dates and the best months; the nearest river-flow gauge; a table linking the official rules page`}; ${tap}
+Look for ${o.kind === 'spring' ? 'soakers\'' : 'anglers\''} own pages too: old personal sites, forums, club pages and blogs${o.langs ? `, in ${o.langs} as well` : ''}. If you can see the images on those pages, or your search turns up a fitting one, show their photos and their maps (hand-drawn sketches too), credited and linked to the page. If a map is only a picture you can't read, turn the directions in the text into pins on the interactive map, marked approximate. If I paste a screenshot of a map, turn it into an interactive map.`;
+    if(o.kind === 'nature') return `Make it feel like a small museum exhibit about this spot, ${rich}: a carousel of the plants and animals I am most likely to see here, with look-alikes side by side; a labelled diagram or cross-section of how the ground here formed; a month-by-month chart of what is out when; old photographs and before-and-after pairs of how the place changed (fires, dams, channelled creeks, plantings); an interactive map pinning this place${pinsNear}; ${tap} Pick what suits this place rather than everything.`;
+    return `Make it feel like a small museum exhibit about this spot, ${rich}: real images (archival photographs, postcards, paintings, old maps, newspaper clippings, documents and portraits of the people involved) as pictures, a carousel or a then-and-now pair; an interactive map pinning this place${pinsNear} and any vanished buildings, with walking distances; a clickable timeline; a table or chart where numbers tell the story; videos, archival footage or oral histories where they exist; ${tap} Pick what suits this place rather than everything.`;
+  },
   // 3.43.1 (the owner): Claude answers in plain text, no artifact (slow and costly for a quick look at one place)
-  claude: (nat, pins) => `Answer in plain text, without building an artifact. Link ${nat ? 'photos of the species, old photographs and maps, and survey reports' : 'archival photographs, old maps, newspaper clippings, documents and recordings'} straight to their pages so I can tap through to them. End with a few follow-up questions I could ask.`
+  claude: o => `Answer in plain text, without building an artifact. Link ${o.kind === 'spring' || o.kind === 'fish' ? `trip-report photos and maps (hand-drawn ones too), including those on ${o.kind === 'spring' ? 'soakers\'' : 'anglers\''} own sites, forums and blogs${o.langs ? ` in ${o.langs}` : ''},` : o.kind === 'nature' ? 'photos of the species, old photographs and maps, and survey reports' : 'archival photographs, old maps, newspaper clippings, documents and recordings'} straight to their pages so I can tap through to them. End with a few follow-up questions I could ask.`
 };
 function askPrompt(it, ai = 'claude'){
   const far = String(it.key || '').startsWith('far:'), spring = far && it.topic === 'spring', fish = far && it.topic === 'fish', nat = state.mode === 'nature';
@@ -3899,7 +3912,7 @@ ${known.length ? `What my app already knows: ${known.join('; ')}.
 ` : ''}${near.length ? `Nearby: ${near.join(', ')}.
 ` : ''}
 ${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}. Keep the writing to what a walker would want to read on the spot, about 300 words, in ${langName(ul)}.
-${(ASK_SHOW[ai] || ASK_SHOW.claude)(nat || spring || fish, near.length > 0)}
+${(ASK_SHOW[ai] || ASK_SHOW.claude)({kind: spring ? 'spring' : fish ? 'fish' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
 Use authentic, sourced material first. Label any generated image clearly as a reconstruction, never invent images, media or details, link a source for every fact, and say when something is uncertain.`;
 }
 /* ---------- Tools above the list: a walking loop through the best places here, and "what stood here in…" ---------- */

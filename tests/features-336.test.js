@@ -87,6 +87,18 @@ const LAT = 35.0037, LON = 135.7788;
     /carousel/.test(gq) && /interactive map/.test(gq) && /clickable timeline/.test(gq) && /follow-up questions I can tap/.test(gq) && /plain text, without building an artifact/.test(q) && !/carousel|museum exhibit/.test(q)
     && /Nearby: [^\n]*\(35\.\d{4}, 135\.\d{4}\)/.test(q) && [q, gq].every(t => /never invent images, media or details/.test(t) && /reconstruction/.test(t)));
   ok('…links short enough to open (under 6,000 characters), and window.open never used', opened[0].length < 6000 && opened[1].length < 6000 && !opened.some(u => /^window\.open/.test(u)));
+  // 3.44.0: what ChatGPT is asked to show depends on the place; hot springs and fishing look for soakers' and anglers' own pages
+  const kinds = await pg.evaluate(() => { const was = state.mode, langs = state.langs; state.langs = ['en', 'ja'];
+    const it = state.items.get('Q905'), sp = {key: 'far:x', topic: 'spring', name: 'Test onsen', lat: 35.1, lon: 135.8, facts: []}, fi = {key: 'far:y', topic: 'fish', name: 'Test river', lat: 35.1, lon: 135.8, facts: []};
+    const o = {}; for(const [k, x, m] of [['nature', it, 'nature'], ['spring', sp, 'nature'], ['fish', fi, 'nature']]){ state.mode = m; o[k] = {gpt: askPrompt(x, 'gpt'), claude: askPrompt(x, 'claude')}; }
+    state.mode = was; state.langs = langs; return o; });
+  ok('Nature: ChatGPT asked for species look-alikes side by side, how the ground formed, a month-by-month chart', /look-alikes side by side/.test(kinds.nature.gpt) && /cross-section/.test(kinds.nature.gpt) && /month-by-month/.test(kinds.nature.gpt) && !/archival photographs, postcards/.test(kinds.nature.gpt));
+  ok('Hot springs: a trip-planning page (map from parking to the pools, pool temperatures, dated trip reports), soakers\' own pages in Japanese too, their photos and hand-drawn maps only if it can see them, a pasted map screenshot welcome',
+    /trip-planning page/.test(kinds.spring.gpt) && /parking and the trailhead to the pools/.test(kinds.spring.gpt) && /temperatures/.test(kinds.spring.gpt) && /soakers' own pages too: old personal sites/.test(kinds.spring.gpt) && /in Japanese as well/.test(kinds.spring.gpt)
+    && /If you can see the images on those pages/.test(kinds.spring.gpt) && /hand-drawn/.test(kinds.spring.gpt) && /If I paste a screenshot of a map/.test(kinds.spring.gpt));
+  ok('Fishing: fish to tell apart, access points and ramps, stocking chart, flow gauge, rules page, anglers\' own pages', /how to tell them apart/.test(kinds.fish.gpt) && /boat ramps/.test(kinds.fish.gpt) && /stocking/.test(kinds.fish.gpt) && /flow gauge/.test(kinds.fish.gpt) && /anglers' own pages too/.test(kinds.fish.gpt));
+  ok('…Claude stays plain text for all three, linking anglers\' and soakers\' own sites; every link short enough', ['nature', 'spring', 'fish'].every(k => /plain text, without building an artifact/.test(kinds[k].claude) && !/carousel|interactive map/.test(kinds[k].claude))
+    && /anglers' own sites, forums and blogs in Japanese/.test(kinds.fish.claude) && Object.values(kinds).every(v => encodeURIComponent(v.gpt).length < 5900));
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(300);
   await pg.screenshot({path: require('./paths').OUT + '/ask-ai.png', clip: await pg.evaluate(() => { const r = document.querySelector('article[data-key="Q905"] .actions').getBoundingClientRect(); return {x: 0, y: r.top + scrollY - 10, width: 390, height: r.height + 20}; }), fullPage: true});
 
