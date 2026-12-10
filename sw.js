@@ -7,7 +7,7 @@
      seconds, otherwise the copy kept from last time.
    - Libraries, fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
      The map library and fonts are saved with the app, so the first visit is enough. */
-const APP = 'wander-app-v3.43.3', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
+const APP = 'wander-app-v3.43.4', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED];

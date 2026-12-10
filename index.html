@@ -761,7 +761,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.43.3">
+<link rel="stylesheet" href="styles.css?v=3.43.4">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -983,7 +983,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
       <label><input type="radio" name="gReply" value="file"> File to download</label></div></div>
     <textarea id="gPrompt" rows="7" readonly aria-label="Prompt for Claude"></textarea>
     <div class="btnrow"><button type="button" class="primary" id="gCopy">Copy prompt</button></div>
-    <div class="btnrow"><a class="ghost" id="gOpen" target="_blank" rel="noopener">Open in Claude</a><a class="ghost" id="gOpenGpt" target="_blank" rel="noopener">Open in ChatGPT</a></div>
+    <div class="btnrow"><a class="ghost" id="gOpenGpt" target="_blank" rel="noopener">Open in ChatGPT</a><a class="ghost" id="gOpen" target="_blank" rel="noopener">Open in Claude</a></div>
     <h4>Import a generated guide</h4>
     <div class="btnrow"><button type="button" class="primary" id="gPaste">Paste guide</button><button type="button" class="primary" id="gFileBtn">Import file</button></div>
     <input type="file" id="gFile" accept=".json,.txt,application/json,text/plain" multiple hidden>
@@ -1023,7 +1023,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.43.3"></script>
+<script src="common.js?v=3.43.4"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
