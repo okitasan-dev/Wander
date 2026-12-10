@@ -1,0 +1,86 @@
+// What's here? (3.46.0): a dropped pin asks ChatGPT or Claude about one spot, with the street address (the reader's language and
+// the local one) and what OpenStreetMap marks within 70 m (often a place with no name); the answer's one-place block pastes back
+// in as a place on the map; Photo & ask sends a photo with the question through the share sheet. Simulated Nominatim, Overpass,
+// share sheet and clipboard, at the owner's spot in Akiya, Yokosuka, by a small temple no other source knew.
+const {OUT} = require('./paths');
+const {chromium} = require('playwright');
+const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
+const AT = {lat: 35.2404019, lon: 139.6078621};
+(async () => {
+  const srv = await require('./serve.js')(8817);
+  const b = await chromium.launch();
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, serviceWorkers: 'block'});
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: 'http://localhost:8817'});
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  const asked = {nomi: [], over: []};
+  await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname, sp = u.searchParams;
+    if(h === 'localhost' || /cdnjs|fonts/.test(h)) return r.continue();
+    if(/tile\.openstreetmap/.test(h)) return r.fulfill({status: 200, contentType: 'image/png', body: require('fs').readFileSync(require('path').join(__dirname, 'fixtures', require('fs').readdirSync(require('path').join(__dirname, 'fixtures')).find(f => /\.png$/.test(f))))});
+    if(h === 'nominatim.openstreetmap.org'){ const ja = sp.get('accept-language') === 'ja'; asked.nomi.push(sp.get('accept-language') + (sp.get('zoom') || ''));
+      return J(r, {name: '', display_name: ja ? '国道134号, 秋谷一丁目, 横須賀市, 神奈川県, 238-0242, 日本' : 'National Highway Route 134, Akiya 1-chome, Yokosuka, Kanagawa Prefecture, 238-0242, Japan',
+        address: {road: 'National Highway Route 134', neighbourhood: 'Akiya 1-chome', city: 'Yokosuka', province: 'Kanagawa Prefecture', 'ISO3166-2-lvl4': 'JP-14', country: 'Japan', country_code: 'jp'}, extratags: {}}); }
+    if(/overpass/.test(h)){ const q = sp.get('data') || ''; if(/around:70,/.test(q)){ asked.over.push(q);
+        return J(r, {elements: [{type: 'node', id: 4066138006, lat: 35.2402387, lon: 139.6082530, tags: {amenity: 'place_of_worship', religion: 'buddhist'}},
+          {type: 'node', id: 2, lat: 35.2405, lon: 139.6079, tags: {man_made: 'well'}},
+          {type: 'node', id: 3, lat: 35.2406, lon: 139.6076, tags: {tourism: 'information', information: 'board', board_type: 'history', name: '秋谷の歴史'}}]}); }
+      return J(r, {elements: []}); }
+    if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
+    return r.abort(); });
+  await pg.addInitScript(() => { window.__shared = null; navigator.canShare = () => true; navigator.share = d => { window.__shared = {text: d.text, files: (d.files || []).map(f => f.name)}; return Promise.resolve(); }; });
+  await pg.goto('http://localhost:8817/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(400);
+  let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
+  await pg.evaluate(a => setManual(a.lat, a.lon), AT); await pg.waitForTimeout(2500);
+  await pg.evaluate(a => { M.map.setView([a.lat, a.lon], 17); }, AT); await pg.waitForTimeout(400);
+  const pt = await pg.evaluate(a => { const p = M.map.latLngToContainerPoint([a.lat, a.lon]), r = document.getElementById('map').getBoundingClientRect(); return {x: r.x + p.x, y: r.y + p.y}; }, AT);
+  asked.nomi.length = 0;
+  await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(3500);   // the two address lookups go one a second
+  const pop = await pg.evaluate(() => { const c = document.querySelector('.leaflet-popup-content'); return {txt: c.innerText, links: [...c.querySelectorAll('.spot-ai')].map(a => ({ai: a.dataset.ai, href: a.href, target: a.target}))}; });
+  console.log(pop.txt.replace(/\n+/g, ' | '));
+  ok('a dropped pin offers What’s here? with ChatGPT first, then Claude, as links that open in a new tab, and Photo & ask', /What’s here\?/.test(pop.txt) && pop.links.map(l => l.ai).join() === 'gpt,claude' && pop.links.every(l => l.target === '_blank') && /Photo & ask/.test(pop.txt) && /Look around here/.test(pop.txt));
+  ok('…it looked the spot up: the address in English and in Japanese, and the map within 70 m (once)', asked.nomi.includes('en18') && asked.nomi.includes('ja18') && asked.over.length === 1);
+  ok('…and says what it found: 3 things marked, 2 with no name', /The map marks 3 things here, 2 with no name/.test(pop.txt));
+  await pg.screenshot({path: OUT + '/whats-here.png', clip: await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 10), width: 390, height: r.height + 40}; })});
+  const q = l => decodeURIComponent(l.href.split('?q=')[1] || '');
+  const g = q(pop.links[0]), c = q(pop.links[1]);
+  console.log(g.slice(0, 900));
+  ok('the question carries the spot, the address in both languages, and the unnamed Buddhist temple 40 m away', /35\.2404\d\d, 139\.6078\d\d/.test(g) && /Akiya 1-chome, Yokosuka/.test(g) && /秋谷一丁目/.test(g) && /Buddhist temple with no name on the map, \d\d m (east|south-east)/.test(g) && /秋谷の歴史, information board/.test(g));
+  ok('…asks it to search by the address, in Japanese too, in local lists, routes, directories and local history pages, and to say if nothing reliable turns up', /search by the address as well as any name, in Japanese as well as English/.test(g) && /pilgrimage routes, temple, shrine and church directories/.test(g) && /say so rather than guess/.test(g));
+  ok('…and to end with a one-place Wander block (by, mode, area named for the neighbourhood, this spot)', /"wander":1,"by":"…","mode":"history","area":\{"name":"Akiya 1-chome","lat":35\.2404\d\d/.test(g) && /"built":"…"/.test(g));
+  ok('ChatGPT is asked for photos and a small map in the chat; Claude for plain text, no artifact; the same question otherwise', /small interactive map/.test(g) && /plain text, without building an artifact/.test(c) && !/interactive map/.test(c) && g.split('\n')[0] === c.split('\n')[0]);
+  ok('links short enough to open', pop.links.every(l => l.href.length < 6000));
+
+  // tapping ChatGPT (the tap noted; opening the assistant is the phone's job) then coming back: offer to add its answer
+  await pg.evaluate(() => { document.querySelector('.spot-ai[data-ai="gpt"]').addEventListener('click', e => e.preventDefault()); document.querySelector('.spot-ai[data-ai="gpt"]').click(); });
+  await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await pg.waitForTimeout(200);
+  ok('back from the assistant: “Found out what it is? Add it to my map” over the map', await pg.evaluate(() => !$('#spotPop').hidden && /Found out what it is/.test($('#spotPop').textContent)));
+  await pg.evaluate(() => navigator.clipboard.writeText('No block in this answer, just words.'));
+  await pg.click('#spotPaste'); await pg.waitForTimeout(200);
+  ok('…a clipboard with no block says to tap Copy on the code block first', /Tap Copy on the code block/.test(await pg.textContent('#spotPop')));
+  const answer = 'This is Senpuku-ji (泉福寺), a small Jōdo temple… ```json\n' + JSON.stringify({wander: 1, by: 'ChatGPT', mode: 'history', area: {name: 'Akiya 1-chome', lat: AT.lat, lon: AT.lon},
+    places: [{id: null, name: 'Senpuku-ji', localName: '泉福寺', kind: 'Buddhist temple', lat: 35.24024, lon: 139.60825, built: '1590', summary: 'A small temple of the Jōdo school beside the coast road.', seeToday: 'The stone Jizō by the gate.', sources: [{title: 'Yokosuka city', url: 'https://example.org/senpukuji'}], confidence: 'medium'}]}) + '\n```';
+  await pg.evaluate(t => navigator.clipboard.writeText(t), answer);
+  await pg.click('#spotPaste'); await pg.waitForTimeout(500);
+  const added = await pg.evaluate(() => ({pop: $('#spotPop').textContent, it: [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'), guides: loadGuides().map(g => g.area.name + ':' + g.places.length + ':' + guideWriters(g).join())}));
+  console.log(JSON.stringify({pop: added.pop, guides: added.guides}));
+  ok('…pasting the answer adds the temple to the map as a place, written by ChatGPT', /Added Senpuku-ji to your map/.test(added.pop) && !!added.it && added.guides.includes('Akiya 1-chome:1:chatgpt'));
+  ok('…its card has the summary and what to look for', await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'); state.expanded.add(it.key); render();
+    const el = document.querySelector(`article[data-key="${CSS.escape(it.key)}"]`); return !!el && /small temple of the Jōdo school/.test(el.innerText) && /stone Jizō/.test(el.innerText); }));
+  ok('…and the offer is done (not shown again on coming back)', await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); return store.get('spotPending', 0) === 0; }));
+
+  // Photo & ask: the photo, then Send: the share sheet gets the photo and the question (read the sign)
+  await pg.evaluate(() => M.drop && M.drop.closePopup()); await pg.waitForTimeout(200);
+  await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(3500);
+  const [chooser] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.spot-photo')]);
+  await chooser.setFiles(require('path').join(__dirname, 'fixtures', require('fs').readdirSync(require('path').join(__dirname, 'fixtures')).find(f => /\.(png|jpe?g)$/.test(f))));
+  await pg.waitForTimeout(200);
+  ok('Photo & ask: the photo shows in the pin with a Send button', await pg.evaluate(() => !document.querySelector('.spot-shot').hidden && !!document.querySelector('.spot-shot img') && /Send to ChatGPT or Claude/.test(document.querySelector('.spot-send').textContent)));
+  await pg.click('.spot-send'); await pg.waitForTimeout(200);
+  const sh = await pg.evaluate(() => window.__shared); console.log(JSON.stringify({files: sh && sh.files, text: sh && sh.text.slice(0, 160)}));
+  ok('…Send hands the photo and the question (read and translate any sign) to the share sheet', sh && sh.files.length === 1 && /read any sign or inscription in it and translate it/.test(sh.text) && /Akiya 1-chome/.test(sh.text) && /```json/.test(sh.text));
+  ok('…and the offer to add the answer is waiting', await pg.evaluate(() => store.get('spotPending', 0) > 0));
+  // no share sheet with files: the question goes to the clipboard
+  await pg.evaluate(() => { navigator.canShare = () => false; }); await pg.click('.spot-send'); await pg.waitForTimeout(200);
+  ok('without a share sheet for photos: the question is copied, with what to do', /Question copied/.test(await pg.textContent('.spot-st')) && /read any sign/.test(await pg.evaluate(() => navigator.clipboard.readText())));
+  console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
+  await b.close(); srv.close(); process.exit(fails ? 1 : 0);
+})();
