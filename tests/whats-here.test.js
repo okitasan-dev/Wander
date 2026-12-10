@@ -33,7 +33,11 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   await pg.evaluate(a => { M.map.setView([a.lat, a.lon], 17); }, AT); await pg.waitForTimeout(400);
   const pt = await pg.evaluate(a => { const p = M.map.latLngToContainerPoint([a.lat, a.lon]), r = document.getElementById('map').getBoundingClientRect(); return {x: r.x + p.x, y: r.y + p.y}; }, AT);
   asked.nomi.length = 0;
-  await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(3500);   // the two address lookups go one a second
+  await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(600);
+  // 3.46.1: What's here? starts folded, and looks nothing up until opened
+  const closed = await pg.evaluate(() => { const d = document.querySelector('.leaflet-popup-content details.spot'); return {open: d && d.open, h: document.querySelector('.leaflet-popup').offsetHeight}; });
+  ok('What’s here? starts folded in the pin (a short popup) and looks nothing up until opened', closed.open === false && closed.h < 230 && asked.nomi.length === 0 && asked.over.length === 0);
+  await pg.click('.spot-l'); await pg.waitForTimeout(3500);   // the two address lookups go one a second
   const pop = await pg.evaluate(() => { const c = document.querySelector('.leaflet-popup-content'); return {txt: c.innerText, links: [...c.querySelectorAll('.spot-ai')].map(a => ({ai: a.dataset.ai, href: a.href, target: a.target}))}; });
   console.log(pop.txt.replace(/\n+/g, ' | '));
   ok('a dropped pin offers What’s here? with ChatGPT first, then Claude, as links that open in a new tab, and Photo & ask', /What’s here\?/.test(pop.txt) && pop.links.map(l => l.ai).join() === 'gpt,claude' && pop.links.every(l => l.target === '_blank') && /Photo & ask/.test(pop.txt) && /Look around here/.test(pop.txt));
@@ -69,11 +73,11 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
 
   // Photo & ask: the photo, then Send: the share sheet gets the photo and the question (read the sign)
   await pg.evaluate(() => M.drop && M.drop.closePopup()); await pg.waitForTimeout(200);
-  await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(3500);
+  await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(300); await pg.click('.spot-l'); await pg.waitForTimeout(3500);
   const [chooser] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.spot-photo')]);
   await chooser.setFiles(require('path').join(__dirname, 'fixtures', require('fs').readdirSync(require('path').join(__dirname, 'fixtures')).find(f => /\.(png|jpe?g)$/.test(f))));
   await pg.waitForTimeout(200);
-  ok('Photo & ask: the photo shows in the pin with a Send button', await pg.evaluate(() => !document.querySelector('.spot-shot').hidden && !!document.querySelector('.spot-shot img') && /Send to ChatGPT or Claude/.test(document.querySelector('.spot-send').textContent)));
+  ok('Photo & ask: the photo shows in the pin with a Send to AI button', await pg.evaluate(() => !document.querySelector('.spot-shot').hidden && !!document.querySelector('.spot-shot img') && document.querySelector('.spot-send').textContent === 'Send to AI'));
   await pg.click('.spot-send'); await pg.waitForTimeout(200);
   const sh = await pg.evaluate(() => window.__shared); console.log(JSON.stringify({files: sh && sh.files, text: sh && sh.text.slice(0, 160)}));
   ok('…Send hands the photo and the question (read and translate any sign) to the share sheet', sh && sh.files.length === 1 && /read any sign or inscription in it and translate it/.test(sh.text) && /Akiya 1-chome/.test(sh.text) && /```json/.test(sh.text));

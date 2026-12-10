@@ -55,7 +55,11 @@ svg{flex:none}
 .drop-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--brass);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 /* What's here? (3.46.0): ask an assistant about a dropped pin, from the map's own clues; a photo can go along */
 .spot{margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--rule)}
-.spot-l{display:block;font-weight:600;font-size:13.5px}
+.spot-l{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:13.5px;cursor:pointer;list-style:none;padding:2px 0}
+.spot-l::-webkit-details-marker{display:none}
+.spot-chev{width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);position:relative;flex:none;transition:transform .2s}
+.spot-chev::after{content:"";position:absolute;left:8px;top:7px;width:6px;height:6px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.spot[open] .spot-chev{transform:rotate(180deg)}
 .spot-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .leaflet-popup-content .spot-row>*,.leaflet-popup-content .spot-shot>*{margin:0}
 .leaflet-popup-content .spot-ai{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 9px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
@@ -776,7 +780,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.46.0">
+<link rel="stylesheet" href="styles.css?v=3.46.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1039,7 +1043,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.46.0"></script>
+<script src="common.js?v=3.46.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2807,8 +2811,8 @@ function dropPin(ll){
   haptic();
   const d = state.pos ? hav(state.pos, {lat: ll.lat, lon: ll.lng}) : 0;
   const html = `<b>Dropped pin</b><br><span class="drop-d">${d > 30 ? `${fmtDist(d)} from ${state.manual ? 'the spot you’re exploring' : 'you'}` : 'Right where you are'}</span><br><button type="button" class="lookhere">Look around here</button>`
-    + `<div class="spot"><span class="spot-l">What’s here?</span><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here">${a.icon}${a.name}</a>`).join('')}`
-    + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is">📷 Photo &amp; ask</button><input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
+    + `<details class="spot"><summary class="spot-l">What’s here?<span class="spot-chev" aria-hidden="true"></span></summary><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here">${a.icon}${a.name}</a>`).join('')}`
+    + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is">📷 Photo &amp; ask</button><input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></details>`;
   const icon = L.divIcon({className: '', html: '<div class="drop-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 26], popupAnchor: [0, -26]});
   const m = M.drop = L.marker(ll, {icon, zIndexOffset: 1000}).addTo(M.map).bindPopup(html, {closeButton: true, minWidth: 250, maxWidth: 290, autoPanPaddingTopLeft: L.point(12, 64), autoPanPaddingBottomRight: L.point(12, 110)}).openPopup();   // clear of the map's buttons and the Exploring pill
   m.on('popupclose', () => { if(M.drop === m){ m.remove(); M.drop = null; } });   // closing the popup takes the pin away
@@ -2871,17 +2875,24 @@ function spotWire(el, lat, lon){
   const st = el.querySelector('.spot-st'), S = {info: {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []}, photo: null};
   const set = () => el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false)); });
   set();
-  spotInfo(lat, lon).then(i => { S.info = i; set();
+  // a popup grows upward from its pin: when the opened section would run off the top, move the map down (Leaflet's own update
+  // would redraw the popup from its HTML, closing the section and losing its wiring)
+  const det = el.querySelector('details.spot'), fit = () => requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
+    const r = el.getBoundingClientRect(), m = M.map.getContainer().getBoundingClientRect(), over = (m.top + 60) - r.top;
+    if(over > 0) M.map.panBy([0, -over], {animate: true}); });
+  let looked = false;
+  det.addEventListener('toggle', () => { fit(); if(!det.open || looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
+  spotInfo(lat, lon).then(i => { S.info = i; set(); fit();
     const named = i.near.filter(x => x.name).length, unnamed = i.near.length - named;
-    if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} with no name` : ''}${i.addr ? '; the address goes along too' : ''}.` : i.addr ? 'Nothing marked right here on the map; the address goes along.' : 'Ask with the position alone.'; });
+    if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} with no name` : ''}${i.addr ? '; the address goes along too' : ''}.` : i.addr ? 'Nothing marked right here on the map; the address goes along.' : 'Ask with the position alone.'; }); });
   const pending = () => store.set('spotPending', Date.now());
   el.querySelectorAll('.spot-ai').forEach(a => { a.addEventListener('pointerdown', set); a.addEventListener('click', () => { set(); pending(); }); });
   const input = el.querySelector('input[type=file]'), shot = el.querySelector('.spot-shot');
   el.querySelector('.spot-photo').onclick = () => { input.value = ''; input.click(); };
   input.onchange = () => { const file = input.files && input.files[0]; if(!file) return; S.photo = file;
     // sharing needs a fresh tap, so the photo waits here with a Send button (the camera's return isn't one)
-    shot.innerHTML = `<img alt="Your photo" src="${URL.createObjectURL(file)}"><button type="button" class="spot-send">Send to ChatGPT or Claude…</button>`; shot.hidden = false;
-    shot.querySelector('.spot-send').onclick = async () => {
+    shot.innerHTML = `<img alt="Your photo" src="${URL.createObjectURL(file)}"><button type="button" class="spot-send">Send to AI</button>`; shot.hidden = false;
+    fit(); shot.querySelector('.spot-send').onclick = async () => {
       const text = spotPrompt(S.info, 'share', true);
       try{
         if(navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], text}); pending(); return; }
