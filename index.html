@@ -379,8 +379,8 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .actions button,.actions a{font-size:13.5px;font-weight:500;color:var(--brass);padding:4px 0}
 /* Ask Claude / Ask ChatGPT: two round icon buttons side by side */
 .actions .ask-ai{display:inline-flex;gap:6px}
-.actions .ask-ai button{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
-.actions .ask-ai button:active{transform:scale(.92)}
+.actions .ask-ai .ask{text-decoration:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+.actions .ask-ai .ask:active{transform:scale(.92)}
 
 /* area frontispiece */
 .card.area{border-top:0;padding-top:4px}
@@ -761,7 +761,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.43.1">
+<link rel="stylesheet" href="styles.css?v=3.43.2">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1023,7 +1023,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.43.1"></script>
+<script src="common.js?v=3.43.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3867,7 +3867,13 @@ const ASK_AI = {
   gpt: {name: 'ChatGPT', url: 'https://chatgpt.com/?q=', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(0 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(60 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(120 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(180 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(240 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(300 12 12) translate(3.3 0)"/></g></svg>'}
 };
 const askButtons = k => '<span class="ask-ai">' + Object.entries(ASK_AI).map(([ai, a]) =>
-  `<button type="button" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</button>`).join('') + '</span>';
+  `<a class="ask" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</a>`).join('') + '</span>';
+/* 3.43.2: the buttons are real links, their address (with the prompt) set as the finger lands and again on the tap itself.
+   window.open() from a home-screen app on iPhone opened an in-app browser window that handed off to the ChatGPT or Claude
+   app and was left behind blank when you came back; a tapped link (as in the AI guide sheet) goes straight to the app. */
+function askHref(a){ const it = findItem(a.dataset.key); if(!it) return; const ai = ASK_AI[a.dataset.ai] || ASK_AI.claude;
+  a.href = ai.url + encodeURIComponent(askPrompt(it, a.dataset.ai)); }
+document.addEventListener('pointerdown', e => { const a = e.target.closest('a[data-act="ask"]'); if(a) askHref(a); }, true);
 // How each assistant is asked to present its answer: what it can show in the chat besides text (kept short: the prompt travels in a link)
 const ASK_SHOW = {
   gpt: (nat, pins) => `Make it feel like a small museum exhibit about this spot, using your built-in rich content wherever it is supported, shown right in the chat rather than described or only linked: real images (${nat ? 'photos of the plants, animals, rocks and landforms, old photographs and maps of the spot, annotated diagrams of how it formed' : 'archival photographs, postcards, paintings, old maps, newspaper clippings, documents and portraits of the people involved'}) as pictures, a carousel or a then-and-now pair; an interactive map pinning this place${pins ? ', the nearby places above' : ''}${nat ? '' : ' and any vanished buildings'}, with walking distances; a clickable timeline; a table or chart where numbers tell the story; videos, archival footage or oral histories where they exist; and a few follow-up questions I can tap. Pick what suits this place rather than everything.`,
@@ -4108,7 +4114,7 @@ document.addEventListener('click', e=>{
     if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
-  if(b.dataset.act==='ask'){ const a = ASK_AI[b.dataset.ai] || ASK_AI.claude; window.open(a.url + encodeURIComponent(askPrompt(it, b.dataset.ai)), '_blank', 'noopener'); }
+  if(b.dataset.act==='ask') askHref(b);   // the link itself opens it (see askButtons)
   if(b.dataset.act==='guide'){ openGuide(); }
   if(b.dataset.act==='orig'){ state.showOrig.has(key)?state.showOrig.delete(key):state.showOrig.add(key); render(); }
 });

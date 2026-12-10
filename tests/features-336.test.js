@@ -9,7 +9,9 @@ const LAT = 35.0037, LON = 135.7788;
   const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); const opened = [];
   await ctx.exposeFunction('noteOpen', u => opened.push(u));
-  await pg.addInitScript(() => { window.open = (u) => { window.noteOpen(u); return null; }; });
+  // the Ask buttons are links (3.43.2): note where a tap would go, after the app has set the address, and stay on the page
+  await pg.addInitScript(() => { window.open = (u) => { window.noteOpen('window.open:' + u); return null; };
+    window.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-act="ask"]'); if(a){ e.preventDefault(); window.noteOpen(a.href); } }); });
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
     if(h === 'localhost' || /cdnjs/.test(h)) return r.continue();
     if(/tile\.openstreetmap|upload\.wikimedia/.test(h)) return r.fulfill({status: 200, contentType: 'image/jpeg', headers: {'access-control-allow-origin': '*'}, body: fs.readFileSync(FIX + '/sp2.jpg')});
@@ -67,10 +69,12 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Settings → Original names on the map off removes the labels', await pg.evaluate(() => document.querySelectorAll('.leaflet-tooltip.orig-label').length === 0));
 
   // Ask Claude
-  const askBtns = await pg.evaluate(() => [...document.querySelectorAll('article[data-key="Q905"] [data-act="ask"]')].map(b => ({ai: b.dataset.ai, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icon: !!b.querySelector('svg')})));
+  const askBtns = await pg.evaluate(() => [...document.querySelectorAll('article[data-key="Q905"] [data-act="ask"]')].map(b => ({ai: b.dataset.ai, label: b.getAttribute('aria-label'), text: b.textContent.trim(), icon: !!b.querySelector('svg'),
+    link: b.tagName === 'A' && b.target === '_blank' && /noopener/.test(b.rel), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height)})));
   console.log(JSON.stringify(askBtns));
   ok('two round icon buttons, Claude and ChatGPT, side by side (no words, named for screen readers)', askBtns.length === 2 && askBtns[0].ai === 'claude' && askBtns[1].ai === 'gpt'
     && askBtns.every(b => b.icon && !b.text) && /Ask Claude/.test(askBtns[0].label) && /Ask ChatGPT/.test(askBtns[1].label));
+  ok('…real links opening a new tab (not window.open, which left a blank window behind on iPhone), still round icons', askBtns.every(b => b.link && b.w >= 30 && b.w <= 40 && b.h >= 28 && b.h <= 40));
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="claude"]').click()); await pg.waitForTimeout(200);
   const q = opened.length ? decodeURIComponent(opened[0].split('?q=')[1] || '') : '';
   console.log(q.slice(0, 300));
@@ -82,7 +86,7 @@ const LAT = 35.0037, LON = 135.7788;
   ok('…each asked for a museum exhibit in what it can show (ChatGPT: carousel, interactive map, clickable timeline, follow-up questions; Claude: plain text, no artifact), nearby places with positions for the map, nothing invented',
     /carousel/.test(gq) && /interactive map/.test(gq) && /clickable timeline/.test(gq) && /follow-up questions I can tap/.test(gq) && /plain text, without building an artifact/.test(q) && !/carousel|museum exhibit/.test(q)
     && /Nearby: [^\n]*\(35\.\d{4}, 135\.\d{4}\)/.test(q) && [q, gq].every(t => /never invent images, media or details/.test(t) && /reconstruction/.test(t)));
-  ok('…links short enough to open (under 6,000 characters)', opened[0].length < 6000 && opened[1].length < 6000);
+  ok('…links short enough to open (under 6,000 characters), and window.open never used', opened[0].length < 6000 && opened[1].length < 6000 && !opened.some(u => /^window\.open/.test(u)));
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(300);
   await pg.screenshot({path: require('./paths').OUT + '/ask-ai.png', clip: await pg.evaluate(() => { const r = document.querySelector('article[data-key="Q905"] .actions').getBoundingClientRect(); return {x: 0, y: r.top + scrollY - 10, width: 390, height: r.height + 20}; }), fullPage: true});
 
