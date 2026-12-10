@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.44.3';
+const WANDER_VERSION = '3.45.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1131,16 +1131,19 @@ function tlView(){
   v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Timeline');
   v.innerHTML = `<div class="tlv-head"><div class="tlv-top"><h2 class="tlv-title"></h2><button type="button" class="tlv-x" aria-label="Close timeline">×</button></div>
     <div class="tlv-zoom" role="group" aria-label="Zoom"><button type="button" data-z="dec">Decades</button><button type="button" data-z="cen">Centuries</button><button type="button" data-z="all">All</button></div>
-    <div class="tlv-key"><span><i></i>Wikipedia / Wikidata</span><span><i class="k-ai"></i>AI guide</span><span><i class="k-photo"></i>Photo</span></div></div>
-    <div class="tlv-body"><div class="tlv-scroll"><div class="tlv-canvas"></div></div><div class="tlv-ov" aria-hidden="true"></div><div class="tlv-photo" hidden></div></div>`;
+    <div class="tlv-key"><span><i></i>Wikipedia / Wikidata</span><span><i class="k-ai"></i>AI guide</span><span><i class="k-photo"></i>Photo</span></div>
+    <div class="tlv-where"><div class="tlv-nm"></div><div class="tlv-bar" aria-hidden="true"></div><div class="tlv-ticks" aria-hidden="true"></div></div></div>
+    <div class="tlv-body"><div class="tlv-scroll"><div class="tlv-canvas"></div></div><div class="tlv-photo" hidden></div></div>`;
   document.body.append(v); TL.el = v;
   const q = s => v.querySelector(s), canvas = q('.tlv-canvas');
-  TL.parts = {sc: q('.tlv-scroll'), canvas, ov: q('.tlv-ov'), photo: q('.tlv-photo')};
+  TL.parts = {sc: q('.tlv-scroll'), canvas, bar: q('.tlv-bar'), ticks: q('.tlv-ticks'), nm: q('.tlv-nm'), photo: q('.tlv-photo')};
+  tlBarDrag(TL.parts.bar);
   q('.tlv-x').onclick = () => tlClose();
   q('.tlv-zoom').onclick = e => { const b = e.target.closest('[data-z]'); if(b) tlKeepPlace(() => tlSetZoom(b.dataset.z)); };
   TL.parts.photo.onclick = () => { TL.parts.photo.hidden = true; };
   canvas.onclick = e => {
     const V = TL.V, sc = TL.parts.sc;
+    const dp = e.target.closest('[data-deep]'); if(dp){ V.deepOpen = dp.dataset.deep === '1'; tlLayout(); sc.scrollTop = 0; return; }   // the deep past folds into one row
     const f = e.target.closest('[data-fold]'); if(f){ const a = +f.dataset.fold; V.unfolded.add(a); tlLayout(); tlScrollTo(a, .15); return; }
     const x = e.target.closest('[data-expand]'); if(x){ const a = +x.dataset.expand, off = x.getBoundingClientRect().top; V.expanded.add(a); tlLayout();
       const c = sc.querySelector(`[data-collapse="${a}"]`); if(c) sc.scrollTop += c.getBoundingClientRect().top - off; return; }
@@ -1173,7 +1176,7 @@ function tlAutoZoom(ev){
 function tlOpen(id){
   const set = TL.sets.get(id); if(!set) return;
   const v = tlView();
-  TL.V = {id, ev: set.ev, cc: set.cc, zoom: tlAutoZoom(set.ev), unfolded: new Set(), expanded: new Set(), open: null, map: null};
+  TL.V = {id, ev: set.ev, cc: set.cc, zoom: tlAutoZoom(set.ev), unfolded: new Set(), expanded: new Set(), open: null, map: null, deepOpen: false};
   v.querySelector('.tlv-title').textContent = set.title;
   v.hidden = false; document.body.style.overflow = 'hidden'; TL.parts.photo.hidden = true;
   try{ history.pushState({tlv: 1}, ''); TL.pushed = true; }catch(e){ TL.pushed = false; }
@@ -1212,12 +1215,17 @@ function tlLayout(keep){   // keep: the data-k of an element to hold still on th
   const rowH = e => { if(V.open !== e.i) return 40; const m = document.createElement('div'); m.className = tlRowCls(e); m.style.cssText = 'visibility:hidden;top:0';
     m.innerHTML = tlRowInner(e); canvas.append(m); const h = m.offsetHeight; m.remove(); return h; };
   const dotOff = e => V.open === e.i ? 18 : 12;
-  if(deep.length){
+  if(deep.length && !V.deepOpen){   // 3.45.0 (the owner): folded into one row; tap it, or the deep part of the bar, to open
+    const last = deep[deep.length - 1];
+    html += `<button type="button" class="tlv-deepfold" data-k="df" data-deep="1"><span class="h"><b>Deep past</b> · ${deep.length} moment${deep.length > 1 ? 's' : ''}</span><span>${esc(tlAgo(deep[0].y))}${deep.length > 1 ? ` to ${esc(tlAgo(last.y))}` : ''} · tap to open</span></button>`;
+    top = 64; html += `<div class="tlv-scale" style="top:${top}px;height:22px">drawn to scale from here</div>`; top += 34;
+  }
+  if(deep.length && V.deepOpen){
     let bottom = 0;
     for(const e of deep){ e.dotY = deepPx(NOW - e.y); e.h = rowH(e); const t = Math.max(e.dotY - dotOff(e), bottom + 4); e.dotY = t + dotOff(e); rows.push({top: t, ev: [e]}); bottom = t + e.h; }
     const h = Math.max(36 + LOG, bottom + 10);
     let ticks = ''; for(let a = 10 ** Math.ceil(Math.log10(NOW - deepCut)); a < aMax; a *= 10) ticks += `<i class="tlv-tick" style="top:${deepPx(a)}px"><span>${a >= 1e6 ? a / 1e6 + 'M' : a.toLocaleString('en')} yrs</span></i>`;
-    html += `<div class="tlv-deep" style="height:${h}px"><h5>Deep past · years ago, each step ×10</h5></div>${ticks}<i class="tlv-rail open deep" style="top:36px;height:${h - 36}px"></i>`;
+    html += `<div class="tlv-deep" style="height:${h}px"><h5>Deep past · years ago, each step ×10<button type="button" class="tlv-deepback" data-deep="0">fold ▴</button></h5></div>${ticks}<i class="tlv-rail open deep" style="top:36px;height:${h - 36}px"></i>`;
     top = h + 6; html += `<div class="tlv-scale" style="top:${top}px;height:22px">drawn to scale from here</div>`; top += 34;
   }
   // 2. the scale: true years, long empty stretches folded
@@ -1261,7 +1269,7 @@ function tlLayout(keep){   // keep: the data-k of an element to hold still on th
   const stretched = []; for(let i = 0; i < A.length - 1; i++) if(Math.abs(A[i + 1].s - A[i].s) > .5) stretched.push([A[i].y, A[i + 1].y, map(A[i].y), A[i + 1].s + base(A[i + 1].y)]);
   const end = map(NOW);
   // local periods: a strip just left of the line; its name stands in the visible part of the strip (tlPlacePeriods)
-  const pos = y => y < deepCut ? (deep.length ? deepPx(Math.min(aMax, Math.max(NOW - y, NOW - deepCut))) : map(start)) : y < start ? map(start) : map(Math.min(y, NOW));
+  const pos = y => y < deepCut ? (deep.length && V.deepOpen ? deepPx(Math.min(aMax, Math.max(NOW - y, NOW - deepCut))) : map(start)) : y < start ? map(start) : map(Math.min(y, NOW));
   pers.forEach((pr, i) => { if(pr.to <= EV[0].y - 2000 || pr.from >= NOW) return; let pieces = [[pos(pr.from), pos(Math.min(pr.to, NOW))]];
     for(const s of segs.filter(s => s.fold != null)){ const fa = map(s.y0), fb = map(s.y1);   // a fold cuts the strip: each side gets its own piece
       pieces = pieces.flatMap(([a, b]) => fb <= a || fa >= b ? [[a, b]] : [[a, fa], [fb, b]].filter(([x, y]) => y - x > 3)); }
@@ -1313,7 +1321,8 @@ function tlLayout(keep){   // keep: the data-k of an element to hold still on th
   const was = new Map([...canvas.querySelectorAll('[data-k]')].map(el => [el.dataset.k, parseFloat(el.style.top)]));
   canvas.innerHTML = html + `<svg class="tlv-lines" width="${W}" height="${H}">${paths}</svg>`;
   // for the overview bar and keeping your place: year ↔ px, sampled
-  const samp = []; if(deep.length) for(let a = aMax; a > NOW - deepCut; a /= 1.1) samp.push([NOW - a, deepPx(a)]);
+  const samp = []; if(deep.length && V.deepOpen) for(let a = aMax; a > NOW - deepCut; a /= 1.1) samp.push([NOW - a, deepPx(a)]);
+  else if(deep.length) samp.push([deep[0].y, 6], [deepCut - 1, 58]);   // folded: the deep past is its one row
   for(let t = start; t <= NOW; t += Math.max(1, Math.round((NOW - start) / 3000))) samp.push([t, map(t)]);
   samp.push([NOW, end]);
   V.map = {samp, first: EV[0].y};
@@ -1336,16 +1345,62 @@ function tlPlacePeriods(){
     const top = parseFloat(el.style.top), h = parseFloat(el.style.height), a = Math.max(top + 6, t0), room = Math.min(top + h - 6, t1) - a;
     sp.style.visibility = room < 26 ? 'hidden' : ''; sp.style.transform = `translateY(${a - top}px)`; sp.style.maxHeight = Math.max(0, room) + 'px'; });
 }
+/* The bar at the top of the full view (3.45.0, designed with the owner in design/timeline-eras-mockup.html). It replaced a bar
+   on the right drawn to true scale from the oldest moment, which was almost all deep past with every recorded moment in a
+   sliver. Now: the deep past squeezed into the left fifth on a years-ago scale, a break, then recorded history (from the
+   century of its first moment) to true scale, coloured by world era, with the country's own periods in a stripe under it;
+   moments as dots; a box shows what is on screen; tap or drag to move. Above it, the era and local period at the top of the
+   view, with the year; the view's head takes the era's colour. */
+function tlBarScale(){
+  const V = TL.V, NOW = TL_NOW, deepCut = Math.round((NOW - 3000) / 100) * 100, ys = V.ev.map(e => e.y);
+  const main = ys.filter(y => y >= deepCut), deep = ys.filter(y => y < deepCut);
+  const S = main.length ? Math.floor(main[0] / 100) * 100 : NOW - 100, SPLIT = deep.length ? .2 : 0;
+  const aS = Math.max(1, NOW - S), aMax = deep.length ? Math.max(NOW - deep[0], aS * 10) : aS, LA = Math.log10(aMax), LS = Math.log10(aS);
+  const pos = y => y >= S ? SPLIT + (1 - SPLIT) * Math.min(1, (y - S) / ((NOW - S) || 1)) : SPLIT * (LA - Math.log10(Math.min(aMax, Math.max(aS, NOW - y)))) / ((LA - LS) || 1);
+  const yearAt = f => f >= SPLIT ? S + (f - SPLIT) / ((1 - SPLIT) || 1) * (NOW - S) : NOW - 10 ** (LA - f / SPLIT * (LA - LS));
+  return {S, SPLIT, deepCut, aMax, aS, pos, yearAt};
+}
 function tlOverview(){
-  const V = TL.V, {ov, sc} = TL.parts, H = ov.clientHeight, y0 = Math.min(V.map.first, TL_NOW - 1), yy = y => (y - y0) / (TL_NOW - y0) * H;
-  ov.style.setProperty('--ovg', `linear-gradient(to bottom in oklab, ${tlEraGrad(y => (y - y0) / (TL_NOW - y0) * 100, y0, TL_NOW, .4, '%')})`);
-  ov.innerHTML = V.ev.map(e => `<i class="k-${e.kind}" style="top:${yy(e.y)}px"></i>`).join('') + `<span class="win"></span>`;
-  const win = ov.querySelector('.win');
-  const upd = () => { const a = tlYearAt(sc.scrollTop), b = tlYearAt(sc.scrollTop + sc.clientHeight); win.style.top = yy(Math.max(y0, a)) + 'px'; win.style.height = Math.max(8, yy(b) - yy(Math.max(y0, a))) + 'px'; };
-  sc.onscroll = () => { upd(); tlPlacePeriods(); }; upd(); tlPlacePeriods();
-  const go = e => { const r = ov.getBoundingClientRect(), y = y0 + (e.clientY - r.top) / r.height * (TL_NOW - y0); sc.scrollTop = tlPxOf(y) - sc.clientHeight / 2; };
-  ov.onpointerdown = e => { try{ ov.setPointerCapture(e.pointerId); }catch(_){} go(e); ov.onpointermove = go; };
-  ov.onpointerup = ov.onpointercancel = () => { ov.onpointermove = null; };
+  const V = TL.V, {bar, ticks, sc} = TL.parts, NOW = TL_NOW, B = V.bar = tlBarScale(), {S, SPLIT, pos} = B, W = bar.clientWidth || 300, X = f => (f * W).toFixed(1);
+  let eras = SPLIT ? `<i class="deep" style="left:0;width:${X(SPLIT)}px"></i>` : '';
+  for(let e = Math.max(0, tlEraOf(S)); e < TL_ERAS.length; e++){ const a = Math.max(e ? TL_ERAS[e - 1].to : -1e9, S), b = Math.min(TL_ERAS[e].to, NOW);
+    if(b > a) eras += `<i style="left:${X(pos(a))}px;width:${(pos(b) - pos(a)) * W}px;background:var(--e${e})"></i>`; }
+  const pers = tlPeriods(V.cc).filter(p => p.to > S && p.from < NOW).map(p => `<i data-p="${esc(p.n)}" style="left:${X(pos(Math.max(p.from, S)))}px;width:${(pos(Math.min(p.to, NOW)) - pos(Math.max(p.from, S))) * W}px"></i>`).join('');
+  const dots = V.ev.map(e => `<span class="dot ${tlDot(e)}" style="left:${X(pos(e.y))}px"></span>`).join('');
+  bar.innerHTML = `<div class="eras">${eras}</div><div class="pers">${pers}</div>${SPLIT ? `<span class="brk" style="left:${X(SPLIT)}px"></span>` : ''}${dots}<span class="win"></span>`;
+  // years under it: the deep past in years ago, recorded history in calendar years, each only where it doesn't touch another
+  const tk = [], put = (y, t, cls = '') => { const x = pos(y) * W, w = t.length * 5.6 + 6, [a, b] = cls === 'l' ? [x, x + w] : cls === 'r' ? [x - w, x] : [x - w / 2, x + w / 2];
+    if(a >= -1 && b <= W + 1 && tk.every(o => b < o.a || a > o.b)) tk.push({x, t, cls, a, b}); };
+  put(NOW, 'today', 'r'); put(S, tlFmtY(S), SPLIT ? '' : 'l');
+  if(SPLIT){ const a = B.aMax; put(NOW - a, `${a >= 1e6 ? +(a / 1e6).toPrecision(2) + 'M' : Math.round(a / 1e3) + 'k'} ago`, 'l');
+    for(const g of [1e6, 1e4, 1e5, 1e7]) if(g < a * .7 && g > B.aS * 3) put(NOW - g, g >= 1e6 ? `${g / 1e6}M` : `${g / 1e3}k`); }
+  const step = NOW - S > 1500 ? 500 : NOW - S > 600 ? 100 : NOW - S > 200 ? 50 : 10;
+  for(let y = Math.ceil((S + 1) / step) * step; y < NOW - 8; y += step) put(y, tlFmtY(y));
+  ticks.innerHTML = tk.map(o => `<span class="${o.cls}" style="left:${o.x.toFixed(1)}px">${esc(o.t)}</span>`).join('');
+  V.where = null;
+  sc.onscroll = () => { tlWhere(); tlPlacePeriods(); }; tlWhere(); tlPlacePeriods();
+}
+// the era, local period and year at the top of the view, and the box on the bar
+function tlWhere(){
+  const V = TL.V, {sc, bar, nm} = TL.parts, B = V.bar; if(!B || !V.map) return;
+  const W = bar.clientWidth || 300, y = Math.min(TL_NOW, tlYearAt(sc.scrollTop + 30)), yb = Math.min(TL_NOW, tlYearAt(sc.scrollTop + sc.clientHeight));
+  const deep = y < B.deepCut, era = deep ? -1 : tlEraOf(y), per = tlPeriods(V.cc).find(p => y >= p.from && y < p.to), key = era + '|' + (per ? per.n : '');
+  if(V.where !== key){ const was = V.where; V.where = key;
+    TL.el.style.setProperty('--c', `var(--e${Math.max(0, era)})`);
+    nm.innerHTML = `<i></i><b>${deep ? 'Deep past' : esc(TL_ERAS[era].n)}</b>${per ? `<span class="per">· ${esc(per.n)} <span>${esc(tlFmtY(per.from))}–${per.to >= 1e9 ? 'today' : esc(tlFmtY(per.to))}</span></span>` : ''}<span class="yr"></span>`;
+    if(was !== null){ nm.classList.remove('swap'); void nm.offsetWidth; nm.classList.add('swap'); }
+    bar.querySelectorAll('.pers i').forEach(i => i.classList.toggle('on', !!per && i.dataset.p === per.n)); }
+  nm.querySelector('.yr').textContent = deep ? (V.deepOpen ? tlAgo(y).replace(/^c\. /, '') : '') : tlFmtY(Math.round(y));   // folded, the deep past has no year in between
+  const win = bar.querySelector('.win'), a = B.pos(y) * W, z = Math.max(a + 6, B.pos(Math.max(y, yb)) * W);
+  win.style.left = (a - 3) + 'px'; win.style.width = (z - a + 6) + 'px';
+}
+// tap or drag the bar to move; the deep past opens when you go there
+function tlBarDrag(bar){
+  const go = e => { const V = TL.V, B = V && V.bar; if(!B) return; const r = bar.getBoundingClientRect(), y = B.yearAt(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+    if(y < B.deepCut && !V.deepOpen && V.ev.some(x => x.y < B.deepCut)){ V.deepOpen = true; tlLayout(); }
+    tlScrollTo(y, .06); };
+  bar.onpointerdown = e => { try{ bar.setPointerCapture(e.pointerId); }catch(_){} go(e); bar.onpointermove = go; };
+  bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; };
 }
 function tlScrollTo(y, where = .3){ const sc = TL.parts.sc; sc.scrollTop = tlPxOf(y) - sc.clientHeight * where; }
 const tlKeepPlace = fn => { const sc = TL.parts.sc, y = tlYearAt(sc.scrollTop + sc.clientHeight * .3); fn(); tlScrollTo(y); };
@@ -1401,7 +1456,7 @@ function tlPhoto(e){ const p = TL.parts.photo; p.innerHTML = `<img alt="" src="$
 .tlv-key i.k-photo{background:var(--patina)}
 .tlv-body{position:relative;flex:1;min-height:0}
 .tlv-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
-.tlv-canvas{position:relative;margin-right:28px}
+.tlv-canvas{position:relative;margin-right:8px;margin-bottom:45vh}   /* room to bring the last moments up to the top (and the label) */
 .tlv-band{position:absolute;left:0;right:0;border-top:1px solid var(--rule)}
 .tlv-band.odd{background:color-mix(in srgb,var(--brass) 8.5%,transparent)}
 .tlv-band.even{background:color-mix(in srgb,var(--ink) 2%,transparent)}
@@ -1467,10 +1522,42 @@ function tlPhoto(e){ const p = TL.parts.photo; p.innerHTML = `<img alt="" src="$
 .tlv-scale::before,.tlv-scale::after{content:"";flex:1;border-top:1.5px solid var(--muted);opacity:.45}
 .tlv-now{position:absolute;left:106px;height:24px;display:flex;align-items:center;gap:6px;font:600 13px/1 var(--sans);color:var(--brass);z-index:2}
 .tlv-nowdot{position:absolute;left:82px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 4px var(--brass-soft);z-index:3}
-.tlv-ov{position:absolute;right:7px;top:14px;bottom:14px;width:14px;border-radius:7px;background:var(--surface);background-image:var(--ovg,none);box-shadow:inset 0 0 0 1px var(--rule);z-index:4;touch-action:none;cursor:pointer}
-.tlv-ov i{position:absolute;left:3px;right:3px;height:1.5px;background:var(--ground);opacity:.9}
-.tlv-ov i.k-ai{opacity:.45}
-.tlv-ov .win{position:absolute;left:-2px;right:-2px;border-radius:5px;background:color-mix(in srgb,var(--brass) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--brass)}`;
+.tlv{--c:var(--e4)}
+.tlv-head{background:color-mix(in oklab,var(--c) 9%,var(--ground));transition:background-color .6s}
+.tlv-where{margin-top:8px}
+.tlv-nm{display:flex;align-items:baseline;gap:7px;min-height:24px;white-space:nowrap;overflow:hidden}
+.tlv-nm i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;transform:translateY(-1px);transition:background-color .6s}
+.tlv-nm b{font:600 17px/1.2 var(--serif)}
+.tlv-nm .per{font:500 13px var(--sans);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.tlv-nm .per span{color:var(--muted)}
+.tlv-nm .yr{margin-left:auto;font:600 13px var(--sans);color:var(--muted);padding-left:6px}
+.tlv-nm.swap b,.tlv-nm.swap .per{animation:tlswap .4s ease}
+@keyframes tlswap{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tlv-nm.swap b,.tlv-nm.swap .per{animation:none}}
+.tlv-bar{position:relative;height:28px;margin-top:4px;touch-action:none;cursor:pointer}
+.tlv-bar .eras,.tlv-bar .pers{position:absolute;left:0;right:0;overflow:hidden}
+.tlv-bar .eras{top:4px;height:12px;border-radius:6px}
+.tlv-bar .pers{top:18px;height:5px;border-radius:3px}
+.tlv-bar .eras i,.tlv-bar .pers i{position:absolute;top:0;bottom:0}
+.tlv-bar .eras .deep{background:repeating-linear-gradient(135deg,var(--e0) 0 3px,color-mix(in oklab,var(--e0) 50%,var(--ground)) 3px 6px)}
+.tlv-bar .pers i{background:color-mix(in oklab,var(--ink) 38%,transparent);border-right:1.5px solid var(--ground)}
+.tlv-bar .pers i:nth-child(odd){background:color-mix(in oklab,var(--ink) 20%,transparent)}
+.tlv-bar .pers i.on{background:var(--ink)}
+.tlv-bar .brk{position:absolute;top:0;width:10px;height:20px;margin-left:-5px;background:color-mix(in oklab,var(--c) 9%,var(--ground));transition:background-color .6s}
+.tlv-bar .brk::before,.tlv-bar .brk::after{content:"";position:absolute;top:1px;bottom:1px;width:2px;background:var(--muted);transform:skewX(-18deg)}
+.tlv-bar .brk::before{left:2px}.tlv-bar .brk::after{right:2px}
+.tlv-bar .dot{position:absolute;top:7px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.tlv-bar .dot.k-ai{background:transparent;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(0,0,0,.4)}
+.tlv-bar .win{position:absolute;top:0;height:24px;border:2px solid var(--ink);border-radius:6px;background:color-mix(in oklab,var(--ink) 10%,transparent);pointer-events:none}
+.tlv-ticks{position:relative;height:13px;font:600 10px/1 var(--sans);color:var(--muted)}
+.tlv-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tlv-ticks span.l{transform:none}.tlv-ticks span.r{transform:translateX(-100%)}
+.tlv .tlv-deepfold{position:absolute;left:8px;right:8px;top:6px;height:50px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 14px;border:0;border-radius:12px;text-align:left;
+  font:500 14px/1.3 var(--sans);color:var(--ink);background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--e0) 14%,var(--surface)) 0 6px,var(--surface) 6px 12px);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;z-index:2}
+.tlv-deepfold b{font-weight:600}
+.tlv-deepfold span{font-size:12.5px;color:var(--muted)}
+.tlv-deepfold span.h{font-size:14px;color:var(--ink)}
+.tlv-deepback{float:right;font:600 11px var(--sans);letter-spacing:0;text-transform:none;color:var(--brass);background:none;border:0;padding:0 2px;cursor:pointer}`;
   document.head.append(css);
 })();
 

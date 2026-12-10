@@ -99,6 +99,28 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   ok('…the line coloured by era', ERA[0].test(v.eg) && ERA[1].test(v.eg));
   ok('…moments as rows and groups, long empty stretches folded, Now at the end', v.rows >= 5 && v.groups >= 1 && v.folds >= 1 && /^Now · \d{4}$/.test(v.now));
   ok('…nothing scrolls sideways', v.sideways <= 0);
+  // 3.45.0: the bar at the top (no bar on the right): deep past squeezed, then recorded history to scale, with Japan's periods
+  const bar = () => pg.evaluate(() => { const v = document.getElementById('tlv'); return {right: !!v.querySelector('.tlv-ov'), eras: v.querySelectorAll('.tlv-bar .eras i').length, deep: !!v.querySelector('.tlv-bar .eras .deep'),
+    brk: !!v.querySelector('.tlv-bar .brk'), pers: v.querySelectorAll('.tlv-bar .pers i').length, on: (v.querySelector('.tlv-bar .pers i.on') || {}).dataset?.p || '', dots: v.querySelectorAll('.tlv-bar .dot').length, n: TL.V.ev.length,
+    nm: v.querySelector('.tlv-nm').textContent, ticks: [...v.querySelectorAll('.tlv-ticks span')].map(s => s.textContent), fold: !!v.querySelector('.tlv-deepfold'), deepSec: !!v.querySelector('.tlv-deep'),
+    win: v.querySelector('.tlv-bar .win').style.left, c: getComputedStyle(v).getPropertyValue('--c').trim()}; });
+  let B = await bar(); console.log(JSON.stringify(B));
+  const eraHex = await pg.evaluate(() => [3, 4].map(i => getComputedStyle(document.documentElement).getPropertyValue('--e' + i).trim())), getC = () => eraHex.includes(B.c) ? B.c : eraHex[0];
+  ok('the bar on the right is gone; the bar at the top has the deep past squeezed (striped, a break), the eras, Japan\'s periods, a dot for each moment and years under it',
+    !B.right && B.deep && B.brk && B.eras >= 4 && B.pers >= 5 && B.dots === B.n && B.ticks.includes('today') && B.ticks.some(t => / ago$/.test(t)));
+  ok('…above it the era at the top of the view: the deep past, folded into one row', /^Deep past/.test(B.nm) && B.fold && !B.deepSec);
+  await pg.evaluate(() => { const b = document.querySelector('.tlv-bar').getBoundingClientRect(); const ev = (t, x) => document.querySelector('.tlv-bar').dispatchEvent(new PointerEvent(t, {clientX: x, clientY: b.top + 10, bubbles: true, pointerId: 1}));
+    ev('pointerdown', b.left + b.width * .985); ev('pointerup', b.left + b.width * .985); }); await pg.waitForTimeout(300);
+  B = await bar(); console.log('tapped near today:', B.nm, B.on, B.c);
+  ok('tapping the bar near today moves there: the label names the era and Japan\'s period with its years ("Living memory · Shōwa 1926–1989" or so), its stripe lit, the head in its colour',
+    /^(Living memory|Modern)/.test(B.nm) && /· (Shōwa|Heisei|Reiwa|Taishō)/.test(B.nm) && B.on && B.c === getC(3, 4));
+  await pg.evaluate(() => { const b = document.querySelector('.tlv-bar').getBoundingClientRect(); const ev = (t, x) => document.querySelector('.tlv-bar').dispatchEvent(new PointerEvent(t, {clientX: x, clientY: b.top + 10, bubbles: true, pointerId: 1}));
+    ev('pointerdown', b.left + 4); ev('pointerup', b.left + 4); }); await pg.waitForTimeout(300);
+  B = await bar();
+  ok('…tapping the deep part opens the deep past there', B.deepSec && !B.fold && /^Deep past/.test(B.nm));
+  await pg.evaluate(() => document.querySelector('.tlv-deepback').click()); await pg.waitForTimeout(300); B = await bar();
+  ok('…and "fold ▴" folds it back into one row', B.fold && !B.deepSec);
+  await pg.evaluate(() => { TL.parts.sc.scrollTop = 0; });
   await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'view.png'});
   // a fold opens, and folds back
   const f0 = v.folds; await pg.evaluate(() => document.querySelector('.tlv-fold').click()); await pg.waitForTimeout(400); v = await view();
