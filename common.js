@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.39.0';
+const WANDER_VERSION = '3.40.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -458,6 +458,16 @@ function normalizeGuide(g){
       inventories: arr(v.inventories, 4, x => { const title = str(x && x.title, 120), text = str(x && x.text, 500); return title && text ? {title, text, url: url(x.url)} : null; })};   // local counts and lists
     return out.bedrock || out.surface || out.soil || out.water || out.climate || out.plants || out.trees || out.hazards
       || out.official.length || out.flow.length || out.changes.length || out.inventories.length ? out : null; };
+  /* 3.40.0 (History, from a ChatGPT research handoff for Glendale): when it was built and, for a lost place, when it went and what
+     stands there now; records that disagree (each claim with its source); its listings by name; people tied to the address;
+     old photos with the spot to stand in to match them. */
+  const hist = (p, at) => ({built: str(p.built, 40), lost: p.lost === true || !!str(p.gone, 40), gone: str(p.gone, 40), standsNow: str(p.standsNow, 200),
+    conflicts: arr(p.conflicts, 4, c => { const what = str(c && c.what, 60), claims = arr(c && c.claims, 4, x => { const value = str(x && x.value, 100); return value ? {value, source: str(x.source, 120), url: url(x.url)} : null; });
+      return what && claims.length >= 2 ? {what, claims} : null; }),
+    designations: arr(p.designations, 6, d => { const name = str(d && d.name, 140); return name ? {name, year: str(d.year, 20), url: url(d.url)} : null; }),
+    people: arr(p.people, 8, x => { const name = str(x && x.name, 100); return name ? {name, role: str(x.role, 120), years: str(x.years, 40), url: url(x.url)} : null; }),
+    photos: arr(p.photos, 4, x => { const u = url(x && x.url); if(!u) return null; const v = view(x, at);
+      return {title: str(x.title, 160), year: str(x.year, 20), url: u, facing: str(x.facing, 40), note: str(x.note, 200), ...(v ? {lat: v.lat, lon: v.lon} : {})}; })});
   // 3.39.0: a public spot to see a place from, when the place itself isn't where you stand (a lake, a creek, a restricted reserve); within 5 km of it
   const view = (v, p) => { if(!v || typeof v !== 'object') return null; const lat = num(v.lat, -90, 90), lon = num(v.lon, -180, 180);
     if(lat == null || lon == null || (p.lat != null && p.lon != null && metres({lat, lon}, p) > 5000)) return null;
@@ -473,10 +483,11 @@ function normalizeGuide(g){
     const extra = topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300)} : {};
     return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
-      view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...body(p), ...extra};
+      view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...body(p), ...extra};
   });
   const ar = g.area && typeof g.area === 'object' ? g.area : {};
   const area = {name: str(ar.name, 120), lat: num(ar.lat, -90, 90), lon: num(ar.lon, -180, 180), ...body(ar),
+    oldMaps: arr(ar.oldMaps, 8, m => { const u = url(m && m.url), title = str(m && m.title, 140); return u && title ? {title, year: str(m.year, 20), url: u} : null; }),   // 3.40.0
     ground: ground(ar.ground),
     species: arr(ar.species, 16, x => { const name = str(x && x.name, 80), sci = str(x && (x.scientific || x.sci), 100);
       return name || sci ? {name: name || sci, sci, note: str(x.note, 220), months: str(x.months, 60)} : null; })};
@@ -577,6 +588,12 @@ function mergeEntry(a, b){
     lat: better.lat ?? a.lat ?? null, lon: better.lon ?? a.lon ?? null, located: better.located || b.located || a.located || '', confidence: better.confidence || b.confidence || a.confidence || '',
     summary: b.summary || a.summary, seeToday: b.seeToday || a.seeToday, indigenousName: b.indigenousName || a.indigenousName || '',
     view: b.view || a.view || null, access: b.access || a.access || '', notChecked: b.notChecked || a.notChecked || '',
+    built: b.built || a.built || '', lost: !!(b.lost || a.lost), gone: b.gone || a.gone || '', standsNow: b.standsNow || a.standsNow || '',
+    conflicts: unionBy([...(b.conflicts||[]), ...(a.conflicts||[])], c => normText(c.what), 4),
+    designations: unionBy([...(b.designations||[]), ...(a.designations||[])], d => normText(d.name), 6),
+    people: unionBy([...(b.people||[]), ...(a.people||[])], x => normText(x.name), 8),
+    photos: unionBy([...(b.photos||[]), ...(a.photos||[])], x => x.url, 4),
+    ...(a.oldMaps || b.oldMaps ? {oldMaps: unionBy([...(b.oldMaps||[]), ...(a.oldMaps||[])], m => m.url, 8)} : {}),
     keyPoints: unionBy([...(b.keyPoints||[]), ...(a.keyPoints||[])], normText, 8),
     timeline: byDate(unionBy([...(a.timeline||[]), ...(b.timeline||[])], t => (t.date||'') + '|' + normText(t.text).slice(0, 40), 14)),
     trivia: unionBy([...(b.trivia||[]), ...(a.trivia||[])], normText, 8),

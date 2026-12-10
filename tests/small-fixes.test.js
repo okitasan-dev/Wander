@@ -28,7 +28,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
 
   // 12: footer credits
   const foot = await pg.$eval('footer', e => e.textContent);
-  for(const w of ['ISRIC SoilGrids', 'climate from Open-Meteo', 'USGS', 'British Geological Survey', 'Geological Survey of Japan', 'Geoscience Australia', 'BRGM', 'Photon', 'MyMemory', 'Nominatim'])
+  for(const w of ['ISRIC SoilGrids', 'climate from Open-Meteo', 'USGS', 'British Geological Survey', 'Geological Survey of Japan', 'Geoscience Australia', 'BRGM', 'Photon', 'MyMemory', 'Nominatim', 'National Register of Historic Places', 'Library of Congress'])
     ok('footer credits ' + w, foot.includes(w));
 
   // 13: NOAA names

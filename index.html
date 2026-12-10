@@ -656,6 +656,8 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 
 /* AI guide: content that came back from a Claude research pamphlet */
 .card .src.gtag{color:var(--brass);font-weight:500}
+.card .src.lost{color:#8A4B2E;font-weight:600}
+@media (prefers-color-scheme:dark){.card .src.lost{color:#E7A585}}
 .card .src.folk{font-style:italic}
 .gd{grid-column:1 / -1}
 .agtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--brass);border:1px solid color-mix(in srgb,var(--brass) 55%,transparent);vertical-align:1px}
@@ -673,6 +675,11 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .xl-out small,.xl-note{display:block;margin-top:5px;font-size:11.5px;color:var(--muted);white-space:normal}
 .see{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--brass-soft);font-size:15px;line-height:1.5}
 .see b{display:block;font:600 12px/1.3 var(--sans);color:var(--brass);letter-spacing:.02em;margin-bottom:3px}
+.see.lostp{background:color-mix(in srgb,#8A4B2E 12%,transparent)}.see.lostp b{color:#8A4B2E}
+.see.disagree p{margin:2px 0 0}.see.disagree small{display:inline;margin:0;font-size:13px;color:var(--muted)}.see.disagree span{font-weight:600}.see.disagree small a{color:inherit}
+.oldm a{color:var(--brass)}
+.oldph li span{display:block;font-size:14px;color:var(--muted)}.oldph li small{display:block;margin-top:2px}.oldph a,.ppl a,.see a{color:var(--brass)}
+@media (prefers-color-scheme:dark){.see.lostp b{color:#E7A585}}
 /* land card: official figures found by the AI guide, where the water goes, local inventories (3.39.0) */
 .offl{list-style:none;margin:4px 0 0;padding:0}
 .offl li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:6px 0;border-top:1px solid var(--rule);font-size:14.5px}
@@ -753,7 +760,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.39.0">
+<link rel="stylesheet" href="styles.css?v=3.40.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -812,7 +819,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 </main>
 
 <footer>
-  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
+  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). US listings link to the National Park Service's <a href="https://www.nps.gov/subjects/nationalregister/">National Register of Historic Places</a>; fire-insurance maps from the <a href="https://www.loc.gov/collections/sanborn-maps/">Library of Congress</a>. Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
   <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes and watersheds from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
   <span class="ver" id="ver"></span>
 </footer>
@@ -1014,7 +1021,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.39.0"></script>
+<script src="common.js?v=3.40.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1134,9 +1141,35 @@ async function loadArea(lat, lon, live = () => true){
   state.sub = a['ISO3166-2-lvl4'] || '';   // e.g. GB-SCT: which UK nation's register applies
   state.region = a.state || a.province || a.region || a.state_district || '';   // its name, for the journal's souvenirs
   const key = (z14.osm_type || '') + (z14.osm_id || '') + '|' + (hood||'') + '|' + (city||'');
+  if(state.mode === 'history') loadOldMaps().then(renderSoon).catch(() => {});   // remembered per town, so asking again costs nothing
   if(key === state.areaKey) return;
   state.areaKey = key; state.area = [];   // never show the last place's area under this one
   loadAreaCards(lat, lon, z14, key).catch(() => { if(state.areaKey === key) state.areaKey = ''; });   // try again on the next search
+}
+/* Old maps of this town (3.40.0): the Library of Congress's fire-insurance (Sanborn) maps, by town and state (US; www.loc.gov,
+   no key, CORS open, checked Dec 2026). One link a year, with its volume count, and one to the whole set; the AI guide's old maps
+   (its area's oldMaps) join them on the area card. Remembered per town for the visit. */
+const OLDMAPS = new Map();
+async function loadOldMaps(){
+  if(state.cc !== 'us' || !state.city || !state.region){ state.oldMaps = null; return; }
+  const k = (state.city + '|' + state.region).toLowerCase();
+  if(!OLDMAPS.has(k)){
+    const fa = `location_state:${state.region.toLowerCase()}|location_city:${state.city.toLowerCase()}`;
+    const d = await fetchJSON('https://www.loc.gov/collections/sanborn-maps/?' + new URLSearchParams({fa, fo: 'json', c: '150', at: 'results'}), 15000);
+    const by = new Map();
+    for(const x of (d.results || [])){ const y = String(x.date || '').slice(0, 4); if(!/^\d{4}$/.test(y)) continue;
+      const e = by.get(y) || {year: y, url: String(x.url || x.id || '').replace(/^http:/, 'https:'), n: 0}; e.n++; by.set(y, e); }
+    OLDMAPS.set(k, {town: state.city, all: 'https://www.loc.gov/collections/sanborn-maps/?' + new URLSearchParams({fa}), years: [...by.values()].sort((a, b) => a.year - b.year)});
+  }
+  state.oldMaps = OLDMAPS.get(k);
+}
+function oldMapsHTML(ag){
+  const om = state.oldMaps && state.oldMaps.years.length ? state.oldMaps : null, ai = (ag && ag.oldMaps) || [];
+  if(!om && !ai.length) return '';
+  return `<h4>Old maps of ${esc((om && om.town) || (ag && ag.name) || 'this area')}</h4>`
+    + (om ? `<p class="text sec">Fire-insurance maps, building by building: ${om.years.map(y => `<a class="secl" target="_blank" rel="noopener" href="${esc(y.url)}">${esc(y.year)}</a>${y.n > 1 ? ` <small>(${y.n})</small>` : ''}`).join(' · ')}`
+      + ` <a class="secl" target="_blank" rel="noopener" href="${esc(om.all)}">All at the Library of Congress</a></p>` : '')
+    + (ai.length ? `<ul class="factoids oldm">${ai.map(m => `<li><a target="_blank" rel="noopener" href="${esc(m.url)}">${esc(m.title)}</a>${m.year ? ` <small>${esc(m.year)}</small>` : ''} <span class="aitag">AI guide</span></li>`).join('')}</ul>` : '');
 }
 async function loadAreaCards(lat, lon, z14, key){
   const still = () => state.areaKey === key;
@@ -1423,7 +1456,7 @@ async function fetchWDAround(lat, lon){
   const km = (Math.min(state.radius, 3000)/1000).toFixed(2);
   const langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(',');
   // Heritage listings, and (in a query of its own, so a city full of listed buildings can't crowd them out) archaeological sites
-  const q = (match, limit) => `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?herLabel ?img WHERE {
+  const q = (match, limit) => `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?herLabel ?img ?since ?nrhp WHERE {
     SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${km}". }
     ${match}
     OPTIONAL { ?item wdt:P31 ?type. }
@@ -1442,7 +1475,7 @@ async function fetchWDAround(lat, lon){
   // type and designation), not places, so it is set well above the number of places wanted (HERITAGE_MAX).
   const atHome = 'OPTIONAL { ?item wdt:P195 ?col. OPTIONAL { ?col wdt:P625 ?colAt. } } FILTER(!BOUND(?col) || (BOUND(?colAt) && geof:distance(?coord, ?colAt) < 0.5)) '
     + 'FILTER NOT EXISTS { ?item wdt:P195/wdt:P31/wdt:P279* wd:Q33506. }';
-  const [her, arch, first] = await Promise.all([run(q('?item wdt:P1435 ?her. ' + atHome, 500)), run(q('?item wdt:P31/wdt:P279? wd:Q839954.', 80)),
+  const [her, arch, first] = await Promise.all([run(q('?item wdt:P1435 ?her. OPTIONAL { ?item p:P1435 [ps:P1435 ?her; pq:P580 ?since] } OPTIONAL { ?item wdt:P649 ?nrhp } ' + atHome, 500)), run(q('?item wdt:P31/wdt:P279? wd:Q839954.', 80)),
     run(q(`VALUES ?cls { ${native} } ?item wdt:P31/wdt:P279? ?cls.`, 60))]);
   her.forEach(b => { b.heritageOnly = true; });
   return [...arch, ...first, ...her];
@@ -1460,18 +1493,25 @@ function mergeWD(rows){
     if(!b.heritageOnly) f.heritageOnly = false;   // also an archaeological or Indigenous site: never capped
     if(type && !/^Q\d+$/.test(type)) f.facts.add(cap(type));
     if(her && !/^Q\d+$/.test(her)) f.facts.add(her);
+    /* 3.40.0: when it was listed (the designation's start date) and, in the US, its National Register reference number, for a
+       Listing link to the Park Service's record (Wikidata's own link for P649). The Park Service's map service itself sends no
+       CORS header, so a phone can't read it; Wikidata holds nearly every listing (6 of 7 around Glendale in Dec 2026). */
+    const y = b.since && /^(\d{4})/.exec(b.since.value); if(y && (!f.since || +y[1] < f.since)) f.since = +y[1];
+    if(b.nrhp && !f.nrhp) f.nrhp = b.nrhp.value;
   }
   let listed = 0;
   const found = Object.values(seen).sort((a, b) => state.pos ? hav(state.pos, a) - hav(state.pos, b) : 0);
   for(const f of found){
     const existing = state.items.get(f.qid);
-    if(existing){ existing.facts = [...new Set([...(existing.facts||[]), ...f.facts])]; continue; }
+    if(f.since) f.facts.add(`${state.cc === 'us' || f.nrhp ? 'Listed' : 'Designated'} ${f.since}`);
+    const link = f.nrhp ? `https://npgallery.nps.gov/AssetDetail/NRIS/${encodeURIComponent(f.nrhp)}` : '';
+    if(existing){ existing.facts = [...new Set([...(existing.facts||[]), ...f.facts])]; if(link && !existing.heLink) existing.heLink = link; continue; }
     if(!f.label || /^Q\d+$/.test(f.label)) continue;
     if(f.heritageOnly && ++listed > HERITAGE_MAX) continue;
     const lang = f.lang || ul;
     state.items.set(f.qid, {key:f.qid, qid:f.qid, src:'Wikidata heritage register', lat:f.lat, lon:f.lon,
       versions:{[lang]:{title:f.label, extract:'', url:'https://www.wikidata.org/wiki/'+f.qid}},
-      facts:[...(f.desc?[cap(f.desc)]:[]), ...f.facts], isNew: state.loads>1, addedAt:Date.now()});
+      facts:[...(f.desc?[cap(f.desc)]:[]), ...f.facts], ...(link ? {heLink: link} : {}), isNew: state.loads>1, addedAt:Date.now()});
   }
 }
 
@@ -3303,6 +3343,14 @@ function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (ar
   if(g.view) h += `<p class="see"><b>Best seen from</b>${esc(g.view.note || 'a public spot nearby')}<small><a target="_blank" rel="noopener" href="${esc(mapsURL(g.view.lat, g.view.lon))}">Directions there</a>${state.pos ? ` · ${esc(fmtDist(hav(state.pos, g.view)))} from you` : ''}</small></p>`;
   if(g.access && !('developed' in g)) h += `<p class="see"><b>Access</b>${esc(g.access)}</p>`;   // hot springs and fishing show their own access line
   if(g.notChecked) h += `<p class="see unchecked"><b>Not checked on site</b>${esc(g.notChecked)}</p>`;
+  // 3.40.0 (History): a lost place and what stands there now; records that disagree; listings; people; old photos to match
+  if(g.lost) h += `<p class="see lostp"><b>Lost place${g.built || g.gone ? ` · ${[g.built, g.gone].filter(Boolean).map(esc).join('–')}` : ''}</b>${g.standsNow ? 'Stands there now: ' + esc(g.standsNow) : 'Nothing of it stands today.'}</p>`;
+  if(g.conflicts && g.conflicts.length) h += `<div class="see disagree"><b>Sources disagree</b>${g.conflicts.map(c => `<p><span>${esc(c.what)}:</span> ${c.claims.map(x => `${esc(x.value)}${x.source ? ` <small>(${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.source)}</a>` : esc(x.source)})</small>` : ''}`).join(' · ')}</p>`).join('')}</div>`;
+  if(g.designations && g.designations.length) h += `<p class="see"><b>Listings</b>${g.designations.map(d => (d.url ? `<a target="_blank" rel="noopener" href="${esc(d.url)}">${esc(d.name)}</a>` : esc(d.name)) + (d.year ? ` (${esc(d.year)})` : '')).join(' · ')}</p>`;
+  if(g.people && g.people.length) h += `<h4>Who was here</h4><ul class="factoids ppl">${g.people.map(x => `<li><b>${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}</b>${x.role ? ', ' + esc(x.role) : ''}${x.years ? ` <small>${esc(x.years)}</small>` : ''}</li>`).join('')}</ul>`;
+  if(g.photos && g.photos.length) h += `<h4>Match an old photo</h4><ul class="factoids oldph">${g.photos.map(x => `<li><b>${esc(x.year || '')}${x.year && x.title ? ' · ' : ''}${esc(x.title || 'Old photo')}</b>`
+    + `${x.note || x.facing ? `<span>${esc([x.note, x.facing ? 'facing ' + x.facing : ''].filter(Boolean).join(', '))}</span>` : ''}`
+    + `<small><a target="_blank" rel="noopener" href="${esc(x.url)}">See the photo</a>${x.lat != null ? ` · <a target="_blank" rel="noopener" href="${esc(mapsURL(x.lat, x.lon))}">Where to stand</a>` : ''}</small></li>`).join('')}</ul>`;
   if(g.keyPoints && g.keyPoints.length) h += `<ul class="kp">${g.keyPoints.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;
   const tl = (g.timeline || []).filter(t => !o.noTl || !(tlYearOf(t.date) || tlYearOf(t.text)));   // in the card's timeline: only what it can't place in time stays here
   if(tl.length) h += `<h4>${o.noTl ? 'Also in its timeline' : 'Timeline'}</h4><ol class="timeline">${tl.map(t=>`<li${(t.date || '').length > 12 ? ' class="ld"' : ''}><span class="yr">${esc(t.date || '·')}</span><span>${esc(t.text)}</span></li>`).join('')}</ol>`;
@@ -3431,8 +3479,8 @@ function guidePrompt(deep, radius){
   const near = (state.nearby || []).filter(r => !r.it.ai).slice(0, 30).map(r=>{ const {v} = bestVersion(r.it);   // guide places have their own section
     return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });
   const areas = state.area.map(a=>`${a.qid} | ${(bestVersion(a).v||{}).title || ''} (the area itself)`);
-  const schema = '{"wander":1,"area":{"name":"…","lat":0,"lon":0,"indigenousName":"…","summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
-    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
+  const schema = '{"wander":1,"area":{"name":"…","lat":0,"lon":0,"indigenousName":"…","summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"oldMaps":[{"title":"…","year":"…","url":"https://…"}],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
+    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","built":"…","lost":false,"gone":"…","standsNow":"…","designations":[{"name":"…","year":"…","url":"https://…"}],"people":[{"name":"…","role":"…","years":"…","url":"https://…"}],"photos":[{"title":"…","year":"…","url":"https://…","lat":0,"lon":0,"facing":"…","note":"…"}],"conflicts":[{"what":"…","claims":[{"value":"…","source":"…","url":"https://…"}]}],"folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
   return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the history around me, within about ${size[0]} (${radius} m), and give it to me as data for my walking app, Wander.
 
 RESEARCH
@@ -3453,7 +3501,7 @@ ${[...areas, ...near].join('\n') || '(none yet)'}
 ${guideKnown('history', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
 ${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
-Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination"; seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. view is a public spot to see the place from when it is not where a walker stands (a lake's shore path or landing, a creek from its bridge, a reserve from a neighbouring trail, a cliff from across the valley), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "managed by the university, visits by arrangement", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site (for example "whether fossils still show in the cut is unconfirmed"; your research works from maps and documents, so be honest); leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination"; seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. view is a public spot to see the place from when it is not where a walker stands (a lake's shore path or landing, a creek from its bridge, a reserve from a neighbouring trail, a cliff from across the valley), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "managed by the university, visits by arrangement", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site (for example "whether fossils still show in the cut is unconfirmed"; your research works from maps and documents, so be honest); leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. built is when the place was built or founded ("1925", "c. 1870"). Lost places count too: a demolished building, a vanished village, a filled-in pond or a lost rail depot is worth a stop when you can say what stands there now; set lost to true, gone to when it was destroyed or removed, and standsNow to what is on the spot today. designations lists its listings by their official names and numbers (national, state and local registers and landmark lists, such as "Glendale Register of Historic Resources, No. 31" or "Los Angeles Historic-Cultural Monument No. 910"), with the year and a link. people lists people tied to this exact address or spot, from directories, censuses, nominations or obituaries (who built, owned, designed, lived or worked there), with their role and years. photos lists up to 2 old photographs of the spot whose viewpoint can be matched today: the photo's page (not the image file), its year, the spot to stand on (coordinates) and the direction it faces. conflicts lists facts on which good sources disagree (a date, an architect, an original use), each claim with its source and link, rather than quietly picking one. For the area, oldMaps lists the old maps that show this area (fire-insurance maps, plat maps, old city atlases and bird's-eye views), each with its year and a link to its page. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function updateGuideSheet(){
   const has = !!state.pos, deep = document.querySelector('input[name="gDepth"]:checked').value === 'deep';
@@ -3639,7 +3687,7 @@ function cardHTML(it, opts={}){
     <div>
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}
-      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
+      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.gone && it._gone!=null?`<span class="src">gone ${esc(fmtYear(it._gone))}</span>`:opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
     </div>
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
@@ -3697,6 +3745,7 @@ function areaHTML(it, idx){
   }
   if(ag) more = guideHTML(ag, {summary: true, name: true, noTl: true}) + more;
   more += factoidsHTML(d.factoids);
+  if(idx === 0) more += oldMapsHTML(ag);   // 3.40.0: old maps of this town (Library of Congress) and the AI guide's
   const loading = d.loading ? skelHTML(`Gathering facts about ${head.title}…`, 4) : '';
   let actions = toggle + (idx===0 ? `<button data-act="guide" data-key="${k}">AI guide</button>` : '');
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
@@ -3853,7 +3902,7 @@ function walkURL(w){
 }
 // What stood here in…: places built after the chosen year fade on the list and the map (History). Their year is the oldest one
 // their facts or first lines give (oldestYear, as Seen uses); places with no known year stay, marked "date unknown".
-function laterThan(it, y){ if(y == null) return false; const k = (it.facts || []).length + '|' + Object.keys(it.versions || {}).length;
+function laterThan(it, y){ if(y == null) return false; const k = (it.facts || []).length + '|' + Object.keys(it.versions || {}).length + '|' + (it.ai ? it.ai.built || '' : '');
   if(it._yrSig !== k){ it._yrSig = k; it._yr = oldestYear(it); } return it._yr != null && it._yr > y; }
 /* Walk a loop and What stood here… are round icons in the row under the map, beside Types and Sources (named for screen
    readers and on hover), so they take no room above the list; the year slider opens at the top of the list. Save offline is in Settings. */
@@ -3875,12 +3924,13 @@ function toolsHTML(all){
   if(!all.length || !hist || y == null) return '';
   const ys = all.map(r => r.it._yr).filter(v => v != null);
   const lo = Math.max(-1000, Math.floor(Math.min(TL_NOW - 100, ...ys) / 50) * 50);
-  const n = all.filter(r => r.it._later).length, unk = all.filter(r => r.it._yr == null).length, stood = all.length - n - unk;
+  const isGone = r => !r.it._later && r.it._gone != null && r.it._gone <= y;
+  const n = all.filter(r => r.it._later).length, g = all.filter(isGone).length, unk = all.filter(r => !r.it._later && !isGone(r) && r.it._yr == null).length, stood = all.length - n - g - unk;
   const fold = (k, txt) => `<button type="button" class="then-fold" data-then-show="${k}" aria-expanded="${state.thenShow.has(k)}">${txt}</button>`;
   const panel = `<div class="then-panel"><div class="then-top"><label for="thenYear">What stood here in <b>${esc(fmtYear(y))}</b></label>`
     + `<span class="then-steps"><button type="button" data-then-step="-10" aria-label="10 years earlier">‹ −10</button><button type="button" data-then-step="10" aria-label="10 years later">+10 ›</button></span></div>`
     + `<input type="range" id="thenYear" min="${lo}" max="${TL_NOW}" step="1" value="${y}" aria-label="Year">`
-    + `<p><b>${stood} stood here</b>${n ? ' · ' + fold('later', `${n} built later`) : ''}${unk ? ' · ' + fold('unk', `${unk} no known date`) : ''}`
+    + `<p><b>${stood} stood here</b>${n ? ' · ' + fold('later', `${n} built later`) : ''}${g ? ' · ' + fold('gone', `${g} gone by then`) : ''}${unk ? ' · ' + fold('unk', `${unk} no known date`) : ''}`
     + `<button type="button" class="then-off" data-tool="then-off">Back to today</button></p></div>`;
   return `<div class="tools" data-key="tools">${panel}</div>`;
 }
@@ -3936,25 +3986,27 @@ function render(){
   const isHidden = r => state.hiddenSrc.has(srcClass(r.it)) || state.hiddenCat.has(r.cat);
   const hiddenCount = rows.filter(isHidden).length;
   if(hiddenCount) rows.splice(0, rows.length, ...rows.filter(r=>!isHidden(r)));
-  rows.forEach(r=>{ r.band = r.d > state.radius*1.3 ? 3 : bandOf(r.d); r.it._later = state.mode === 'history' && laterThan(r.it, state.thenYear); });
+  rows.forEach(r=>{ r.band = r.d > state.radius*1.3 ? 3 : bandOf(r.d); r.it._later = state.mode === 'history' && laterThan(r.it, state.thenYear); r.it._gone = goneYear(r.it); });
   state.nearby = rows;
   // What stood here…: only what stood in that year; built later and undated fold into two rows at the end (see toolsHTML)
   const allRows = rows.slice(), thenOn = state.mode === 'history' && state.thenYear != null;
   let foldHTML = '';
   if(thenOn){
-    const later = rows.filter(r=>r.it._later), unk = rows.filter(r=>!r.it._later && r.it._yr == null);
-    rows.splice(0, rows.length, ...rows.filter(r=>!r.it._later && r.it._yr != null));
+    const Y = state.thenYear, isGone = r => r.it._gone != null && r.it._gone <= Y;   // a lost place already gone by then
+    const later = rows.filter(r=>r.it._later), gone = rows.filter(r=>!r.it._later && isGone(r)), unk = rows.filter(r=>!r.it._later && !isGone(r) && r.it._yr == null);
+    rows.splice(0, rows.length, ...rows.filter(r=>!r.it._later && !isGone(r) && r.it._yr != null));
     const group = (k, list, title) => { if(!list.length) return; const open = state.thenShow.has(k);
       foldHTML += `<div class="then-group" data-key="then-${k}"><button type="button" class="then-gh" data-then-show="${k}" aria-expanded="${open}"><span>${title}</span><b>${list.length}</b>`
         + `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>`;
-      if(open) list.forEach(r=>{ rows.push(r); foldHTML += cardHTML(r.it, {num: rows.length, band: r.band, later: true, undated: k === 'unk'}); }); };
+      if(open) list.forEach(r=>{ rows.push(r); foldHTML += cardHTML(r.it, {num: rows.length, band: r.band, later: true, gone: k === 'gone', undated: k === 'unk'}); }); };
     group('later', later, `Built after ${fmtYear(state.thenYear)}`);
+    group('gone', gone, `Gone by ${fmtYear(state.thenYear)}`);
     group('unk', unk, 'No known date');
   }
   let html = '', band = -1;
   rows.forEach((r, i)=>{
-    if(thenOn && (r.it._later || r.it._yr == null)) return;   // drawn in their fold
-    if(r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band && !(thenOn && (x.it._later || x.it._yr == null))).length); }
+    if(thenOn && (r.it._later || r.it._yr == null || (r.it._gone != null && r.it._gone <= state.thenYear))) return;   // drawn in their fold
+    if(r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band && !(thenOn && (x.it._later || x.it._yr == null || (x.it._gone != null && x.it._gone <= state.thenYear)))).length); }
     html += cardHTML(r.it, {num:i+1, band:r.band});
   });
   if(thenOn && !html) html = `<div class="empty">Nothing here has a known date before ${esc(fmtYear(state.thenYear))}. Slide later, or open the folds below.</div>`;
@@ -4393,8 +4445,11 @@ function seenOf(it){
 }
 function oldestYear(it){
   const v = it.versions && Object.keys(it.versions).length ? bestVersion(it).v : null;
-  return oldestYearOf(it.facts, it.more && it.more.keys, v && v.extract, tlCountry(state.cc, state.sub));
+  const y = oldestYearOf(it.facts, it.more && it.more.keys, v && v.extract, tlCountry(state.cc, state.sub)), b = it.ai && it.ai.built ? (yearOf(it.ai.built) || {}).y : null;   // the AI guide's "built" (3.40.0)
+  return y == null ? (b ?? null) : b == null ? y : Math.min(y, b);
 }
+// A lost place's last year (3.40.0, from an AI guide's "gone"): What stood here… shows it only in the years it stood
+const goneYear = it => it.ai && it.ai.gone ? ((yearOf(it.ai.gone) || {}).y ?? null) : null;
 const seenWhere = () => ({town: state.city || state.hood || '', cc: state.cc || '', sub: state.sub || '', region: state.region || ''});
 function seenPlaceEntry(it){
   const far = String(it.key).startsWith('far:');
