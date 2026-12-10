@@ -35,14 +35,16 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   asked.nomi.length = 0;
   await pg.mouse.click(pt.x, pt.y, {button: 'right'}); await pg.waitForTimeout(600);
   // 3.46.1: What's here? starts folded, and looks nothing up until opened
-  const closed = await pg.evaluate(() => { const d = document.querySelector('.leaflet-popup-content details.spot'); return {open: d && d.open, h: document.querySelector('.leaflet-popup').offsetHeight}; });
-  ok('What’s here? starts folded in the pin (a short popup) and looks nothing up until opened', closed.open === false && closed.h < 230 && asked.nomi.length === 0 && asked.over.length === 0);
+  const closed = await pg.evaluate(() => { const t = document.querySelector('.leaflet-popup-content .spot-l'), p = document.querySelector('.leaflet-popup-content .spot'); return {open: t.getAttribute('aria-expanded'), hidden: p.hidden, h: document.querySelector('.leaflet-popup').offsetHeight, txt: document.querySelector('.leaflet-popup-content').innerText}; });
+  console.log('closed:', closed.h, JSON.stringify(closed.txt));
+  ok('What’s here? starts folded in a compact pin (title and distance on one line, Look around here and What’s here? side by side) and looks nothing up until opened', closed.open === 'false' && closed.hidden && closed.h < 100 && /Dropped pin · right where you are/.test(closed.txt) && asked.nomi.length === 0 && asked.over.length === 0);
   await pg.click('.spot-l'); await pg.waitForTimeout(3500);   // the two address lookups go one a second
-  const pop = await pg.evaluate(() => { const c = document.querySelector('.leaflet-popup-content'); return {txt: c.innerText, links: [...c.querySelectorAll('.spot-ai')].map(a => ({ai: a.dataset.ai, href: a.href, target: a.target}))}; });
+  const pop = await pg.evaluate(() => { const c = document.querySelector('.leaflet-popup-content'); return {txt: c.innerText, h: document.querySelector('.leaflet-popup').offsetHeight, photo: c.querySelector('.spot-photo').getAttribute('aria-label'), links: [...c.querySelectorAll('.spot-ai')].map(a => ({ai: a.dataset.ai, href: a.href, target: a.target, label: a.getAttribute('aria-label'), words: a.textContent.trim()}))}; });
+  console.log('opened:', pop.h);
   console.log(pop.txt.replace(/\n+/g, ' | '));
-  ok('a dropped pin offers What’s here? with ChatGPT first, then Claude, as links that open in a new tab, and Photo & ask', /What’s here\?/.test(pop.txt) && pop.links.map(l => l.ai).join() === 'gpt,claude' && pop.links.every(l => l.target === '_blank') && /Photo & ask/.test(pop.txt) && /Look around here/.test(pop.txt));
+  ok('opened: ChatGPT first, then Claude, as round icons with no words (named for screen readers), links that open in a new tab, and a camera icon; still compact', /What’s here\?/.test(pop.txt) && pop.links.map(l => l.ai).join() === 'gpt,claude' && pop.links.every(l => l.target === '_blank' && !l.words && /^Ask (ChatGPT|Claude) what is here$/.test(l.label)) && /Take a photo/.test(pop.photo) && /Look around here/.test(pop.txt) && pop.h < 175);
   ok('…it looked the spot up: the address in English and in Japanese, and the map within 70 m (once)', asked.nomi.includes('en18') && asked.nomi.includes('ja18') && asked.over.length === 1);
-  ok('…and says what it found: 3 things marked, 2 with no name', /The map marks 3 things here, 2 with no name/.test(pop.txt));
+  ok('…and says what it found in one short line: 3 things marked, 2 unnamed', /The map marks 3 things here, 2 unnamed\./.test(pop.txt));
   await pg.screenshot({path: OUT + '/whats-here.png', clip: await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 10), width: 390, height: r.height + 40}; })});
   const q = l => decodeURIComponent(l.href.split('?q=')[1] || '');
   const g = q(pop.links[0]), c = q(pop.links[1]);

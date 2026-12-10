@@ -54,25 +54,29 @@ svg{flex:none}
 .drop-d{color:var(--muted);font-size:13px}
 .drop-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--brass);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 /* What's here? (3.46.0): ask an assistant about a dropped pin, from the map's own clues; a photo can go along */
-.spot{margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--rule)}
-.spot-l{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:13.5px;cursor:pointer;list-style:none;padding:2px 0}
-.spot-l::-webkit-details-marker{display:none}
-.spot-chev{width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);position:relative;flex:none;transition:transform .2s}
-.spot-chev::after{content:"";position:absolute;left:8px;top:7px;width:6px;height:6px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
-.spot[open] .spot-chev{transform:rotate(180deg)}
-.spot-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.pin-h{font-size:14px;line-height:1.3;padding-right:14px}
+.pin-h b{font-weight:600}
+.pin-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.leaflet-popup-content .pin-acts button{margin:0}
+.leaflet-popup-content button.spot-l{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font-size:13px;font-weight:600}
+.spot-chev{width:18px;height:18px;position:relative;flex:none;transition:transform .2s}
+.spot-chev::after{content:"";position:absolute;left:5px;top:4px;width:5px;height:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.spot-l[aria-expanded="true"] .spot-chev{transform:rotate(180deg)}
+.spot{margin:8px 0 0}
+.spot[hidden]{display:none}
+.spot-row{display:flex;gap:8px;align-items:center;margin-top:6px}
 .leaflet-popup-content .spot-row>*,.leaflet-popup-content .spot-shot>*{margin:0}
-.leaflet-popup-content .spot-ai{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 9px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
-.leaflet-popup-content .spot-ai svg{width:16px;height:16px}
-.leaflet-popup-content button.spot-photo,.leaflet-popup-content button.spot-send{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font-size:13px;font-weight:600}
-.leaflet-popup-content button.spot-send{background:var(--brass);color:var(--on-brass);box-shadow:none}
+.leaflet-popup-content .spot-ai,.leaflet-popup-content button.spot-photo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
+.leaflet-popup-content .spot-ai svg{width:19px;height:19px}
+.leaflet-popup-content button.spot-send{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--on-brass);font-size:13px;font-weight:600}
 .spot-shot{display:flex;gap:8px;align-items:center;margin-top:8px}
-.spot-shot img{width:48px;height:48px;object-fit:cover;border-radius:8px}
-.leaflet-popup-content .spot-st{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.35}
+.spot-shot[hidden]{display:none}
+.spot-shot img{width:34px;height:34px;object-fit:cover;border-radius:7px}
+.leaflet-popup-content .spot-st{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
 .spot-pop{top:calc(max(44vh, 260px) - 106px)}
 .spot-pop #spotPaste{font-weight:600;font-size:13px;color:var(--on-brass);background:var(--brass);border-radius:999px;padding:6px 12px}
 .spot-pop #spotClose{width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;color:var(--muted)}
-.leaflet-popup-content button.lookhere{display:inline-flex;margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--brass);color:var(--surface);font-size:14px;font-weight:600}
+.leaflet-popup-content button.lookhere{display:inline-flex;align-items:center;height:32px;margin-top:0;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--surface);font-size:13px;font-weight:600}
 #mapWrap.collapsed #map{display:none}
 #map .leaflet-tile-pane{filter:grayscale(.8) contrast(.92) brightness(1.04)}
 .look-cone{filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}   /* the Look cone on the map */
@@ -780,7 +784,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.46.1">
+<link rel="stylesheet" href="styles.css?v=3.46.2">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1043,7 +1047,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.46.1"></script>
+<script src="common.js?v=3.46.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2810,11 +2814,15 @@ function dropPin(ll){
   if(M.drop) M.drop.remove();
   haptic();
   const d = state.pos ? hav(state.pos, {lat: ll.lat, lon: ll.lng}) : 0;
-  const html = `<b>Dropped pin</b><br><span class="drop-d">${d > 30 ? `${fmtDist(d)} from ${state.manual ? 'the spot you’re exploring' : 'you'}` : 'Right where you are'}</span><br><button type="button" class="lookhere">Look around here</button>`
-    + `<details class="spot"><summary class="spot-l">What’s here?<span class="spot-chev" aria-hidden="true"></span></summary><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here">${a.icon}${a.name}</a>`).join('')}`
-    + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is">📷 Photo &amp; ask</button><input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></details>`;
+  // 3.46.2 (the owner, from the phone): compact: the title and distance on one line, Look around here and a What's here? pill side
+  // by side, and the assistants and the camera as round icons (named for screen readers) in a panel that opens under them
+  const html = `<div class="pin-h"><b>Dropped pin</b><span class="drop-d"> · ${d > 30 ? `${fmtDist(d)} away` : 'right where you are'}</span></div>`
+    + `<div class="pin-acts"><button type="button" class="lookhere">Look around here</button><button type="button" class="spot-l" aria-expanded="false">What’s here?<span class="spot-chev" aria-hidden="true"></span></button></div>`
+    + `<div class="spot" hidden><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
+    + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
+    + `<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
   const icon = L.divIcon({className: '', html: '<div class="drop-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 26], popupAnchor: [0, -26]});
-  const m = M.drop = L.marker(ll, {icon, zIndexOffset: 1000}).addTo(M.map).bindPopup(html, {closeButton: true, minWidth: 250, maxWidth: 290, autoPanPaddingTopLeft: L.point(12, 64), autoPanPaddingBottomRight: L.point(12, 110)}).openPopup();   // clear of the map's buttons and the Exploring pill
+  const m = M.drop = L.marker(ll, {icon, zIndexOffset: 1000}).addTo(M.map).bindPopup(html, {closeButton: true, minWidth: 268, maxWidth: 280, autoPanPaddingTopLeft: L.point(12, 64), autoPanPaddingBottomRight: L.point(12, 110)}).openPopup();   // clear of the map's buttons and the Exploring pill
   m.on('popupclose', () => { if(M.drop === m){ m.remove(); M.drop = null; } });   // closing the popup takes the pin away
   const btn = m.getPopup().getElement().querySelector('.lookhere');
   btn.onclick = () => { M.drop = null; m.remove(); state.libPending = {kind: 'searched', text: 'Dropped pin'}; setManual(ll.lat, ll.lng); };
@@ -2877,14 +2885,15 @@ function spotWire(el, lat, lon){
   set();
   // a popup grows upward from its pin: when the opened section would run off the top, move the map down (Leaflet's own update
   // would redraw the popup from its HTML, closing the section and losing its wiring)
-  const det = el.querySelector('details.spot'), fit = () => requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
+  const tg = el.querySelector('.spot-l'), det = el.querySelector('.spot'), fit = () => requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
     const r = el.getBoundingClientRect(), m = M.map.getContainer().getBoundingClientRect(), over = (m.top + 60) - r.top;
     if(over > 0) M.map.panBy([0, -over], {animate: true}); });
   let looked = false;
-  det.addEventListener('toggle', () => { fit(); if(!det.open || looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
+  tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
+    fit(); if(!open || looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
   spotInfo(lat, lon).then(i => { S.info = i; set(); fit();
     const named = i.near.filter(x => x.name).length, unnamed = i.near.length - named;
-    if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} with no name` : ''}${i.addr ? '; the address goes along too' : ''}.` : i.addr ? 'Nothing marked right here on the map; the address goes along.' : 'Ask with the position alone.'; }); });
+    if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} unnamed` : ''}.` : i.addr ? 'Nothing marked here; asks by address.' : 'Asks by position.'; }); });
   const pending = () => store.set('spotPending', Date.now());
   el.querySelectorAll('.spot-ai').forEach(a => { a.addEventListener('pointerdown', set); a.addEventListener('click', () => { set(); pending(); }); });
   const input = el.querySelector('input[type=file]'), shot = el.querySelector('.spot-shot');

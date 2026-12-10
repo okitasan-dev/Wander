@@ -24,7 +24,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.mouse.click(at.x, at.y, {button: 'right'}); await pg.waitForTimeout(300);
   let s = await pg.evaluate(() => ({pin: !!M.drop, popup: document.querySelector('.leaflet-popup-content')?.innerText}));
   console.log('dropped:', JSON.stringify(s));
-  ok('long press drops a pin with a Look around here button', s.pin && /Dropped pin/.test(s.popup) && /from you|from the spot/.test(s.popup) && /Look around here/.test(s.popup));
+  ok('long press drops a pin with a Look around here button', s.pin && /Dropped pin/.test(s.popup) && /· (.+ away|right where you are)/.test(s.popup) && /Look around here/.test(s.popup));
   await pg.screenshot({path: OUT + '/drop-pin.png', clip: {x: 0, y: box.y, width: 390, height: box.h}});
   await pg.click('.leaflet-popup-close-button'); await pg.waitForTimeout(200);
   ok('closing the popup removes the pin and stays put', await pg.evaluate(() => !M.drop && !document.querySelector('.drop-pin') && Math.abs(state.pos.lon + 118.31143) < 1e-6));
