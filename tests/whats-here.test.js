@@ -75,9 +75,25 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   await pg.click('#spotPaste'); await pg.waitForTimeout(500);
   const added = await pg.evaluate(() => ({pop: $('#spotPop').textContent, it: [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'), guides: loadGuides().map(g => g.area.name + ':' + g.places.length + ':' + guideWriters(g).join())}));
   console.log(JSON.stringify({pop: added.pop, guides: added.guides}));
-  ok('…pasting the answer adds the temple to the map as a place, written by ChatGPT', /Added Senpuku-ji to your map/.test(added.pop) && !!added.it && added.guides.includes('Akiya 1-chome:1:chatgpt'));
+  ok('…pasting the answer adds the temple to the map as a place, written by ChatGPT', /Added Senpuku-ji at your pin\./.test(added.pop) && !!added.it && added.guides.includes('Akiya 1-chome:1:chatgpt'));
   ok('…its card has the summary and what to look for', await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'); state.expanded.add(it.key); render();
     const el = document.querySelector(`article[data-key="${CSS.escape(it.key)}"]`); return !!el && /small temple of the Jōdo school/.test(el.innerText) && /stone Jizō/.test(el.innerText); }));
+  // 3.50.1: the answer goes on the pin you dropped, not where the AI or the address lookup put it
+  const spotted = await pg.evaluate(a => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'); return {d: Math.round(metres(it, a)), st: store.get('spotAt', null)}; }, AT);
+  console.log('Senpuku-ji from the spot:', JSON.stringify(spotted));
+  const paste = async (place, at) => { await pg.evaluate(() => { store.set('spotPending', Date.now()); });
+    await pg.evaluate(t => navigator.clipboard.writeText(t), '```json\n' + JSON.stringify({wander: 1, by: 'Claude', mode: 'history', area: {name: 'Akiya 1-chome', lat: AT.lat, lon: AT.lon}, places: [place]}) + '\n```');
+    await pg.evaluate(() => { $('#spotPop').hidden = false; $('#spotPaste').hidden = false; }); await pg.click('#spotPaste'); await pg.waitForTimeout(300);
+    return pg.evaluate(n => ({pop: $('#spotPop').textContent, it: (({lat, lon}) => ({lat, lon}))([...state.items.values()].find(i => i.ai && i.ai.name === n))}), place.name); };
+  const far = await paste({name: 'Shōfuku-ji', localName: '正福寺', kind: 'Buddhist temple', lat: AT.lat + .0029, lon: AT.lon, address: '秋谷1丁目', summary: 'A temple.', confidence: 'high'});
+  const dFar = await pg.evaluate(([i, a]) => Math.round(metres(i, a)), [far.it, AT]);
+  console.log(far.pop, dFar);
+  ok('an answer the AI placed 320 m off goes on the pin you dropped, and says so', dFar < 5 && /Added Shōfuku-ji at your pin \(the AI had put it (0\.2 mi|1,0\d\d ft|3\d\d m) away\)/.test(far.pop));
+  await pg.waitForTimeout(2500);
+  ok('…and the address lookup doesn’t move it off your pin', await pg.evaluate(a => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Shōfuku-ji'); return metres(it, a) < 5; }, AT));
+  const else_ = await paste({name: 'Mount Fuji', kind: 'Mountain', atSpot: false, lat: 35.3606, lon: 138.7274, summary: 'Seen across the bay.'});
+  ok('a place the AI says is elsewhere (atSpot false) stays where it put it', /where the AI placed it/.test(else_.pop) && Math.abs(else_.it.lat - 35.3606) < 1e-4);
+  ok('the prompt asks whether the place is the thing at the spot', /"atSpot":true/.test(g) && /"atSpot" true if it is the thing at my spot/.test(g));
   ok('…and the offer is done (not shown again on coming back)', await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); return store.get('spotPending', 0) === 0; }));
 
   // Photo & ask: the photo, then Send: the share sheet gets the photo and the question (read the sign)

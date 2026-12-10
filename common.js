@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.50.0';
+const WANDER_VERSION = '3.50.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -482,7 +482,7 @@ function normalizeGuide(g){
     if(!id && (lat == null || lon == null) && !address) return null;   // a new place needs a position, or an address Wander can look up
     const extra = topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300)} : {};
-    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
+    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
       view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...body(p), ...extra};
   });
   const ar = g.area && typeof g.area === 'object' ? g.area : {};
@@ -645,7 +645,8 @@ function mergeGround(a, b){
     inventories: unionBy([...(b.inventories||[]), ...(a.inventories||[])], x => normText(x.title), 4)};
 }
 function mergeEntry(a, b){
-  const better = (CONF[b.confidence]||0) >= (CONF[a.confidence]||0) && hasPos(b) ? b : hasPos(a) ? a : b;   // the more precisely located
+  const pin = x => hasPos(x) && /^Placed at your pin\./.test(x.located || '');   // 3.50.1: a place you put a pin on stays there
+  const better = pin(b) ? b : pin(a) ? a : (CONF[b.confidence]||0) >= (CONF[a.confidence]||0) && hasPos(b) ? b : hasPos(a) ? a : b;   // the more precisely located
   return {...a, ...b,
     id: a.id || b.id || null, name: b.name || a.name, localName: b.localName || a.localName, kind: b.kind || a.kind,
     lat: better.lat ?? a.lat ?? null, lon: better.lon ?? a.lon ?? null, located: better.located || b.located || a.located || '', confidence: better.confidence || b.confidence || a.confidence || '',
@@ -2005,7 +2006,7 @@ function bToastEl(){
 .medal.sm .mtx{font-size:12px}.medal.sm .mtx.flag{font-size:17px}
 .medal .pips{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
 .medal .pips{gap:3px;padding:2px 3px;border-radius:6px;background:var(--raise)}
-/* 3.50.0 (the owner couldn't make out the empty dots in dark mode, or tell what they meant): one dot per step, in its own metal,
+/* 3.50.1 (the owner couldn't make out the empty dots in dark mode, or tell what they meant): one dot per step, in its own metal,
    bronze · silver · gold; filled once earned, a ring of that metal until then */
 .medal .pips i{width:7px;height:7px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px var(--pc)}
 .medal .pips i:nth-child(1){--pc:#C07A3C} .medal .pips i:nth-child(2){--pc:#9AA6AE} .medal .pips i:nth-child(3){--pc:#D4A017}

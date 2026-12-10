@@ -48,7 +48,7 @@ svg{flex:none}
 /* map */
 #mapWrap{position:relative;display:none;border-bottom:1px solid var(--rule)}
 #mapWrap.show{display:block}
-#map{height:44vh;min-height:260px;z-index:1;background:var(--surface);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 3.50.0: a long press drops a pin, it doesn't select text */
+#map{height:44vh;min-height:260px;z-index:1;background:var(--surface);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 3.50.1: a long press drops a pin, it doesn't select text */
 #map :is(input,textarea){-webkit-user-select:text;user-select:text}
 .drop-d{color:var(--muted);font-size:13px}
 .drop-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--brass);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -791,7 +791,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.50.0">
+<link rel="stylesheet" href="styles.css?v=3.50.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1057,7 +1057,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.50.0"></script>
+<script src="common.js?v=3.50.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1199,7 +1199,7 @@ async function loadOldMaps(){
   }
   state.oldMaps = OLDMAPS.get(k);
 }
-/* Wikipedia list articles found nearby (3.50.0): not places, so they're links on the first area card ("People from Glendale, California"). */
+/* Wikipedia list articles found nearby (3.50.1): not places, so they're links on the first area card ("People from Glendale, California"). */
 function listsHTML(){
   const ul = state.userLang, seen = new Set();
   const rows = [...state.items.values()].filter(it => it.list && (!state.pos || it.lat == null || hav(state.pos, it) <= 10000)).map(it => {
@@ -1418,7 +1418,7 @@ async function loadNearby(lat, lon, live = () => true){
       if(!it){ it = {key, qid, versions:{}, lat:p.coordinates[0].lat, lon:p.coordinates[0].lon, isNew: state.loads>0, addedAt:Date.now()}; state.items.set(key,it); added++; }
       it.versions[lang] = {title:p.title, extract:p.extract||'', url:p.fullurl};
       delete it.src;  // now backed by a Wikipedia article
-      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.50.0: a list article is not a place
+      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.50.1: a list article is not a place
       if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
       const ll = (p.langlinks||[]).find(x=>x.lang===ul);
       if(lang!==ul && ll) it.userTitle = ll.title || ll['*'];
@@ -2587,7 +2587,7 @@ function matchPhotos(){
    here, or a historic building or landmark (chainKeep). Checked as Wikipedia cards arrive (chainCheck), so they never show,
    and again for every other card in loadFacts. it.chain marks a skipped card. */
 const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q18608583 wd:Q157031 wd:Q13406463';   // chain, law enforcement agency, sports team, sports club, recurring sporting event, foundation, Wikimedia list article (and every subclass)
-/* 3.50.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
+/* 3.50.1: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
    out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
    instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
 const LIST_TITLE = /^(lists? of |liste (der|des|de|di|von|over) |lista (de|di|dos|das) |lijst van |список )|一覧$|列表$|목록$/i;
@@ -2762,7 +2762,7 @@ function startGPS(){
   if(!('geolocation' in navigator)){ setStatus('This browser has no location access. Type a place in the Go box instead.'); return; }
   if(!window.isSecureContext){ setStatus('GPS needs the page to be opened over https://. Type a place in the Go box instead, or host the file (see notes).'); $('#placeInput').focus(); return; }
   stopGPS(); state.manual=false; state.remote=false; updateExplore();
-  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.50.0: after exploring and panning, follow was left off)
+  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.50.1: after exploring and panning, follow was left off)
   setStatus('<span class="spin"></span>Getting your location…');
   state.watchId = navigator.geolocation.watchPosition(
     p => onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
@@ -2867,7 +2867,7 @@ function dropPin(ll){
    "Add it to my map" pastes it in as an AI guide place (importGuide). Photo & ask takes a picture (a sign at the gate reads
    best) and hands it with the question to the phone's share sheet, to pick ChatGPT or Claude. */
 const SPOT_R = 70;
-// 3.50.0: an optional question of your own (empty: What's here? as before)
+// 3.50.1: an optional question of your own (empty: What's here? as before)
 const SPOT_Q = `<input class="spot-q" type="text" enterkeyhint="done" autocomplete="off" placeholder="Ask something (optional)" aria-label="Your question about here (optional)">`;
 async function spotInfo(lat, lon){
   const out = {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []};
@@ -2900,18 +2900,18 @@ function spotPrompt(s, ai, photo, q){
   const f = n => (+n).toFixed(6), ul = langName(state.userLang), loc = s.local ? langName(s.local) : '';
   const near = s.near.map(x => `${x.name ? x.name + (x.local ? ` (${x.local})` : '') + ', ' : ''}${x.kind}${x.name ? '' : ' with no name on the map'}, ${Math.round(x.d)} m ${x.dir}`);
   const hist = state.mode === 'history';
-  const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
+  const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","atSpot":true,"lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const style = ai === 'gpt' ? 'Where you can, show photos and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.';
   const where = `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.`;
   const marks = near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : '';
-  // 3.50.0 (the owner): an optional question of your own leads, about this spot or the wider area; the spot is its context
+  // 3.50.1 (the owner): an optional question of your own leads, about this spot or the wider area; the spot is its context
   q = (q || '').trim();
   if(q) return `${where}
 My question: ${q}
 Answer my question first and fully. It may be about this exact spot or about the wider area (the neighbourhood, town or region): use the position and address above to know where I am, look at the map there, and search${loc ? ` in ${loc} as well as ${ul}` : ''}, including local sources (city and regional pages, local history and enthusiasts' pages, blogs and forums), not only general ones.
 ${photo ? `I've attached a photo with my question: read any sign or inscription in it and translate it, and use what it shows and says to answer, searching further on the names, people, dates and events it mentions.\n` : ''}${marks}If it helps the answer, or my question is about what is here, also say briefly what is right at this spot (within about 50 m). If you find nothing reliable, say so rather than guess.
 ${style} Write in ${ul}, as long as the question needs; link a source for every fact and don't invent details.
-If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block in exactly this shape so I can add it to my map (one place, your best coordinates for it, "by" is your own name as an assistant, leave out what you don't know); otherwise leave the block out:
+If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block in exactly this shape so I can add it to my map (one place, your best coordinates for it, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know); otherwise leave the block out:
 ${shape}`;
   return `${where}
 If I add a question of my own at the end of this message, answer that first and fully (it may be about this spot or the wider area), and keep the rest short.
@@ -2919,7 +2919,7 @@ ${photo ? `I've attached a photo of what I'm looking at, or of its sign: read an
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
 It may be small and little known, so use the coordinates to see exactly what is at this spot on a map, and search by them and by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
 ${style} About 250 words, in ${ul}; link a source for every fact and don't invent details.
-Finally, so I can add it to my map, end with one \`\`\`json code block in exactly this shape (one place, your best coordinates for the place itself, "by" is your own name as an assistant, leave out what you don't know):
+Finally, so I can add it to my map, end with one \`\`\`json code block in exactly this shape (one place, your best coordinates for the place itself, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know):
 ${shape}`;
 }
 function spotWire(el, lat, lon){
@@ -2944,7 +2944,7 @@ function spotWire(el, lat, lon){
   if(tg) tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
     fit(); if(open) lookup(); });
   else lookup();   // the dock's What's here? pop-up: open as it appears
-  const pending = () => store.set('spotPending', Date.now());
+  const pending = () => { store.set('spotPending', Date.now()); store.set('spotAt', {lat, lon}); };   // 3.50.1: where it was asked, for the answer's pin
   el.querySelectorAll('.spot-ai').forEach(a => { a.addEventListener('pointerdown', set); a.addEventListener('click', () => { set(); pending(); }); });
   const input = el.querySelector('input[type=file]'), shot = el.querySelector('.spot-shot');
   el.querySelector('.spot-photo').onclick = () => { input.value = ''; input.click(); };
@@ -2996,12 +2996,30 @@ $('#spotPaste').onclick = async () => {
   const pop = $('#spotPop'), say = t => { pop.querySelector('span').textContent = t; };
   let text = ''; try{ text = await navigator.clipboard.readText(); }catch(e){ say('Wander can’t read the clipboard here: paste it under AI guide instead.'); return; }
   try{
-    const all = decodeGuidePayloads(text), names = all.flatMap(g => g.places.map(p => p.name));
-    importGuide(text); store.set('spotPending', 0);
-    say(`Added ${names.slice(0, 2).join(' and ') || 'it'} to your map.`); pop.querySelector('#spotPaste').hidden = true;
+    const all = decodeGuidePayloads(text), names = all.flatMap(g => g.places.map(p => p.name)), spot = store.get('spotAt', null);
+    importGuide(text, {spot}); store.set('spotPending', 0);
+    const sp = importGuide.spotted || {};
+    say(`Added ${names.slice(0, 2).join(' and ') || 'it'} ${sp.snapped ? `at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}` : sp.kept ? `where the AI placed it, ${fmtDist(sp.kept)} from your pin` : 'to your map'}.`); pop.querySelector('#spotPaste').hidden = true;
     setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
   }catch(e){ say('Tap Copy on the code block at the end of the answer first.'); }
 };
+/* 3.50.1 (the owner: a temple identified from a dropped pin near Yokosuka landed a distance away): an answer to What's here?
+   goes on the spot you asked about, as you put the pin on the thing itself. The AI's coordinates are often off, and the
+   address lookup that follows (geocodeGuide) can land on the middle of a whole chōme. Kept where the AI put it only when
+   it says the place is somewhere else ("atSpot": false), or, saying nothing, puts it over 500 m away; within 40 m of the
+   spot the AI's own position stands. "Placed at your pin" in located keeps the address lookup from moving it. */
+function spotSnap(guides, spot){
+  const out = {snapped: 0, off: 0, kept: 0};
+  for(const g of guides) for(const p of g.places){
+    const at = p.atSpot; delete p.atSpot;
+    const d = hasPos(p) ? metres(p, spot) : null;
+    if(at === false || (at !== true && d != null && d > 500)){ if(d != null) out.kept = d; continue; }
+    out.snapped++; out.off = d || 0;
+    if(d == null || d > 40){ p.lat = spot.lat; p.lon = spot.lon; }
+    p.located = ('Placed at your pin.' + (p.located ? ' ' + p.located : '')).slice(0, 200);
+  }
+  return out;
+}
 function recenter(){
   if(!M.map || !state.pos) return;
   M.follow = true; $('#recenterBtn').style.display='none';
@@ -3747,9 +3765,10 @@ async function copyText(text, btn){
   catch(e){ const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); try{ document.execCommand('copy'); }catch(_){} t.remove(); }
   const was = btn.textContent; btn.textContent = 'Copied'; setTimeout(()=>{ btn.textContent = was; }, 1500);
 }
-function importGuide(text){
+function importGuide(text, opts = {}){
   const last = store.get('guideByLast', null), recent = last && Date.now() - last.at < 3 * 3600e3;   // the writer named for part 1 a little earlier
   const all = decodeGuidePayloads(text).map(x => !x.by && x.part > 1 && recent ? guideBy(x, last.by) : x), incoming = all[0], n = x => `${x} place${x===1?'':'s'}`;   // one block, or several parts at once
+  importGuide.spotted = opts.spot ? spotSnap(all, opts.spot) : null;
   (importGuide.got = importGuide.got || []).push(...all);
   let r = null, added = 0, updated = 0;
   for(const x of all){ r = addGuide(x); added += r.added; updated += r.updated; }
@@ -3810,7 +3829,7 @@ async function geocodeGuide(id){
     };
     for(const p of todo){
       note(`Checking addresses ${++i}/${todo.length}…`);
-      const precise = p.confidence === 'high' && hasPos(p) && /coordinat|marker|hmdb|gps|survey/i.test(p.located || '');
+      const precise = (p.confidence === 'high' && hasPos(p) && /coordinat|marker|hmdb|gps|survey/i.test(p.located || '')) || (hasPos(p) && /^Placed at your pin\./.test(p.located || ''));   // 3.50.1: your own pin stands
       if(precise){ updates.set(p.name, {geocoded: 'kept'}); continue; }
       let hit = null;
       try{
@@ -4975,7 +4994,7 @@ $('#bkFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.
 bkNote();
 
 // The map shows where you're exploring when it isn't where you are
-// 3.50.0 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
+// 3.50.1 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
 // GPS button brings you back (it stops the search and starts GPS, as Back to me did). Kept as a no-op for the code that calls it.
 function updateExplore(){}
 
