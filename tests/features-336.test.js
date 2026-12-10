@@ -76,7 +76,13 @@ const LAT = 35.0037, LON = 135.7788;
   console.log(q.slice(0, 300));
   ok('Claude\'s opens claude.ai with a prompt about that place', /^https:\/\/claude\.ai\/new\?q=/.test(opened[0] || '') && /Temple 5/.test(q) && /35\.00/.test(q) && /Buddhist temple/.test(q) && /folklore/.test(q) && /Nearby: /.test(q));
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="gpt"]').click()); await pg.waitForTimeout(200);
-  ok('ChatGPT\'s opens chatgpt.com with the same prompt', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[1] || '') && decodeURIComponent(opened[1].split('?q=')[1] || '') === q);
+  const gq = opened[1] ? decodeURIComponent(opened[1].split('?q=')[1] || '') : '';
+  console.log(gq.slice(gq.indexOf('Make it feel'))); console.log('link lengths', opened[0].length, opened[1].length);
+  ok('ChatGPT\'s opens chatgpt.com with the same question about the place', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[1] || '') && gq.split('Make it feel')[0] === q.split('Make it feel')[0]);
+  ok('…each asked for a museum exhibit in what it can show (ChatGPT: carousel, interactive map, clickable timeline, follow-up questions; Claude: one interactive artifact), nearby places with positions for the map, nothing invented',
+    /carousel/.test(gq) && /interactive map/.test(gq) && /clickable timeline/.test(gq) && /follow-up questions I can tap/.test(gq) && /interactive artifact/.test(q) && !/carousel/.test(q)
+    && /Nearby: [^\n]*\(35\.\d{4}, 135\.\d{4}\)/.test(q) && [q, gq].every(t => /never invent images, media or details/.test(t) && /reconstruction/.test(t)));
+  ok('…links short enough to open (under 6,000 characters)', opened[0].length < 6000 && opened[1].length < 6000);
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(300);
   await pg.screenshot({path: require('./paths').OUT + '/ask-ai.png', clip: await pg.evaluate(() => { const r = document.querySelector('article[data-key="Q905"] .actions').getBoundingClientRect(); return {x: 0, y: r.top + scrollY - 10, width: 390, height: r.height + 20}; }), fullPage: true});
 
