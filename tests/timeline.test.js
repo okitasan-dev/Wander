@@ -92,7 +92,8 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
       deep: !!v.querySelector('.tlv-deep'), now: (v.querySelector('.tlv-now') || {}).textContent, sideways: sc.scrollWidth - sc.clientWidth, docSide: document.documentElement.scrollWidth - innerWidth,
       zoom: (v.querySelector('.tlv-zoom [aria-pressed="true"]') || {}).textContent, open: (v.querySelector('.tlv-row.open') || {}).innerText || '', eg: getComputedStyle(v.querySelector('.tlv-canvas')).getPropertyValue('--eg')}; });
   let v = await view(); console.log(JSON.stringify({...v, eg: v.eg.slice(0, 60)}));
-  ok('Open timeline: the full view, named for the area (no moments count under it), Centuries by default', v.shown && v.title === 'Tokoname' && !v.count && v.zoom === 'Centuries');
+  ok('Open timeline: the full view, named for the area (no moments count under it), at its own best zoom (Tokoname: Centuries)', v.shown && v.title === 'Tokoname' && !v.count && v.zoom === 'Centuries'
+    && await pg.evaluate(() => tlAutoZoom(TL.V.ev) === 'cen'));
   ok('…Japan\'s own periods beside the line (Edo, Meiji, Shōwa…) and centuries ("1900s")', ['Edo', 'Shōwa'].every(x => v.pers.includes(x)) && v.bands.includes('1900s'));
   const ERA = process.env.WANDER_STYLE ? [/#FF9500/i, /#FFCC00/i] : [/#b37107/i, /#aaa812/i];   // iOS and Material: Apple's brighter hues (styles.css)
   ok('…the line coloured by era', ERA[0].test(v.eg) && ERA[1].test(v.eg));
@@ -132,12 +133,17 @@ const PHOTOS = [{title: 'File:Kiln chimneys 1935.jpg', year: '1935'}, {title: 'F
   ok('All fits the timeline to the screen (about one screen tall)', v.zoom === 'All' && allH < 1400 && v.sideways <= 0);
   await pg.screenshot({path: OUT + '/timeline-' + (process.env.WANDER_STYLE ? process.env.WANDER_STYLE + '-' : '') + 'all.png'});
   await pg.click('.tlv-zoom [data-z="dec"]'); await pg.waitForTimeout(400); v = await view();
-  ok('Decades: taller than All, remembered for next time', v.zoom === 'Decades' && await pg.evaluate(() => document.querySelector('.tlv-canvas').offsetHeight) > allH && await pg.evaluate(() => localStorage.getItem('wander.tlZoom')) === '"dec"');
+  ok('Decades: taller than All, for this view only (not remembered)', v.zoom === 'Decades' && await pg.evaluate(() => document.querySelector('.tlv-canvas').offsetHeight) > allH && await pg.evaluate(() => localStorage.getItem('wander.tlZoom')) === null);
   // Back closes it; so does ×
   await pg.goBack(); await pg.waitForTimeout(300);
   ok('the phone\'s Back closes the timeline and stays on the page', !(await view()).shown && /index\.html$/.test(pg.url()));
   await pg.click('#areaWrap .tlp-rib'); await pg.waitForTimeout(400);
-  ok('tapping the bar opens it too (at Decades now)', (await view()).shown && (await view()).zoom === 'Decades');
+  ok('tapping the bar opens it too, at its own best zoom again (Centuries)', (await view()).shown && (await view()).zoom === 'Centuries');
+  // 3.41.0: the zoom fits the moments: few or spread out → Centuries, crowded → Decades (the deep past doesn't count)
+  const az = await pg.evaluate(() => { const mk = ys => ys.map((y, i) => ({y, i}));
+    return [tlAutoZoom(mk([1850, 1900, 1950, 2000])), tlAutoZoom(mk([1600, 1650, 1700, 1750, 1800, 1850, 1900, 1950, 2000])),
+      tlAutoZoom(mk([1900, 1905, 1910, 1912, 1920, 1925, 1930, 1934, 1950, 1955, 1960, 1966])), tlAutoZoom(mk([-50000, -20000, -9000, -5000, -4000, 1900, 1905, 1910]))].join(); });
+  ok('the zoom fits the moments: 4 moments or 9 spread over 400 years → Centuries; 12 crowded into the 1900s → Decades; deep-past moments not counted', az === 'cen,cen,dec,cen');
   await pg.click('.tlv-x'); await pg.waitForTimeout(200);
   ok('× closes it', !(await view()).shown);
 

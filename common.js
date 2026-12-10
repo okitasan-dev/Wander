@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.40.0';
+const WANDER_VERSION = '3.41.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1096,11 +1096,21 @@ function tlView(){
   addEventListener('popstate', () => { if(!v.hidden) tlClose(true); });
   return v;
 }
+/* The zoom fits the moments (3.41.0, the owner's request): Decades when they crowd (more than 3 in 10 of the drawn-to-scale
+   moments within a row's height of the one before at Centuries, about 15 years, which Centuries would bundle into groups),
+   with at least 8 of them; otherwise Centuries, which keeps a few spread-out moments on one or two screens. The buttons still
+   switch for that view; nothing is remembered, so every timeline opens at its own best fit. */
+function tlAutoZoom(ev){
+  const deepCut = Math.round((TL_NOW - 3000) / 100) * 100, ys = ev.map(e => e.y).filter(y => y >= deepCut).sort((a, b) => a - b);
+  if(ys.length < 8) return 'cen';
+  const gap = TL_ROW / TL_ZOOM.cen.k; let close = 0;
+  for(let i = 1; i < ys.length; i++) if(ys[i] - ys[i - 1] < gap) close++;
+  return close / ys.length > .3 ? 'dec' : 'cen';
+}
 function tlOpen(id){
   const set = TL.sets.get(id); if(!set) return;
   const v = tlView();
-  let zoom = 'cen'; try{ zoom = JSON.parse(localStorage.getItem('wander.tlZoom')) || 'cen'; }catch(e){}
-  TL.V = {id, ev: set.ev, cc: set.cc, zoom: TL_ZOOM[zoom] ? zoom : 'cen', unfolded: new Set(), expanded: new Set(), open: null, map: null};
+  TL.V = {id, ev: set.ev, cc: set.cc, zoom: tlAutoZoom(set.ev), unfolded: new Set(), expanded: new Set(), open: null, map: null};
   v.querySelector('.tlv-title').textContent = set.title;
   v.hidden = false; document.body.style.overflow = 'hidden'; TL.parts.photo.hidden = true;
   try{ history.pushState({tlv: 1}, ''); TL.pushed = true; }catch(e){ TL.pushed = false; }
@@ -1114,7 +1124,7 @@ function tlClose(fromBack){
   if(!fromBack && TL.pushed){ TL.pushed = false; try{ history.back(); }catch(e){} } else TL.pushed = false;
 }
 function tlSetZoom(z, first){
-  TL.V.zoom = z; if(!first) try{ localStorage.setItem('wander.tlZoom', JSON.stringify(z)); }catch(e){}
+  TL.V.zoom = z;
   TL.el.querySelectorAll('.tlv-zoom button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.z === z)));
   tlLayout();
 }
