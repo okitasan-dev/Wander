@@ -62,6 +62,28 @@ const F = (name, lon, lat, p = {}) => ({type: 'Feature', geometry: {type: 'Point
   // Enter with nothing picked searches as before (Nominatim)
   await pg.keyboard.type('f'); await pg.waitForTimeout(100); await pg.keyboard.press('Enter'); await pg.waitForTimeout(400);
   ok('Enter with nothing picked searches as before', await pg.evaluate(() => $('#goSug').hidden));
+  // 3.42.2: the empty Go box shows your 3 most recent places as soon as it opens (not where you are now, not the samples)
+  await pg.evaluate(() => { const t = Date.now(), e = (n, lat, lon, k, ago) => ({id: 'p' + n, name: n, lat, lon, kinds: [k], at: t - ago * 60000});
+    store.set('places', [e('Burbank', 34.1808, -118.3090, 'searched', 50), e('Pasadena', 34.1478, -118.1445, 'visited', 5), e('Glendale', 34.1425, -118.2551, 'searched', 20),
+      e('Santa Monica', 34.0195, -118.4912, 'searched', 90), e('Here now', state.pos.lat, state.pos.lon, 'searched', 1)]); });
+  asked.length = 0;
+  await pg.fill('#placeInput', ''); await pg.evaluate(() => $('#placeInput').blur()); await pg.waitForTimeout(250);
+  await pg.click('#placeInput'); await pg.waitForTimeout(250);
+  l = await list(); const head = await pg.evaluate(() => (document.querySelector('#goSug .sug-head') || {}).textContent);
+  console.log(head, JSON.stringify(l.rows));
+  ok('opening the empty Go box: "Recent" with the 3 newest places, newest first, with when (not the spot you are at, not the samples)',
+    l.shown && head === 'Recent' && l.rows.length === 3 && /^★ Pasadena \| Been to · /.test(l.rows[0]) && /^★ Glendale \| Searched/.test(l.rows[1]) && /^★ Burbank/.test(l.rows[2]));
+  ok('…nothing asked of Photon for that', asked.length === 0);
+  await pg.screenshot({path: require('./paths').OUT + '/go-suggest-recent.png'});
+  await pg.keyboard.type('gl'); await pg.waitForTimeout(150); l = await list();
+  ok('typing replaces them with matches', l.shown && !(await pg.evaluate(() => !!document.querySelector('#goSug .sug-head'))) && /^★ Glendale/.test(l.rows[0]));
+  await pg.fill('#placeInput', ''); await pg.waitForTimeout(150); l = await list();
+  ok('emptying the field brings the recent places back', l.rows.length === 3);
+  await pg.click('#goSug [data-sug="0"]'); await pg.waitForTimeout(1500);
+  ok('tapping one goes there (Pasadena)', await pg.evaluate(() => Math.abs(state.pos.lat - 34.1478) < 1e-3 && $('#goSug').hidden));
+  await pg.evaluate(() => store.set('places', []));
+  await pg.click('#placeInput'); await pg.waitForTimeout(200);
+  ok('no recent places: no list', !(await list()).shown);
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();

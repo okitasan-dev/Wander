@@ -503,6 +503,7 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .sug-n b{font-weight:700}
 .sug-t small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sug-busy{margin:6px 10px;font-size:13px;color:var(--muted)}
+.sug-head{margin:4px 10px 2px;font:600 11.5px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 #placeForm>button{color:var(--on-brass);background:var(--brass);border-radius:10px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
 #placeForm>button svg{width:20px;height:20px}
 #goSlot{padding:0 24px 32px;max-width:560px}
@@ -760,7 +761,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.42.1">
+<link rel="stylesheet" href="styles.css?v=3.42.2">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1022,7 +1023,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.42.1"></script>
+<script src="common.js?v=3.42.2"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3125,6 +3126,14 @@ function toggleMap(){
   $('#mapToggle').textContent = hidden ? 'Show map' : 'Hide map'; store.set('mapHidden', hidden);
   if(!hidden && M.map) setTimeout(()=>M.map.invalidateSize(), 50);
 }
+/* 3.42.2 (the owner's request): a card closed from below its top (its Less at the bottom) shrinks above you and leaves you further down
+   the list; bring its top back into view, under the year panel when that is pinned at the top */
+function backToCard(key){
+  const el = document.querySelector(`article[data-key="${CSS.escape(key)}"]`); if(!el) return;
+  const pin = document.querySelector('.then-panel'), ps = pin && pin.getBoundingClientRect();   // the year panel, pinned at the top while on
+  const top = (ps && ps.top < 100 && ps.bottom > 0 ? ps.bottom : 0) + 10, y = el.getBoundingClientRect().top;
+  if(y < top) window.scrollBy({top: y - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
 function scrollToCard(key){
   const el = document.querySelector(`article[data-key="${CSS.escape(key)}"]`); if(!el) return;
   el.scrollIntoView({behavior:'smooth', block:'center'});
@@ -4083,6 +4092,7 @@ document.addEventListener('click', e=>{
     const opening = !state.expanded.has(key);
     opening ? state.expanded.add(key) : state.expanded.delete(key);
     render();
+    if(!opening) backToCard(key);
     if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
@@ -4823,13 +4833,13 @@ function sugPhotonRows(r){
     return name ? {name, sub, lat: c[1], lon: c[0]} : null; }).filter(Boolean)
     .filter((x, i, a) => a.findIndex(y => y.name === x.name && y.sub === x.sub) === i);
 }
-function sugShow(q, mine, found, busy){
+function sugShow(q, mine, found, busy, head){
   const b = sugBox();
-  SUG.list = [...mine.map(r => ({mine: r, name: r.name, sub: [...(r.tags || [])].map(t => LIB_TAGS[t]).filter(Boolean).join(' · ') || 'Your places'})), ...found];
+  SUG.list = [...mine.map(r => ({mine: r, name: r.name, sub: [[...(r.tags || [])].map(t => LIB_TAGS[t]).filter(Boolean).join(' · ') || 'Your places', head ? libWhen(r.at) : ''].filter(Boolean).join(' · ')})), ...found];
   SUG.active = -1;
   if(!SUG.list.length && !busy){ b.hidden = true; b.innerHTML = ''; $('#placeInput').removeAttribute('aria-activedescendant'); return; }
-  const hl = t => { const i = t.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
-  b.innerHTML = SUG.list.map((x, i) => `<button type="button" class="sug${x.mine ? ' mine' : ''}" role="option" id="sug${i}" data-sug="${i}">`
+  const hl = t => { const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
+  b.innerHTML = (head ? `<p class="sug-head">${esc(head)}</p>` : '') + SUG.list.map((x, i) => `<button type="button" class="sug${x.mine ? ' mine' : ''}" role="option" id="sug${i}" data-sug="${i}">`
       + `<span class="sug-i">${x.mine ? SUG_MINE : SUG_PIN}</span><span class="sug-t"><span class="sug-n">${hl(x.name)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`).join('')
     + (busy && !found.length ? '<p class="sug-busy">Looking…</p>' : '');
   b.hidden = false;
@@ -4837,6 +4847,7 @@ function sugShow(q, mine, found, busy){
 function sugUpdate(){
   const q = $('#placeInput').value.trim(), seq = ++SUG.seq;
   clearTimeout(SUG.timer); if(SUG.ctl) SUG.ctl.abort();
+  if(!q){ const r = sugRecent(); sugShow('', r, [], false, r.length ? 'Recent' : ''); return; }
   if(q.length < 2 || /https?:\/\//.test(q) || coordsIn(q)){ sugShow(q, [], []); return; }
   const lq = q.toLowerCase(), mine = libEntries().filter(r => r.name && r.name.toLowerCase().includes(lq)).slice(0, 3);
   const near = state.pos ? `${state.pos.lat.toFixed(2)},${state.pos.lon.toFixed(2)}` : '', key = lq + '|' + near;
@@ -4854,6 +4865,11 @@ function sugUpdate(){
     }catch(e){ if(seq === SUG.seq && e.name !== 'AbortError') sugShow(q, mine, []); }
   }, 250);
 }
+/* 3.42.2 (the owner's request): the 3 places you went to most recently, shown as soon as the empty Go box opens (searched,
+   been to, saved, AI guide areas; not the samples, and not where you are now) */
+function sugRecent(){
+  return libEntries().filter(r => r.at > 0 && r.name && !(state.pos && metres(r, state.pos) <= LIB_NEAR)).sort((a, b) => b.at - a.at).slice(0, 3);
+}
 function sugPick(i){
   const x = SUG.list[i]; if(!x) return false;
   sugShow('', [], []); $('#placeInput').value = ''; $('#placeInput').blur();
@@ -4868,7 +4884,7 @@ function sugMove(d){
 }
 $('#placeInput').setAttribute('role', 'combobox'); $('#placeInput').setAttribute('aria-autocomplete', 'list'); $('#placeInput').setAttribute('aria-controls', 'goSug');
 $('#placeInput').addEventListener('input', sugUpdate);
-$('#placeInput').addEventListener('focus', () => { if($('#placeInput').value.trim().length >= 2) sugUpdate(); });
+$('#placeInput').addEventListener('focus', () => { const n = $('#placeInput').value.trim().length; if(n >= 2 || !n) sugUpdate(); });   // empty: your recent places
 $('#placeInput').addEventListener('blur', () => setTimeout(() => { if(document.activeElement !== $('#placeInput')) sugBox().hidden = true; }, 150));
 $('#placeInput').addEventListener('keydown', e => {
   const b = sugBox(); if(b.hidden) return;
