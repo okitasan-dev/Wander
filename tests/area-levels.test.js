@@ -34,7 +34,7 @@ const TITLES = {Q5184552: 'Crest Park, California', Q979424: 'Lake Arrowhead, Ca
   let r = await look(); console.log('Crest Park:', JSON.stringify(r), zooms.join(' '));
   ok('hamlet, town, then county', r.cards.length === 3 && /^Crest Park/.test(r.cards[0]) && /^Lake Arrowhead/.test(r.cards[1]) && /^San Bernardino/.test(r.cards[2]));
   ok('two sections', r.labels.join('|') === 'Right here|Wider area');
-  ok('smaller headings', r.cards.every(c => / 23px$/.test(c)));
+  ok('smaller headings (closed area cards are one line at 21px since 3.35.0)', r.cards.every(c => / 21px$/.test(c)));
   await pg.evaluate(() => document.querySelector('#areaWrap').scrollIntoView());
   await pg.screenshot({path: OUT + '/area-levels.png'});
 
