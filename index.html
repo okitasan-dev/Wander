@@ -48,7 +48,8 @@ svg{flex:none}
 /* map */
 #mapWrap{position:relative;display:none;border-bottom:1px solid var(--rule)}
 #mapWrap.show{display:block}
-#map{height:44vh;min-height:260px;z-index:1;background:var(--surface);-webkit-touch-callout:none}
+#map{height:44vh;min-height:260px;z-index:1;background:var(--surface);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 3.50.0: a long press drops a pin, it doesn't select text */
+#map :is(input,textarea){-webkit-user-select:text;user-select:text}
 .drop-d{color:var(--muted);font-size:13px}
 .drop-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--brass);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 /* What's here? (3.46.0): ask an assistant about a dropped pin, from the map's own clues; a photo can go along */
@@ -63,6 +64,10 @@ svg{flex:none}
 .spot{margin:8px 0 0}
 .spot[hidden]{display:none}
 .spot-row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.spot-q{display:block;width:100%;box-sizing:border-box;margin:8px 0 2px;height:36px;padding:0 12px;border:0;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+.spot-q::placeholder{color:var(--muted)}
+.here-t2,.asking .here-t1{display:none}
+.asking .here-t2{display:inline}
 .leaflet-popup-content .spot-row>*,.leaflet-popup-content .spot-shot>*{margin:0}
 :is(.leaflet-popup-content,#herePop) .spot-ai,:is(.leaflet-popup-content,#herePop) button.spot-photo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
 .leaflet-popup-content .spot-ai svg,#herePop .spot-ai svg{width:19px;height:19px}
@@ -786,7 +791,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.49.0">
+<link rel="stylesheet" href="styles.css?v=3.50.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1052,7 +1057,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.49.0"></script>
+<script src="common.js?v=3.50.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1194,7 +1199,7 @@ async function loadOldMaps(){
   }
   state.oldMaps = OLDMAPS.get(k);
 }
-/* Wikipedia list articles found nearby (3.49.0): not places, so they're links on the first area card ("People from Glendale, California"). */
+/* Wikipedia list articles found nearby (3.50.0): not places, so they're links on the first area card ("People from Glendale, California"). */
 function listsHTML(){
   const ul = state.userLang, seen = new Set();
   const rows = [...state.items.values()].filter(it => it.list && (!state.pos || it.lat == null || hav(state.pos, it) <= 10000)).map(it => {
@@ -1413,7 +1418,7 @@ async function loadNearby(lat, lon, live = () => true){
       if(!it){ it = {key, qid, versions:{}, lat:p.coordinates[0].lat, lon:p.coordinates[0].lon, isNew: state.loads>0, addedAt:Date.now()}; state.items.set(key,it); added++; }
       it.versions[lang] = {title:p.title, extract:p.extract||'', url:p.fullurl};
       delete it.src;  // now backed by a Wikipedia article
-      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.49.0: a list article is not a place
+      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.50.0: a list article is not a place
       if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
       const ll = (p.langlinks||[]).find(x=>x.lang===ul);
       if(lang!==ul && ll) it.userTitle = ll.title || ll['*'];
@@ -2582,7 +2587,7 @@ function matchPhotos(){
    here, or a historic building or landmark (chainKeep). Checked as Wikipedia cards arrive (chainCheck), so they never show,
    and again for every other card in loadFacts. it.chain marks a skipped card. */
 const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q18608583 wd:Q157031 wd:Q13406463';   // chain, law enforcement agency, sports team, sports club, recurring sporting event, foundation, Wikimedia list article (and every subclass)
-/* 3.49.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
+/* 3.50.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
    out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
    instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
 const LIST_TITLE = /^(lists? of |liste (der|des|de|di|von|over) |lista (de|di|dos|das) |lijst van |список )|一覧$|列表$|목록$/i;
@@ -2757,7 +2762,7 @@ function startGPS(){
   if(!('geolocation' in navigator)){ setStatus('This browser has no location access. Type a place in the Go box instead.'); return; }
   if(!window.isSecureContext){ setStatus('GPS needs the page to be opened over https://. Type a place in the Go box instead, or host the file (see notes).'); $('#placeInput').focus(); return; }
   stopGPS(); state.manual=false; state.remote=false; updateExplore();
-  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.49.0: after exploring and panning, follow was left off)
+  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.50.0: after exploring and panning, follow was left off)
   setStatus('<span class="spin"></span>Getting your location…');
   state.watchId = navigator.geolocation.watchPosition(
     p => onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
@@ -2842,7 +2847,7 @@ function dropPin(ll){
   // by side, and the assistants and the camera as round icons (named for screen readers) in a panel that opens under them
   const html = `<div class="pin-h"><b>Dropped pin</b><span class="drop-d"> · ${d > 30 ? `${fmtDist(d)} away` : 'right where you are'}</span></div>`
     + `<div class="pin-acts"><button type="button" class="lookhere">Look around here</button><button type="button" class="spot-l" aria-expanded="false">What’s here?<span class="spot-chev" aria-hidden="true"></span></button></div>`
-    + `<div class="spot" hidden><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
+    + `<div class="spot" hidden><p class="spot-st">Checking the map here…</p>${SPOT_Q}<div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
     + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
     + `<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
   const icon = L.divIcon({className: '', html: '<div class="drop-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 26], popupAnchor: [0, -26]});
@@ -2862,6 +2867,8 @@ function dropPin(ll){
    "Add it to my map" pastes it in as an AI guide place (importGuide). Photo & ask takes a picture (a sign at the gate reads
    best) and hands it with the question to the phone's share sheet, to pick ChatGPT or Claude. */
 const SPOT_R = 70;
+// 3.50.0: an optional question of your own (empty: What's here? as before)
+const SPOT_Q = `<input class="spot-q" type="text" enterkeyhint="done" autocomplete="off" placeholder="Ask something (optional)" aria-label="Your question about here (optional)">`;
 async function spotInfo(lat, lon){
   const out = {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []};
   const addrTxt = r => r && r.display_name ? r.display_name.split(', ').filter(x => !/^\d{3}-?\d{4}$|^\d{5}$/.test(x)).slice(0, -1).join(', ') : '';   // no postcode or country
@@ -2889,24 +2896,41 @@ function spotKind(t){
   for(const k of ['historic', 'man_made', 'tourism', 'amenity', 'natural', 'building', 'landuse']) if(t[k] && t[k] !== 'yes') return `${t[k].replace(/_/g, ' ')}${k === 'historic' && t.historic !== 'memorial' ? ' (historic)' : ''}`;
   return 'feature';
 }
-function spotPrompt(s, ai, photo){
+function spotPrompt(s, ai, photo, q){
   const f = n => (+n).toFixed(6), ul = langName(state.userLang), loc = s.local ? langName(s.local) : '';
   const near = s.near.map(x => `${x.name ? x.name + (x.local ? ` (${x.local})` : '') + ', ' : ''}${x.kind}${x.name ? '' : ' with no name on the map'}, ${Math.round(x.d)} m ${x.dir}`);
   const hist = state.mode === 'history';
   const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
-  return `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.
-${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it. Then use what it says as leads (the place's name, and the people, dates and events it mentions): search further on them, with the coordinates and address above for context${loc ? ` and in ${loc}` : ''}, to find out more about what happened here and about the place, and say where the sign and your sources agree or differ.\n` : ''}${near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : ''}
+  const style = ai === 'gpt' ? 'Where you can, show photos and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.';
+  const where = `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.`;
+  const marks = near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : '';
+  // 3.50.0 (the owner): an optional question of your own leads, about this spot or the wider area; the spot is its context
+  q = (q || '').trim();
+  if(q) return `${where}
+My question: ${q}
+Answer my question first and fully. It may be about this exact spot or about the wider area (the neighbourhood, town or region): use the position and address above to know where I am, look at the map there, and search${loc ? ` in ${loc} as well as ${ul}` : ''}, including local sources (city and regional pages, local history and enthusiasts' pages, blogs and forums), not only general ones.
+${photo ? `I've attached a photo with my question: read any sign or inscription in it and translate it, and use what it shows and says to answer, searching further on the names, people, dates and events it mentions.\n` : ''}${marks}If it helps the answer, or my question is about what is here, also say briefly what is right at this spot (within about 50 m). If you find nothing reliable, say so rather than guess.
+${style} Write in ${ul}, as long as the question needs; link a source for every fact and don't invent details.
+If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block in exactly this shape so I can add it to my map (one place, your best coordinates for it, "by" is your own name as an assistant, leave out what you don't know); otherwise leave the block out:
+${shape}`;
+  return `${where}
+If I add a question of my own at the end of this message, answer that first and fully (it may be about this spot or the wider area), and keep the rest short.
+${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it. Then use what it says as leads (the place's name, and the people, dates and events it mentions): search further on them, with the coordinates and address above for context${loc ? ` and in ${loc}` : ''}, to find out more about what happened here and about the place, and say where the sign and your sources agree or differ.\n` : ''}${marks}
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
 It may be small and little known, so use the coordinates to see exactly what is at this spot on a map, and search by them and by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
-${ai === 'gpt' ? 'Where you can, show photos of it and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.'} About 250 words, in ${ul}; link a source for every fact and don't invent details.
+${style} About 250 words, in ${ul}; link a source for every fact and don't invent details.
 Finally, so I can add it to my map, end with one \`\`\`json code block in exactly this shape (one place, your best coordinates for the place itself, "by" is your own name as an assistant, leave out what you don't know):
 ${shape}`;
 }
 function spotWire(el, lat, lon){
   if(!el) return;
   const st = el.querySelector('.spot-st'), S = {info: {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []}, photo: null};
-  const set = () => el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false)); });
+  const qIn = el.querySelector('.spot-q'), qOf = () => qIn ? qIn.value : '';
+  const set = () => el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false, qOf())); });
   set();
+  // the question is kept while this pop-up or pin is open (so you can ask ChatGPT, then Claude), and goes with it
+  if(qIn){ qIn.addEventListener('input', () => { set(); el.classList.toggle('asking', !!qIn.value.trim()); });
+    qIn.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); qIn.blur(); } }); }
   // a popup grows upward from its pin: when the opened section would run off the top, move the map down (Leaflet's own update
   // would redraw the popup from its HTML, closing the section and losing its wiring)
   const tg = el.querySelector('.spot-l'), det = el.querySelector('.spot'), fit = () => tg && requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
@@ -2928,7 +2952,7 @@ function spotWire(el, lat, lon){
     // sharing needs a fresh tap, so the photo waits here with a Send button (the camera's return isn't one)
     shot.innerHTML = `<img alt="Your photo" src="${URL.createObjectURL(file)}"><button type="button" class="spot-send">Send to AI</button>`; shot.hidden = false;
     fit(); shot.querySelector('.spot-send').onclick = async () => {
-      const text = spotPrompt(S.info, 'share', true);
+      const text = spotPrompt(S.info, 'share', true, qOf());
       // the question (with the coordinates) goes to the clipboard as well: an app may take only the photo from the share sheet
       try{ await navigator.clipboard.writeText(text); }catch(e){}
       try{
@@ -2949,11 +2973,11 @@ function hereOpen(){
   if(!state.pos){ setStatus('Start GPS or go to a place first.'); return; }
   haptic();
   const {lat, lon} = state.pos, where = state.remote || state.manual ? esc(state.place || 'the spot you’re exploring') : 'where you are';
-  pop.innerHTML = `<div class="here-h"><b>What’s here?</b><span class="drop-d"> · ${where}</span><button type="button" class="here-x" aria-label="Close">×</button></div>`
-    + `<div class="spot"><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
+  pop.innerHTML = `<div class="here-h"><b><span class="here-t1">What’s here?</span><span class="here-t2">Ask about here</span></b><span class="drop-d"> · ${where}</span><button type="button" class="here-x" aria-label="Close">×</button></div>`
+    + `<div class="spot"><p class="spot-st">Checking the map here…</p>${SPOT_Q}<div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
     + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
     + `<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
-  pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
+  pop.classList.remove('asking'); pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
   pop.querySelector('.here-x').onclick = hereClose;
   spotWire(pop, lat, lon);
 }
@@ -4951,7 +4975,7 @@ $('#bkFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.
 bkNote();
 
 // The map shows where you're exploring when it isn't where you are
-// 3.49.0 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
+// 3.50.0 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
 // GPS button brings you back (it stops the search and starts GPS, as Back to me did). Kept as a no-op for the code that calls it.
 function updateExplore(){}
 

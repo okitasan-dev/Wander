@@ -42,7 +42,7 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const pop = await pg.evaluate(() => { const c = document.querySelector('.leaflet-popup-content'); return {txt: c.innerText, h: document.querySelector('.leaflet-popup').offsetHeight, photo: c.querySelector('.spot-photo').getAttribute('aria-label'), links: [...c.querySelectorAll('.spot-ai')].map(a => ({ai: a.dataset.ai, href: a.href, target: a.target, label: a.getAttribute('aria-label'), words: a.textContent.trim()}))}; });
   console.log('opened:', pop.h);
   console.log(pop.txt.replace(/\n+/g, ' | '));
-  ok('opened: ChatGPT first, then Claude, as round icons with no words (named for screen readers), links that open in a new tab, and a camera icon; still compact', /What’s here\?/.test(pop.txt) && pop.links.map(l => l.ai).join() === 'gpt,claude' && pop.links.every(l => l.target === '_blank' && !l.words && /^Ask (ChatGPT|Claude) what is here$/.test(l.label)) && /Take a photo/.test(pop.photo) && /Look around here/.test(pop.txt) && pop.h < 175);
+  ok('opened: ChatGPT first, then Claude, as round icons with no words (named for screen readers), links that open in a new tab, and a camera icon; still compact', /What’s here\?/.test(pop.txt) && pop.links.map(l => l.ai).join() === 'gpt,claude' && pop.links.every(l => l.target === '_blank' && !l.words && /^Ask (ChatGPT|Claude) what is here$/.test(l.label)) && /Take a photo/.test(pop.photo) && /Look around here/.test(pop.txt) && pop.h < 215);   // 3.50.0: + the question field
   ok('…it looked the spot up: the address in English and in Japanese, and the map within 70 m (once)', asked.nomi.includes('en18') && asked.nomi.includes('ja18') && asked.over.length === 1);
   ok('…and says what it found in one short line: 3 things marked, 2 unnamed', /The map marks 3 things here, 2 unnamed\./.test(pop.txt));
   await pg.screenshot({path: OUT + '/whats-here.png', clip: await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 10), width: 390, height: r.height + 40}; })});
@@ -54,6 +54,13 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   ok('…and to end with a one-place Wander block (by, mode, area named for the neighbourhood, this spot)', /"wander":1,"by":"…","mode":"history","area":\{"name":"Akiya 1-chome","lat":35\.2404\d\d/.test(g) && /"built":"…"/.test(g));
   ok('ChatGPT is asked for photos and a small map in the chat; Claude for plain text, no artifact; the same question otherwise', /small interactive map/.test(g) && /plain text, without building an artifact/.test(c) && !/interactive map/.test(c) && g.split('\n')[0] === c.split('\n')[0]);
   ok('links short enough to open', pop.links.every(l => l.href.length < 6000));
+  ok('with no question typed, it still asks what is here, and says a question added at the end comes first', /What is here: the place/.test(g) && /If I add a question of my own at the end of this message, answer that first/.test(g) && !/My question:/.test(g));
+  // 3.50.0: an optional question of your own leads
+  await pg.fill('.leaflet-popup-content .spot-q', 'Why are there so many small shrines along this coast road?');
+  const qa = await pg.evaluate(() => [...document.querySelectorAll('.leaflet-popup-content .spot-ai')].map(a => decodeURIComponent(a.href.split('?q=')[1] || '')));
+  console.log(qa[0].slice(0, 700));
+  ok('a typed question comes right after the position and is answered first, about the spot or the wider area', qa.every(t => /^I'm standing at 35\.2404\d\d, 139\.6078\d\d.*\nMy question: Why are there so many small shrines along this coast road\?\nAnswer my question first and fully\. It may be about this exact spot or about the wider area/s.test(t)));
+  ok('…with the map marks as context, what is here only briefly, length as needed, and the block only if it identified a place', qa.every(t => /Buddhist temple with no name/.test(t) && /also say briefly what is right at this spot/.test(t) && /as long as the question needs/.test(t) && /otherwise leave the block out/.test(t) && !/What is here: the place/.test(t)) && /interactive map/.test(qa[0]) && /plain text/.test(qa[1]));
 
   // tapping ChatGPT (the tap noted; opening the assistant is the phone's job) then coming back: offer to add its answer
   await pg.evaluate(() => { document.querySelector('.spot-ai[data-ai="gpt"]').addEventListener('click', e => e.preventDefault()); document.querySelector('.spot-ai[data-ai="gpt"]').click(); });
@@ -79,6 +86,7 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const [chooser] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('.spot-photo')]);
   await chooser.setFiles(require('path').join(__dirname, 'fixtures', require('fs').readdirSync(require('path').join(__dirname, 'fixtures')).find(f => /\.(png|jpe?g)$/.test(f))));
   await pg.waitForTimeout(200);
+  ok('a new pin starts with an empty question', await pg.evaluate(() => document.querySelector('.leaflet-popup-content .spot-q').value === ''));
   ok('Photo & ask: the photo shows in the pin with a Send to AI button', await pg.evaluate(() => !document.querySelector('.spot-shot').hidden && !!document.querySelector('.spot-shot img') && document.querySelector('.spot-send').textContent === 'Send to AI'));
   await pg.click('.spot-send'); await pg.waitForTimeout(200);
   const sh = await pg.evaluate(() => window.__shared); console.log(JSON.stringify({files: sh && sh.files, text: sh && sh.text.slice(0, 160)}));
@@ -87,6 +95,11 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const clip = await pg.evaluate(() => navigator.clipboard.readText());
   ok('…the question, starting with the coordinates, is copied too, and the pin says to paste it if the app shows only the photo', /^I'm standing at 35\.2404\d\d, 139\.6078\d\d/.test(clip) && /read any sign/.test(clip)
     && /copied too: if the app shows only the photo, paste it in/.test(await pg.textContent('.spot-st')));
+  await pg.fill('.leaflet-popup-content .spot-q', 'What does the sign say about who founded it?');
+  await pg.click('.spot-send'); await pg.waitForTimeout(200);
+  const sq = await pg.evaluate(() => window.__shared.text);
+  ok('…with a question typed, the photo goes with your question first, to answer from the sign and the spot', /\nMy question: What does the sign say about who founded it\?\nAnswer my question first/.test(sq) && /I've attached a photo with my question: read any sign/.test(sq) && /otherwise leave the block out/.test(sq));
+  await pg.fill('.leaflet-popup-content .spot-q', '');
   // no share sheet with files: the question goes to the clipboard
   await pg.evaluate(() => { navigator.canShare = () => false; }); await pg.click('.spot-send'); await pg.waitForTimeout(200);
   ok('without a share sheet for photos: the question is copied, with what to do', /Question copied/.test(await pg.textContent('.spot-st')) && /read any sign/.test(await pg.evaluate(() => navigator.clipboard.readText())));
@@ -104,6 +117,13 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   ok('tapping it opens a pop-up for the spot you’re at (its name), with ChatGPT, Claude and the camera, looked up as it opens', hp.shown && hp.on === 'true' && /What’s here\?.*Akiya 1-chome/s.test(hp.txt) && hp.links.map(l => l.ai).join() === 'gpt,claude' && hp.photo
     && asked.nomi.length >= 1 && asked.over.length === 1 && /The map marks 3 things here, 2 unnamed/.test(hp.txt));
   ok('…its question opens with your exact position (the search spot) and the address', hp.links.every(l => /^I'm standing at 35\.240402, 139\.607862, National Highway Route 134, Akiya 1-chome/.test(l.q)));
+  await pg.fill('#herePop .spot-q', 'When was this neighbourhood first settled?');
+  const hq = await pg.evaluate(() => ({t: $('#herePop .here-h b').innerText, q: [...$('#herePop').querySelectorAll('.spot-ai')].map(a => decodeURIComponent(a.href.split('?q=')[1] || ''))}));
+  ok('…a question typed there leads its prompt too, and the title becomes “Ask about here”', hq.t === 'Ask about here' && hq.q.every(t => /\nMy question: When was this neighbourhood first settled\?\n/.test(t)));
+  await pg.screenshot({path: OUT + '/whats-here-ask.png', clip: {x: 0, y: 480, width: 390, height: 364}});
+  await pg.click('#hereBtn'); await pg.waitForTimeout(100); await pg.click('#hereBtn'); await pg.waitForTimeout(300);
+  ok('…kept while it is open, cleared once closed', await pg.evaluate(() => $('#herePop .spot-q').value === '' && /What’s here\?/.test($('#herePop .here-h b').innerText)));
+  ok('a long press on the map can’t select text (only the question field can)', await pg.evaluate(() => { const m = getComputedStyle($('#map')); return (m.webkitUserSelect || m.userSelect) === 'none' && getComputedStyle($('#herePop .spot-q')).userSelect !== 'none'; }));
   await pg.screenshot({path: OUT + '/whats-here-dock.png', clip: {x: 0, y: 520, width: 390, height: 324}});
   await pg.mouse.click(200, 300); await pg.waitForTimeout(150);
   ok('…a tap elsewhere closes it', await pg.evaluate(() => $('#herePop').hidden && $('#hereBtn').getAttribute('aria-expanded') === 'false'));
