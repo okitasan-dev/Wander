@@ -6,16 +6,17 @@
 <title>Wander · timeline eras mockup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
-<!-- Design mockup (Dec 2026, the owner's request): the full timeline view's bar on the right was to true scale, so a timeline that
-     starts in deep time is almost all one empty colour and its recorded moments crowd into a sliver at the bottom.
-     Here the bar becomes something to find your way with, and the sense of scale moves into a label pinned at the top.
-     Three bars to compare, switched at the top (or ?rail=):
-       moments  (proposed) each era gets room for how many moments it holds; long empty stretches shrink to a hatched band
-       ago      years-ago scale: 10 · 100 · 1,000 · 10,000 … years ago, evenly spaced
-       true     the app today: true scale from the oldest moment to now
-     The pinned label (?header=0 hides it) names the era you are in, eases the view's tint and line into that era's colour,
-     and shows the scale: a true-scale strip with your era lit, and "if all of it were one day" in clock time.
-     Moments: Scripps Ranch's general history, a stand-in for the mockup only (not checked for the app). &dark=1 for dark. -->
+<!-- Design mockup, round 2 (Dec 2026, with the owner). Round 1 compared bars on the right; the owner preferred "years ago" and
+     "true scale", dropped the "if it were one day" line, and asked to let the right-hand bar go in favour of the bar at the top.
+     Now: one bar pinned at the top, which is also how you move around (drag or tap it; a box shows what is on screen):
+       - left, small: the deep past on a years-ago scale (10M · 1M · 100k · 10k), squeezed;
+       - a break, then right, most of the width: recorded history at true scale, coloured by world era, with the country's
+         own periods in a thin stripe under it (here the US's: Colonial, Revolutionary, Gilded Age…), the current one lit;
+       - the moments as dots; years under it.
+     Above the bar: the world era and the local period you are in, with its years, changing as you scroll; the view's tint and the
+     line ease into the era's colour. The deep past in the list can fold into one row. Round 1's bars are in git history.
+     Moments: Scripps Ranch's general history, a stand-in for the mockup only (not checked for the app). ?dark=1, &at=<year>,
+     &deep=0 (start with the deep past folded), &split=<0.1..0.4> (the deep part's share of the bar, 0.2 by default). -->
 <style>
 :root{
   --ground:#E6E9E4; --surface:#F3F4F0; --raise:#FFFFFF; --ink:#132A2C; --muted:#5B6D6C; --rule:rgba(19,42,44,.13);
@@ -35,31 +36,43 @@ body{font:400 16px/1.5 var(--sans);background:var(--ground);color:var(--ink);-we
 .top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;border-bottom:1px solid var(--rule);background:var(--ground);position:relative;z-index:10}
 .top b{font:600 20px/1.2 var(--serif);flex:1}
 .top small{display:block;font:500 12px var(--sans);color:var(--muted)}
-.seg{display:flex;background:var(--surface);border-radius:999px;padding:3px;box-shadow:inset 0 0 0 1px var(--rule)}
-.seg button{font:600 12px var(--sans);border:0;background:none;color:var(--muted);padding:6px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.seg button[aria-pressed=true]{background:var(--brass);color:var(--on-brass)}
-#stage{position:relative;height:calc(100dvh - var(--toph,64px))}
-#sc{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;--c:var(--e4);background:color-mix(in oklab,var(--c) 7%,var(--ground));transition:background-color .6s}
+.top .x{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font-size:20px}
+#sc{position:relative;height:calc(100dvh - var(--toph,64px));overflow-y:auto;overscroll-behavior:contain;--c:var(--e4);
+  background:color-mix(in oklab,var(--c) 6%,var(--ground));transition:background-color .6s}
 
-/* the pinned label: the era you are in, with the scale */
-.eh{position:sticky;top:0;z-index:5;padding:10px 54px 10px 16px;background:color-mix(in oklab,var(--c) 12%,var(--ground));border-bottom:1px solid color-mix(in oklab,var(--c) 30%,transparent);
-  transition:background-color .6s,border-color .6s;box-shadow:0 6px 16px -12px rgba(0,0,0,.35)}
-.eh .nm{display:flex;align-items:baseline;gap:8px;font:600 19px/1.2 var(--serif)}
-.eh .nm i{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none;transform:translateY(-1px);transition:background-color .6s}
-.eh .nm span{font:500 13px var(--sans);color:var(--muted)}
-.eh .nm.swap{animation:swap .45s ease}
-@keyframes swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.strip{position:relative;display:flex;height:9px;margin:9px 0 5px;border-radius:5px;overflow:hidden;background:var(--surface)}
-.strip i{display:block;height:100%;opacity:.28;transition:opacity .4s}
-.strip i.on{opacity:1}
-.strip i.deep{background:repeating-linear-gradient(135deg,var(--e0) 0 3px,transparent 3px 6px)}
-.strip-l{display:flex;justify-content:space-between;font:500 10.5px var(--sans);color:var(--muted)}
-.here{position:absolute;top:-3px;width:2px;height:15px;background:var(--ink);border-radius:1px;transition:left .15s}
-.day{margin:6px 0 0;font-size:13.5px;line-height:1.4;color:var(--ink)}
-.day b{font-weight:600}
+/* the pinned bar: where you are, and the whole span */
+.eh{position:sticky;top:0;z-index:5;padding:10px 16px 8px;background:color-mix(in oklab,var(--c) 11%,var(--ground));
+  border-bottom:1px solid color-mix(in oklab,var(--c) 28%,transparent);transition:background-color .6s,border-color .6s;box-shadow:0 6px 16px -12px rgba(0,0,0,.35)}
+.nm{display:flex;align-items:baseline;gap:7px;min-height:26px;white-space:nowrap;overflow:hidden}
+.nm i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;transform:translateY(-1px);transition:background-color .6s}
+.nm b{font:600 18px/1.2 var(--serif)}
+.nm .per{font:500 13.5px var(--sans);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.nm .per span{color:var(--muted)}
+.nm .yr{margin-left:auto;font:600 13px var(--sans);color:var(--muted);padding-left:6px}
+.nm.swap b,.nm.swap .per{animation:swap .4s ease}
+@keyframes swap{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.bar{position:relative;height:30px;margin-top:6px;touch-action:none;cursor:pointer}
+.bar .eras,.bar .pers{position:absolute;left:0;right:0;overflow:hidden}
+.bar .eras{top:4px;height:12px}
+.bar .pers{top:18px;height:5px;border-radius:3px}
+.bar .eras i,.bar .pers i{position:absolute;top:0;bottom:0}
+.bar .eras i{opacity:.9}
+.bar .eras .deep{background:repeating-linear-gradient(135deg,var(--e0) 0 3px,color-mix(in oklab,var(--e0) 55%,var(--ground)) 3px 6px);border-radius:6px 0 0 6px}
+.bar .eras .last{border-radius:0 6px 6px 0}
+.bar .pers i{background:color-mix(in oklab,var(--ink) 38%,transparent);border-right:1.5px solid var(--ground)}
+.bar .pers i:nth-child(odd){background:color-mix(in oklab,var(--ink) 20%,transparent)}
+.bar .pers i.on{background:var(--ink)}
+.bar .brk{position:absolute;top:0;width:10px;height:20px;margin-left:-5px;background:color-mix(in oklab,var(--c) 11%,var(--ground));transition:background-color .6s}
+.bar .brk::before,.bar .brk::after{content:"";position:absolute;top:1px;bottom:1px;width:2px;background:var(--muted);transform:skewX(-18deg)}
+.bar .brk::before{left:2px}.bar .brk::after{right:2px}
+.bar .dot{position:absolute;top:7px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.bar .win{position:absolute;top:0;height:24px;border:2px solid var(--ink);border-radius:6px;background:color-mix(in oklab,var(--ink) 10%,transparent);pointer-events:none;transition:left .12s,width .12s}
+.ticks{position:relative;height:14px;font:600 10px/1 var(--sans);color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span.l{transform:none}.ticks span.r{transform:translateX(-100%)}
 
 /* the line of moments */
-.body{padding:6px 54px 60vh 0}   /* room to bring the last moments up under the label */
+.body{padding:6px 16px 60vh 0}
 .sec-h{display:flex;align-items:baseline;gap:8px;padding:22px 0 6px 16px;font:600 15px var(--serif);color:color-mix(in oklab,var(--c) 72%,var(--ink))}
 .sec-h span{font:500 12px var(--sans);color:var(--muted)}
 .mo{position:relative;display:grid;grid-template-columns:74px 22px 1fr;align-items:start;padding:7px 0}
@@ -67,38 +80,36 @@ body{font:400 16px/1.5 var(--sans);background:var(--ground);color:var(--ink);-we
 .mo .ln{position:relative;align-self:stretch}
 .mo .ln::before{content:"";position:absolute;left:10px;top:-8px;bottom:-8px;width:3px;background:var(--c);border-radius:2px}
 .mo .ln::after{content:"";position:absolute;left:5px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--raise);box-shadow:inset 0 0 0 3px var(--c)}
-.mo .t{font-size:15px;line-height:1.45;padding-right:4px}
+.mo .t{font-size:15px;line-height:1.45}
 .gap{display:grid;grid-template-columns:74px 22px 1fr;align-items:center;padding:4px 0;color:var(--muted);font-size:13px;font-style:italic}
 .gap .ln{position:relative;height:34px}
 .gap .ln::before{content:"";position:absolute;left:10px;top:0;bottom:0;border-left:3px dotted color-mix(in oklab,var(--muted) 60%,transparent)}
-.deepnote{margin:0 0 4px 112px;font-size:12px;color:var(--muted)}
-
-/* the bar on the right */
-.rail{position:absolute;right:10px;width:22px;z-index:6;touch-action:none;cursor:pointer}
-.rail .bg{position:absolute;inset:0;border-radius:11px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule)}
-.rail .bg i{position:absolute;left:0;right:0}
-.rail .bg i.quiet{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted) 45%,transparent) 0 2px,transparent 2px 5px)}
-.rail .dot{position:absolute;left:8px;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.rail .win{position:absolute;left:-3px;right:-3px;border-radius:7px;border:2px solid var(--ink);background:color-mix(in oklab,var(--ink) 8%,transparent);pointer-events:none}
-.rail .tick{position:absolute;right:30px;transform:translateY(-50%);font:600 10px/1 var(--sans);color:var(--muted);white-space:nowrap;background:color-mix(in oklab,var(--ground) 88%,transparent);padding:2px 4px;border-radius:5px}
-.rail .tick::after{content:"";position:absolute;right:-7px;top:50%;width:4px;border-top:1px solid var(--muted)}
-.bub{position:absolute;right:42px;z-index:7;transform:translateY(-50%);background:var(--raise);color:var(--ink);box-shadow:var(--shadow);border-radius:10px;padding:6px 10px;font:500 12.5px/1.3 var(--sans);white-space:nowrap;pointer-events:none}
-.bub b{display:block;font-weight:600}
+.deepfold{display:grid;grid-template-columns:74px 22px 1fr;align-items:center;width:100%;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.deepfold .d{text-align:right;font:600 13px var(--sans);color:var(--muted)}
+.deepfold .t{font-size:14.5px}
+.deepfold .t small{display:block;color:var(--muted);font-size:12.5px}
+.deepfold .ln{position:relative;align-self:stretch}
+.deepfold .ln::after{content:"";position:absolute;left:4px;top:50%;width:15px;height:15px;margin-top:-8px;border-radius:4px;background:var(--e0);transform:rotate(45deg)}
+.deepfold.close .ln::after{display:none}
 .note{cursor:pointer;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:9;background:var(--raise);box-shadow:var(--shadow);border-radius:14px;padding:10px 14px;font-size:13px;line-height:1.4;color:var(--muted)}
 .note b{color:var(--ink)}
 </style>
 </head>
 <body>
-<div class="top"><b>Timeline<small>Scripps Ranch · stand-in moments</small></b>
-  <div class="seg" role="group" aria-label="Bar on the right"><button data-rail="moments">Moments</button><button data-rail="ago">Years ago</button><button data-rail="true">True scale</button></div></div>
-<div id="stage"><div id="sc"><div class="eh" id="eh"></div><div class="body" id="body"></div></div><div class="rail" id="rail"></div></div>
-<div class="note" id="note"></div>
+<div class="top"><button class="x" aria-label="Back">‹</button><b>Timeline<small>Scripps Ranch · stand-in moments</small></b></div>
+<div id="sc"><div class="eh" id="eh"></div><div class="body" id="body"></div></div>
+<div class="note" id="note"><b>One bar, at the top.</b> Drag or tap it to move. The striped part on the left is the deep past, squeezed onto a years-ago scale; after the break, recorded history to true scale, with the US's own periods in the thin stripe. Tap to hide.</div>
 <script>
 const Q = new URLSearchParams(location.search);
 if(Q.get('dark') === '1' || (!Q.has('dark') && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
-const NOW = 2026, DEEP = NOW - 3000;   // as in the app: moments over 3,000 years ago sit in the deep past above the line
+const NOW = 2026, DEEP = NOW - 3000;
 const ERAS = [{n: 'Ancient & earlier', to: 500}, {n: 'Medieval', to: 1500}, {n: 'Early modern', to: 1800}, {n: 'Modern', to: NOW - 80}, {n: 'Living memory', to: 1e9}];
 const eraOf = y => ERAS.findIndex(e => y < e.to), eraFrom = i => i ? ERAS[i - 1].to : -Infinity;
+// the US's own periods, as in the app (TL_PERIODS.us); a period ends where the next begins unless it gives an end
+const PER = [['Paleo-Indian', -13000], ['Archaic', -8000], ['Formative', -1000], ['Colonial', 1565], ['Revolutionary', 1765], ['Early Republic', 1789], ['Antebellum', 1815],
+  ['Civil War', 1861], ['Reconstruction', 1865], ['Gilded Age', 1877], ['Progressive Era', 1896], ['Interwar', 1918], ['World War II', 1941], ['Postwar', 1945, 1965]]
+  .map(([n, a, b], k, all) => ({n, a, b: b || (all[k + 1] ? all[k + 1][1] : NOW)}));
+const perAt = y => PER.find(p => y >= p.a && y < p.b);
 const M = [
   [-45e6, 'c. 45 million years ago', 'Rivers from the east lay down the cobbles of the Stadium Conglomerate, the rock under the mesas.'],
   [-8000, 'c. 10,000 years ago', 'People are living around San Diego; camps of the San Dieguito culture are found along the coast and rivers.'],
@@ -117,147 +128,116 @@ const M = [
   [2003, '2003', 'The Cedar Fire burns hundreds of homes in Scripps Ranch.'],
   [2007, '2007', 'The trail across the top of Miramar Dam reopens.'],
 ].map(([y, date, text], i) => ({i, y, date, text, deep: y < DEEP, era: y < DEEP ? -1 : eraOf(y)}));
-const main = M.filter(m => !m.deep), deep = M.filter(m => m.deep), S = main[0].y;   // the line starts at the first moment after the deep past
-const QUIET = 150;   // a stretch this long with nothing in it folds to a quiet band (as the app folds long empty stretches)
-const fmt = n => Math.round(n).toLocaleString('en');
-const ago = a => a >= 1e6 ? `${+(a / 1e6).toFixed(a < 1e7 ? 1 : 0)} million` : fmt(a);   // 45 million, not 45,002,026
+const main = M.filter(m => !m.deep), deep = M.filter(m => m.deep);
+const S = Math.floor(main[0].y / 100) * 100;   // recorded history starts at the century of its first moment
+const QUIET = 150, fmt = n => Math.round(n).toLocaleString('en');
+const yrTxt = y => y < DEEP ? (NOW - y >= 1e6 ? `${+((NOW - y) / 1e6).toFixed(1)} million years ago` : `${fmt(Math.round((NOW - y) / 100) * 100)} years ago`) : y < 0 ? `${fmt(-y)} BC` : String(Math.round(y));
+
+/* ---- where a year sits on the bar (0..1): the deep past squeezed on a years-ago scale, then recorded history to true scale ---- */
+const SPLIT = Math.max(.1, Math.min(.4, +Q.get('split') || .2)), aMax = NOW - M[0].y, aS = NOW - S, LA = Math.log10(aMax), LS = Math.log10(aS);
+const pos = y => y >= S ? SPLIT + (1 - SPLIT) * (y - S) / (NOW - S) : SPLIT * (LA - Math.log10(Math.max(aS, NOW - y))) / (LA - LS);
+const yearAt = f => f >= SPLIT ? S + (f - SPLIT) / (1 - SPLIT) * (NOW - S) : NOW - 10 ** (LA - f / SPLIT * (LA - LS));
 
 /* ---- the line ---- */
 const body = document.getElementById('body'), sc = document.getElementById('sc');
-let h = `<section class="sec" data-era="-1" style="--c:var(--e0)"><div class="sec-h">Deep past<span>before ${fmt(NOW - DEEP)} years ago</span></div><p class="deepnote">Far older than the rest, so shown one after another, not to scale.</p>`;
-deep.forEach(m => h += row(m));
-h += '</section>';
-let cur = null;
-main.forEach((m, k) => {
-  const prev = main[k - 1];
-  if(m.era !== cur){
-    if(cur !== null){ const end = Math.min(ERAS[cur].to, NOW); if(end - prev.y >= QUIET) h += gap(prev.y, end); h += '</section>'; }   // a quiet end of an era
-    // eras passed over with nothing in them get a quiet line, so you know they're there
-    for(let e = (cur === null ? m.era : cur + 1); e < m.era; e++) h += `<section class="sec" data-era="${e}" style="--c:var(--e${e})"><div class="sec-h">${ERAS[e].n}<span>${span(e)} · nothing recorded</span></div></section>`;
-    cur = m.era; h += `<section class="sec" data-era="${cur}" style="--c:var(--e${cur})"><div class="sec-h">${ERAS[cur].n}<span>${span(cur)}</span></div>`;
-    const st = Math.max(eraFrom(cur), S); if(prev && m.y - st >= QUIET) h += gap(st, m.y);   // and a quiet start
-  }else if(prev && m.y - prev.y >= QUIET) h += gap(prev.y, m.y);
-  h += row(m);
-});
-h += '</section>';
-body.innerHTML = h;
+let deepOpen = Q.get('deep') !== '0';
+function render(){
+  let h = `<section class="sec" data-era="-1" style="--c:var(--e0)"><div class="sec-h">Deep past<span>${deep.length} moments, over ${fmt(NOW - DEEP)} years ago</span></div>`;
+  h += deepOpen ? deep.map(row).join('') + `<button class="deepfold close" data-fold><span class="d"></span><span class="ln"></span><span class="t"><small>Fold the deep past ▴</small></span></button>`
+    : `<button class="deepfold" data-fold><span class="d">${deep.length}</span><span class="ln"></span><span class="t">From ${yrTxt(deep[0].y)} to ${yrTxt(deep[deep.length - 1].y)}<small>Tap to open</small></span></button>`;
+  h += '</section>';
+  let cur = null;
+  main.forEach((m, k) => {
+    const prev = main[k - 1];
+    if(m.era !== cur){
+      if(cur !== null){ const end = Math.min(ERAS[cur].to, NOW); if(end - prev.y >= QUIET) h += gap(prev.y, end); h += '</section>'; }
+      for(let e = (cur === null ? m.era : cur + 1); e < m.era; e++) h += `<section class="sec" data-era="${e}" style="--c:var(--e${e})"><div class="sec-h">${ERAS[e].n}<span>${span(e)} · nothing recorded</span></div></section>`;
+      cur = m.era; h += `<section class="sec" data-era="${cur}" style="--c:var(--e${cur})"><div class="sec-h">${ERAS[cur].n}<span>${span(cur)}</span></div>`;
+      const st = Math.max(eraFrom(cur), S); if(prev && m.y - st >= QUIET) h += gap(st, m.y);
+    }else if(prev && m.y - prev.y >= QUIET) h += gap(prev.y, m.y);
+    h += row(m);
+  });
+  body.innerHTML = h + '</section>';
+  body.querySelectorAll('[data-fold]').forEach(b => b.onclick = () => { deepOpen = !deepOpen; render(); });
+  measure(); onScroll();
+}
 function row(m){ return `<div class="mo" data-y="${m.y}"><div class="d">${m.date.replace('c. ', 'c.&nbsp;')}</div><div class="ln"></div><div class="t">${m.text}</div></div>`; }
 function gap(a, b){ return `<div class="gap" data-a="${a}" data-b="${b}"><div></div><div class="ln"></div><div>${fmt(b - a)} years with nothing recorded</div></div>`; }
 function span(e){ const a = Math.max(eraFrom(e), S), b = Math.min(ERAS[e].to, NOW); return `${a < 0 ? fmt(-a) + ' BC' : a}–${b >= NOW ? 'today' : b}`; }
 
-/* ---- the scale, in words: if it were one day ---- */
-const clock = f => { const m = Math.round(f * 24 * 60), hh = Math.floor(m / 60) % 24, mm = m % 60; return `${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`; };
-const dur = f => { const m = f * 24 * 60; if(m < 1){ const s = m * 60; return s < 1 ? `${(s).toFixed(2)} seconds` : `${Math.round(s)} seconds`; } const hh = Math.floor(m / 60), mm = Math.round(m % 60); return hh ? `${hh} h ${mm} min` : `${mm} min`; };
-function dayLine(era, yTop){
-  if(era < 0){   // the deep past: against Earth's own story
-    const a = NOW - yTop, f = a / 4.54e9;
-    return `If Earth's 4.5 billion years were one day, <b>${ago(a)} years ago</b> would be <b>${dur(f)} before midnight</b>.`;
-  }
-  const T = NOW - S, a = Math.max(eraFrom(era), S), b = Math.min(ERAS[era].to, NOW), fa = (a - S) / T, fb = (b - S) / T;
-  return `If these ${fmt(T)} years were one day, ${ERAS[era].n.toLowerCase()} would be ${b >= NOW ? `<b>the last ${dur(fb - fa)}</b>, from ${clock(fa)}` : `<b>${dur(fb - fa)}</b>, ${clock(fa)} to ${clock(fb)}`}.`;
+/* ---- page position ↔ year, from the rows (moving on the bar's own scale between them) ---- */
+let anchors = [];
+function measure(){
+  anchors = [];
+  body.querySelectorAll('.mo').forEach(el => anchors.push([el.offsetTop + 10, +el.dataset.y]));
+  body.querySelectorAll('.gap').forEach(el => { anchors.push([el.offsetTop, +el.dataset.a], [el.offsetTop + el.offsetHeight, +el.dataset.b]); });
+  if(!deepOpen){ const f = body.querySelector('.deepfold'); anchors.push([f.offsetTop + 10, deep[0].y], [f.offsetTop + f.offsetHeight - 4, deep[deep.length - 1].y]); }
+  anchors.sort((p, q) => p[0] - q[0]);
+  for(let k = 1; k < anchors.length; k++) if(anchors[k][1] < anchors[k - 1][1]) anchors[k][1] = anchors[k - 1][1];
+}
+function yearOfPx(px){
+  if(px <= anchors[0][0]) return anchors[0][1];
+  for(let k = 1; k < anchors.length; k++) if(anchors[k][0] >= px){ const p = anchors[k - 1], q = anchors[k], t = (px - p[0]) / ((q[0] - p[0]) || 1); return yearAt(pos(p[1]) + (pos(q[1]) - pos(p[1])) * t); }
+  return NOW;
+}
+function pxOfYear(y){
+  const f = pos(y);
+  if(f <= pos(anchors[0][1])) return anchors[0][0];
+  for(let k = 1; k < anchors.length; k++){ const p = anchors[k - 1], q = anchors[k]; if(pos(q[1]) >= f){ const t = (f - pos(p[1])) / ((pos(q[1]) - pos(p[1])) || 1); return p[0] + (q[0] - p[0]) * t; } }
+  return anchors[anchors.length - 1][0];
 }
 
-/* ---- the pinned label ---- */
+/* ---- the pinned bar ---- */
 const eh = document.getElementById('eh');
-if(Q.get('header') === '0') eh.hidden = true;
-const stripSegs = () => { let s = `<i class="deep" data-e="-1" style="width:9%"></i>`; const T = NOW - S;
-  for(let e = eraOf(S); e < ERAS.length; e++){ const a = Math.max(eraFrom(e), S), b = Math.min(ERAS[e].to, NOW); if(b > a) s += `<i data-e="${e}" style="width:${(b - a) / T * 91}%;background:var(--e${e})"></i>`; } return s; };
-eh.innerHTML = `<div class="nm"></div><div class="strip">${stripSegs()}<span class="here"></span></div><div class="strip-l"><span>deep past</span><span>${S}</span><span>today</span></div><p class="day"></p>`;
 let shown = null;
-function label(era, yTop){
-  const nm = eh.querySelector('.nm');
-  if(era !== shown){ shown = era; sc.style.setProperty('--c', `var(--e${Math.max(0, era)})`);
-    nm.innerHTML = `<i></i>${era < 0 ? 'Deep past' : ERAS[era].n}<span>${era < 0 ? `millions to ${fmt(NOW - DEEP)} years ago` : span(era)}</span>`;
-    nm.classList.remove('swap'); void nm.offsetWidth; nm.classList.add('swap');
-    eh.querySelectorAll('.strip i').forEach(i => i.classList.toggle('on', +i.dataset.e === era)); }
-  eh.querySelector('.day').innerHTML = dayLine(era, yTop);
-  const here = eh.querySelector('.here');
-  here.style.left = era < 0 ? '4%' : `calc(9% + ${Math.max(0, Math.min(1, (yTop - S) / (NOW - S))) * 91}% - 1px)`;
-}
-
-/* ---- the bar on the right ---- */
-const rail = document.getElementById('rail'), stage = document.getElementById('stage');
-let mode = ['moments', 'ago', 'true'].includes(Q.get('rail')) ? Q.get('rail') : 'moments';
-const aMax = NOW - M[0].y, lg = Math.log10(aMax);
-const fr = {   // where a year sits on the bar, 0 (top) to 1 (bottom), for "ago" and "true"
-  ago: y => 1 - Math.log10(Math.max(1, NOW - y)) / lg,
-  true: y => (y - M[0].y) / aMax };
-let anchors = [], bands = [];
-function build(){
-  // anchors: (where on the page, where on the bar), from each moment, quiet stretch and era heading, in order
-  const items = [...body.querySelectorAll('.sec-h, .mo, .gap')], top = el => el.offsetTop;   // #sc is positioned, so offsets are within the scrolling page
-  anchors = []; bands = [];
-  if(mode === 'moments'){
-    // every moment gets the same share; a quiet stretch a small fixed share; an era with nothing a sliver
-    const w = el => el.classList.contains('mo') ? 1 : el.classList.contains('gap') ? .6 : el.closest('.sec').querySelector('.mo') ? .25 : .35;
-    const tot = items.reduce((s, el) => s + w(el), 0); let acc = 0;
-    items.forEach(el => { const a = acc / tot; acc += w(el); const b = acc / tot, era = +el.closest('.sec').dataset.era;
-      anchors.push([top(el), a], [top(el) + el.offsetHeight, b]);
-      bands.push({a, b, era, quiet: el.classList.contains('gap') || !el.closest('.sec').querySelector('.mo'), y: el.dataset.y, txt: el.classList.contains('gap') ? el.textContent.trim() : null}); });
-  }else{
-    const f = fr[mode];
-    items.forEach(el => { const sec = el.closest('.sec'), era = +sec.dataset.era;
-      if(el.classList.contains('mo')) anchors.push([top(el) + 10, f(+el.dataset.y)]);
-      else if(el.classList.contains('gap')){ anchors.push([top(el), f(+el.dataset.a)], [top(el) + el.offsetHeight, f(+el.dataset.b)]); }
-      else anchors.push([top(el), f(era < 0 ? M[0].y : Math.max(eraFrom(era), S))]); });
-    anchors.sort((p, q) => p[0] - q[0]);
-    for(let k = 1; k < anchors.length; k++) if(anchors[k][1] < anchors[k - 1][1]) anchors[k][1] = anchors[k - 1][1];
-    // era colours to scale: deep past (ancient colour), then each era
-    const edges = [[M[0].y, 0], [DEEP, -2], ...ERAS.slice(0, -1).map((e, k) => [e.to, k + 1])];
-    bands.push({a: f(M[0].y), b: f(DEEP), era: 0, deep: 1});
-    for(let e = 0; e < ERAS.length; e++){ const a = Math.max(eraFrom(e), DEEP), b = Math.min(ERAS[e].to, NOW); if(b > a) bands.push({a: f(a), b: f(b), era: e}); }
-  }
-  anchors.unshift([0, 0]); anchors.push([body.offsetTop + body.offsetHeight, 1]);
-  draw();
-}
-const lerp = (x, i, o) => { for(let k = 1; k < anchors.length; k++) if(anchors[k][i] >= x){ const p = anchors[k - 1], q = anchors[k]; return p[o] + (q[o] - p[o]) * ((x - p[i]) / ((q[i] - p[i]) || 1)); } return anchors[anchors.length - 1][o]; };
-const pxToFr = px => lerp(px, 0, 1), frToPx = f => lerp(f, 1, 0);
-function draw(){
-  const ehH = eh.hidden ? 0 : eh.offsetHeight;
-  rail.style.top = (ehH + 10) + 'px'; rail.style.bottom = '84px';
-  let s = '<div class="bg">' + bands.map(b => `<i class="${b.quiet ? 'quiet' : ''}" style="top:${b.a * 100}%;height:${Math.max(.4, (b.b - b.a) * 100)}%;${b.quiet ? '' : `background:var(--e${Math.max(0, b.era)})`}"></i>`).join('') + '</div>';
-  M.forEach(m => { const el = body.querySelector(`.mo[data-y="${m.y}"]`); s += `<span class="dot" style="top:${pxToFr(el.offsetTop + 10) * 100}%"></span>`; });
-  if(mode === 'ago') for(let p = 1; p <= Math.floor(lg); p++){ const lab = 10 ** p >= 1e6 ? `${10 ** (p - 6)}M` : 10 ** p >= 1e3 ? `${fmt(10 ** (p - 3))}k` : fmt(10 ** p);
-    s += `<span class="tick" style="top:${fr.ago(NOW - 10 ** p) * 100}%">${lab}${p === 1 ? ' yrs ago' : ''}</span>`; }
-  rail.innerHTML = s + '<span class="win"></span>';
-  onScroll();
+function drawBar(){
+  const W = eh.clientWidth - 32, X = f => f * W;
+  let eras = `<i class="deep" style="left:0;width:${X(SPLIT)}px"></i>`;
+  for(let e = eraOf(S); e < ERAS.length; e++){ const a = Math.max(eraFrom(e), S), b = Math.min(ERAS[e].to, NOW); if(b > a) eras += `<i class="${e === ERAS.length - 1 ? 'last' : ''}" style="left:${X(pos(a))}px;width:${X(pos(b)) - X(pos(a))}px;background:var(--e${e})"></i>`; }
+  const pers = PER.filter(p => p.b > S).map(p => `<i data-p="${p.n}" style="left:${X(pos(Math.max(p.a, S)))}px;width:${X(pos(Math.min(p.b, NOW))) - X(pos(Math.max(p.a, S)))}px"></i>`).join('');
+  const dots = M.map(m => `<span class="dot" style="left:${X(pos(m.y))}px"></span>`).join('');
+  // years: the deep past in years ago, recorded history in calendar years, as many as fit
+  // a label is placed only where it doesn't touch one already there (widths estimated from the letters)
+  const tk = [], ext = (x, t, cls) => { const w = t.length * 5.6 + 6; return cls === 'l' ? [x, x + w] : cls === 'r' ? [x - w, x] : [x - w / 2, x + w / 2]; };
+  const put = (y, t, cls = '') => { const x = X(pos(y)), [a, b] = ext(x, t, cls); if(tk.every(o => b < o.a || a > o.b)) tk.push({x, t, cls, a, b}); };
+  put(NOW, 'today', 'r');
+  put(S, String(S));
+  put(M[0].y, aMax >= 1e6 ? `${Math.round(aMax / 1e6)}M ago` : `${fmt(aMax / 1e3)}k ago`, 'l');
+  for(const a of [1e6, 1e4, 1e5, 1e7]) if(a < aMax * .7 && a > aS * 3) put(NOW - a, a >= 1e6 ? `${a / 1e6}M` : `${a / 1e3}k`);
+  for(const y of [500, 1000, 1500, 1800, 1900, 1950, 2000]) if(y > S && y < NOW - 10) put(y, String(y));
+  eh.innerHTML = `<div class="nm" id="nm"></div><div class="bar" id="bar"><div class="eras">${eras}</div><div class="pers">${pers}</div><span class="brk" style="left:${X(SPLIT)}px"></span>${dots}<span class="win"></span></div>`
+    + `<div class="ticks">${tk.map(o => `<span class="${o.cls}" style="left:${o.x}px">${o.t}</span>`).join('')}</div>`;
+  const bar = document.getElementById('bar');
+  const go = e => { const r = bar.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = yearAt(f);
+    if(y < DEEP && !deepOpen){ deepOpen = true; render(); }
+    sc.scrollTop = pxOfYear(y) - eh.offsetHeight - 24; };   // the year then sits where the label reads it
+  bar.onpointerdown = e => { try{ bar.setPointerCapture(e.pointerId); }catch(_){} go(e); bar.onpointermove = go; };
+  bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; };
+  shown = null;
 }
 function onScroll(){
-  const ehH = eh.hidden ? 0 : eh.offsetHeight, t = sc.scrollTop + ehH, b = sc.scrollTop + sc.clientHeight;
-  const win = rail.querySelector('.win'); if(win){ const a = pxToFr(t), z = pxToFr(b); win.style.top = a * 100 + '%'; win.style.height = `max(10px, ${(z - a) * 100}%)`; }
-  // which era is at the top of the view, and the year there
-  const secs = [...body.querySelectorAll('.sec')]; let sec = secs[0];
-  for(const s of secs) if(s.offsetTop <= t + 24) sec = s;
-  const era = +sec.dataset.era, rows = [...sec.querySelectorAll('.mo')];
-  let yTop = rows.length ? +rows[0].dataset.y : Math.max(eraFrom(era), S);
-  for(const r of rows) if(r.offsetTop <= t + 24) yTop = +r.dataset.y;
-  if(!eh.hidden) label(era, yTop); else sc.style.setProperty('--c', `var(--e${Math.max(0, era)})`);
+  if(!anchors.length) return;
+  const t = sc.scrollTop + eh.offsetHeight + 24, b = sc.scrollTop + sc.clientHeight;
+  const y = yearOfPx(t), yb = yearOfPx(b), era = y < DEEP ? -1 : eraOf(y), per = perAt(y), W = eh.clientWidth - 32;
+  const key = era + '|' + (per ? per.n : '');
+  const nm = document.getElementById('nm');
+  if(key !== shown){
+    const first = shown === null; shown = key; sc.style.setProperty('--c', `var(--e${Math.max(0, era)})`);
+    nm.innerHTML = `<i></i><b>${era < 0 ? 'Deep past' : ERAS[era].n}</b>${per ? `<span class="per">· ${per.n} <span>${per.a < 0 ? fmt(-per.a) + ' BC' : per.a}–${per.b >= NOW ? 'today' : per.b}</span></span>` : ''}<span class="yr"></span>`;
+    if(!first){ nm.classList.remove('swap'); void nm.offsetWidth; nm.classList.add('swap'); }
+    eh.querySelectorAll('.pers i').forEach(i => i.classList.toggle('on', !!per && i.dataset.p === per.n));
+  }
+  nm.querySelector('.yr').textContent = yrTxt(y);
+  const win = eh.querySelector('.win'), a = pos(y) * W, z = Math.max(a + 6, pos(Math.max(y, yb)) * W);
+  win.style.left = (a - 3) + 'px'; win.style.width = (z - a + 6) + 'px';
 }
 sc.addEventListener('scroll', onScroll, {passive: true});
-// drag or tap the bar to move; a bubble says where you are
-let bub = null;
-const go = e => { const r = rail.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)), ehH = eh.hidden ? 0 : eh.offsetHeight;
-  sc.scrollTop = frToPx(f) - ehH - 30;
-  const band = bands.filter(x => x.a <= f && x.b >= f).pop();
-  if(!bub){ bub = document.createElement('div'); bub.className = 'bub'; stage.append(bub); }
-  bub.style.top = (e.clientY - stage.getBoundingClientRect().top) + 'px';
-  bub.innerHTML = band && band.txt ? `<b>Quiet stretch</b>${band.txt}` : `<b>${eh.hidden ? '' : eh.querySelector('.nm').firstChild ? eh.querySelector('.nm').textContent : ''}</b>`; };
-rail.onpointerdown = e => { try{ rail.setPointerCapture(e.pointerId); }catch(_){} go(e); rail.onpointermove = go; };
-rail.onpointerup = rail.onpointercancel = () => { rail.onpointermove = null; if(bub){ bub.remove(); bub = null; } };
-
-/* ---- the switch and the note under it ---- */
-const NOTES = {
-  moments: '<b>Moments</b> (proposed): every moment gets the same room on the bar, so busy eras are easy to reach; a long empty stretch shrinks to a hatched band. The sense of scale lives in the label at the top.',
-  ago: '<b>Years ago</b>: 10, 100, 1,000, 10,000 … years ago are evenly spaced, so recent times get more room but the bar still shows how far back things go.',
-  true: '<b>True scale</b> (the app today): from the oldest moment to now. With 45 million years in it, everything recorded sits in the last sliver.'};
-function setMode(m){ mode = m; document.querySelectorAll('[data-rail]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rail === m)); document.getElementById('note').innerHTML = NOTES[m]; build(); }
-document.querySelectorAll('[data-rail]').forEach(b => b.onclick = () => { document.getElementById('note').hidden = false; setMode(b.dataset.rail); });
-document.getElementById('note').onclick = e => { e.currentTarget.hidden = true; };   // tap the note away
+document.getElementById('note').onclick = e => { e.currentTarget.hidden = true; };
 const sizeTop = () => document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px');
-addEventListener('resize', () => { sizeTop(); build(); });
-sizeTop(); setMode(mode);
-if(Q.get('at')){ const el = body.querySelector(`.mo[data-y="${Q.get('at')}"]`); if(el) sc.scrollTop = el.offsetTop - (eh.hidden ? 0 : eh.offsetHeight) - 20; onScroll(); }
-document.fonts && document.fonts.ready.then(build);
+addEventListener('resize', () => { sizeTop(); drawBar(); measure(); onScroll(); });
+sizeTop(); drawBar(); render();
+if(Q.get('at')){ sc.scrollTop = pxOfYear(+Q.get('at')) - eh.offsetHeight - 24; onScroll(); }
+document.fonts && document.fonts.ready.then(() => { drawBar(); measure(); onScroll(); });
 </script>
 </body>
 </html>
