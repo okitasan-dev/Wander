@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.48.0';
+const WANDER_VERSION = '3.48.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1949,7 +1949,7 @@ function badgeCheck(quiet){
 function medalHTML(x, sm){
   const b = x.b, t = x.t, n = b.steps.length, cls = t ? TIERC[n === 1 ? 2 : Math.min(t, 3) - 1] : 'locked';
   const face = b.txt ? `<span class="mtx${b.flag ? ' flag' : ''}">${esc(b.txt)}</span>` : bIcon(b.ic);
-  return `<span class="medal ${cls}${sm ? ' sm' : ''}" aria-hidden="true">${face}${n > 1 && t ? `<span class="pips">${b.steps.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>`;
+  return `<span class="medal ${cls}${sm ? ' sm' : ''}" aria-hidden="true">${face}${n > 1 && t ? `<span class="pips" title="${['Bronze', 'Silver', 'Gold'].slice(0, n).map((m, i) => m + (i < t ? ' ✓' : '')).join(' · ')}">${b.steps.map((_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span>`;
 }
 const nextStep = x => x.b.steps.find(s => x.v < s);
 const bNum = (n, x) => n.toLocaleString();
@@ -2004,8 +2004,12 @@ function bToastEl(){
 .medal.sm{width:40px;height:40px}.medal.sm::before{inset:4px}.medal.sm svg{width:19px;height:19px}
 .medal.sm .mtx{font-size:12px}.medal.sm .mtx.flag{font-size:17px}
 .medal .pips{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
-.medal .pips i{width:6px;height:6px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1.5px var(--raise)}
-.medal .pips i.on{background:var(--m2)}
+.medal .pips{gap:3px;padding:2px 3px;border-radius:6px;background:var(--raise)}
+/* 3.48.1 (the owner couldn't make out the empty dots in dark mode, or tell what they meant): one dot per step, in its own metal,
+   bronze · silver · gold; filled once earned, a ring of that metal until then */
+.medal .pips i{width:7px;height:7px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px var(--pc)}
+.medal .pips i:nth-child(1){--pc:#C07A3C} .medal .pips i:nth-child(2){--pc:#9AA6AE} .medal .pips i:nth-child(3){--pc:#D4A017}
+.medal .pips i.on{background:var(--pc);box-shadow:none}
 .latest{display:flex;gap:10px;align-items:center;padding:8px 0 10px;overflow-x:auto;scrollbar-width:none}
 .latest button{flex:none;padding:0}
 .btoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:1200;transform:translateX(-50%);width:calc(100% - 28px);max-width:400px;display:flex;align-items:center;gap:14px;

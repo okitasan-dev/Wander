@@ -52,9 +52,9 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('typing: the field widens over the row (Types and Sources step aside), the arrow shows, on screen', typing.types === 'none' && typing.field > row.field + 40 && typing.btnRight <= 390 - 8 && typing.btnRight > 300);
   await pg.screenshot({path: OUT + '/go-row-typing.png', clip: await clip(), fullPage: true});
   await pg.click('#placeForm button'); await pg.waitForTimeout(2500);
-  const after = await pg.evaluate(() => ({pos: [+state.pos.lat.toFixed(4), +state.pos.lon.toFixed(4)], value: document.querySelector('#placeInput').value, types: getComputedStyle(document.querySelector('.lg-catbtn')).display, explore: document.querySelector('#explore').textContent}));
+  const after = await pg.evaluate(() => ({pos: [+state.pos.lat.toFixed(4), +state.pos.lon.toFixed(4)], value: document.querySelector('#placeInput').value, types: getComputedStyle(document.querySelector('.lg-catbtn')).display, place: state.place, explore: !!document.querySelector('#explore')}));
   console.log('after Go:', JSON.stringify(after));
-  ok('tapping Go searches there, empties the field and brings Types back', after.pos[0] === 35.0037 && after.value === '' && after.types !== 'none' && /Gion/.test(after.explore));
+  ok('tapping Go searches there, empties the field and brings Types back', after.pos[0] === 35.0037 && after.value === '' && after.types !== 'none' && /Gion/.test(after.place) && !after.explore);   // 3.48.1: no Exploring bar over the map
   await pg.click('.lg-catbtn'); await pg.waitForTimeout(200);
   ok('Types still opens its menu', await pg.evaluate(() => !document.querySelector('#catMenu').hidden));
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);

@@ -666,13 +666,6 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 #libClear{font-size:13.5px;font-weight:500;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:4px 0}
 #libDone{display:block;width:100%;margin-top:16px;height:48px;border-radius:14px;background:var(--ink);color:var(--ground);font-weight:500}
 /* exploring somewhere other than where you are */
-.explore{position:absolute;left:12px;top:calc(max(44vh, 260px) - 60px);z-index:500;display:flex;align-items:center;gap:8px;max-width:calc(100% - 72px);padding:5px 5px 5px 12px;
-  border-radius:999px;background:color-mix(in srgb,var(--raise) 92%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:13px}
-.explore[hidden]{display:none}
-.explore span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-.explore b{color:var(--ink);font-weight:600}
-.explore button{flex:none;font-weight:600;font-size:13px;color:var(--on-brass);background:var(--brass);border-radius:999px;padding:6px 11px}
-#mapWrap.collapsed .explore{position:static;margin:10px 16px 0;max-width:none;width:max-content;max-width:calc(100% - 32px)}
 /* "New version ready" pop-up over the bottom of the map (common.js appVerShow); above the Exploring bar when both show */
 .upd-pop{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(44vh, 260px) - 60px);z-index:510;display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 24px);
   padding:5px 5px 5px 14px;border-radius:999px;background:color-mix(in srgb,var(--raise) 94%,transparent);box-shadow:0 2px 12px rgba(0,0,0,.22);font-size:13px;color:var(--muted)}
@@ -680,7 +673,6 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .upd-pop b{color:var(--ink);font-weight:600}
 .upd-pop #updReload{font-weight:600;font-size:13px;color:var(--on-brass);background:var(--brass);border-radius:999px;padding:6px 12px}
 .upd-pop #updClose{width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;color:var(--muted)}
-.explore:not([hidden]) ~ .upd-pop{top:calc(max(44vh, 260px) - 106px)}
 #mapWrap.collapsed .upd-pop{position:static;transform:none;margin:10px 16px 0}
 #settingsDone,#guideDone{display:block;width:100%;margin-top:16px;height:48px;border-radius:14px;background:var(--ink);color:var(--ground);font-weight:500}
 
@@ -794,7 +786,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.48.0">
+<link rel="stylesheet" href="styles.css?v=3.48.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -829,7 +821,6 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 <main>
   <div id="mapWrap">
     <div id="map"></div>
-    <div class="explore" id="explore" hidden><span>Exploring <b id="exploreName"></b></span><button type="button" id="backToMe">Back to me</button></div>
     <div class="upd-pop spot-pop" id="spotPop" role="status" hidden><span>Found out what it is?</span><button type="button" id="spotPaste">Add it to my map</button><button type="button" id="spotClose" aria-label="Not now" title="Not now">×</button></div>
     <div class="upd-pop" id="updPop" role="status" hidden><span>Wander <b></b> is ready</span><button type="button" id="updReload">Reload</button><button type="button" id="updClose" aria-label="Not now" title="Not now">×</button></div>
     <div class="mapbtns">
@@ -1061,7 +1052,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.48.0"></script>
+<script src="common.js?v=3.48.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4940,12 +4931,9 @@ $('#bkFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.
 bkNote();
 
 // The map shows where you're exploring when it isn't where you are
-function updateExplore(){
-  const on = !!(state.remote && state.pos);
-  $('#explore').hidden = !on;
-  if(on) $('#exploreName').textContent = libName() || 'another place';
-}
-$('#backToMe').onclick = () => { haptic(); cancelSearch(); state.lastLoad = null; state.lastLoadTime = 0; startGPS(); };
+// 3.48.1 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
+// GPS button brings you back (it stops the search and starts GPS, as Back to me did). Kept as a no-op for the code that calls it.
+function updateExplore(){}
 
 /* ---------- Typed place: coordinates, a map link, a place name or a street address ---------- */
 const okLL = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && !(a === 0 && b === 0);

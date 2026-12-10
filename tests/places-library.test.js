@@ -18,7 +18,7 @@ const SP=OUT;
   });
   await pg.goto('http://localhost:8766/index.html'); await pg.waitForTimeout(5000); console.log('status', await pg.$eval('#status', e=>e.textContent), errs);
   const lib = () => pg.evaluate(()=>JSON.parse(localStorage.getItem('wander.places')||'[]').map(e=>`${e.name} [${e.kinds}]${e.pinned?' *':''}`));
-  const info = async t => console.log(t, JSON.stringify(await lib()), '| pill:', await pg.$eval('#explore', e=>e.hidden?'hidden':e.textContent), '| remote', await pg.evaluate(()=>state.remote));
+  const info = async t => console.log(t, JSON.stringify(await lib()), '| pill:', '(no bar since 3.48.1)', '| remote', await pg.evaluate(()=>state.remote));
   await info('after GPS');
   // search Gion from the Go box
   await pg.evaluate(()=>{ document.querySelector('#settings').open = true; });
@@ -52,7 +52,7 @@ const SP=OUT;
   const pid = await pg.evaluate(()=>libEntries().find(r=>/Prague/.test(r.name)).id); console.log('prague pinned?', await pg.$eval(`#libList [data-lib-pin="${pid}"]`, b=>b.getAttribute('aria-pressed'))); await pg.click(`#libList [data-lib-go="${pid}"]`); await pg.waitForTimeout(5000);
   await info('after Prague tap'); console.log('lib open?', await pg.$eval('#lib', e=>e.open), 'pos', await pg.evaluate(()=>[state.pos.lat,state.pos.lon]));
   // back to me
-  await pg.click('#backToMe'); await pg.waitForTimeout(5000);
+  await pg.click('#gpsBtn'); await pg.waitForTimeout(5000);   // 3.48.1: the GPS button brings you back (no Back to me bar)
   await info('after back to me');
   // pause GPS: no pill
   await pg.click('#gpsBtn'); await pg.waitForTimeout(400); await info('after pause');
