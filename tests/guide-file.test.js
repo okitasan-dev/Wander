@@ -30,7 +30,7 @@ const P = (name, i) => ({name, kind: 'Building', lat: 34.1817 + i * .0005, lon: 
   console.log((t.match(/as one file to download[\s\S]*?The file has exactly this shape/) || [''])[0]);
   ok('File to download: the prompt asks for one wander.json with a download link, not code blocks', /use your code tool \(Python\) to write everything into one UTF-8 file named wander\.json, and give me its download link\. Do not paste the JSON into the chat/.test(t) && !/Send it in parts/.test(t));
   ok('…built in steps and checked with json.load', /several steps/.test(t) && /json\.load/.test(t));
-  ok('…one object holding everything, with the full schema', /"part":1, "parts":1, the full area and every place/.test(t) && /\{"wander":1,"part":1,"parts":1/.test(t));
+  ok('…one object holding everything, with the full schema', /"part":1, "parts":1, the full area and every place/.test(t) && /\{"wander":1,"by":"…","part":1,"parts":1/.test(t));
   ok('…and falls back to parts of 8 where files can\'t be made', /If you cannot make files[^\n]*8 places per reply[^\n]*Send any message \(even just "\."\) for part N of M/.test(t));
   const others = await pg.evaluate(() => ({town: guidePrompt(false, 8047), far: farPrompt('springs', false, 40234), nat: (state.mode = 'nature', guidePrompt(false, 1609))}));
   await pg.evaluate(() => { state.mode = 'history'; });

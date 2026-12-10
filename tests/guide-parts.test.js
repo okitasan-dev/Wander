@@ -24,7 +24,7 @@ const block = o => 'Here is part.\n```json\n' + JSON.stringify(o, null, 1) + '\n
   const pr = await pg.evaluate(() => ({hist: guidePrompt(false, 1609), town: guidePrompt(false, 8047), far: farPrompt('springs', false, 40234), nat: (state.mode = 'nature', guidePrompt(false, 1609))}));
   await pg.evaluate(() => { state.mode = 'history'; });
   for(const [k, t] of Object.entries(pr)) console.log(k, '→', (t.match(/Part 1 has[^\n]*/) || ['(none)'])[0].slice(0, 140));
-  ok('every prompt asks for parts of 8 places, any reply continues', ['hist', 'far', 'nat'].every(k => /the first 8 places/.test(pr[k]) && /Send any message \(even just "\."\) for part N of M/.test(pr[k]) && /even a single character, means "send the next part"/.test(pr[k]) && /\{"wander":1,"part":1,"parts":1/.test(pr[k])));
+  ok('every prompt asks for parts of 8 places, any reply continues', ['hist', 'far', 'nat'].every(k => /the first 8 places/.test(pr[k]) && /Send any message \(even just "\."\) for part N of M/.test(pr[k]) && /even a single character, means "send the next part"/.test(pr[k]) && /\{"wander":1,"by":"…","part":1,"parts":1/.test(pr[k])));
   ok('town-wide guides: 12 a part', /the first 12 places/.test(pr.town));
   ok('no prompt still asks for a single block', !Object.values(pr).some(t => /a single ```json/.test(t)));
 

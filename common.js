@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.41.0';
+const WANDER_VERSION = '3.42.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -421,7 +421,7 @@ function salvageGuide(s){
   if(!places.length && !area) throw new Error('The guide data is incomplete — copy the whole block');
   const topic = (/"topic"\s*:\s*"(springs|fishing)"/.exec(s) || [])[1];
   const part = +(/"part"\s*:\s*(\d+)/.exec(s) || [])[1] || undefined, parts = +(/"parts"\s*:\s*(\d+)/.exec(s) || [])[1] || undefined;   // which part was cut off
-  return {wander: 1, mode: /"mode"\s*:\s*"nature"/.test(s) || topic ? 'nature' : undefined, topic, part, parts, area: area || {}, places, partial: true};
+  return {wander: 1, mode: /"mode"\s*:\s*"nature"/.test(s) || topic ? 'nature' : undefined, topic, part, parts, by: (/"by"\s*:\s*"([^"]{1,40})"/.exec(s) || [])[1], area: area || {}, places, partial: true};
 }
 /* Index just past the {...} that starts at s[i] (the end of the text if it never closes) */
 function endOf(s, i){
@@ -493,9 +493,66 @@ function normalizeGuide(g){
       return name || sci ? {name: name || sci, sci, note: str(x.note, 220), months: str(x.months, 60)} : null; })};
   if(!places.length && !area.summary) throw new Error('The guide has no places');
   const parts = num(g.parts, 1, 50), part = num(g.part, 1, 50);   // "part 2 of 4" when the assistant sent the guide in parts
-  return {mode: g.mode === 'nature' || topic ? 'nature' : 'history', ...(topic ? {topic} : {}), area, places,   // which Wander mode the guide belongs to
-    ...(parts > 1 && part ? {part: Math.round(part), parts: Math.round(parts)} : {})};
+  return guideBy({mode: g.mode === 'nature' || topic ? 'nature' : 'history', ...(topic ? {topic} : {}), area, places,   // which Wander mode the guide belongs to
+    ...(parts > 1 && part ? {part: Math.round(part), parts: Math.round(parts)} : {})}, g.by || g.author || g.writer || g.assistant);
 }
+/* 3.42.0 (the owner's request): who wrote a guide (Claude, ChatGPT…). When two assistants write about the same place, each one's
+   own words (summary, what to look for, key points, local finds) are kept apart under its name (voices), and a switch on the card
+   picks whose to read (wander.guideVoice, remembered, for every card). Facts (position, timeline, sources, listings, people,
+   photos…) stay shared, merged as before. A guide with no writer keeps its words only as the shared ones, as before 3.42.0. */
+const WRITERS = {claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', copilot: 'Copilot', perplexity: 'Perplexity', other: 'Other AI'};
+const VOICE_FIELDS = ['summary', 'seeToday', 'keyPoints', 'trivia'];
+function writerKey(v){
+  const s = String(v || '').toLowerCase().trim(); if(!s) return '';
+  if(/claude|anthropic/.test(s)) return 'claude'; if(/chat\s*gpt|\bgpt|openai/.test(s)) return 'chatgpt'; if(/gemini|bard|google/.test(s)) return 'gemini';
+  if(/copilot|bing/.test(s)) return 'copilot'; if(/perplexity/.test(s)) return 'perplexity'; if(/^other/.test(s)) return 'other';
+  return s.replace(/[^\p{L}\p{N} ]+/gu, '').trim().slice(0, 20);
+}
+const writerName = k => WRITERS[k] || (k ? k[0].toUpperCase() + k.slice(1) : '');
+const hasWords = w => VOICE_FIELDS.some(f => Array.isArray(w[f]) ? w[f].length : w[f]);
+function guideBy(g, by){   // label a normalised guide as written by `by`: each place's and the area's own words go under that name
+  const k = writerKey(by); if(!k) return g;
+  const stamp = e => { if(!e) return e; const w = {}; for(const f of VOICE_FIELDS) w[f] = e[f] || (f === 'keyPoints' || f === 'trivia' ? [] : '');
+    return hasWords(w) ? {...e, voices: {[k]: w}} : e; };   // a later part's area (name and position only) has no words of its own
+  return {...g, by: k, area: stamp(g.area), places: (g.places || []).map(stamp)};
+}
+function mergeVoices(a, b){   // the same writer's newer words win field by field; the writer written last moves to the end
+  if(!a && !b) return undefined;
+  const out = {...(a || {})};
+  for(const [k, w] of Object.entries(b || {})){ const o = out[k] || {}; delete out[k];
+    out[k] = {summary: w.summary || o.summary || '', seeToday: w.seeToday || o.seeToday || '',
+      keyPoints: unionBy([...(w.keyPoints||[]), ...(o.keyPoints||[])], normText, 8), trivia: unionBy([...(w.trivia||[]), ...(o.trivia||[])], normText, 8)}; }
+  return out;
+}
+function voicePref(){ try{ return JSON.parse(localStorage.getItem('wander.guideVoice') || '""') || ''; }catch(e){ return ''; } }
+/* A guide entry in the chosen writer's words (the one written last when the chosen writer didn't cover it); _voice is whose,
+   _voices every writer who did. A field that writer left empty falls back to the shared one. */
+function voiced(e){
+  if(!e || !e.voices) return e;
+  const keys = Object.keys(e.voices); if(!keys.length) return e;
+  const pref = voicePref(), k = keys.includes(pref) ? pref : keys[keys.length - 1], w = e.voices[k], v = {...e, _voice: k, _voices: keys};
+  for(const f of VOICE_FIELDS){ const x = w[f]; if(Array.isArray(x) ? x.length : x) v[f] = x; }
+  return v;
+}
+(function(){   // the writer switch, on both pages: a small segmented pill
+  const css = document.createElement('style');
+  css.textContent = `
+.gvoice{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 2px;font-size:12.5px;line-height:1.3;color:var(--muted)}
+.gvoice.one{margin:4px 0 0}
+.gvoice span{margin-right:2px}
+.gvoice button{font:600 13px/1 var(--sans);min-height:32px;padding:0 13px;border-radius:999px;border:0;background:none;color:var(--brass);cursor:pointer;
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--brass) 45%,transparent);transition:background .2s,color .2s}
+.gvoice button[aria-pressed="true"]{background:var(--brass);color:var(--on-brass,#fff);box-shadow:none}
+.gvoice button:active{transform:scale(.96)}`;
+  document.head.append(css);
+})();
+/* 3.42.0: whose words these are, and a switch when more than one assistant wrote about this place (the choice holds for every card) */
+function voiceHTML(g){
+  const ks = g._voices || []; if(!ks.length) return '';
+  if(ks.length === 1) return `<p class="gvoice one">Written by ${esc(writerName(ks[0]))}</p>`;
+  return `<p class="gvoice" role="group" aria-label="Whose writing to show"><span>Written by</span>${ks.map(k => `<button type="button" data-voice="${esc(k)}" aria-pressed="${k === g._voice}">${esc(writerName(k))}</button>`).join('')}</p>`;
+}
+const guideWriters = g => { const s = new Set(g.by ? [g.by] : []); for(const e of [g.area, ...(g.places || [])]) for(const k of Object.keys((e && e.voices) || {})) s.add(k); return [...s]; };
 function loadGuides(){ try{ const v = JSON.parse(localStorage.getItem(GUIDE_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
 function saveGuides(list){ try{ localStorage.setItem(GUIDE_KEY, JSON.stringify(list.slice(-GUIDE_MAX))); return true; }catch(e){ return false; } }
 /* ---- merging: guides for the same area combine; the same place found twice becomes one ---- */
@@ -586,7 +643,7 @@ function mergeEntry(a, b){
   return {...a, ...b,
     id: a.id || b.id || null, name: b.name || a.name, localName: b.localName || a.localName, kind: b.kind || a.kind,
     lat: better.lat ?? a.lat ?? null, lon: better.lon ?? a.lon ?? null, located: better.located || b.located || a.located || '', confidence: better.confidence || b.confidence || a.confidence || '',
-    summary: b.summary || a.summary, seeToday: b.seeToday || a.seeToday, indigenousName: b.indigenousName || a.indigenousName || '',
+    summary: b.summary || a.summary, seeToday: b.seeToday || a.seeToday, ...(a.voices || b.voices ? {voices: mergeVoices(a.voices, b.voices)} : {}), indigenousName: b.indigenousName || a.indigenousName || '',
     view: b.view || a.view || null, access: b.access || a.access || '', notChecked: b.notChecked || a.notChecked || '',
     built: b.built || a.built || '', lost: !!(b.lost || a.lost), gone: b.gone || a.gone || '', standsNow: b.standsNow || a.standsNow || '',
     conflicts: unionBy([...(b.conflicts||[]), ...(a.conflicts||[])], c => normText(c.what), 4),
@@ -641,7 +698,7 @@ function foldGuide(base, g){
 function guideStartFresh(id){ const list = loadGuides(); const i = list.findIndex(g => g.id === id); if(i < 0 || !list[i].latest) return;
   list[i] = {...list[i], area: list[i].latest.area, places: list[i].latest.places, count: 1, savedAt: Date.now()}; saveGuides(list); }
 /* The newest guide entry for a Wikidata ID, if any */
-function guideFor(qid){ let hit = null; for(const g of loadGuides()) for(const p of g.places || []) if(p.id === qid) hit = p; return hit; }
+function guideFor(qid){ let hit = null; for(const g of loadGuides()) for(const p of g.places || []) if(p.id === qid) hit = p; return voiced(hit); }
 
 /* ---------- Translation: in place, Google Translate, or Claude ---------- */
 /* Under any passage in another language: [Translate] translates it here; [Google] and [Claude] open it there.

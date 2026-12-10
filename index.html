@@ -760,7 +760,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.41.0">
+<link rel="stylesheet" href="styles.css?v=3.42.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -989,6 +989,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
     <textarea id="gImport" rows="3" placeholder="Or paste the data block here by hand (one part at a time, or all of them at once)" aria-label="Guide data from the assistant"></textarea>
     <div class="btnrow"><button type="button" class="ghost" id="gImportBtn">Add guide</button></div>
     <p id="gMsg" role="status"></p>
+    <div id="gAsk" class="gvoice" role="group" aria-label="Who wrote this guide?" hidden></div>
     <div id="gList"></div>
     <button type="button" id="guideDone">Done</button>
   </div>
@@ -1021,7 +1022,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.41.0"></script>
+<script src="common.js?v=3.42.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3239,9 +3240,9 @@ function applyFarGuides(guides){
   for(const g of guides){
     if(!g.topic) continue;
     const topic = g.topic === 'springs' ? 'spring' : 'fish';
-    (g.places || []).forEach((p, i) => {
-      if(p.lat == null || p.lon == null) return;
-      const live = [...state.far.values()].find(x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5)));
+    (g.places || []).forEach((p0, i) => {
+      if(p0.lat == null || p0.lon == null) return;
+      const p = voiced(p0), live = [...state.far.values()].find(x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5)));
       if(live){ live.ai = p; if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
       const key = `far:guide:${g.id}:${i}`;
       state.far.set(key, {key, topic, name: p.name, lat: p.lat, lon: p.lon, src: 'AI guide', developed: p.developed, ai: p, facts: p.kind ? [p.kind] : []});
@@ -3259,9 +3260,9 @@ function applyGuides(){
   for(const g of guides){
     if((g.mode || 'history') !== state.mode || g.topic) continue;   // nature guides show in Nature mode, the rest in History; hot springs and fishing go in Excursions
     const a = g.area || {};
-    if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(state.pos, a); if(d < best){ best = d; state.areaGuide = a; } }
-    (g.places || []).forEach((p, i)=>{
-      const known = p.id && byQid.get(p.id);
+    if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(state.pos, a); if(d < best){ best = d; state.areaGuide = voiced(a); } }
+    (g.places || []).forEach((p0, i)=>{
+      const p = voiced(p0), known = p.id && byQid.get(p.id);
       if(known){ known.ai = p; return; }
       if(p.lat == null || p.lon == null) return;
       const key = p.id || `guide:${g.id}:${normText(p.name)}:${i}`;
@@ -3358,7 +3359,7 @@ function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (ar
   if(g.trivia && g.trivia.length) h += `<h4>Local finds</h4><ul class="factoids">${g.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   if(g.sources && g.sources.length) h += `<ul class="gsrc">${g.sources.map(s=>`<li><a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.title)}</a></li>`).join('')}</ul>`;
   const wk = wlTerms(g.terms);
-  return h ? `<div class="more gd"${wk ? ` data-wl="t:${wk}"` : ''}><p class="gh">From your AI guide${o.name && g.name ? ` · ${esc(g.name)}` : ''}</p>${h}</div>` : '';
+  return h || (g._voices || []).length ? `<div class="more gd"${wk ? ` data-wl="t:${wk}"` : ''}><p class="gh">From your AI guide${o.name && g.name ? ` · ${esc(g.name)}` : ''}</p>${voiceHTML(g)}${h}</div>` : '';
 }
 const GUIDE_HINTS = {
   jp:'Cultural Heritage Online (bunka.nii.ac.jp), Japan Search (jpsearch.go.jp), prefecture and city 文化財 pages, temple and shrine websites',
@@ -3518,7 +3519,7 @@ function updateGuideSheet(){
   $('#gOpen').href = has ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : '#';
   $('#gOpenGpt').href = has ? 'https://chatgpt.com/?q=' + encodeURIComponent(prompt) : '#';
   const list = loadGuides().slice().reverse();
-  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
+  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
       <span class="gacts">${(g.count||1) > 1 && g.latest ? `<button type="button" data-fresh="${esc(g.id)}">Start fresh</button>` : ''}<button type="button" data-rm="${esc(g.id)}">Remove</button></span></div>`).join('')
     + `<button type="button" class="gall" id="gRemoveAll">Remove all guides</button>` : '';
 }
@@ -3526,14 +3527,16 @@ function setDepthRadio(){   // each mode remembers its own depth; Nature starts 
   const v = store.get('guideDepth.' + state.mode, state.mode === 'nature' ? 'deep' : 'quick');
   document.querySelectorAll('input[name="gDepth"]').forEach(r => { r.checked = r.value === v; });
 }
-function openGuide(){ $('#settings').open = false; setDepthRadio(); updateGuideSheet(); $('#gMsg').textContent = ''; $('#guide').open = true; }
+function openGuide(){ $('#settings').open = false; setDepthRadio(); updateGuideSheet(); $('#gMsg').textContent = ''; byAsk = null; $('#gAsk').hidden = true; $('#guide').open = true; }
 async function copyText(text, btn){
   try{ await navigator.clipboard.writeText(text); }
   catch(e){ const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); try{ document.execCommand('copy'); }catch(_){} t.remove(); }
   const was = btn.textContent; btn.textContent = 'Copied'; setTimeout(()=>{ btn.textContent = was; }, 1500);
 }
 function importGuide(text){
-  const all = decodeGuidePayloads(text), incoming = all[0], n = x => `${x} place${x===1?'':'s'}`;   // one block, or several parts at once
+  const last = store.get('guideByLast', null), recent = last && Date.now() - last.at < 3 * 3600e3;   // the writer named for part 1 a little earlier
+  const all = decodeGuidePayloads(text).map(x => !x.by && x.part > 1 && recent ? guideBy(x, last.by) : x), incoming = all[0], n = x => `${x} place${x===1?'':'s'}`;   // one block, or several parts at once
+  (importGuide.got = importGuide.got || []).push(...all);
   let r = null, added = 0, updated = 0;
   for(const x of all){ r = addGuide(x); added += r.added; updated += r.updated; }
   const g = r.guide, cut = all.find(x => x.partial);
@@ -3559,11 +3562,12 @@ function importGuide(text){
    - file: one wander.json written with the assistant's code tool and downloaded, then opened with Import file
      (the code tool writes it in steps, so no single step is long; falls back to parts where files can't be made). */
 function replyRules(schema, ul, per = 8){   // 8 places a part; town-wide guides, whose entries are short, 12 (12/16 in 3.26.1 timed out in ChatGPT)
-  const shape = schema.replace('{"wander":1', '{"wander":1,"part":1,"parts":1');
+  const shape = schema.replace('{"wander":1', '{"wander":1,"by":"…","part":1,"parts":1');
+  const by = `"by" is your own name as an assistant (for example "Claude", "ChatGPT" or "Gemini"), so I can tell whose writing is whose.`;
   if(store.get('guideReply', 'parts') === 'file') return `Do not build a pamphlet, artifact, canvas or web page — I only need the data, in ${langName(ul)}, as one file to download:
 - Do all the research first. Then use your code tool (Python) to write everything into one UTF-8 file named wander.json, and give me its download link. Do not paste the JSON into the chat.
 - Build the file in several steps if it is long (the area first, then a few places per step), so no single step gets too long. Before giving me the link, load the finished file with json.load to check it is valid and holds every place.
-- The file holds one JSON object with "part":1, "parts":1, the full area and every place.
+- The file holds one JSON object with "part":1, "parts":1, the full area and every place. ${by}
 - If you cannot make files, send the data in \`\`\`json code blocks instead, ${per} places per reply ("part" and "parts" numbered, the full area only in part 1), ending each reply but the last with: Send any message (even just ".") for part N of M.
 The file has exactly this shape:
 ${shape}`;
@@ -3571,6 +3575,7 @@ ${shape}`;
 - Do all the research first. Then each reply holds one short sentence and one \`\`\`json code block of valid JSON only (no comments, no trailing commas).
 - Part 1 has "part":1, "parts" (how many parts you will send in all), the full area and the first ${per} places. Each later part has the next "part" number, the same "parts", an area with only its name, lat and lon, and up to ${per} more places. With ${per} places or fewer, send everything as part 1 with "parts":1.
 - After every part but the last, stop and end with: Send any message (even just ".") for part N of M. Whatever I send next, even a single character, means "send the next part".
+- ${by}
 Each part has exactly this shape:
 ${shape}`;
 }
@@ -3952,6 +3957,14 @@ function featuredHTML(rows){
     + (line ? `<p>${esc(line)}</p>` : '') + `</div></section>`;
 }
 document.addEventListener('click', e => { const f = e.target.closest('[data-feat]'); if(f) scrollToCard(f.dataset.feat); });
+// 3.42.0: whose writing to show (Claude, ChatGPT…), for every card; the tapped switch stays where it was on screen while the text above it changes
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-voice]'); if(!b || !document.body.contains(b)) return;
+  const card = b.closest('[data-key]'), key = card && card.dataset.key, top = b.getBoundingClientRect().top;
+  store.set('guideVoice', b.dataset.voice); render();
+  const nb = key && document.querySelector(`[data-key="${CSS.escape(key)}"] [data-voice="${CSS.escape(b.dataset.voice)}"]`);
+  if(nb){ const d = nb.getBoundingClientRect().top - top; if(Math.abs(d) > 1) window.scrollBy(0, d); }
+});
 const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tool]'); if(!t) return;
@@ -4167,20 +4180,43 @@ $('#gPaste').onclick = async ()=>{
   let text;
   try{ text = await navigator.clipboard.readText(); }
   catch(e){ $('#gMsg').textContent = 'Wander can’t read the clipboard here — paste into the box below instead.'; $('#gImport').focus(); return; }
-  try{ $('#gMsg').textContent = importGuide(text); updateGuideSheet(); }
+  const before = importStart();
+  try{ importDone(importGuide(text), before); }
   catch(e){ $('#gMsg').textContent = 'The clipboard doesn’t hold a guide yet: tap Copy on the code block in Claude or ChatGPT first.'; }
 };
 $('#gFileBtn').onclick = ()=>{ $('#gFile').value = ''; $('#gFile').click(); };
 $('#gFile').onchange = async ()=>{   // the wander.json the assistant made (or several saved parts)
   const files = [...$('#gFile').files]; if(!files.length) return;
-  const msgs = [];
+  const msgs = [], before = importStart();
   for(const f of files){
     try{ msgs.push(importGuide(await f.text())); }
     catch(e){ msgs.push(`${f.name} isn’t a Wander guide (${e.message}).`); }
   }
-  $('#gMsg').textContent = msgs[msgs.length - 1] + (msgs.length > 1 ? ` (${files.length} files)` : ''); updateGuideSheet();
+  importDone(msgs[msgs.length - 1] + (msgs.length > 1 ? ` (${files.length} files)` : ''), before);
 };
-$('#gImportBtn').onclick = ()=>{ try{ $('#gMsg').textContent = importGuide($('#gImport').value); $('#gImport').value = ''; updateGuideSheet(); }catch(e){ $('#gMsg').textContent = 'Could not read that: ' + e.message; } };
+$('#gImportBtn').onclick = ()=>{ const before = importStart(); try{ importDone(importGuide($('#gImport').value), before); $('#gImport').value = ''; }catch(e){ $('#gMsg').textContent = 'Could not read that: ' + e.message; } };
+/* 3.42.0: a guide that doesn't say which assistant wrote it (older prompts didn't ask) gets a question under the message. The answer
+   puts the guides back as they were before this import and imports it again under that name, so its words are kept as that writer's. */
+let byAsk = null;
+function importStart(){ importGuide.got = []; byAsk = null; $('#gAsk').hidden = true; return loadGuides(); }
+function importDone(msg, before){
+  $('#gMsg').textContent = msg; updateGuideSheet();
+  const got = importGuide.got || [];
+  if(!got.length || got.some(x => x.by)) return;
+  byAsk = {before, got};
+  $('#gAsk').innerHTML = `<span>Who wrote it?</span>${['claude', 'chatgpt', 'gemini', 'other'].map(k => `<button type="button" data-by="${k}" aria-pressed="false">${esc(writerName(k))}</button>`).join('')}`;
+  $('#gAsk').hidden = false;
+}
+$('#gAsk').addEventListener('click', e => {
+  const b = e.target.closest('[data-by]'); if(!b || !byAsk) return;
+  const by = b.dataset.by, {before, got} = byAsk; byAsk = null;
+  saveGuides(before); let r = null;
+  for(const x of got) r = addGuide(guideBy(x, by));
+  store.set('guideByLast', {by, at: Date.now()});
+  for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k);
+  $('#gAsk').hidden = true; $('#gMsg').textContent = `Saved as written by ${writerName(by)}.`;
+  render(); updateGuideSheet(); if(r) geocodeGuide(r.guide.id);
+});
 $('#guideBtn').onclick = ()=>{ $('#guide').open ? ($('#guide').open = false) : openGuide(); };
 $('#settingsBtn').onclick = ()=>{ $('#settings').open = !$('#settings').open; };
 /* Settings: "Search & display" (search radius down to Show) folds away, so Your journal comes first; closed until opened, and

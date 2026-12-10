@@ -155,7 +155,7 @@ body.event #guideSec{order:2} body.event #facts{order:4} body.event #trivia{orde
 .err{padding:120px 24px 40px;max-width:520px}
 .err h1{font-size:28px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.41.0">
+<link rel="stylesheet" href="styles.css?v=3.42.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -209,7 +209,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 </div>
 
 
-<script src="common.js?v=3.41.0"></script>
+<script src="common.js?v=3.42.0"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
@@ -401,9 +401,12 @@ async function main(){
   updatePageLang($('#page'), ul);
 
   // From the reader's own AI guide, if one covers this place
-  const gp = guideFor(QID);
-  if(gp){
-    let h = gp.summary ? `<p class="gh-sum">${esc(gp.summary)}</p>` : '';
+  let gp = guideFor(QID), wikiTrivia = null;
+  // 3.42.0: whose writing (Claude, ChatGPT…), switched here as on the main page; the guide section and Did you know follow
+  const drawTrivia = () => { if(!wikiTrivia) return; const trivia = [...(gp ? gp.trivia.map(esc) : []), ...wikiTrivia];
+    if(trivia.length) section('trivia', 'Did you know', `<ul class="factoids">${trivia.map(f=>`<li>${f}</li>`).join('')}</ul>`); };
+  const drawGuide = () => { if(!gp) return;
+    let h = voiceHTML(gp) + (gp.summary ? `<p class="gh-sum">${esc(gp.summary)}</p>` : '');
     if(gp.indigenousName) h += `<p class="see"><b>Original name</b>${esc(gp.indigenousName)}</p>`;
     if(gp.seeToday) h += `<p class="see"><b>What to look for${gp.kind ? ` · ${esc(gp.kind)}` : ''}</b>${esc(gp.seeToday)}${gp.located ? `<small>Location: ${esc(gp.located)}</small>` : ''}</p>`;
     if(gp.keyPoints.length) h += `<ul class="points">${gp.keyPoints.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;
@@ -411,7 +414,12 @@ async function main(){
     if((gp.trivia || []).length) h += `<h3 class="gh-tl">Worth knowing</h3><ul class="points">${gp.trivia.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;
     if(gp.sources.length) h += `<ul class="gsrc">${gp.sources.map(x=>`<li><a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.title)}</a></li>`).join('')}</ul>`;
     const wk = wlTerms(gp.terms); PAGE.guideKey = wk;
-    section('guideSec', 'From your AI guide', wk ? `<div data-wl="t:${wk}">${h}</div>` : h, gp.folklore ? 'Folklore' : '');
+    section('guideSec', 'From your AI guide', wk ? `<div data-wl="t:${wk}">${h}</div>` : h, gp.folklore ? 'Folklore' : ''); };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-voice]'); if(!b) return;
+    try{ localStorage.setItem('wander.guideVoice', JSON.stringify(b.dataset.voice)); }catch(_){}
+    gp = guideFor(QID); drawGuide(); drawTrivia(); applyWikiLinks(); });
+  if(gp){
+    drawGuide();
     applyWikiLinks();
   }
 
@@ -434,8 +442,7 @@ async function main(){
   renderTimeline(timelineEvents(tlArgs), title);
 
   // Trivia
-  const trivia = [...(gp ? gp.trivia.map(esc) : []), ...await triviaP];
-  if(trivia.length) section('trivia', 'Did you know', `<ul class="factoids">${trivia.map(f=>`<li>${f}</li>`).join('')}</ul>`);
+  wikiTrivia = await triviaP; drawTrivia();
 
   // Photos: hero first, then dated photos oldest first, then the rest
   const [hero, cat, artImgs] = await Promise.all([heroP, catP, artImgP]);
