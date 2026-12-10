@@ -64,13 +64,21 @@ svg{flex:none}
 .spot[hidden]{display:none}
 .spot-row{display:flex;gap:8px;align-items:center;margin-top:6px}
 .leaflet-popup-content .spot-row>*,.leaflet-popup-content .spot-shot>*{margin:0}
-.leaflet-popup-content .spot-ai,.leaflet-popup-content button.spot-photo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
-.leaflet-popup-content .spot-ai svg{width:19px;height:19px}
-.leaflet-popup-content button.spot-send{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--on-brass);font-size:13px;font-weight:600}
+:is(.leaflet-popup-content,#herePop) .spot-ai,:is(.leaflet-popup-content,#herePop) button.spot-photo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
+.leaflet-popup-content .spot-ai svg,#herePop .spot-ai svg{width:19px;height:19px}
+:is(.leaflet-popup-content,#herePop) button.spot-send{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--on-brass);font-size:13px;font-weight:600}
 .spot-shot{display:flex;gap:8px;align-items:center;margin-top:8px}
 .spot-shot[hidden]{display:none}
 .spot-shot img{width:34px;height:34px;object-fit:cover;border-radius:7px}
-.leaflet-popup-content .spot-st{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
+.leaflet-popup-content .spot-st,#herePop .spot-st{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
+.here-pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:950;width:min(300px,calc(100% - 24px));padding:12px 14px 14px;border-radius:18px;
+  background:var(--raise);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:14px}
+.here-pop[hidden]{display:none}
+.here-h{display:flex;align-items:baseline;gap:2px;padding-right:26px;position:relative;line-height:1.3}
+.here-h b{font-weight:600;white-space:nowrap;flex:none}
+.here-h .drop-d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.here-x{position:absolute;right:-6px;top:-6px;width:30px;height:30px;border-radius:50%;font-size:19px;line-height:1;color:var(--muted)}
+.here-pop .spot{margin-top:6px}
 .spot-pop{top:calc(max(44vh, 260px) - 106px)}
 .spot-pop #spotPaste{font-weight:600;font-size:13px;color:var(--on-brass);background:var(--brass);border-radius:999px;padding:6px 12px}
 .spot-pop #spotClose{width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;color:var(--muted)}
@@ -724,6 +732,10 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 /* Settings → Search & display: folds away so Your journal leads. Its heading is a button: a filled, rounded panel with an
    icon, the current choices underneath and a round arrow; the rows open below it. */
 .set-group{margin-top:8px}
+.set-top{position:relative}
+.set-top>.set-group>summary{margin-right:58px}
+#refreshBtn{position:absolute;right:0;top:8px;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--brass);background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule)}
+#refreshBtn:active{transform:scale(.94)}
 .set-group>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:16px;cursor:pointer;
   background:var(--surface);border:1px solid var(--rule);box-shadow:0 1px 3px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
 .set-group>summary::-webkit-details-marker{display:none}
@@ -782,7 +794,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.47.1">
+<link rel="stylesheet" href="styles.css?v=3.48.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -853,12 +865,13 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 <nav class="dock" aria-label="Controls">
   <button id="gpsBtn" class="primary" aria-label="Start" title="Start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button id="lookBtn" aria-label="Look" title="Look"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z" fill="currentColor" fill-opacity=".25"/></svg></button>
-  <button id="refreshBtn" class="icon" aria-label="Refresh" title="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
+  <button id="hereBtn" class="icon" aria-label="What’s here?" title="What’s here?" aria-expanded="false" aria-controls="herePop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-7-6-7-11.6a7 7 0 0 1 14 0c0 5.6-7 11.6-7 11.6z"/><path d="M9.9 8.1a2.2 2.2 0 1 1 3 2c-.6.3-.9.7-.9 1.3v.3"/><circle cx="12" cy="14.4" r=".5" fill="currentColor"/></svg></button>
   <button id="guideBtn" class="icon" aria-label="AI guide" title="AI guide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3C12.6 8.4 12.6 8.4 18 10.5C12.6 12.6 12.6 12.6 10.5 18C8.4 12.6 8.4 12.6 3 10.5C8.4 8.4 8.4 8.4 10.5 3Z"/><path d="M18.5 14.9C19.2 16.8 19.2 16.8 21.1 17.5C19.2 18.2 19.2 18.2 18.5 20.1C17.8 18.2 17.8 18.2 15.9 17.5C17.8 16.8 17.8 16.8 18.5 14.9Z" fill="currentColor" stroke="none"/></svg></button>
   <button id="settingsBtn" class="icon" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <button id="modeBtn" class="mode-tg" role="switch" aria-checked="false" aria-label="Nature mode"><span class="mt-h"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 12 4l8.5 5"/><path d="M5 9h14"/><path d="M6.5 9v8.5M10.2 9v8.5M13.8 9v8.5M17.5 9v8.5"/><path d="M4 20h16"/></svg></span><span class="mt-n"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 19.5C5 11 10 5.5 19.5 4.5c.5 9.5-5 14.5-13 14.5"/><path d="M5.5 19.5 14 11"/></svg></span></button>
 </nav>
 
+<div class="here-pop" id="herePop" role="dialog" aria-label="What’s here?" hidden></div>
 <div class="look" id="look" hidden aria-live="polite">
   <div class="look-head">
     <svg class="rose" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.2"/><g><path d="M16 4 19 16 16 14.5 13 16Z" fill="currentColor"/><path d="M16 28 19 16 16 17.5 13 16Z" fill="currentColor" fill-opacity=".3"/></g></svg>
@@ -872,6 +885,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   <summary>Settings</summary>
   <div class="sheet-body">
     <div class="sheet-head"><div class="grab"></div><h3>Settings</h3></div>
+    <div class="set-top"><button type="button" id="refreshBtn" aria-label="Refresh: search here again" title="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
     <details class="set-group" id="setMain">
     <summary><span class="sg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="sg-txt"><span class="sg-t">Search &amp; display</span><span class="sg-sum" id="setSum"></span></span><span class="sg-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
     <div class="row">
@@ -948,7 +962,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
-    </details>
+    </details></div>
     <h4>Your journal</h4>
     <div class="jtiles" role="tablist" aria-label="Your journal" id="jTabsA"></div>
     <div class="jpanel">
@@ -1047,7 +1061,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.47.1"></script>
+<script src="common.js?v=3.48.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2885,15 +2899,17 @@ function spotWire(el, lat, lon){
   set();
   // a popup grows upward from its pin: when the opened section would run off the top, move the map down (Leaflet's own update
   // would redraw the popup from its HTML, closing the section and losing its wiring)
-  const tg = el.querySelector('.spot-l'), det = el.querySelector('.spot'), fit = () => requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
+  const tg = el.querySelector('.spot-l'), det = el.querySelector('.spot'), fit = () => tg && requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
     const r = el.getBoundingClientRect(), m = M.map.getContainer().getBoundingClientRect(), over = (m.top + 60) - r.top;
     if(over > 0) M.map.panBy([0, -over], {animate: true}); });
   let looked = false;
-  tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
-    fit(); if(!open || looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
-  spotInfo(lat, lon).then(i => { S.info = i; set(); fit();
-    const named = i.near.filter(x => x.name).length, unnamed = i.near.length - named;
-    if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} unnamed` : ''}.` : i.addr ? 'Nothing marked here; asks by address.' : 'Asks by position.'; }); });
+  const lookup = () => { if(looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
+    spotInfo(lat, lon).then(i => { S.info = i; set(); fit();
+      const named = i.near.filter(x => x.name).length, unnamed = i.near.length - named;
+      if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} unnamed` : ''}.` : i.addr ? 'Nothing marked here; asks by address.' : 'Asks by position.'; }); };
+  if(tg) tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
+    fit(); if(open) lookup(); });
+  else lookup();   // the dock's What's here? pop-up: open as it appears
   const pending = () => store.set('spotPending', Date.now());
   el.querySelectorAll('.spot-ai').forEach(a => { a.addEventListener('pointerdown', set); a.addEventListener('click', () => { set(); pending(); }); });
   const input = el.querySelector('input[type=file]'), shot = el.querySelector('.spot-shot');
@@ -2914,6 +2930,27 @@ function spotWire(el, lat, lon){
       if(st) st.textContent = 'Question copied. Open ChatGPT or Claude, attach the photo and paste.'; pending();
     }; };
 }
+/* 3.48.0 (the owner): What's here? on the dock, in refresh's old place (refresh moved to a quick button in Settings), for where
+   you are: your GPS position while following, or the spot you're exploring. The same three options as a dropped pin's
+   (ChatGPT, Claude, Photo & ask), looked up as it opens; the long press stays for other spots. */
+function hereOpen(){
+  const pop = $('#herePop'), b = $('#hereBtn');
+  if(!pop.hidden){ hereClose(); return; }
+  if(!state.pos){ setStatus('Start GPS or go to a place first.'); return; }
+  haptic();
+  const {lat, lon} = state.pos, where = state.remote || state.manual ? esc(state.place || 'the spot you’re exploring') : 'where you are';
+  pop.innerHTML = `<div class="here-h"><b>What’s here?</b><span class="drop-d"> · ${where}</span><button type="button" class="here-x" aria-label="Close">×</button></div>`
+    + `<div class="spot"><p class="spot-st">Checking the map here…</p><div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
+    + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
+    + `<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
+  pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
+  pop.querySelector('.here-x').onclick = hereClose;
+  spotWire(pop, lat, lon);
+}
+function hereClose(){ $('#herePop').hidden = true; $('#hereBtn').setAttribute('aria-expanded', 'false'); $('#hereBtn').classList.remove('on'); }
+$('#hereBtn').onclick = hereOpen;
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#herePop').hidden) hereClose(); });
+document.addEventListener('pointerdown', e => { if(!$('#herePop').hidden && !e.target.closest('#herePop, #hereBtn')) hereClose(); }, true);   // a tap elsewhere closes it
 // Back from the assistant: offer to paste its one-place block in (for 30 minutes after asking)
 function spotOffer(){
   const at = store.get('spotPending', 0), pop = $('#spotPop'); if(!pop) return;
@@ -4417,6 +4454,7 @@ $('#refreshBtn').onclick = ()=>{
   btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap');   // restart the spin on every tap
   if(!state.pos){ startGPS(); return; }
   state.areaKey=''; state.lastLoadTime=0; refresh(true);   // starts over, even mid-search
+  setTimeout(() => { $('#settings').open = false; }, 350);   // 3.48.0: it lives in Settings now; close it to watch the search
 };
 $('#refreshBtn').addEventListener('animationend', e=>{ if(e.animationName === 'tapspin') $('#refreshBtn').classList.remove('tap'); });
 { const opts = [...$('#radius').options].map(o=>+o.value);

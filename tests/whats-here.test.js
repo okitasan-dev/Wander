@@ -90,6 +90,28 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   // no share sheet with files: the question goes to the clipboard
   await pg.evaluate(() => { navigator.canShare = () => false; }); await pg.click('.spot-send'); await pg.waitForTimeout(200);
   ok('without a share sheet for photos: the question is copied, with what to do', /Question copied/.test(await pg.textContent('.spot-st')) && /read any sign/.test(await pg.evaluate(() => navigator.clipboard.readText())));
+  // 3.48.0: What's here? on the dock, in refresh's old place; refresh is a quick button beside Search & display in Settings
+  await pg.evaluate(() => { if(M.drop) M.drop.closePopup(); store.set('spotPending', 0); }); await pg.waitForTimeout(200);
+  const dock = await pg.evaluate(() => ({ids: [...document.querySelectorAll('.dock > button')].map(b => b.id), here: $('#hereBtn').getAttribute('aria-label'),
+    refreshIn: !!document.querySelector('#settings .set-top #refreshBtn') && !document.querySelector('.dock #refreshBtn')}));
+  console.log(JSON.stringify(dock));
+  ok('the dock has What’s here? where refresh was (after Look, before the AI guide); refresh sits in Settings beside Search & display', dock.ids.join() === 'gpsBtn,lookBtn,hereBtn,guideBtn,settingsBtn,modeBtn' && dock.here === 'What’s here?' && dock.refreshIn);
+  asked.nomi.length = 0; asked.over.length = 0;
+  await pg.click('#hereBtn'); await pg.waitForTimeout(3500);
+  const hp = await pg.evaluate(() => { const p = $('#herePop'); return {shown: !p.hidden, txt: p.innerText, on: $('#hereBtn').getAttribute('aria-expanded'),
+    links: [...p.querySelectorAll('.spot-ai')].map(a => ({ai: a.dataset.ai, q: decodeURIComponent(a.href.split('?q=')[1] || '')})), photo: !!p.querySelector('.spot-photo')}; });
+  console.log(hp.txt.replace(/\n+/g, ' | '));
+  ok('tapping it opens a pop-up for the spot you’re at (its name), with ChatGPT, Claude and the camera, looked up as it opens', hp.shown && hp.on === 'true' && /What’s here\?.*Akiya 1-chome/s.test(hp.txt) && hp.links.map(l => l.ai).join() === 'gpt,claude' && hp.photo
+    && asked.nomi.length >= 1 && asked.over.length === 1 && /The map marks 3 things here, 2 unnamed/.test(hp.txt));
+  ok('…its question opens with your exact position (the search spot) and the address', hp.links.every(l => /^I'm standing at 35\.240402, 139\.607862, National Highway Route 134, Akiya 1-chome/.test(l.q)));
+  await pg.screenshot({path: OUT + '/whats-here-dock.png', clip: {x: 0, y: 520, width: 390, height: 324}});
+  await pg.mouse.click(200, 300); await pg.waitForTimeout(150);
+  ok('…a tap elsewhere closes it', await pg.evaluate(() => $('#herePop').hidden && $('#hereBtn').getAttribute('aria-expanded') === 'false'));
+  await pg.click('#hereBtn'); await pg.waitForTimeout(300); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  ok('…so does Escape, and a second tap on the button', await pg.evaluate(() => $('#herePop').hidden) && (await pg.click('#hereBtn'), await pg.waitForTimeout(200), await pg.click('#hereBtn'), await pg.evaluate(() => $('#herePop').hidden)));
+  const gen0 = await pg.evaluate(() => state.gen);
+  await pg.click('#settingsBtn'); await pg.waitForTimeout(400); await pg.click('#refreshBtn'); await pg.waitForTimeout(700);
+  ok('Settings’ refresh button searches again and closes Settings so you see it', await pg.evaluate(g => state.gen > g && !$('#settings').open, gen0));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();
