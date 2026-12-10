@@ -782,7 +782,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.47.0">
+<link rel="stylesheet" href="styles.css?v=3.47.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1047,7 +1047,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.47.0"></script>
+<script src="common.js?v=3.47.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2871,9 +2871,9 @@ function spotPrompt(s, ai, photo){
   const hist = state.mode === 'history';
   const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   return `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.
-${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it. Then use what it says as leads (the place's name, and the people, dates and events it mentions): search further on them, with this location for context${loc ? ` and in ${loc}` : ''}, to find out more about what happened here and about the place, and say where the sign and your sources agree or differ.\n` : ''}${near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : ''}
+${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it. Then use what it says as leads (the place's name, and the people, dates and events it mentions): search further on them, with the coordinates and address above for context${loc ? ` and in ${loc}` : ''}, to find out more about what happened here and about the place, and say where the sign and your sources agree or differ.\n` : ''}${near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : ''}
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
-It may be small and little known, so search by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
+It may be small and little known, so use the coordinates to see exactly what is at this spot on a map, and search by them and by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
 ${ai === 'gpt' ? 'Where you can, show photos of it and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.'} About 250 words, in ${ul}; link a source for every fact and don't invent details.
 Finally, so I can add it to my map, end with one \`\`\`json code block in exactly this shape (one place, your best coordinates for the place itself, "by" is your own name as an assistant, leave out what you don't know):
 ${shape}`;
@@ -2903,8 +2903,11 @@ function spotWire(el, lat, lon){
     shot.innerHTML = `<img alt="Your photo" src="${URL.createObjectURL(file)}"><button type="button" class="spot-send">Send to AI</button>`; shot.hidden = false;
     fit(); shot.querySelector('.spot-send').onclick = async () => {
       const text = spotPrompt(S.info, 'share', true);
+      // the question (with the coordinates) goes to the clipboard as well: an app may take only the photo from the share sheet
+      try{ await navigator.clipboard.writeText(text); }catch(e){}
       try{
-        if(navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], text}); pending(); return; }
+        if(navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], text}); pending();
+          if(st) st.textContent = 'The question is copied too: if the app shows only the photo, paste it in.'; return; }
       }catch(e){ if(e && e.name === 'AbortError') return; }
       // no share sheet with files here: the question goes to the clipboard, and you attach the photo in the chat
       try{ await navigator.clipboard.writeText(text); }catch(e){}
