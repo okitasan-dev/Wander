@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.38.0';
+const WANDER_VERSION = '3.39.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -449,8 +449,19 @@ function normalizeGuide(g){
   const ground = v => { if(!v || typeof v !== 'object') return null; const b = v.bedrock && typeof v.bedrock === 'object' ? v.bedrock : {};
     const bed = {name: str(b.name, 120), rock: str(b.rock, 160), age: str(b.age, 80), notes: str(b.notes, 500), mapSheet: str(b.mapSheet, 160)};
     const out = {bedrock: Object.values(bed).some(Boolean) ? bed : null, surface: str(v.surface, 400), soil: str(v.soil, 400), water: str(v.water, 500), climate: str(v.climate, 400),
-      plants: str(v.plants || v.vegetation, 600), trees: str(v.trees, 400), hazards: str(v.hazards, 500)};
-    return out.bedrock || out.surface || out.soil || out.water || out.climate || out.plants || out.trees || out.hazards ? out : null; };
+      plants: str(v.plants || v.vegetation, 600), trees: str(v.trees, 400), hazards: str(v.hazards, 500),
+      // 3.39.0: what only the AI guide can dig out of reports, maps and city data (the owner's picks from a guide's research notes)
+      official: arr(v.official || v.figures, 10, m => { const what = str(m && m.what, 40), value = str(m && m.value, 120);   // measured figures, each with its source
+        return what && value ? {what, value, source: str(m.source, 200), url: url(m.url)} : null; }),
+      flow: (typeof v.flow === 'string' ? v.flow.split(/\s*(?:→|->|>|,)\s*/) : Array.isArray(v.flow) ? v.flow : []).map(x => str(x, 80)).filter(Boolean).slice(0, 8),   // where the water goes, upstream first
+      changes: arr(v.changes, 10, t => { const text = str(t && t.text, 300); return text ? {date: str(t.date, 40), text, url: url(t.url)} : null; }),   // how people changed this land
+      inventories: arr(v.inventories, 4, x => { const title = str(x && x.title, 120), text = str(x && x.text, 500); return title && text ? {title, text, url: url(x.url)} : null; })};   // local counts and lists
+    return out.bedrock || out.surface || out.soil || out.water || out.climate || out.plants || out.trees || out.hazards
+      || out.official.length || out.flow.length || out.changes.length || out.inventories.length ? out : null; };
+  // 3.39.0: a public spot to see a place from, when the place itself isn't where you stand (a lake, a creek, a restricted reserve); within 5 km of it
+  const view = (v, p) => { if(!v || typeof v !== 'object') return null; const lat = num(v.lat, -90, 90), lon = num(v.lon, -180, 180);
+    if(lat == null || lon == null || (p.lat != null && p.lon != null && metres({lat, lon}, p) > 5000)) return null;
+    return {lat, lon, note: str(v.note, 200)}; };
   const topic = ['springs', 'fishing'].includes(g.topic) ? g.topic : undefined;   // a hot-springs or fishing guide (Nature mode), kept apart from the rest
   const places = arr(g.places, topic ? 80 : 40, p => {
     if(!p || typeof p !== 'object') return null;
@@ -461,7 +472,8 @@ function normalizeGuide(g){
     if(!id && (lat == null || lon == null) && !address) return null;   // a new place needs a position, or an address Wander can look up
     const extra = topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300)} : {};
-    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '', ...body(p), ...extra};
+    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
+      view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...body(p), ...extra};
   });
   const ar = g.area && typeof g.area === 'object' ? g.area : {};
   const area = {name: str(ar.name, 120), lat: num(ar.lat, -90, 90), lon: num(ar.lon, -180, 180), ...body(ar),
@@ -552,7 +564,11 @@ function mergeGround(a, b){
   const pick = (x, y) => y || x || '';
   const bed = a.bedrock || b.bedrock ? Object.fromEntries(['name', 'rock', 'age', 'notes', 'mapSheet'].map(k => [k, pick((a.bedrock || {})[k], (b.bedrock || {})[k])])) : null;
   return {bedrock: bed, surface: pick(a.surface, b.surface), soil: pick(a.soil, b.soil), water: pick(a.water, b.water), climate: pick(a.climate, b.climate),
-    plants: pick(a.plants, b.plants), trees: pick(a.trees, b.trees), hazards: pick(a.hazards, b.hazards)};
+    plants: pick(a.plants, b.plants), trees: pick(a.trees, b.trees), hazards: pick(a.hazards, b.hazards),
+    official: unionBy([...(b.official||[]), ...(a.official||[])], m => normText(m.what), 10),   // the newer figure for the same measure
+    flow: (b.flow && b.flow.length ? b.flow : a.flow) || [],
+    changes: byDate(unionBy([...(a.changes||[]), ...(b.changes||[])], t => (t.date||'') + '|' + normText(t.text).slice(0, 40), 12)),
+    inventories: unionBy([...(b.inventories||[]), ...(a.inventories||[])], x => normText(x.title), 4)};
 }
 function mergeEntry(a, b){
   const better = (CONF[b.confidence]||0) >= (CONF[a.confidence]||0) && hasPos(b) ? b : hasPos(a) ? a : b;   // the more precisely located
@@ -560,6 +576,7 @@ function mergeEntry(a, b){
     id: a.id || b.id || null, name: b.name || a.name, localName: b.localName || a.localName, kind: b.kind || a.kind,
     lat: better.lat ?? a.lat ?? null, lon: better.lon ?? a.lon ?? null, located: better.located || b.located || a.located || '', confidence: better.confidence || b.confidence || a.confidence || '',
     summary: b.summary || a.summary, seeToday: b.seeToday || a.seeToday, indigenousName: b.indigenousName || a.indigenousName || '',
+    view: b.view || a.view || null, access: b.access || a.access || '', notChecked: b.notChecked || a.notChecked || '',
     keyPoints: unionBy([...(b.keyPoints||[]), ...(a.keyPoints||[])], normText, 8),
     timeline: byDate(unionBy([...(a.timeline||[]), ...(b.timeline||[])], t => (t.date||'') + '|' + normText(t.text).slice(0, 40), 14)),
     trivia: unionBy([...(b.trivia||[]), ...(a.trivia||[])], normText, 8),

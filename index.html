@@ -673,6 +673,20 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .xl-out small,.xl-note{display:block;margin-top:5px;font-size:11.5px;color:var(--muted);white-space:normal}
 .see{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--brass-soft);font-size:15px;line-height:1.5}
 .see b{display:block;font:600 12px/1.3 var(--sans);color:var(--brass);letter-spacing:.02em;margin-bottom:3px}
+/* land card: official figures found by the AI guide, where the water goes, local inventories (3.39.0) */
+.offl{list-style:none;margin:4px 0 0;padding:0}
+.offl li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:6px 0;border-top:1px solid var(--rule);font-size:14.5px}
+.offl li:first-child{border-top:0}
+.offl b{font-weight:600;color:var(--ink)}
+.offl span{text-align:right;font-weight:600;color:var(--brass)}
+.offl small{grid-column:1 / -1;font-size:12px;color:var(--muted)}
+.offl small a{color:var(--muted)}
+.flow b{display:block;font:600 12px/1.3 var(--sans);color:var(--muted);margin-bottom:2px}
+.lname.inv{margin-top:8px}
+.lname.inv:first-of-type{margin-top:2px}
+.see small a{color:var(--brass);font-weight:600}
+.see.unchecked{background:color-mix(in srgb,#E0A030 14%,transparent)}.see.unchecked b{color:#9A5B00}
+@media (prefers-color-scheme:dark){.see.unchecked b{color:#F0B45C}}
 .see small{display:block;margin-top:5px;font-size:12.5px;color:var(--muted)}
 .gsrc li{margin:3px 0}
 .gsrc a{color:var(--muted)}
@@ -739,7 +753,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.38.0">
+<link rel="stylesheet" href="styles.css?v=3.39.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1000,7 +1014,7 @@ try{ applyStyle(JSON.parse(localStorage.getItem('wander.style')) || 'wander'); }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.38.0"></script>
+<script src="common.js?v=3.39.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2953,36 +2967,51 @@ function natureAreaHTML(){
   const aiBed = b => `<div class="aibox">${AI}${b.name ? `<p class="lname">${esc(b.name)}</p>` : ''}${b.rock ? `<p class="lrock">${esc(cap(b.rock))}</p>` : ''}`
     + `${b.age ? `<p class="lage">${esc(b.age)}</p>` : ''}${b.notes ? `<p class="ldesc">${esc(b.notes)}</p>` : ''}${b.mapSheet ? `<p class="lsrc">Map: ${esc(b.mapSheet)}</p>` : ''}</div>`;
   const aiText = t => t ? `<div class="aibox">${AI}<p class="ldesc">${esc(t)}</p></div>` : '';
+  /* 3.39.0: what only the AI guide can dig out of reports, maps and city data. Official figures sit in the section they
+     belong to, beside the app's own (both shown, each with its source); then where the water goes, how people changed the
+     land, and local inventories. */
+  const OFF_AT = [['climate', /rain|precip|temperat|climate|normal|snow|fog|wind|frost/i], ['water', /water|stream|aquifer|well|flow|flood/i],
+    ['bedrock', /rock|bedrock|formation|geolog|fossil|\bage\b|dated/i], ['ground', /./]];
+  const offIn = sec => (gd.official || []).filter(m => (OFF_AT.find(([, re]) => re.test(m.what)) || [])[0] === sec);
+  const offHTML = list => list.length ? `<div class="aibox off"><span class="aitag">Official figures · found by your AI guide</span><ul class="offl">`
+    + list.map(m => `<li><b>${esc(m.what)}</b><span>${esc(m.value)}</span>${m.source || m.url ? `<small>${m.url ? `<a target="_blank" rel="noopener" href="${esc(m.url)}">${esc(m.source || 'Source')}</a>` : esc(m.source)}</small>` : ''}</li>`).join('')
+    + `</ul></div>` : '';
+  const offB = offIn('bedrock'), offG = offIn('ground'), offW = offIn('water'), offC = offIn('climate'), flow = gd.flow || [];
   let layers = '';
   // Bedrock: the survey's map; the world map too when it says something different; the AI guide's local reading
-  if(svc || ai){
+  if(svc || ai || offB.length){
     layers += `<section class="layer"><h4>Bedrock</h4>`;
     if(svc) layers += unitHTML(svc) + srcLine(svc);
-    if(alt && alt.name && !nameOverlap(alt.name, svc.name || '').shared) layers += `<p class="lsrc">${esc(alt.src)}: ${esc(alt.name)}${alt.age ? ', ' + esc(alt.age) : ''}</p>`;
+    if(svc && alt && alt.name && !nameOverlap(alt.name, svc.name || '').shared) layers += `<p class="lsrc">${esc(alt.src)}: ${esc(alt.name)}${alt.age ? ', ' + esc(alt.age) : ''}</p>`;
     if(ai) layers += aiBed(ai);
+    layers += offHTML(offB);
     layers += `</section>`;
   }
   const surf = n.local && n.local.surface;
   if(surf || gd.surface) layers += `<section class="layer"><h4>Surface deposits</h4>${surf ? unitHTML(surf) + srcLine({src: n.local.src, link: surf.link}) : ''}${aiText(gd.surface)}</section>`;
-  if(n.elev != null || n.soil || gd.soil) layers += `<section class="layer"><h4>Ground</h4>${n.elev != null ? `<p class="lname">${esc(fmtElev(n.elev))} above sea level</p>` : ''}`
+  if(n.elev != null || n.soil || gd.soil || offG.length) layers += `<section class="layer"><h4>Ground</h4>${n.elev != null ? `<p class="lname">${esc(fmtElev(n.elev))} above sea level</p>` : ''}`
     + (n.soil ? `<p class="lrock">Soil: ${esc(n.soil.name)}${n.soil.words ? `, ${esc(n.soil.words)}` : ''}</p><p class="lsrc">SoilGrids estimate (250 m); in towns the ground is often fill</p>` : '')
-    + `${gd.soil ? `<div class="aibox">${AI}<p class="ldesc"><b>Soil.</b> ${esc(gd.soil)}</p></div>` : ''}</section>`;
+    + `${gd.soil ? `<div class="aibox">${AI}<p class="ldesc"><b>Soil.</b> ${esc(gd.soil)}</p></div>` : ''}${offHTML(offG)}</section>`;
   const WATER_KIND = /^(Spring|Hot spring|Stream|River|Creek|Waterfall|Lake|Pond|Lake or pond|Reservoir|Wetland|Watercourse|Canal|Bay|Beach)$/i;
   const wet = (state.nearby || []).filter(r => (r.it.facts || []).some(f => WATER_KIND.test(f))).slice(0, 3);
-  if(n.water || wet.length || gd.water) layers += `<section class="layer"><h4>Water</h4>`
+  if(n.water || wet.length || gd.water || flow.length || offW.length) layers += `<section class="layer"><h4>Water</h4>`
     + (n.water ? `<p class="lname">${esc(n.water.watershed || n.water.sub)} watershed</p>${n.water.sub && n.water.watershed ? `<p class="lrock">Local drainage: ${esc(n.water.sub)}</p>` : ''}<p class="lsrc">USGS Watershed Boundary Dataset</p>` : '')
     + (wet.length ? `<p class="lrock">Nearest water: ${wet.map(r => `${esc((bestVersion(r.it).v || {}).title || '')} (${esc(fmtDist(r.d))})`).join(' · ')}</p>` : '')
-    + `${aiText(gd.water)}</section>`;
+    + (flow.length ? `<div class="aibox">${AI}<p class="lrock flow"><b>Where the water goes</b>${flow.map(esc).join(' <span aria-hidden="true">→</span> ')}</p></div>` : '')
+    + `${aiText(gd.water)}${offHTML(offW)}</section>`;
   const cl = n.climate, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], F = c => Math.round(c * 9 / 5 + 32), IN = mm => (mm / 25.4).toFixed(mm < 25 ? 1 : 0);
-  if(cl || gd.climate) layers += `<section class="layer"><h4>Climate</h4>`
+  if(cl || gd.climate || offC.length) layers += `<section class="layer"><h4>Climate</h4>`
     + (cl ? `<p class="lname">${esc(cl.name || 'Köppen ' + cl.code)}</p><p class="lrock">Warmest: ${MON[cl.hot]}, highs around ${F(cl.hotHigh)}°F · coldest: ${MON[cl.cold]}, lows around ${F(cl.coldLow)}°F</p>`
       + `<p class="lrock">${IN(cl.rainYear)} in of rain and snow a year · wettest: ${MON[cl.wet]} (${IN(cl.wetP)} in) · driest: ${MON[cl.dry]} (${IN(cl.dryP)} in)</p><p class="lsrc">Köppen ${esc(cl.code)} · averages of ${cl.from}–${cl.to}, Open-Meteo (ERA5)</p>` : '')
-    + `${aiText(gd.climate)}</section>`;
+    + `${aiText(gd.climate)}${offHTML(offC)}</section>`;
   const faults = (state.nearby || []).filter(r => (r.it.facts || []).some(f => /fault/i.test(f))).slice(0, 2);
   if((n.quakes && n.quakes.length) || faults.length || gd.hazards) layers += `<section class="layer"><h4>Shaping forces</h4>`
     + (n.quakes && n.quakes.length ? `<p class="ldesc">The strongest earthquakes recorded within about 50 miles since 1900:</p><ul class="trees">${n.quakes.map(q => `<li><span><a target="_blank" rel="noopener" href="${esc(q.url || '#')}">${esc(q.place.replace(/^\d+\s*km\s+\w+\s+of\s+/i, 'near '))}</a>, ${q.year}${q.d != null ? ` · ${esc(fmtDist(q.d))} away` : ''}</span><b>M${q.mag.toFixed(1)}</b></li>`).join('')}</ul><p class="lsrc">USGS earthquake catalogue</p>` : '')
     + (faults.length ? `<p class="lrock">Faults nearby: ${faults.map(r => esc((bestVersion(r.it).v || {}).title || '')).join(', ')}</p>` : '')
     + `${aiText(gd.hazards)}</section>`;
+  const chg = byDate(gd.changes || []);
+  if(chg.length) layers += `<section class="layer"><h4>How people changed this land</h4><div class="aibox">${AI}<ol class="timeline chg">`
+    + chg.map(t => `<li><span class="yr">${esc(t.date || '·')}</span><span>${esc(t.text)}${t.url ? ` <a class="secl" target="_blank" rel="noopener" href="${esc(t.url)}">Source</a>` : ''}</span></li>`).join('') + `</ol></div></section>`;
   const pickedG = sec => { const g = natGroup[sec], x = g && n.byGroup && n.byGroup[sec + '|' + g]; return !g || (x && x.error) ? null : x || {loading: true}; };
   const gload = skelHTML('Loading…', 2, true);
   const seP = pickedG('season'), se = seP && !seP.loading ? seP : n.season, MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -3034,6 +3063,8 @@ function natureAreaHTML(){
     if(gd.trees) layers += aiText(gd.trees);
     layers += `</section>`;
   }
+  if((gd.inventories || []).length) layers += `<section class="layer"><h4>Local inventories</h4><div class="aibox">${AI}`
+    + gd.inventories.map(x => `<p class="lname inv">${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.title)}</a>` : esc(x.title)}</p><p class="ldesc">${esc(x.text)}</p>`).join('') + `</div></section>`;
   const liP = pickedG('life'), li = liP && !liP.loading ? liP : {total: n.speciesTotal || 0, list: n.species || []};
   if(n.species && n.species.length) layers += `<section class="layer"><h4>Life</h4>${groupChips('life', LIFE_GROUPS, n.groups, !!(n.gbif && n.gbif.species))}`
     + (liP && liP.loading ? gload : `<p class="ldesc">${li.total.toLocaleString()} ${esc(groupNoun(LIFE_GROUPS, liP ? natGroup.life : ''))} recorded within ${esc(fmtDist(n.speciesRadius))} on iNaturalist${(liP ? li.gbif : n.gbif) && (liP ? li.gbif : n.gbif).species ? `, and ${gbifCount(liP ? li.gbif : n.gbif)} in GBIF's records from museums, surveys, eBird and more` : ''}. Seen most often:</p>`
@@ -3268,6 +3299,10 @@ function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (ar
   let h = o.summary && g.summary ? `<p class="text">${esc(g.summary)}</p>` : '';
   if(g.indigenousName) h += `<p class="see"><b>Original name</b>${esc(g.indigenousName)}</p>`;
   if(g.seeToday) h += `<p class="see"><b>What to look for${g.kind ? ` · ${esc(g.kind)}` : ''}</b>${esc(g.seeToday)}${g.located ? `<small>Location: ${esc(g.located)}</small>` : ''}</p>`;
+  // 3.39.0: where to see it from, who lets you in, and what hasn't been confirmed on site
+  if(g.view) h += `<p class="see"><b>Best seen from</b>${esc(g.view.note || 'a public spot nearby')}<small><a target="_blank" rel="noopener" href="${esc(mapsURL(g.view.lat, g.view.lon))}">Directions there</a>${state.pos ? ` · ${esc(fmtDist(hav(state.pos, g.view)))} from you` : ''}</small></p>`;
+  if(g.access && !('developed' in g)) h += `<p class="see"><b>Access</b>${esc(g.access)}</p>`;   // hot springs and fishing show their own access line
+  if(g.notChecked) h += `<p class="see unchecked"><b>Not checked on site</b>${esc(g.notChecked)}</p>`;
   if(g.keyPoints && g.keyPoints.length) h += `<ul class="kp">${g.keyPoints.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;
   const tl = (g.timeline || []).filter(t => !o.noTl || !(tlYearOf(t.date) || tlYearOf(t.text)));   // in the card's timeline: only what it can't place in time stays here
   if(tl.length) h += `<h4>${o.noTl ? 'Also in its timeline' : 'Timeline'}</h4><ol class="timeline">${tl.map(t=>`<li${(t.date || '').length > 12 ? ' class="ld"' : ''}><span class="yr">${esc(t.date || '·')}</span><span>${esc(t.text)}</span></li>`).join('')}</ol>`;
@@ -3319,8 +3354,8 @@ function naturePrompt(deep, radius){
   if(n.season && n.season.list.some(x => x.seasonal)) known.push(`Seasonal species recorded here in this month of past years: ${n.season.list.filter(x => x.seasonal).slice(0, 8).map(x => x.sci).join(', ')}.`);
   if(n.trees) known.push(`Street trees mapped in OpenStreetMap within ${n.trees.radius} m: ${n.trees.total} trees; commonest ${n.trees.top.slice(0, 6).map(t => `${t.sci || t.name} (${t.n})`).join(', ')}.`);
   else known.push('Wander found no mapped street trees here: look for the city\'s street-tree inventory or urban forest plan.');
-  const schema = '{"wander":1,"mode":"nature","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"ground":{"bedrock":{"name":"…","rock":"…","age":"…","notes":"…","mapSheet":"…"},"surface":"…","soil":"…","water":"…","climate":"…","plants":"…","trees":"…","hazards":"…"},"species":[{"name":"…","scientific":"…","note":"…","months":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
-    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
+  const schema = '{"wander":1,"mode":"nature","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"ground":{"bedrock":{"name":"…","rock":"…","age":"…","notes":"…","mapSheet":"…"},"surface":"…","soil":"…","water":"…","climate":"…","plants":"…","trees":"…","hazards":"…","official":[{"what":"…","value":"…","source":"…","url":"https://…"}],"flow":["…"],"changes":[{"date":"…","text":"…","url":"https://…"}],"inventories":[{"title":"…","text":"…","url":"https://…"}]},"species":[{"name":"…","scientific":"…","note":"…","months":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
+    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
   return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the natural history of the land around me, within about ${size[0]} (${radius} m): what it is made of, how it took shape, its water, soil, plants and animals, and how all of that has changed. Give it to me as data for my walking app, Wander.
 
 RESEARCH
@@ -3338,7 +3373,7 @@ ${near.join('\n') || '(none yet)'}
 ${guideKnown('nature', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
 ${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
-Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences on what the land is made of and how it came to look the way it does. Give the area 3–5 key points (landform, rocks, water, soil, climate, plant community) and, as its timeline, the deep history oldest first: when the rocks formed, major geological events, ice ages and old sea levels, the first people and how they used the land, what grew here before modern development, and the big changes since (drainage, channelling, fires, plantings). Write dates like "c. 15 million years ago", "c. 12,000 years ago" or "1938". In ground, describe this area in a sentence or two each: bedrock (the formation's name, its rock types, its age in years, notes on how it formed and where a walker can see it, and the map sheet that shows it), surface deposits (what lies on top of the bedrock: river gravels, landslide debris, fill), soil (type and what it means for what grows), water (watershed, creeks and springs, including buried ones, and groundwater) climate (zone, typical seasons, anything local such as fog or wind), plants (the native plant community, what grew here before development, where remnants survive, and any rare or protected plants) hazards (the natural forces that shaped and still shape the place: faults and earthquakes, landslides, floods, fires, liquefaction or subsidence, told as history and as what a walker can see, not as alarm) and trees (the commonest street and park trees, which are native, and any notable ones, from the city's tree inventory or urban forest plan where there is one); cite these in the area's sources. In species, list up to 12 plants and animals typical of or special to this area (native ones especially, including native plants a walker can find; say if one is rare, protected or introduced), each with its common name, scientific name, a short note and, if it matters, the months it is most easily seen. For each place: summary at most ${size[5] === 'town' ? '40 words, at most 3 key points, 3 timeline items and 2 trivia' : '60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Sandstone outcrop", "Spring", "Fault scarp", "Heritage oak", "Buried creek", "Fossil site", "Viewpoint" or "Building stone"; seeToday says in one sentence what to look at now (or that nothing visible remains); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. terms lists up to 5 notable rock units, species, events or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences on what the land is made of and how it came to look the way it does. Give the area 3–5 key points (landform, rocks, water, soil, climate, plant community) and, as its timeline, the deep history oldest first: when the rocks formed, major geological events, ice ages and old sea levels, the first people and how they used the land, what grew here before modern development, and the big changes since (drainage, channelling, fires, plantings). Write dates like "c. 15 million years ago", "c. 12,000 years ago" or "1938". In ground, describe this area in a sentence or two each: bedrock (the formation's name, its rock types, its age in years, notes on how it formed and where a walker can see it, and the map sheet that shows it), surface deposits (what lies on top of the bedrock: river gravels, landslide debris, fill), soil (type and what it means for what grows), water (watershed, creeks and springs, including buried ones, and groundwater) climate (zone, typical seasons, anything local such as fog or wind), plants (the native plant community, what grew here before development, where remnants survive, and any rare or protected plants) hazards (the natural forces that shaped and still shape the place: faults and earthquakes, landslides, floods, fires, liquefaction or subsidence, told as history and as what a walker can see, not as alarm) and trees (the commonest street and park trees, which are native, and any notable ones, from the city's tree inventory or urban forest plan where there is one); cite these in the area's sources. Also in ground, from official records only: official lists measured figures, each with what it is ("Elevation", "Soil map unit", "Rainfall, 30-year normal", "Mean temperature", "Bedrock age", "Groundwater depth"…), its value with units, and its source in a few words with the dataset, station or sheet, resolution or period and year ("USGS 3DEP 1 m elevation", "NOAA normals 1991–2020, Miramar NAS station", "USDA soil survey CA638, map unit ReE"), plus its link; give the local soil map unit by name where a soil survey has one, and the climate normals of the nearest official station. flow names where the water from this spot goes, upstream first, as named streams and water bodies down to the river, lake or sea it reaches ("Beeler Creek", "Poway Creek", "Los Peñasquitos Creek", "Los Peñasquitos Lagoon"); only names a map or report confirms. changes lists how people have changed this land, each dated and short: fires, grading and fill, dams and reservoirs, channelled or buried creeks, drained wetlands, quarries, plantings, a change to reclaimed water, with a link where you have one. inventories gives up to 3 local counts or lists a walker would find interesting, each with a title, a sentence or two and its link: the city's street-tree inventory (how many public trees within my radius and the commonest kinds, with counts), a park's species list, a bird count. In species, list up to 12 plants and animals typical of or special to this area (native ones especially, including native plants a walker can find; say if one is rare, protected or introduced), each with its common name, scientific name, a short note and, if it matters, the months it is most easily seen. For each place: summary at most ${size[5] === 'town' ? '40 words, at most 3 key points, 3 timeline items and 2 trivia' : '60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Sandstone outcrop", "Spring", "Fault scarp", "Heritage oak", "Buried creek", "Fossil site", "Viewpoint" or "Building stone"; seeToday says in one sentence what to look at now (or that nothing visible remains); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. view is a public spot to see the place from when it is not where a walker stands (a lake's shore path or landing, a creek from its bridge, a reserve from a neighbouring trail, a cliff from across the valley), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "managed by the university, visits by arrangement", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site (for example "whether fossils still show in the cut is unconfirmed"; your research works from maps and documents, so be honest); leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable rock units, species, events or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 /* Places already in the AI guides of this kind (mode and topic) near enough to matter, listed in their own prompt section
    so the assistant spends its places on new ones; repeats would still merge. Every one of them, not only the nearest 30
@@ -3367,7 +3402,7 @@ function farPrompt(topic, deep, radius){
   const known = farRows().filter(r => r.it.topic === (sp ? 'spring' : 'fish') && r.it.src !== 'AI guide').slice(0, 40)
     .map(r => `${r.it.qid || '-'} | ${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)}${r.it.developed === true ? ' | developed' : ''}${r.it.tempF != null ? ` | ${r.it.tempF}°F` : ''}`);
   const fish = !sp && state.farFish && state.farFish.list.length ? `\nFish recorded in the area on iNaturalist: ${state.farFish.list.slice(0, 12).map(x => x.sci).join(', ')}.` : '';
-  const schema = `{"wander":1,"mode":"nature","topic":"${topic}","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","developed":false,"lat":0,"lon":0,"located":"…","address":"…",${sp ? '"temperature":"…",' : '"species":"…","rules":"…",'}"access":"…","land":"…","season":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
+  const schema = `{"wander":1,"mode":"nature","topic":"${topic}","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","developed":false,"lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…",${sp ? '"temperature":"…",' : '"species":"…","rules":"…",'}"access":"…","land":"…","season":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const what = sp ? 'hot springs' : 'freshwater fishing spots';
   return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the ${what} within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data for my app, Wander. I want the well-known ones and, above all, the little-known and secret ones: this is for my own use, and I will do my own research before going, so include places people have kept quiet about.
 
@@ -3387,7 +3422,7 @@ ${known.join('\n') || '(none yet)'}${fish}
 ${guideKnown('nature', topic, radius * 1.15)}
 REPLY
 ${replyRules(schema, ul)}
-Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's ${sp ? 'geothermal setting and soaking culture' : 'waters and fishing'}, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${sp ? '"Wild hot spring", "River-edge seep", "Hot pool", "Onsen" or "Developed hot springs resort"' : '"Trout stream", "Alpine lake", "Reservoir", "Urban pond", "River access" or "Spring creek"'}; ${sp ? 'temperature like "104°F (40°C)"' : 'species lists the main fish'}; located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can — I use it to place the pin when you have no coordinates. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's ${sp ? 'geothermal setting and soaking culture' : 'waters and fishing'}, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${sp ? '"Wild hot spring", "River-edge seep", "Hot pool", "Onsen" or "Developed hot springs resort"' : '"Trout stream", "Alpine lake", "Reservoir", "Urban pond", "River access" or "Spring creek"'}; ${sp ? 'temperature like "104°F (40°C)"' : 'species lists the main fish'}; located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can — I use it to place the pin when you have no coordinates. view is a public spot to see or reach it from when that differs from the place itself (a pull-out above a river pool, a lakeshore landing), with coordinates and a short note. notChecked says what has not been confirmed recently (for example "pool may be buried by the 2023 floods"; be honest about what comes only from old reports). Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function guidePrompt(deep, radius){
   if(state.mode === 'nature') return naturePrompt(deep, radius);
@@ -3397,7 +3432,7 @@ function guidePrompt(deep, radius){
     return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });
   const areas = state.area.map(a=>`${a.qid} | ${(bestVersion(a).v||{}).title || ''} (the area itself)`);
   const schema = '{"wander":1,"area":{"name":"…","lat":0,"lon":0,"indigenousName":"…","summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
-    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
+    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
   return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the history around me, within about ${size[0]} (${radius} m), and give it to me as data for my walking app, Wander.
 
 RESEARCH
@@ -3418,7 +3453,7 @@ ${[...areas, ...near].join('\n') || '(none yet)'}
 ${guideKnown('history', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
 ${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
-Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination"; seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination"; seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can — I use it to place the pin. view is a public spot to see the place from when it is not where a walker stands (a lake's shore path or landing, a creek from its bridge, a reserve from a neighbouring trail, a cliff from across the valley), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "managed by the university, visits by arrangement", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site (for example "whether fossils still show in the cut is unconfirmed"; your research works from maps and documents, so be honest); leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function updateGuideSheet(){
   const has = !!state.pos, deep = document.querySelector('input[name="gDepth"]:checked').value === 'deep';
@@ -3595,7 +3630,7 @@ function cardHTML(it, opts={}){
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?'Show '+esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">${REG_SRC.test(it.src || '') ? 'Listing' : it.src === 'Wikivoyage' ? 'Wikivoyage' : 'Article'}</a>`;
   if(it.lat!=null && !opts.area && M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
-  if(it.lat!=null && !opts.area) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(it.lat, it.lon))}">Google Maps</a>`;
+  if(it.lat!=null && !opts.area){ const go = goPoint(it); actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(go.lat, go.lon))}">Google Maps</a>`; }
   if(it.heLink && !REG_SRC.test(it.src || '')) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.heLink)}">Listing</a>`;
   if(!opts.area) actions += askButtons(k);
   const langNote = bodyLang!==ul ? ` <span class="lang">(${esc(langName(bodyLang))})</span>` : '';
@@ -3711,7 +3746,7 @@ function farCardHTML(r){
   const facts = (it.facts || []).filter(f => f !== temp).map(f => `<span>${esc(f)}</span>`).join('');
   let actions = seenBtnHTML(it) + (it.ai ? `<button data-act="more" data-key="${k}" aria-expanded="${open}">${open ? 'Less' : 'More'}</button>` : '');
   if(M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
-  actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(it.lat, it.lon))}">Google Maps</a>`;
+  actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(goPoint(it).lat, goPoint(it).lon))}">Google Maps</a>`;
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">Source</a>`;
   actions += askButtons(k);
   return `<article class="card far" data-key="${k}"><div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
@@ -3796,9 +3831,11 @@ function walkScore(r){
   const it = r.it, listed = (it.facts || []).some(f => String(f).search(DESIG_RE) >= 0);
   return (it.src ? 0 : 3) + (listed || REG_SRC.test(it.src || '') ? 2 : 0) + (it.ai ? 2 : 0) + (it.thumb ? 1 : 0) - (seenOf(it) ? 2 : 0);
 }
+// Where to walk to: an AI guide's public viewpoint when it gave one (a lake's shore path, not the middle of the lake), else the place
+const goPoint = it => (it.ai && it.ai.view && it.ai.view.lat != null) ? it.ai.view : it;
 function walkStops(rows){
   const pick = rows.filter(r => r.d <= state.radius && r.it.lat != null && !r.it._later)
-    .sort((a, b) => walkScore(b) - walkScore(a) || a.d - b.d).slice(0, WALK_STOPS).map(r => r.it);
+    .sort((a, b) => walkScore(b) - walkScore(a) || a.d - b.d).slice(0, WALK_STOPS).map(r => goPoint(r.it));
   if(!pick.length || !state.pos) return null;
   // nearest first from you, then swap pairs (2-opt) while that shortens the loop back to you
   const left = pick.slice(), tour = []; let at = state.pos;
