@@ -71,16 +71,45 @@ const F = (name, lon, lat, p = {}) => ({type: 'Feature', geometry: {type: 'Point
   await pg.click('#placeInput'); await pg.waitForTimeout(250);
   l = await list(); const head = await pg.evaluate(() => (document.querySelector('#goSug .sug-head') || {}).textContent);
   console.log(head, JSON.stringify(l.rows));
-  ok('opening the empty Go box: "Recent" with the 3 newest places, newest first, with when (not the spot you are at, not the samples)',
-    l.shown && head === 'Recent' && l.rows.length === 3 && /^★ Pasadena \| Been to · /.test(l.rows[0]) && /^★ Glendale \| Searched/.test(l.rows[1]) && /^★ Burbank/.test(l.rows[2]));
+  ok('opening the empty Go box: "Recent" with the newest places first, with when (not the spot you are at, not the samples)',
+    l.shown && head === 'Recent' && l.rows.length === 4 && /^★ Santa Monica/.test(l.rows[3]) && /^★ Pasadena \| Been to · /.test(l.rows[0]) && /^★ Glendale \| Searched/.test(l.rows[1]) && /^★ Burbank/.test(l.rows[2]));
   ok('…nothing asked of Photon for that', asked.length === 0);
   await pg.screenshot({path: require('./paths').OUT + '/go-suggest-recent.png'});
   await pg.keyboard.type('gl'); await pg.waitForTimeout(150); l = await list();
   ok('typing replaces them with matches', l.shown && !(await pg.evaluate(() => !!document.querySelector('#goSug .sug-head'))) && /^★ Glendale/.test(l.rows[0]));
   await pg.fill('#placeInput', ''); await pg.waitForTimeout(150); l = await list();
-  ok('emptying the field brings the recent places back', l.rows.length === 3);
+  ok('emptying the field brings the recent places back', l.rows.length === 4);
+  // 3.51.0: a longer history, 3 rows in view and the rest a scroll away, each with × to take it out
+  const view = () => pg.evaluate(() => { const b = $('#goSug'), bt = b.getBoundingClientRect(), rows = [...b.querySelectorAll('.sug-row')];
+    return {n: rows.length, inView: rows.filter(r => { const q = r.getBoundingClientRect(); return q.bottom <= bt.bottom + 1 && q.top >= bt.top - 1; }).length,
+      peek: rows[3] ? rows[3].getBoundingClientRect().top < bt.bottom - 4 : false, scrolls: b.scrollHeight > b.clientHeight + 4, xs: b.querySelectorAll('.sug-x').length,
+      xLabel: (b.querySelector('.sug-x') || {}).ariaLabel}; });
+  let v = await view(); console.log(JSON.stringify(v));
+  ok('…3 in view, the 4th peeking out, and the list scrolls; every row has a ×', v.n === 4 && v.inView === 3 && v.peek && v.scrolls && v.xs === 4 && v.xLabel === 'Remove Pasadena from history');
+  await pg.screenshot({path: require('./paths').OUT + '/go-suggest-recent-more.png'});
+  await pg.evaluate(() => { const t = Date.now(), list = store.get('places', []);
+    for(let i = 0; i < 18; i++) list.push({id: 'x' + i, name: 'Town ' + i, lat: 35 + i * .1, lon: -117, kinds: ['searched'], at: t - (200 + i) * 60000});
+    store.set('places', list); });
+  await pg.fill('#placeInput', 'a'); await pg.fill('#placeInput', ''); await pg.waitForTimeout(150);
+  v = await view(); ok('a longer history: up to 15, still 3 in view', v.n === 15 && v.inView === 3 && v.scrolls);
+  // × on Glendale: out of Recent and out of Places (as Places' own ×), the field keeps the focus, the list stays open
+  await pg.click('#goSug [data-sug-x="1"]'); await pg.waitForTimeout(200);
+  l = await list(); const after = await pg.evaluate(() => ({focus: document.activeElement === $('#placeInput'), lib: libEntries().some(r => r.name === 'Glendale' && r.tags.has('searched'))}));
+  console.log(JSON.stringify(l.rows.slice(0, 3)), JSON.stringify(after));
+  ok('× takes a place out of the history: gone from Recent and from Places, the list stays open', l.shown && !l.rows.some(r => /Glendale/.test(r)) && /Pasadena/.test(l.rows[0]) && /Burbank/.test(l.rows[1]) && !after.lib && after.focus);
+  // a pinned place leaves Recent only, keeps its pin, and comes back when you go there again
+  await pg.evaluate(() => { const list = store.get('places', []); list.find(e => e.name === 'Burbank').kinds = ['searched', 'pin']; list.find(e => e.name === 'Burbank').pinned = true; store.set('places', list); });
+  await pg.fill('#placeInput', 'a'); await pg.fill('#placeInput', ''); await pg.waitForTimeout(150);
+  const bi = await pg.evaluate(() => SUG.list.findIndex(x => x.name === 'Burbank'));
+  await pg.click(`#goSug [data-sug-x="${bi}"]`); await pg.waitForTimeout(200);
+  ok('…a pinned place leaves Recent but keeps its place and pin in Places', !(await list()).rows.some(r => /Burbank/.test(r)) && await pg.evaluate(() => libEntries().some(r => r.name === 'Burbank' && r.pinned)));
+  await pg.evaluate(() => { const list = store.get('places', []); list.find(e => e.name === 'Burbank').at = Date.now(); store.set('places', list); });
+  await pg.fill('#placeInput', 'a'); await pg.fill('#placeInput', ''); await pg.waitForTimeout(150);
+  ok('…and comes back once you go there again', /Burbank/.test((await list()).rows[0]));
+  await pg.evaluate(() => { const list = store.get('places', []).filter(e => !/^x/.test(e.id)); store.set('places', list); });
+  await pg.fill('#placeInput', 'a'); await pg.fill('#placeInput', ''); await pg.waitForTimeout(150);
   await pg.click('#goSug [data-sug="0"]'); await pg.waitForTimeout(1500);
-  ok('tapping one goes there (Pasadena)', await pg.evaluate(() => Math.abs(state.pos.lat - 34.1478) < 1e-3 && $('#goSug').hidden));
+  ok('tapping one goes there (Burbank)', await pg.evaluate(() => Math.abs(state.pos.lat - 34.1808) < 1e-3 && $('#goSug').hidden));
   await pg.evaluate(() => store.set('places', []));
   await pg.click('#placeInput'); await pg.waitForTimeout(200);
   ok('no recent places: no list', !(await list()).shown);

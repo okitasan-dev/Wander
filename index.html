@@ -48,7 +48,7 @@ svg{flex:none}
 /* map */
 #mapWrap{position:relative;display:none;border-bottom:1px solid var(--rule)}
 #mapWrap.show{display:block}
-#map{height:44vh;min-height:260px;z-index:1;background:var(--surface);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 3.50.1: a long press drops a pin, it doesn't select text */
+#map{height:44vh;min-height:260px;z-index:1;background:var(--surface);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 3.51.0: a long press drops a pin, it doesn't select text */
 #map :is(input,textarea){-webkit-user-select:text;user-select:text}
 .drop-d{color:var(--muted);font-size:13px}
 .drop-pin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--brass);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -537,6 +537,11 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .sug-n b{font-weight:700}
 .sug-t small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sug-busy{margin:6px 10px;font-size:13px;color:var(--muted)}
+.sug-row{display:flex;align-items:center;gap:2px}
+.sug-row .sug{flex:1;min-width:0}
+.sug-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center}
+#goSug .sug-x{box-shadow:none;border:0;background:none;padding:0;min-height:0}
+#goSug .sug-x:active{background:var(--surface)}
 .sug-head{margin:4px 10px 2px;font:600 11.5px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 #placeForm>button{color:var(--on-brass);background:var(--brass);border-radius:10px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
 #placeForm>button svg{width:20px;height:20px}
@@ -791,7 +796,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.50.1">
+<link rel="stylesheet" href="styles.css?v=3.51.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1057,7 +1062,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.50.1"></script>
+<script src="common.js?v=3.51.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1199,7 +1204,7 @@ async function loadOldMaps(){
   }
   state.oldMaps = OLDMAPS.get(k);
 }
-/* Wikipedia list articles found nearby (3.50.1): not places, so they're links on the first area card ("People from Glendale, California"). */
+/* Wikipedia list articles found nearby (3.51.0): not places, so they're links on the first area card ("People from Glendale, California"). */
 function listsHTML(){
   const ul = state.userLang, seen = new Set();
   const rows = [...state.items.values()].filter(it => it.list && (!state.pos || it.lat == null || hav(state.pos, it) <= 10000)).map(it => {
@@ -1418,7 +1423,7 @@ async function loadNearby(lat, lon, live = () => true){
       if(!it){ it = {key, qid, versions:{}, lat:p.coordinates[0].lat, lon:p.coordinates[0].lon, isNew: state.loads>0, addedAt:Date.now()}; state.items.set(key,it); added++; }
       it.versions[lang] = {title:p.title, extract:p.extract||'', url:p.fullurl};
       delete it.src;  // now backed by a Wikipedia article
-      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.50.1: a list article is not a place
+      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.51.0: a list article is not a place
       if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
       const ll = (p.langlinks||[]).find(x=>x.lang===ul);
       if(lang!==ul && ll) it.userTitle = ll.title || ll['*'];
@@ -2587,7 +2592,7 @@ function matchPhotos(){
    here, or a historic building or landmark (chainKeep). Checked as Wikipedia cards arrive (chainCheck), so they never show,
    and again for every other card in loadFacts. it.chain marks a skipped card. */
 const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q18608583 wd:Q157031 wd:Q13406463';   // chain, law enforcement agency, sports team, sports club, recurring sporting event, foundation, Wikimedia list article (and every subclass)
-/* 3.50.1: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
+/* 3.51.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
    out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
    instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
 const LIST_TITLE = /^(lists? of |liste (der|des|de|di|von|over) |lista (de|di|dos|das) |lijst van |список )|一覧$|列表$|목록$/i;
@@ -2762,7 +2767,7 @@ function startGPS(){
   if(!('geolocation' in navigator)){ setStatus('This browser has no location access. Type a place in the Go box instead.'); return; }
   if(!window.isSecureContext){ setStatus('GPS needs the page to be opened over https://. Type a place in the Go box instead, or host the file (see notes).'); $('#placeInput').focus(); return; }
   stopGPS(); state.manual=false; state.remote=false; updateExplore();
-  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.50.1: after exploring and panning, follow was left off)
+  M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';   // the map comes back to you with the dot (3.51.0: after exploring and panning, follow was left off)
   setStatus('<span class="spin"></span>Getting your location…');
   state.watchId = navigator.geolocation.watchPosition(
     p => onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
@@ -2867,7 +2872,7 @@ function dropPin(ll){
    "Add it to my map" pastes it in as an AI guide place (importGuide). Photo & ask takes a picture (a sign at the gate reads
    best) and hands it with the question to the phone's share sheet, to pick ChatGPT or Claude. */
 const SPOT_R = 70;
-// 3.50.1: an optional question of your own (empty: What's here? as before)
+// 3.51.0: an optional question of your own (empty: What's here? as before)
 const SPOT_Q = `<input class="spot-q" type="text" enterkeyhint="done" autocomplete="off" placeholder="Ask something (optional)" aria-label="Your question about here (optional)">`;
 async function spotInfo(lat, lon){
   const out = {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []};
@@ -2904,7 +2909,7 @@ function spotPrompt(s, ai, photo, q){
   const style = ai === 'gpt' ? 'Where you can, show photos and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.';
   const where = `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.`;
   const marks = near.length ? `The map marks these within ${SPOT_R} m: ${near.join('; ')}.\n` : '';
-  // 3.50.1 (the owner): an optional question of your own leads, about this spot or the wider area; the spot is its context
+  // 3.51.0 (the owner): an optional question of your own leads, about this spot or the wider area; the spot is its context
   q = (q || '').trim();
   if(q) return `${where}
 My question: ${q}
@@ -2944,7 +2949,7 @@ function spotWire(el, lat, lon){
   if(tg) tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
     fit(); if(open) lookup(); });
   else lookup();   // the dock's What's here? pop-up: open as it appears
-  const pending = () => { store.set('spotPending', Date.now()); store.set('spotAt', {lat, lon}); };   // 3.50.1: where it was asked, for the answer's pin
+  const pending = () => { store.set('spotPending', Date.now()); store.set('spotAt', {lat, lon}); };   // 3.51.0: where it was asked, for the answer's pin
   el.querySelectorAll('.spot-ai').forEach(a => { a.addEventListener('pointerdown', set); a.addEventListener('click', () => { set(); pending(); }); });
   const input = el.querySelector('input[type=file]'), shot = el.querySelector('.spot-shot');
   el.querySelector('.spot-photo').onclick = () => { input.value = ''; input.click(); };
@@ -3003,7 +3008,7 @@ $('#spotPaste').onclick = async () => {
     setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
   }catch(e){ say('Tap Copy on the code block at the end of the answer first.'); }
 };
-/* 3.50.1 (the owner: a temple identified from a dropped pin near Yokosuka landed a distance away): an answer to What's here?
+/* 3.51.0 (the owner: a temple identified from a dropped pin near Yokosuka landed a distance away): an answer to What's here?
    goes on the spot you asked about, as you put the pin on the thing itself. The AI's coordinates are often off, and the
    address lookup that follows (geocodeGuide) can land on the middle of a whole chōme. Kept where the AI put it only when
    it says the place is somewhere else ("atSpot": false), or, saying nothing, puts it over 500 m away; within 40 m of the
@@ -3829,7 +3834,7 @@ async function geocodeGuide(id){
     };
     for(const p of todo){
       note(`Checking addresses ${++i}/${todo.length}…`);
-      const precise = (p.confidence === 'high' && hasPos(p) && /coordinat|marker|hmdb|gps|survey/i.test(p.located || '')) || (hasPos(p) && /^Placed at your pin\./.test(p.located || ''));   // 3.50.1: your own pin stands
+      const precise = (p.confidence === 'high' && hasPos(p) && /coordinat|marker|hmdb|gps|survey/i.test(p.located || '')) || (hasPos(p) && /^Placed at your pin\./.test(p.located || ''));   // 3.51.0: your own pin stands
       if(precise){ updates.set(p.name, {geocoded: 'kept'}); continue; }
       let hit = null;
       try{
@@ -4994,7 +4999,7 @@ $('#bkFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.
 bkNote();
 
 // The map shows where you're exploring when it isn't where you are
-// 3.50.1 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
+// 3.51.0 (the owner): the "Exploring … · Back to me" bar over the map is gone; while you explore a spot, GPS is off, and the dock's
 // GPS button brings you back (it stops the search and starts GPS, as Back to me did). Kept as a no-op for the code that calls it.
 function updateExplore(){}
 
@@ -5098,10 +5103,17 @@ function sugShow(q, mine, found, busy, head){
   SUG.active = -1;
   if(!SUG.list.length && !busy){ b.hidden = true; b.innerHTML = ''; $('#placeInput').removeAttribute('aria-activedescendant'); return; }
   const hl = t => { const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
-  b.innerHTML = (head ? `<p class="sug-head">${esc(head)}</p>` : '') + SUG.list.map((x, i) => `<button type="button" class="sug${x.mine ? ' mine' : ''}" role="option" id="sug${i}" data-sug="${i}">`
-      + `<span class="sug-i">${x.mine ? SUG_MINE : SUG_PIN}</span><span class="sug-t"><span class="sug-n">${hl(x.name)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`).join('')
+  const recent = !q && !!head;   // 3.51.0: Recent rows can be taken out of the history
+  b.innerHTML = (head ? `<p class="sug-head">${esc(head)}</p>` : '') + SUG.list.map((x, i) => { const row = `<button type="button" class="sug${x.mine ? ' mine' : ''}" role="option" id="sug${i}" data-sug="${i}">`
+      + `<span class="sug-i">${x.mine ? SUG_MINE : SUG_PIN}</span><span class="sug-t"><span class="sug-n">${hl(x.name)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></button>`;
+      return recent ? `<div class="sug-row">${row}<button type="button" class="sug-x" data-sug-x="${i}" aria-label="Remove ${esc(x.name)} from history">${LIB_X}</button></div>` : row; }).join('')
     + (busy && !found.length ? '<p class="sug-busy">Looking…</p>' : '');
   b.hidden = false;
+  // Recent: 3 rows in view and the top of the 4th, so it shows there is more to scroll to
+  b.style.maxHeight = '';
+  const rows = b.querySelectorAll('.sug-row');
+  if(recent && rows.length > 3){ const bt = b.getBoundingClientRect().top, r4 = rows[3].getBoundingClientRect();
+    if(r4.height) b.style.maxHeight = Math.round(r4.top - bt + r4.height * .45) + 'px'; }
 }
 function sugUpdate(){
   const q = $('#placeInput').value.trim(), seq = ++SUG.seq;
@@ -5126,8 +5138,21 @@ function sugUpdate(){
 }
 /* 3.42.2 (the owner's request): the 3 places you went to most recently, shown as soon as the empty Go box opens (searched,
    been to, saved, AI guide areas; not the samples, and not where you are now) */
+/* 3.51.0 (the owner's request): up to SUG_RECENT of them, 3 in view and the rest a scroll away, each with × to take it out of the
+   history: a searched or visited place leaves Places too (as Places' own ×); one kept for another reason (pinned, saved offline,
+   an AI guide's area) only leaves Recent, until you go there again (wander.recentHide: id → when it was hidden for). */
+const SUG_RECENT = 15;
 function sugRecent(){
-  return libEntries().filter(r => r.at > 0 && r.name && !(state.pos && metres(r, state.pos) <= LIB_NEAR)).sort((a, b) => b.at - a.at).slice(0, 3);
+  const hide = store.get('recentHide', {});
+  return libEntries().filter(r => r.at > 0 && r.name && !(hide[r.id] >= r.at) && !(state.pos && metres(r, state.pos) <= LIB_NEAR)).sort((a, b) => b.at - a.at).slice(0, SUG_RECENT);
+}
+function sugForget(i){
+  const x = SUG.list[i], r = x && x.mine; if(!r) return;
+  const hide = store.get('recentHide', {}); hide[r.id] = r.at;
+  store.set('recentHide', Object.fromEntries(Object.entries(hide).sort((a, b) => b[1] - a[1]).slice(0, 100)));
+  if(r.saved && libLoad().some(e => e.id === r.saved && e.kinds.some(k => k !== 'pin'))) libRemove(r);
+  const b = sugBox(), top = b.scrollTop; sugUpdate(); b.scrollTop = top;
+  if(b.hidden) $('#placeInput').focus();
 }
 function sugPick(i){
   const x = SUG.list[i]; if(!x) return false;
@@ -5153,7 +5178,7 @@ $('#placeInput').addEventListener('keydown', e => {
   else if(e.key === 'Enter' && SUG.active >= 0){ e.preventDefault(); sugPick(SUG.active); }
 });
 sugBox().addEventListener('pointerdown', e => e.preventDefault());   // keep the field focused, so the tap lands on the row
-sugBox().addEventListener('click', e => { const r = e.target.closest('[data-sug]'); if(r) sugPick(+r.dataset.sug); });
+sugBox().addEventListener('click', e => { const x = e.target.closest('[data-sug-x]'); if(x){ sugForget(+x.dataset.sugX); return; } const r = e.target.closest('[data-sug]'); if(r) sugPick(+r.dataset.sug); });
 $('#placeForm').addEventListener('submit', () => { clearTimeout(SUG.timer); if(SUG.ctl) SUG.ctl.abort(); SUG.seq++; sugBox().hidden = true; }, true);
 // Reopening: show what Wander last showed, then bring it up to date
 if(restoreSession()){
