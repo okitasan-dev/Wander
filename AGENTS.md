@@ -1,0 +1,34 @@
+# Working together on Wander
+
+Claude and Codex share these rules. Read the relevant sections of [CLAUDE.md](CLAUDE.md) for the file map, design decisions, data sources and test guide. Keep those details there and update shared working rules here.
+
+## Before editing
+
+1. Check git status and preserve existing work. Use your own checkout or isolated session. Start new work from current origin/main on a separate branch such as claude/map-filters or codex/map-tests. A dedicated session branch is fine.
+2. Check [TASKS.md](TASKS.md), open pull requests and the owner's latest assignments. A branch-local edit is invisible to the other agent until shared. If you cannot see current assignments, say so and confirm any likely overlap with the owner.
+3. Agree on one editor per area. Identify specific functions or sections in index.html and styles.css. If work overlaps, let one agent edit while the other reviews or writes separate tests. Review requests are read-only unless the owner asks for edits.
+
+## Before handing off
+
+- Review the diff. Avoid unrelated formatting. Run node tests/syntax.test.js first for app changes, then the relevant tests in CLAUDE.md. Check completion, FAIL lines and page errors. Report skipped and blocked checks separately.
+- Use a pull request for main. Never push directly to main or merge without explicit owner approval. Share the branch, commit, affected areas, checks and remaining work. If you cannot publish a branch, give the owner a local handoff.
+- Merge overlapping changes one at a time. The agent preparing the next app change for merge must first integrate the latest main, preserve both sets of edits, choose the next version, and retest the combined result. Coordinate version edits with the other agent. Documentation-only changes leave the app version alone.
+- Record released changes once in [CHANGELOG.md](CHANGELOG.md). Keep secrets and private locations out of all shared notes.
+
+## Project rules
+
+- **Bump the version on every app change.** Use major.minor.patch for big / medium / small changes. The version lives in these places, all of which must match:
+  - `common.js`: `const WANDER_VERSION = 'x.y.z'` (shown in the footer)
+  - `index.html`: `<script src="common.js?v=x.y.z">` and `<link href="styles.css?v=x.y.z">`
+  - `place.html`: `<script src="common.js?v=x.y.z">` and `<link href="styles.css?v=x.y.z">`
+  - `sw.js`: `const APP = 'wander-app-vx.y.z'` (a new cache name makes phones fetch the update)
+
+  Quick way (touches only those four spots, not the version notes in code comments, which a plain `s/OLD/NEW/` used to rewrite): `sed -i -E 's/(\?v=|WANDER_VERSION = .|wander-app-v)OLD/\1NEW/g' index.html place.html common.js sw.js` (dots in OLD as `\.`).
+- **Credit every new data source** in the footer in `index.html`. Nature-only credits go in the `.nat-only` span.
+- **Use as many quality sources as possible**, as long as they don't hurt speed. Merge sources rather than replacing them: the same place or species from two sources becomes one entry.
+- **Write for the owner in plain language,** and test before pushing (see Testing).
+- **AI prompts: a personal project, worded plainly** (3.57.1, the owner). Wander is the owner's own app for personal interest and research. The prompts don't call it an app or explain why the owner wants the results (no "for my app", "for my own use", "kept quiet about"): they ask for data "I can load into my map" and head lists "What I already have". Keep what shapes the answer (the museum exhibit, the trip-planning page, what to look for), where to search (local sources and languages, enthusiasts' pages) and the data format; leave out explanations that change nothing, or turn them into plain instructions. Keep the History prompt's sensitive-site guidance. 3.57.2 trimmed every prompt this way (no "I use it to place the pin", "so I can tell whose writing is whose", "so be honest"; the earlier-guides heading is "ALSO ALREADY HAVE").
+
+## Secrets
+
+**Never commit a key** (eBird or any other). Keys live only in the app's Settings on the owner's phone (`localStorage` `wander.ebirdKey`). The repo is public. The eBird test reads `WANDER_EBIRD_KEY` from the environment and skips itself without it.
