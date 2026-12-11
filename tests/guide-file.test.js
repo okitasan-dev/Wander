@@ -23,12 +23,12 @@ const P = (name, i) => ({name, kind: 'Building', lat: 34.1817 + i * .0005, lon: 
 
   // Parts to paste is the default, as before
   let t = await prompt();
-  ok('Reply as starts on "Parts to paste"', await pg.$eval('input[name="gReply"][value="parts"]', r => r.checked) && /Send it in parts/.test(t) && !/wander\.json/.test(t));
+  ok('Reply as starts on "Parts to paste"', await pg.$eval('input[name="gReply"][value="parts"]', r => r.checked) && /sent in parts:/.test(t) && !/wander\.json/.test(t));
 
   // File to download
   await pg.click('label:has(input[name="gReply"][value="file"])'); await pg.waitForTimeout(200); t = await prompt();
   console.log((t.match(/as one file to download[\s\S]*?The file has exactly this shape/) || [''])[0]);
-  ok('File to download: the prompt asks for one wander.json with a download link, not code blocks', /use your code tool \(Python\) to write everything into one UTF-8 file named wander\.json, and give me its download link\. Do not paste the JSON into the chat/.test(t) && !/Send it in parts/.test(t));
+  ok('File to download: the prompt asks for one wander.json with a download link, not code blocks', /use your code tool \(Python\) to write everything into one UTF-8 file named wander\.json, and give me its download link\. Do not paste the JSON into the chat/.test(t) && !/sent in parts:/.test(t));
   ok('…built in steps and checked with json.load', /several steps/.test(t) && /json\.load/.test(t));
   ok('…one object holding everything, with the full schema', /"part":1, "parts":1, the full area and every place/.test(t) && /\{"wander":1,"by":"…","part":1,"parts":1/.test(t));
   ok('…and falls back to parts of 8 where files can\'t be made', /If you cannot make files[^\n]*8 places per reply[^\n]*Send any message \(even just "\."\) for part N of M/.test(t));
@@ -67,6 +67,6 @@ const P = (name, i) => ({name, kind: 'Building', lat: 34.1817 + i * .0005, lon: 
 
   // back to parts
   await pg.click('label:has(input[name="gReply"][value="parts"])'); await pg.waitForTimeout(200);
-  ok('switching back gives the parts prompt again', /Send it in parts/.test(await prompt()) && !/wander\.json/.test(await prompt()));
+  ok('switching back gives the parts prompt again', /sent in parts:/.test(await prompt()) && !/wander\.json/.test(await prompt()));
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);
 })();
