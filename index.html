@@ -166,9 +166,11 @@ svg{flex:none}
 /* hot springs and fishing: their own pins, chips and list */
 .lg.spring{background:#E0703A}
 .lg.fish{background:#2F7FB8}
+.lg.swim{background:#0E9C9C}
 .fpin{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;box-shadow:0 0 0 2px var(--surface),0 2px 6px rgba(0,0,0,.35)}
 .fpin.spring{background:#E0703A}
 .fpin.fish{background:#2F7FB8}
+.fpin.swim{background:#0E9C9C}
 .fpin.dev{background:var(--surface);color:#E0703A;box-shadow:inset 0 0 0 2.5px #E0703A,0 0 0 2px var(--surface),0 2px 6px rgba(0,0,0,.35)}
 .fpin.inferred{opacity:.8}
 .farhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 20px 4px}
@@ -180,6 +182,11 @@ svg{flex:none}
 .card.far h3 .fi{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;margin-right:9px;flex:none;color:#fff;vertical-align:2px}
 .card.far h3 .fi.spring{background:#E0703A}
 .card.far h3 .fi.fish{background:#2F7FB8}
+.card.far h3 .fi.swim{background:#0E9C9C}
+.swflow{grid-column:1 / -1;margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.swflow b{display:inline;color:var(--ink);font-weight:600}
+.swflow.high b{color:#C4321F}
+.tag.high{background:#C4321F;color:#fff}
 .card.far h3 .fi.dev{background:none;color:#E0703A;box-shadow:inset 0 0 0 2px #E0703A}
 .card.far h3{font-size:19px}
 .tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;background:var(--brass-soft);color:var(--brass)}
@@ -832,7 +839,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.56.0">
+<link rel="stylesheet" href="styles.css?v=3.57.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -883,7 +890,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <button type="button" data-layer="geo" aria-pressed="false"><i class="sw-geo"></i>Geology</button>
       <button type="button" data-layer="old" aria-pressed="false"><i class="sw-old"></i>Old map</button>
     </div>
-    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
+    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="swim" aria-pressed="true" hidden><i class="lg swim"></i><span class="lg-t">Swimming holes</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
   </div>
   <section id="areaWrap"></section>
   <section id="listWrap">
@@ -897,7 +904,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <footer>
   Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). US listings link to the National Park Service's <a href="https://www.nps.gov/subjects/nationalregister/">National Register of Historic Places</a>; fire-insurance maps from the <a href="https://www.loc.gov/collections/sanborn-maps/">Library of Congress</a>. Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
-  <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes and watersheds from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
+  <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes, watersheds and stream flows (<a href="https://waterdata.usgs.gov/">USGS Water Data</a>) from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
   <span class="ver" id="ver"></span>
 </footer>
 
@@ -1038,7 +1045,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="row nat-row"><span class="lbl">Guide</span><div class="seg">
       <label><input type="radio" name="gTopic" value="land" checked> Land &amp; life</label>
       <label><input type="radio" name="gTopic" value="springs"> Hot springs</label>
-      <label><input type="radio" name="gTopic" value="fishing"> Fishing</label></div></div>
+      <label><input type="radio" name="gTopic" value="fishing"> Fishing</label>
+      <label><input type="radio" name="gTopic" value="swimming"> Swimming holes</label></div></div>
     <div class="row" id="gFarRow" hidden><span class="lbl">Area</span><div class="seg">
       <label><input type="radio" name="gFar" value="16093"> 10 mi</label>
       <label><input type="radio" name="gFar" value="40234"> 25 mi</label>
@@ -1100,7 +1108,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.56.0"></script>
+<script src="common.js?v=3.57.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1966,11 +1974,14 @@ function skylineAhead(h){
   const seen = cone.filter(p => !cone.some(q => q !== p && q.d < p.d && Math.abs(relAngle(q.b, p.b)) < 3 && q.ang >= p.ang));
   return seen.sort((a, b) => b.ang - a.ang).slice(0, 3);
 }
-/* ---------- Excursions (Nature mode): hot springs and fishing spots within a wider radius ----------
+/* ---------- Excursions (Nature mode): hot springs, fishing spots and swimming holes within a wider radius ----------
    Live sources: NOAA's US Thermal Springs List (bundled), OpenStreetMap and Wikidata for springs; OpenStreetMap for
-   fishing spots, and the fish iNaturalist users have recorded. AI guides of their own add the lesser-known places. */
+   fishing spots, and the fish iNaturalist users have recorded; OpenStreetMap for swimming spots on creeks and rivers, with
+   today's flow from the nearest USGS gauge on the same water (3.57.0). AI guides of their own add the lesser-known places. */
+const FAR_TOPIC = {springs: 'spring', fishing: 'fish', swimming: 'swim'};   // a guide's topic → its Excursions section
 const FAR_ICON = {
   spring: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17.4 13.3A8.6 4.6 0 1 1 6.6 13.3"/><path d="M8.4 14.6c-2-1.8 1.4-3.3 0-5.3s1.2-3.2-.2-4.9"/><path d="M12 15c-2-1.9 1.5-3.5 0-5.6s1.4-3.4 0-5.6"/><path d="M15.6 14.6c-2-1.8 1.4-3.3 0-5.3s1.2-3.2-.2-4.9"/></svg>',   // ♨: steam rising from an open ring
+  swim: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="5.6" r="1.9"/><path d="M4.5 12.2l4.6-3.4 3.2 2.6 3.9-1.8"/><path d="M2.5 16.2c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 2.2 1.2"/><path d="M2.5 20.2c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 2.2 1.2"/></svg>',   // a swimmer over waves
   fish: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12c3.2-4.4 9.6-5.4 13.5-1.8L20.5 7v10L16 13.8C12.1 17.4 5.7 16.4 2.5 12Z"/><circle cx="7.5" cy="11.3" r=".6" fill="currentColor"/></svg>'};
 let noaaSprings = null;
 async function loadNoaaSprings(){
@@ -2059,6 +2070,95 @@ async function loadFarFishing(lat, lon, R){
       facts: [water, t.fishing && t.fishing !== 'yes' ? cap(t.fishing) : '', t.fee === 'yes' ? 'Fee' : ''].filter(Boolean)}; }).filter(Boolean);
   return dedupeFar(out);
 }
+/* 3.57.0 Swimming holes (the owner: creek pools and the stretches of rivers people swim in, not lakes or big ponds). OpenStreetMap
+   marks some as swimming areas or bathing places; only those on or by a stream or river are kept (with its name, and a waterfall
+   nearby when there is one), and none in a lake, reservoir or pond. The AI guide (Guide: Swimming holes) finds the rest. */
+const NOT_SWIM = /\b(lake|lac|reservoir|pond|lagoon|beach|ocean|sea|bay|pool complex|aquatic|lido|water ?park)\b/i;
+async function loadFarSwim(lat, lon, R){
+  const A = `(around:${R},${lat},${lon})`;
+  const q = `[out:json][timeout:30];(nwr${A}[leisure=swimming_area];nwr${A}[leisure=bathing_place];nwr${A}[natural=water][sport=swimming];nwr${A}[waterway][swimming~"^(yes|designated)$"];)->.c;`
+    + `foreach.c->.s(.s out center tags;way(around.s:80)[waterway~"^(river|stream)$"];out tags 2;node(around.s:200)[waterway=waterfall];out tags 1;);`;
+  let els = [];
+  for(const base of OVERPASS){ try{ els = (await fetchJSON(base + '?data=' + encodeURIComponent(q), 35000)).elements || []; break; }catch(e){} }
+  const out = []; let cur = null;
+  const isSpot = t => t.leisure === 'swimming_area' || t.leisure === 'bathing_place' || t.sport === 'swimming' || /^(yes|designated)$/.test(t.swimming || '');
+  for(const e of els){   // each spot comes first, then the streams and waterfalls near it
+    const t = e.tags || {};
+    if(isSpot(t)){ const la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon; cur = null; if(la == null) continue;
+      cur = {key: `far:osm:${e.type}/${e.id}`, topic: 'swim', name: t['name:' + state.userLang] || t.name || '', lat: la, lon: lo, src: 'OpenStreetMap', developed: null,
+        url: `https://www.openstreetmap.org/${e.type}/${e.id}`, _t: t, creek: !!t.waterway || /^(river|stream|rapids|canal)$/.test(t.water || ''), water: t.waterway ? t.name || '' : '', fall: false,
+        facts: [t.access === 'private' ? 'Private' : '', t.fee === 'yes' ? 'Fee' : '', t.lifeguard === 'yes' ? 'Lifeguard' : ''].filter(Boolean)};
+      out.push(cur); continue; }
+    if(!cur) continue;
+    if(t.waterway === 'waterfall') cur.fall = t.name || true;
+    else if(/^(river|stream)$/.test(t.waterway || '')){ cur.creek = true; if(!cur.water && t.name) cur.water = t.name; }
+  }
+  return dedupeFar(out.filter(x => x.creek && !(x._t.natural === 'water' && /lake|reservoir|pond|basin|lagoon|oxbow/.test(x._t.water || '')) && !NOT_SWIM.test(x.name)).map(x => {
+    const {_t, creek, fall, ...y} = x;
+    if(!y.name) y.name = y.water ? `Swimming spot on ${y.water}` : 'Swimming spot';
+    y.facts = [y.water && !y.name.includes(y.water) ? y.water : '', fall ? (fall === true ? 'Waterfall nearby' : `Near ${fall}`) : '', ...y.facts].filter(Boolean);
+    return y; }));
+}
+/* Today's flow at the nearest USGS stream gauge on the same creek or river (US), against the usual flow for this day of the year
+   (the gauge's long-term daily median). Only a gauge whose stream name is the spot's water is used: the wrong creek's flow
+   would mislead. One request for the gauges of the area; the medians for the gauges in use, in one more. */
+const USGS_AB = {C: 'Creek', CR: 'Creek', CK: 'Creek', R: 'River', RV: 'River', NR: 'near', AB: 'above', ABV: 'above', BL: 'below', BLW: 'below', AT: 'at',
+  NF: 'North Fork', SF: 'South Fork', EF: 'East Fork', WF: 'West Fork', MF: 'Middle Fork', FK: 'Fork', TRIB: 'tributary', BR: 'Branch', BK: 'Brook', CYN: 'Canyon', CN: 'Canyon', RES: 'Reservoir', SPGS: 'Springs', MTN: 'Mountain'};
+function gaugeTitle(n){
+  const w = String(n || '').replace(/\s+[A-Z]{2}$/, '').replace(/\s*\(.*?\)\s*/g, ' ').trim().split(/\s+/);
+  return w.map(x => USGS_AB[x] || (x.charAt(0) + x.slice(1).toLowerCase())).join(' ').replace(/^./, c => c.toUpperCase());
+}
+const waterWords = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, ' ').split(/\s+/)
+  .filter(w => w && !/^(creek|river|the|of|branch|brook|stream|rio)$/.test(w)).sort().join(' ');
+function swimWater(it){   // the creek or river a swimming spot is on
+  const a = it.ai || {};
+  if(it.water) return it.water; if(a.water) return a.water;
+  const m = /\b((?:North |South |East |West |Middle )?(?:Fork )?[A-Z][\w'’.-]*(?: [A-Z][\w'’.-]*)? (?:Creek|River|Fork|Brook|Run|Kill))\b/.exec([it.name, a.kind, a.summary].join(' · '));
+  return m ? m[1] : '';
+}
+async function loadSwimGauges(lat, lon, R){
+  if(state.cc !== 'us') return null;
+  const dLat = Math.min(R / 111000, 1.6), dLon = Math.min(R / (111000 * Math.cos(lat * Math.PI / 180)), 2.4), f = n => n.toFixed(3);   // the gauge service takes a box of at most 25 square degrees
+  const d = await fetchJSON(`https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=${f(lon - dLon)},${f(lat - dLat)},${f(lon + dLon)},${f(lat + dLat)}&parameterCd=00060,00010&siteType=ST&siteStatus=active`, 20000);
+  const by = new Map(), fresh = t => Date.now() - Date.parse(t) < 3 * 864e5;
+  for(const ts of (d.value || {}).timeSeries || []){
+    const si = ts.sourceInfo || {}, site = ((si.siteCode || [])[0] || {}).value, g = (si.geoLocation || {}).geogLocation || {}, code = (((ts.variable || {}).variableCode || [])[0] || {}).value;
+    const v = (((ts.values || [])[0] || {}).value || []).slice(-1)[0]; if(!site || g.latitude == null) continue;
+    let x = by.get(site); if(!x){ x = {site, name: gaugeTitle(si.siteName), lat: +g.latitude, lon: +g.longitude}; x.stream = x.name.split(/\s(?:near|above|below|at)\s/)[0]; x.ww = waterWords(x.stream); by.set(site, x); }
+    if(!v || !fresh(v.dateTime) || !isFinite(parseFloat(v.value)) || parseFloat(v.value) < 0) continue;
+    if(code === '00060'){ x.cfs = parseFloat(v.value); x.at = v.dateTime; }
+    if(code === '00010') x.tempF = Math.round(parseFloat(v.value) * 9 / 5 + 32);
+  }
+  return [...by.values()].filter(x => x.cfs != null);
+}
+const SWIM_MED = new Map();   // site → its median flow for today (null while asked, or when it has none)
+function gaugeFor(it){
+  const G = state.swimGauges; if(!G || !G.length) return null;
+  const ww = waterWords(swimWater(it)); if(!ww) return null;
+  let best = null, bd = 25000;
+  for(const g of G){ if(g.ww !== ww) continue; const d = hav(it, g); if(d < bd){ bd = d; best = g; } }
+  return best;
+}
+async function loadSwimMedians(sites){
+  sites = sites.filter(s => !SWIM_MED.has(s)).slice(0, 15); if(!sites.length) return;
+  sites.forEach(s => SWIM_MED.set(s, null));
+  const now = new Date(), mo = now.getMonth() + 1, dy = now.getDate();
+  try{
+    const r = await fetch(`https://waterservices.usgs.gov/nwis/stat/?format=rdb&sites=${sites.join(',')}&statReportType=daily&statTypeCd=p50&parameterCd=00060`);
+    const txt = await r.text(), rows = txt.split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split('\t')), head = rows[0] || [];
+    const iS = head.indexOf('site_no'), iM = head.indexOf('month_nu'), iD = head.indexOf('day_nu'), iP = head.indexOf('p50_va');
+    for(const c of rows.slice(2)) if(+c[iM] === mo && +c[iD] === dy && c[iP] !== '' && isFinite(+c[iP])) SWIM_MED.set(c[iS], +c[iP]);
+  }catch(e){}
+  render();
+}
+function flowHTML(it){
+  const g = gaugeFor(it); if(!g) return '';
+  const med = SWIM_MED.get(g.site), r = med ? g.cfs / med : null, day = new Date().toLocaleDateString(state.userLang, {month: 'short', day: 'numeric'});
+  const lvl = med === 0 ? (g.cfs > 0 ? 'running, though usually dry today' : 'dry, as usual today') : r == null ? '' : r < .5 ? 'lower than usual' : r <= 1.6 ? 'about usual' : r <= 3 ? 'higher than usual' : 'much higher than usual';
+  const cfs = g.cfs < 10 ? g.cfs.toFixed(1).replace(/\.0$/, '') : Math.round(g.cfs).toLocaleString();
+  return `<p class="swflow${r != null && r > 3 ? ' high' : ''}"><b>Flow today ${cfs} cfs</b>${lvl ? ` · ${esc(lvl)}${med ? ` for ${esc(day)} (usually ${med < 10 ? med : Math.round(med).toLocaleString()} cfs)` : ''}${r != null && r > 3 ? ': take care' : ''}` : ''}${g.tempF != null ? ` · water ${g.tempF}°F` : ''} · <a target="_blank" rel="noopener" href="https://waterdata.usgs.gov/monitoring-location/${esc(g.site)}/">USGS gauge: ${esc(g.name)}</a>${hav(it, g) > 1500 ? ` (${esc(fmtDist(hav(it, g)))} away)` : ''}</p>`;
+}
+const highWater = it => { const g = gaugeFor(it), m = g && SWIM_MED.get(g.site); return !!(m && g.cfs / m > 3); };
 async function loadFarFish(lat, lon, R){   // fish species recorded in the area (iNaturalist, ray-finned fishes)
   const d = await inatJSON('https://api.inaturalist.org/v1/observations/species_counts?' + new URLSearchParams({lat: lat.toFixed(3), lng: lon.toFixed(3), radius: (R / 1000).toFixed(0),
     verifiable: 'true', taxon_id: '47178', per_page: '12', locale: state.userLang}), 15000);
@@ -2081,11 +2181,12 @@ async function loadFar(lat, lon, live = () => true){
   const R = state.farRadius, at = state.farAt;
   if(at && at.r === R && hav(at, {lat, lon}) < R * .2) return;   // still near where they were looked up
   state.farAt = {lat, lon, r: R};
-  const [sp, fi, fish] = await Promise.allSettled([loadFarSprings(lat, lon, R), loadFarFishing(lat, lon, R), loadFarFish(lat, lon, R)]);
+  const [sp, fi, fish, sw, gg] = await Promise.allSettled([loadFarSprings(lat, lon, R), loadFarFishing(lat, lon, R), loadFarFish(lat, lon, R), loadFarSwim(lat, lon, R), loadSwimGauges(lat, lon, R)]);
   if(!live() || state.mode !== 'nature'){ state.farAt = null; return; }
   for(const k of [...state.far.keys()]) if(!state.far.get(k).ai || state.far.get(k).src !== 'AI guide') state.far.delete(k);
-  for(const r of [sp, fi]) if(r.status === 'fulfilled') r.value.forEach(x => state.far.set(x.key, x));
+  for(const r of [sp, fi, sw]) if(r.status === 'fulfilled') r.value.forEach(x => state.far.set(x.key, x));
   state.farFish = fish.status === 'fulfilled' ? fish.value : null;
+  state.swimGauges = gg.status === 'fulfilled' ? gg.value : null;
   render();
 }
 // iNaturalist asks apps to go gently: at most three requests at a time, a little apart
@@ -3364,12 +3465,12 @@ document.addEventListener('click', e => { if(!$('#layerMenu').hidden && !e.targe
    Everything else (GPS, map, radius, Look, Places) is shared. */
 const MODES = {
   history: {hero: 'Explore the history around you.', areaHead: 'About this area', theme: ['#E6E9E4', '#0C2123'],
-    legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing'},
+    legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes'},
     names: {wiki: 'Wikipedia', osm: 'plaques and landmarks', wd: 'heritage and archaeological sites', voy: 'Wikivoyage sights', ai: 'AI guide places'},
     srcs: ['Street plaques and landmarks', 'Heritage registers and archaeological sites'], checking: 'Checking plaques and heritage registers…',
     empty: 'Nothing with a Wikipedia article within {r}. Try a bigger radius in Settings.'},
   nature: {hero: 'Explore the land around you.', areaHead: 'About this land', theme: ['#E9F2EA', '#122019'],
-    legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing'},
+    legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes'},
     names: {wiki: 'Wikipedia', osm: 'natural features', wd: 'Wikidata entries', voy: 'Wikivoyage outdoor listings', ebird: 'birding hotspots', nps: 'National Park Service places', ai: 'AI guide places'},
     srcs: ['Springs, peaks, trees and other features', 'Wikidata entries without an article'], reading: 'Reading the landscape…',
     checking: 'Checking maps and nature records…', empty: 'No natural features found within {r}. Try a bigger radius in Settings.'}
@@ -3679,9 +3780,10 @@ function applyFarGuides(guides){
   if(state.mode !== 'nature') return;
   for(const g of guides){
     if(!g.topic) continue;
-    const topic = g.topic === 'springs' ? 'spring' : 'fish';
+    const topic = FAR_TOPIC[g.topic] || 'fish';
     (g.places || []).forEach((p0, i) => {
       if(p0.lat == null || p0.lon == null) return;
+      if(topic === 'swim' && !p0.water && NOT_SWIM.test(`${p0.name} ${p0.kind || ''}`)) return;   // a lake or a beach the AI slipped in: swimming holes are running water
       const p = voiced(p0), live = [...state.far.values()].find(x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5)));
       if(live){ live.ai = p; if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
       const key = `far:guide:${g.id}:${i}`;
@@ -3883,13 +3985,15 @@ function guideKnown(mode, topic, reach){
 // Hot springs and fishing: a wider radius, and every kind of source, the obscure and the secret especially
 const FAR_HINTS = {
   springs: {us: 'NOAA\'s Thermal Springs List and USGS Professional Paper 492, state geological survey geothermal reports, national forest and BLM pages', jp: 'onsen databases and prefectural onsen lists, 野湯 (wild hot spring) blogs and maps', is: 'Icelandic lists of natural pools (heitar laugar)', nz: 'GNS Science geothermal data, regional council lists', ca: 'provincial geothermal and park pages'},
+  swimming: {us: 'swimmingholes.org, national forest, BLM and state park pages, Pacific Crest Trail and other long-trail notes and water reports, regional hiking guides', gb: 'wild swimming guides and maps (Wild Swimming, the Outdoor Swimming Society), Environment Agency bathing water sites', ie: 'wild swimming guides', fr: 'baignade en rivière and baignade sauvage guides, ARS bathing-water sites', de: 'Badestellen lists and Badegewässer data', jp: '川遊び (river play) spots, 沢登り (stream climbing) and 渓流 blogs with their photos and maps, prefectural river and park pages', au: 'swimming hole and waterhole guides, national park pages', nz: 'swimming spot guides, LAWA "Can I swim here?"', ca: 'swimming hole guides, provincial park pages', it: 'guide ai laghetti e alle pozze dei torrenti (fiumi balneabili)', es: 'pozas y piscinas naturales guides'},
   fishing: {us: 'the state fish and wildlife agency (stocking reports and schedules, access-point and boat-launch maps, lake and stream surveys), USGS stream gauges for flows', ca: 'provincial fish and wildlife stocking reports', gb: 'Environment Agency fisheries and fish-stocking data, Angling Trust and club waters', jp: '漁協 (fishing cooperative) pages, 管理釣り場 lists, local 釣果 reports, anglers\' own 渓流釣り (mountain-stream fishing) blogs and old personal sites with their spot maps', nz: 'Fish & Game regional pages'}
 };
 function farPrompt(topic, deep, radius){
-  const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, sp = topic === 'springs', mi = Math.round(radius / 1609.344);
+  const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, sp = topic === 'springs', sw = topic === 'swimming', mi = Math.round(radius / 1609.344);
   const locals = state.langs.filter(l => l !== ul).map(l => `${langName(l)} (${l})`), hint = (FAR_HINTS[topic] || {})[state.cc];
-  const known = farRows().filter(r => r.it.topic === (sp ? 'spring' : 'fish') && r.it.src !== 'AI guide').slice(0, 40)
-    .map(r => `${r.it.qid || '-'} | ${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)}${r.it.developed === true ? ' | developed' : ''}${r.it.tempF != null ? ` | ${r.it.tempF}°F` : ''}`);
+  const known = farRows().filter(r => r.it.topic === (FAR_TOPIC[topic] || 'fish') && r.it.src !== 'AI guide').slice(0, 40)
+    .map(r => `${r.it.qid || '-'} | ${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)}${r.it.developed === true ? ' | developed' : ''}${r.it.tempF != null ? ` | ${r.it.tempF}°F` : ''}${sw && swimWater(r.it) ? ` | on ${swimWater(r.it)}` : ''}`);
+  if(sw) return swimPrompt(deep, radius, mi, locals, hint, known);
   const fish = !sp && state.farFish && state.farFish.list.length ? `\nFish recorded in the area on iNaturalist: ${state.farFish.list.slice(0, 12).map(x => x.sci).join(', ')}.` : '';
   const schema = `{"wander":1,"mode":"nature","topic":"${topic}","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","developed":false,"lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…",${sp ? '"temperature":"…",' : '"species":"…","rules":"…",'}"access":"…","land":"…","season":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const what = sp ? 'hot springs' : 'freshwater fishing spots';
@@ -3912,6 +4016,30 @@ ${guideKnown('nature', topic, radius * 1.15)}
 REPLY
 ${replyRules(schema, ul)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's ${sp ? 'geothermal setting and soaking culture' : 'waters and fishing'}, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${sp ? '"Wild hot spring", "River-edge seep", "Hot pool", "Onsen" or "Developed hot springs resort"' : '"Trout stream", "Alpine lake", "Reservoir", "Urban pond", "River access" or "Spring creek"'}; ${sp ? 'temperature like "104°F (40°C)"' : 'species lists the main fish'}; located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can — I use it to place the pin when you have no coordinates. view is a public spot to see or reach it from when that differs from the place itself (a pull-out above a river pool, a lakeshore landing), with coordinates and a short note. notChecked says what has not been confirmed recently (for example "pool may be buried by the 2023 floods"; be honest about what comes only from old reports). Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+}
+// 3.57.0 swimming holes: only running water, a specific pool or a short stretch, never a lake or a whole river
+function swimPrompt(deep, radius, mi, locals, hint, known){
+  const p = state.pos, f = n => n.toFixed(5), ul = state.userLang;
+  const schema = `{"wander":1,"mode":"nature","topic":"swimming","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","water":"…","lat":0,"lon":0,"to":{"lat":0,"lon":0,"note":"…"},"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…","pool":"…","access":"…","land":"…","season":"…","flow":"…","rules":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
+  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the swimming holes within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data for my app, Wander. I want the well-known ones and, above all, the little-known ones people have kept quiet about: this is for my own use, and I will do my own research before going.
+
+WHAT COUNTS
+- Only swimming spots in running water: a pool in a creek or stream, a plunge pool below a waterfall, potholes or a slickrock pool, a deep bend or eddy of a river, or a short stretch (under about half a mile) that people report as good for a dip.
+- Not lakes, reservoirs, big ponds, ocean or bay beaches, pools, lidos or water parks. For a big river, don't give the whole river: give only the specific spots or stretches swimmers name.
+
+RESEARCH
+- Search widely and dig deep. Use swimming-hole guides and lists, hiking, backpacking and thru-hiking trail notes and blogs (long trails such as the Pacific Crest Trail: trail miles and water reports), trip reports and reviews on hiking sites, Reddit and other community threads, outdoor clubs, canyoneering and stream-climbing pages, swimmers' old personal websites, newspaper and magazine pieces, and maps people have published${hint ? ` (here: ${hint})` : ''}. Search in ${locals.length ? `${locals.join(' and ')} as well as English` : 'English and any local language'}, and favour native and local sources over national roundups.
+- ${deep ? 'Deep dive: use your deep research mode if you have one, up to about 40 searches, and cover 30–45 places.' : 'Keep it quick: about 15–20 searches, then stop. Cover the 15–25 best places, spread across the area.'}
+- For each spot: which creek or river it is on (water); what the pool is like (pool: depth, size, jumping rocks and their height, slabs or sand to sit on, shade, water clarity and how cold); its position, and for a stretch the other end too (to); how to get there (access: trailhead, trail and trail mile, including long-trail miles such as "PCT mile 308", hike length and climb, parking, any fee or permit); land status (land: national forest, park, private, tribal) and rules or closures (fire and seasonal closures, no-swimming zones); the best months (season); flows (flow: when it is too high and dangerous, when it dries up or turns stagnant, and any stream-gauge reading swimmers quote); crowds; and safety (high and fast water after rain or snowmelt, flash floods, cold-water shock, slippery rock, jumping hazards, logs and strainers, toxic algae advisories, bacteria after storms).
+- Say how precisely each spot's location is known and from what source (coordinates from a guide, a trail mile, a blog's map), and set confidence to match. Do not invent positions; where sources disagree, say so.
+- Every fact needs a source link.
+
+WHAT MY APP ALREADY KNOWS (id | name | lat, lon | notes) — enrich and correct these, and add the ones it is missing:
+${known.join('\n') || '(none yet)'}
+${guideKnown('nature', 'swimming', radius * 1.15)}
+REPLY
+${replyRules(schema, ul)}
+Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's creeks and rivers and where people swim, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as "Plunge pool", "Swimming hole", "River bend", "Potholes", "Slickrock pool" or "Creek stretch"; water is the creek or river's name as maps give it (for example "Deep Creek"); located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can — I use it to place the pin when you have no coordinates. view is the trailhead or parking spot to start from, with coordinates and a short note. to is the other end of a stretch (leave it out for a single pool), with a short note such as "the footbridge". notChecked says what has not been confirmed recently (for example "pool may have filled with sand after the 2023 floods"; be honest about what comes only from old reports). Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function guidePrompt(deep, radius){
   if(state.mode === 'nature') return naturePrompt(deep, radius);
@@ -3959,7 +4087,7 @@ function updateGuideSheet(){
   $('#gOpen').href = has ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : '#';
   $('#gOpenGpt').href = has ? 'https://chatgpt.com/?q=' + encodeURIComponent(prompt) : '#';
   const list = loadGuides().slice().reverse();
-  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
+  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.topic === 'swimming' ? 'Swimming holes · ' : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
       <span class="gacts">${(g.count||1) > 1 && g.latest ? `<button type="button" data-fresh="${esc(g.id)}">Start fresh</button>` : ''}<button type="button" data-rm="${esc(g.id)}">Remove</button></span></div>`).join('')
     + `<button type="button" class="gall" id="gRemoveAll">Remove all guides</button>` : '';
 }
@@ -3982,7 +4110,7 @@ function importGuide(text, opts = {}){
   for(const x of all){ r = addGuide(x); added += r.added; updated += r.updated; }
   const g = r.guide, cut = all.find(x => x.partial);
   const switched = (incoming.mode || 'history') !== state.mode;
-  if(incoming.topic) state.hiddenSrc.delete(incoming.topic === 'springs' ? 'spring' : 'fish');
+  if(incoming.topic) state.hiddenSrc.delete(FAR_TOPIC[incoming.topic] || 'fish');
   if(switched) setMode(incoming.mode || 'history'); else render();
   geocodeGuide(g.id);
   const head = (switched ? `Switched to ${incoming.mode === 'nature' ? 'Nature' : 'History'} mode for this guide. ` : '') + (cut ? `${cut.parts > 1 ? `Part ${cut.part} was` : 'The reply was'} cut off, so only the ${n(cut.places.length)} that arrived complete ${cut.places.length === 1 ? 'was' : 'were'} kept. ` : '');
@@ -4235,10 +4363,12 @@ const farShown = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r);
 function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
   const tag = (dev === true ? '<span class="tag dev">Developed</span>' : dev === false && it.topic === 'spring' ? '<span class="tag">Wild</span>' : '')
-    + (it.status === 'closed' ? '<span class="tag closed">Closed</span>' : it.status === 'historic' ? '<span class="tag">Historic site</span>' : '');
+    + (it.status === 'closed' ? '<span class="tag closed">Closed</span>' : it.status === 'historic' ? '<span class="tag">Historic site</span>' : '')
+    + (it.topic === 'swim' && highWater(it) ? '<span class="tag high">High water</span>' : '');
   const temp = it.tempF != null ? `${it.tempF}°F` : ai.temperature && ai.temperature.length <= 24 ? ai.temperature : '';
   const src = it.src === 'AI guide' ? 'AI guide' : it.src + (it.also && it.also.length ? ', ' + it.also.join(', ') : '') + (it.ai ? ' + AI guide' : '');
-  const details = [['Temperature', ai.temperature], ['Getting there', ai.access], ['Land', ai.land], ['Season', ai.season], ['Fish', ai.species], ['Rules', ai.rules], ['Safety', ai.safety]].filter(([, v]) => v);
+  const swim = it.topic === 'swim', to = swim && ai.to;
+  const details = [['Water', swim ? swimWater(it) : ''], ['The pool', ai.pool], ['Temperature', ai.temperature], ['Getting there', ai.access], ['Land', ai.land], ['Season', ai.season], ['Flows', ai.flow], ['Fish', ai.species], ['Rules', ai.rules], ['Safety', ai.safety]].filter(([, v]) => v);
   const facts = (it.facts || []).filter(f => f !== temp).map(f => `<span>${esc(f)}</span>`).join('');
   let actions = seenBtnHTML(it) + (it.ai ? `<button data-act="more" data-key="${k}" aria-expanded="${open}">${open ? 'Less' : 'More'}</button>` : '');
   if(M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
@@ -4249,12 +4379,17 @@ function farCardHTML(r){
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
     + (it.statusNote && !(it.summary || '').includes(it.statusNote.replace(/^Wikipedia: /, '').replace(/…$/, '')) ? `<p class="fnote">${esc(it.statusNote)}</p>` : '')   // the reason, unless the summary already says it
-    + (open ? (details.length ? `<dl class="fdl">${details.map(([l, v]) => `<dt>${l}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '') + guideHTML({...ai, summary: '', species: undefined}) : '')
+    + (swim ? flowHTML(it) : '')
+    + (open ? (details.length ? `<dl class="fdl">${details.map(([l, v]) => `<dt>${l}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '')
+      + (to ? `<p class="see"><b>A stretch</b>about ${esc(fmtDist(hav(it, to)))} long, from the pin to <a target="_blank" rel="noopener" href="${esc(mapsURL(to.lat, to.lon))}">${esc(to.note || 'its other end')}</a></p>` : '')
+      + guideHTML({...ai, summary: '', species: undefined}) : '')
     + `<div class="actions">${actions}</div></article>`;
 }
 function farHTML(rows){
   if(state.mode !== 'nature' || !state.pos) return '';
   const lbl = fmtDist(state.farRadius).replace('.0 ', ' '), ff = state.farFish;
+  const need = [...new Set(rows.filter(r => r.it.topic === 'swim').map(r => gaugeFor(r.it)).filter(g => g && !SWIM_MED.has(g.site)).map(g => g.site))];
+  if(need.length) setTimeout(() => loadSwimMedians(need), 0);   // the usual flow for today, for the gauges in use
   const sec = (topic, title, intro, extra) => {
     if(state.hiddenSrc.has(topic)) return '';
     const list = rows.filter(r => r.it.topic === topic), shown = list.filter(farShown), cut = state.farMore.has(topic) ? shown : shown.slice(0, 12);
@@ -4267,7 +4402,8 @@ function farHTML(rows){
   const filt = `<div class="farfilter">${[['all', 'All'], ['wild', 'Wild'], ['dev', 'Developed']].map(([v, l]) => `<button type="button" data-springf="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>`
     + `<div class="farfilter ftemp" aria-label="Water temperature">${[['all', 'Any temperature'], ['soak', 'Soakable 95–108°F'], ['hot', 'Too hot'], ['warm', 'Warm']].map(([v, l]) => `<button type="button" data-springt="${v}" aria-pressed="${tf === v}">${l}</button>`).join('')}</div>`;
   const fishIntro = ff && ff.list.length ? `<p class="fishlist">Fish recorded within ${esc(lbl)} on iNaturalist (${ff.total} species): ${ff.list.slice(0, 10).map(x => `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.name)}</a>`).join(', ')}</p>` : '';
-  return `<h2 class="band"><b>Excursions</b><span>within ${esc(lbl)}</span></h2>` + sec('spring', 'Hot springs', '', filt) + sec('fish', 'Fishing', fishIntro, '');
+  const swimIntro = `<p class="fishlist">Pools and stretches of creeks and rivers people swim in. Check the flow before you go: high water after rain or snowmelt is dangerous.</p>`;
+  return `<h2 class="band"><b>Excursions</b><span>within ${esc(lbl)}</span></h2>` + sec('spring', 'Hot springs', '', filt) + sec('fish', 'Fishing', fishIntro, '') + sec('swim', 'Swimming holes', swimIntro, '');
 }
 function updateFarPins(rows){
   if(!M.map) return;
@@ -4319,6 +4455,8 @@ const ASK_SHOW = {
     const pinsNear = o.pins ? ', the nearby places above' : '';
     // every country has its old enthusiasts' sites, so every kind of place asks for them (3.44.1, the owner)
     const own = who => `Look for ${who} own pages too: old personal sites, forums, club and society pages and blogs${o.langs ? `, in ${o.langs} as well` : ''}. If you can see the images on those pages, or your search turns up a fitting one, show their photos and maps (hand-drawn sketches too), credited and linked to the page.`;
+    if(o.kind === 'swim') return `Show it like a trip-planning page, ${rich}: photos of the pool and the way in; an interactive map from parking and the trailhead to the pool${pinsNear}, with walking distance and creek crossings; the nearest stream-flow gauge and what flows make it good or dangerous; recent trip reports in date order, so I can see whether floods or fires changed it; a month-by-month chart of the best times; ${tap}
+${own('swimmers\' and hikers\'')} If a map is only a picture you can't read, turn the directions in the text into pins on the interactive map, marked approximate.`;
     if(o.kind === 'spring' || o.kind === 'fish') return `Show it like a trip-planning page, ${rich}: ${o.kind === 'spring'
         ? 'photos of the pools and the way in; an interactive map from parking and the trailhead to the pools, with river crossings and walking distance; a table of the pools and their temperatures; recent trip reports in date order, so I can see whether floods, fires or closures changed it; a month-by-month chart of when it can be reached (snow, river levels)'
         : `photos of the fish here and how to tell them apart (wild or stocked, look-alikes); an interactive map of access points, parking and boat ramps${pinsNear}; a chart of stocking dates and the best months; the nearest river-flow gauge; a table linking the official rules page`}; ${tap}
@@ -4329,10 +4467,10 @@ ${own('local naturalists\' and birders\'')}`;
 ${own('local historians\' and enthusiasts\'')}`;
   },
   // 3.43.1 (the owner): Claude answers in plain text, no artifact (slow and costly for a quick look at one place)
-  claude: o => `Answer in plain text, without building an artifact. Link ${o.kind === 'spring' || o.kind === 'fish' ? `trip-report photos and maps (hand-drawn ones too), including those on ${o.kind === 'spring' ? 'soakers\'' : 'anglers\''} own sites, forums and blogs${o.langs ? ` in ${o.langs}` : ''},` : o.kind === 'nature' ? `photos of the species, old photographs and maps, and survey reports, including those on local naturalists' own sites, blogs and forums${o.langs ? ` in ${o.langs}` : ''},` : `archival photographs, old maps, newspaper clippings, documents and recordings, including those on local historians' and enthusiasts' own sites, blogs and forums${o.langs ? ` in ${o.langs}` : ''},`} straight to their pages so I can tap through to them. End with a few follow-up questions I could ask.`
+  claude: o => `Answer in plain text, without building an artifact. Link ${o.kind === 'spring' || o.kind === 'fish' || o.kind === 'swim' ? `trip-report photos and maps (hand-drawn ones too), including those on ${o.kind === 'spring' ? 'soakers\'' : o.kind === 'swim' ? 'swimmers\' and hikers\'' : 'anglers\''} own sites, forums and blogs${o.langs ? ` in ${o.langs}` : ''},` : o.kind === 'nature' ? `photos of the species, old photographs and maps, and survey reports, including those on local naturalists' own sites, blogs and forums${o.langs ? ` in ${o.langs}` : ''},` : `archival photographs, old maps, newspaper clippings, documents and recordings, including those on local historians' and enthusiasts' own sites, blogs and forums${o.langs ? ` in ${o.langs}` : ''},`} straight to their pages so I can tap through to them. End with a few follow-up questions I could ask.`
 };
 function askPrompt(it, ai = 'claude'){
-  const far = String(it.key || '').startsWith('far:'), spring = far && it.topic === 'spring', fish = far && it.topic === 'fish', nat = state.mode === 'nature';
+  const far = String(it.key || '').startsWith('far:'), spring = far && it.topic === 'spring', fish = far && it.topic === 'fish', swim = far && it.topic === 'swim', nat = state.mode === 'nature';
   const v = far ? null : bestVersion(it).v, name = far ? it.name : (v && v.title) || 'this place';
   const local = far ? '' : Object.entries(it.versions || {}).filter(([l, x]) => l !== state.userLang && x.title && x.title !== name).map(([l, x]) => `${x.title} (${langName(l)})`)[0] || '';
   const f = n => (+n).toFixed(5), ul = state.userLang;
@@ -4341,6 +4479,7 @@ function askPrompt(it, ai = 'claude'){
   const others = state.langs.filter(l => l !== ul).map(langName).join(' and ');
   const near = (state.nearby || []).filter(r => r.it !== it).slice(0, 6).map(r => { const t = (bestVersion(r.it).v || {}).title; return t ? `${t} (${(+r.it.lat).toFixed(4)}, ${(+r.it.lon).toFixed(4)})` : ''; }).filter(Boolean);   // with positions, for a map
   const ask = spring ? 'Tell me about this hot spring: water temperature and whether it is soakable, what is there, how to get there (road, 4WD, hike, trailhead), land status and permits, best season and conditions, and safety (scalding water, Naegleria fowleri, unstable ground). Say whether it is open or closed now, as far as recent sources show.'
+    : swim ? `Tell me about swimming here${swimWater(it) ? ` (on ${swimWater(it)})` : ''}: what the pool or stretch is like (depth, jumping rocks, slabs, shade, how cold), how to get there (trailhead, trail and trail mile, hike), land status and rules, the best months and flows (when it is dangerous, when it dries up), crowds, and safety (high water, flash floods, cold, slippery rock, toxic algae). Say whether anything has changed it lately (floods, fires, closures).`
     : fish ? 'Tell me about fishing here: the fish (native, wild or stocked, with stocking times where published), best seasons and times, how to fish it, access and parking, land status, and the official regulations page (link it rather than restating limits).'
     : nat ? 'Tell me about the natural history of this spot: what it is made of and how it formed, its water, plants and animals (native or introduced, and when to see them), how people have used and changed it, and exactly what to look for when I stand there.'
     : 'Tell me the history of this place: when and why it was made, who was involved, notable events and people tied to it, what came before it here (including Indigenous history, if any is tied to the spot), any folklore or legends (told as legend, kept apart from what is documented), and exactly what to look for when I stand there.';
@@ -4350,7 +4489,7 @@ ${known.length ? `What my app already knows: ${known.join('; ')}.
 ` : ''}${near.length ? `Nearby: ${near.join(', ')}.
 ` : ''}
 ${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}. Keep the writing to what a walker would want to read on the spot, about 300 words, in ${langName(ul)}.
-${(ASK_SHOW[ai] || ASK_SHOW.claude)({kind: spring ? 'spring' : fish ? 'fish' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
+${(ASK_SHOW[ai] || ASK_SHOW.claude)({kind: spring ? 'spring' : fish ? 'fish' : swim ? 'swim' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
 Use authentic, sourced material first. Label any generated image clearly as a reconstruction, never invent images, media or details, link a source for every fact, and say when something is uncertain.`;
 }
 /* ---------- Tools above the list: a walking loop through the best places here, and "what stood here in…" ---------- */
@@ -4505,7 +4644,7 @@ function render(){
   const SRC_NAMES = MD().names, CL = CATS[state.mode === 'nature' ? 'nature' : 'history'];
   const far = farRows(), farOff = far.filter(r=>state.hiddenSrc.has(r.it.topic) && farFilterOK(r));   // Excursions switched off with their chips
   const offNames = [...[...state.hiddenCat].filter(c=>perCat[c]).map(c=>CL.labels[c]), ...[...state.hiddenSrc].filter(x=>present.has(x)).map(x=>SRC_NAMES[x]),
-    ...['spring', 'fish'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t])];
+    ...['spring', 'fish', 'swim'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t])];
   const offCount = hiddenCount + farOff.length;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
   const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
@@ -4610,7 +4749,7 @@ document.querySelector('.legend').addEventListener('click', e=>{
   const all = e.target.closest('[data-all]');
   if(all){ const show = !!all.dataset.show;
     if(all.dataset.all === 'cat'){   // the Types menu holds Hot springs and Fishing too
-      const src = new Set(state.hiddenSrc); ['spring', 'fish'].forEach(t => show ? src.delete(t) : src.add(t)); state.hiddenSrc = src; store.set('hiddenSrc', [...src]);
+      const src = new Set(state.hiddenSrc); ['spring', 'fish', 'swim'].forEach(t => show ? src.delete(t) : src.add(t)); state.hiddenSrc = src; store.set('hiddenSrc', [...src]);
       setHiddenCat(new Set(show ? [] : CATS[state.mode === 'nature' ? 'nature' : 'history'].order)); }
     else setHiddenSrc(new Set(show ? [] : [...document.querySelectorAll('#lgMenu [data-src]')].map(b => b.dataset.src)));
     return; }
@@ -5010,13 +5149,13 @@ document.addEventListener('keydown', e => { const s = e.target.closest && e.targ
 
 /* ---------- Your journal: Places · Seen · Badges, in Settings (newest few) and in the full sheet ---------- */
 const J = {tab: ['places', 'seen', 'badges'].includes(store.get('journalTab', 'places')) ? store.get('journalTab', 'places') : 'places', seenF: '', open: null};
-const J_LEAF = bIcon('leaf'), J_IC = {place: CHECK_SVG, sp: J_LEAF, spring: bIcon('steam'), fish: bIcon('fish')};
+const J_LEAF = bIcon('leaf'), J_IC = {place: CHECK_SVG, sp: J_LEAF, spring: bIcon('steam'), fish: bIcon('fish'), swim: FAR_ICON.swim};
 function jTabsHTML(bs){
   const c = {places: libEntries().length, seen: SEEN.length, badges: bs.list.filter(x => x.t).length};
   return [['places', 'Places'], ['seen', 'Seen'], ['badges', 'Badges']].map(([k, n]) => `<button type="button" role="tab" data-jtab="${k}" aria-selected="${J.tab === k}"><b>${c[k].toLocaleString()}</b><span>${n}</span></button>`).join('');
 }
 function seenRowHTML(e, full){
-  const where = [e.town, e.k === 'spring' ? 'Hot spring' : e.k === 'fish' ? 'Fishing spot' : ''].filter(Boolean).join(' · ');
+  const where = [e.town, e.k === 'spring' ? 'Hot spring' : e.k === 'fish' ? 'Fishing spot' : e.k === 'swim' ? 'Swimming hole' : ''].filter(Boolean).join(' · ');
   const sub = e.k === 'sp' ? `${e.sci ? `<i>${esc(e.sci)}</i>` : esc(e.grp || '')}${e.town ? ' · ' + esc(e.town) : ''}` : esc(where);
   const inner = `<span class="ic${e.k === 'sp' ? ' sp2' : ''}">${J_IC[e.k] || CHECK_SVG}</span><span class="tx"><b>${esc(e.name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
   const go = e.k === 'sp' ? (e.url ? `<a class="jgo" target="_blank" rel="noopener" href="${esc(e.url)}">${inner}</a>` : `<span class="jgo">${inner}</span>`)
@@ -5399,7 +5538,7 @@ if(location.hash.startsWith('#import=')){
   try{
     const r = addGuide(decodeGuidePayload(location.hash)), g = r.guide; setTimeout(() => geocodeGuide(g.id), 1500);
     history.replaceState(null, '', location.pathname + location.search);
-    if(g.topic) state.hiddenSrc.delete(g.topic === 'springs' ? 'spring' : 'fish');
+    if(g.topic) state.hiddenSrc.delete(FAR_TOPIC[g.topic] || 'fish');
     if((g.mode || 'history') !== state.mode) setMode(g.mode || 'history');   // a Nature guide opens in Nature mode, as a pasted one does
     setStatus(r.merged ? `AI guide merged into ${esc(g.area.name || 'your guide')}: ${r.added} added, ${r.updated} combined` : `AI guide added: ${g.places.length} places${g.area.name ? ' for ' + esc(g.area.name) : ''}`);
     if(!state.pos && g.area.lat != null) setManual(g.area.lat, g.area.lon);   // show it where it was made; Start switches back to GPS

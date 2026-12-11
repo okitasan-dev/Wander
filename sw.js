@@ -7,7 +7,7 @@
      seconds, otherwise the copy kept from last time.
    - Libraries, fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
      The map library and fonts are saved with the app, so the first visit is enough. */
-const APP = 'wander-app-v3.56.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
+const APP = 'wander-app-v3.57.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED];
@@ -115,7 +115,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(appFile(req));
   } else if(geoTile){
     e.respondWith(cacheFirst(TILES, req));   // geologic map tiles, like any map tile
-  } else if(/(^|\.)(wikipedia|wikidata)\.org$|^commons\.wikimedia\.org$|^nominatim\.openstreetmap\.org$|overpass|^(macrostrat\.org|api\.inaturalist\.org|api\.open-meteo\.com|gbank\.gsj\.jp|map\.bgs\.ac\.uk|services\.ga\.gov\.au|earthquake\.usgs\.gov|rest\.isric\.org|archive-api\.open-meteo\.com|hydro\.nationalmap\.gov|api\.gbif\.org|services-eu1\.arcgis\.com|services2\.arcgis\.com|www\.loc\.gov|inspire\.hes\.scot)$/.test(host) || /\.wikivoyage\.org$/.test(host)){
+  } else if(/(^|\.)(wikipedia|wikidata)\.org$|^commons\.wikimedia\.org$|^nominatim\.openstreetmap\.org$|overpass|^(macrostrat\.org|api\.inaturalist\.org|api\.open-meteo\.com|gbank\.gsj\.jp|map\.bgs\.ac\.uk|services\.ga\.gov\.au|earthquake\.usgs\.gov|waterservices\.usgs\.gov|rest\.isric\.org|archive-api\.open-meteo\.com|hydro\.nationalmap\.gov|api\.gbif\.org|services-eu1\.arcgis\.com|services2\.arcgis\.com|www\.loc\.gov|inspire\.hes\.scot)$/.test(host) || /\.wikivoyage\.org$/.test(host)){
     e.respondWith(networkFirst(DATA, req, {timeout: 6000}));
   } else if(/^(upload|thumb)\.wikimedia\.org$/.test(host)){
     e.respondWith(cacheFirst(IMAGES, req));
