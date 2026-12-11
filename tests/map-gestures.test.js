@@ -35,15 +35,25 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('around the tapped spot', Math.abs(before.lat - after.lat) < 2e-4 && Math.abs(before.lng - after.lng) < 2e-4);
   ok('dragging works again', s.drag);
 
+  // while following GPS: the zoom stays on the tapped spot, not pulled back to the dot at the next fix (3.53.1)
+  await reset(); await pg.evaluate(() => { M.follow = true; });
+  const b2 = await llAt(at.x, at.y);
+  await tap(at.x, at.y); await pg.waitForTimeout(100); await tap(at.x, at.y); await settle();
+  await pg.evaluate(() => updateMap([])); await settle();
+  const a2 = await llAt(at.x, at.y), f = await pg.evaluate(() => ({follow: M.follow, btn: getComputedStyle($('#recenterBtn')).display}));
+  console.log('following:', JSON.stringify(f), JSON.stringify(b2), JSON.stringify(a2));
+  ok('a double tap while following stops following (the recentre button shows)', !f.follow && f.btn !== 'none');
+  ok('and the tapped spot stays under the finger after a GPS update', Math.abs(b2.lat - a2.lat) < 2e-4 && Math.abs(b2.lng - a2.lng) < 2e-4);
+
   // double tap, hold, drag down → in; up → out
   const zoomDrag = async dy => { await tap(at.x, at.y); await pg.waitForTimeout(100); await T('touchStart', at.x, at.y);
     const zs = []; for(let i = 1; i <= 12; i++){ await T('touchMove', at.x, at.y + dy * i / 12); await pg.waitForTimeout(25); if(i === 6) zs.push((await st()).z); }
     await T('touchEnd'); await settle(); return zs; };
-  await reset(); let mid = await zoomDrag(210); s = await st();
-  console.log('drag down 210 px:', mid, s.z);
+  await reset(); let mid = await zoomDrag(340); s = await st();
+  console.log('drag down 340 px:', mid, s.z);
   ok('dragging down zooms in smoothly (a fraction midway)', mid[0] > 16.3 && mid[0] < 17.3 && mid[0] % 1 !== 0);
   ok('and snaps to a whole step on release (~2 steps)', s.z === 18 && s.drag);
-  await reset(); await zoomDrag(-210); s = await st(); console.log('drag up 210 px:', s.z);
+  await reset(); await zoomDrag(-340); s = await st(); console.log('drag up 340 px:', s.z);
   ok('dragging up zooms out', s.z === 14);
   ok('no pin dropped, map not panned away', !s.pin && Math.abs(s.c.lat - 34.18) < .05);
 

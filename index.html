@@ -796,7 +796,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.53.0">
+<link rel="stylesheet" href="styles.css?v=3.53.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1062,7 +1062,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.53.0"></script>
+<script src="common.js?v=3.53.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2845,13 +2845,13 @@ function initMap(){
   mapGestures.wire();   // a long press on a phone (Leaflet turns it into contextmenu on iPhone too), or a right-click
 }
 /* 3.53.0 (the owner: "the same gestures as Google Maps"): with one finger, a double tap zooms in a step around the tap, and a double
-   tap held and dragged zooms smoothly, down in and up out (about one step per 100 px), snapping to a whole step on release, as a pinch
+   tap held and dragged zooms smoothly, down in and up out (about one step per 170 px since 3.53.1), snapping to a whole step on release, as a pinch
    does. Leaflet has no one-finger zoom, and its double-tap zoom didn't answer touch taps, so its doubleClickZoom is off and both are
    here; a mouse double-click still zooms in (Shift: out). Pointer events are caught on window in the capture phase, before Leaflet's
    own on the map, so the map's dragging can be switched off before it starts a pan. A long press in the gesture drops no pin. */
 const mapGestures = (() => {
   let last = null, g = null, quietTill = 0, raf = 0;
-  const T = 300, NEAR = 40, PX = 100;
+  const T = 300, NEAR = 40, PX = 170;   // 3.53.1: 170 px a step (100 was too fast on the phone, the owner)
   const onMap = e => M.map && e.target && e.target.closest && e.target.closest('#map') && !e.target.closest('.leaflet-control,.leaflet-popup,.leaflet-marker-icon');
   const pt = e => { const r = M.map.getContainer().getBoundingClientRect(); return L.point(e.clientX - r.left, e.clientY - r.top); };
   const centreFor = (ll, p, z) => M.map.unproject(M.map.project(ll, z).subtract(p.subtract(M.map.getSize().divideBy(2))), z);   // keeps ll under p at zoom z
@@ -2869,6 +2869,7 @@ const mapGestures = (() => {
     const now = Date.now();
     if(last && now - last.t < T && Math.hypot(e.clientX - last.x, e.clientY - last.y) < NEAR){
       const m = M.map; m._stop(); m.dragging.disable(); if(m.touchZoom) m.touchZoom.disable();
+      M.follow = false; $('#recenterBtn').style.display = 'inline-flex';   // 3.53.1: zoom where you tapped; following would pan back to your dot at the next GPS fix (as a drag stops it)
       const p = pt(e);
       g = {id: e.pointerId, y: e.clientY, t: now, p, ll: m.containerPointToLatLng(p), z0: m.getZoom(), z: m.getZoom(), zooming: false};
       last = null;
