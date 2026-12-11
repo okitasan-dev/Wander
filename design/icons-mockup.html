@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wander · icon ideas</title>
+<!--
+  Icon ideas for Wander's Home Screen icon (Dec 2026, the owner asked for iOS 27 style ideas that fit the app).
+  After iOS 26/27's Liquid Glass icons: a soft gradient ground, one or two simple shapes made of frosted glass with a bright
+  top edge and a soft shadow, and the four looks iOS can show an icon in: Default, Dark, Clear and Tinted.
+  Colours are the app's own (iOS style): indigo for History, green for Nature, and the timeline's dawn eras.
+  Options: ?dark=1 (page in dark), &only=<id> (one idea).
+-->
+<style>
+  :root{--bg:#F2F2F7;--ink:#1C1C1E;--muted:#6C6C70;--card:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  :root.dark{--bg:#000;--ink:#F2F2F7;--muted:#98989F;--card:#1C1C1E}
+  body{margin:0;background:var(--bg);color:var(--ink)}
+  main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:30px;margin:0 0 4px;letter-spacing:-.02em}
+  .lead{color:var(--muted);margin:0 0 26px;font-size:15px;line-height:1.45}
+  .idea{background:var(--card);border-radius:22px;padding:18px 18px 20px;margin:0 0 18px}
+  .idea h2{font-size:20px;margin:0 0 4px}
+  .idea p{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.45}
+  .looks{display:flex;gap:14px;flex-wrap:wrap}
+  .look{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .tile{width:128px;height:128px;border-radius:22.5%;overflow:hidden;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.14)}
+  .tile svg{display:block;width:100%;height:100%}
+  .wall{border-radius:22px;padding:26px 22px 30px;background:linear-gradient(160deg,#8FB4E8 0%,#C7A6E0 45%,#F3B59A 100%)}
+  .wall.dark{background:linear-gradient(160deg,#0D1430 0%,#2A1840 50%,#3A1E1A 100%)}
+  .wall h3{margin:0 0 16px;font-size:13px;color:rgba(255,255,255,.9);font-weight:600;letter-spacing:.02em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:18px 10px;justify-items:center}
+  .app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .app .tile{width:64px;height:64px;box-shadow:0 1px 2px rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.18)}
+  .walls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+  @media (max-width:640px){.walls{grid-template-columns:1fr}}
+  .clear-bg{position:absolute;inset:0;backdrop-filter:blur(10px) saturate(1.6);-webkit-backdrop-filter:blur(10px) saturate(1.6)}
+  .now{font-size:12px;font-weight:600;color:#5856D6;margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Icon ideas</h1>
+  <p class="lead">Six ideas in the iOS 27 look: a soft gradient ground with simple shapes in frosted glass. Each is shown the four ways iOS can draw it (Default, Dark, Clear, Tinted), then all together on a Home Screen. The first is today's compass, redrawn.</p>
+  <div id="ideas"></div>
+  <div class="walls">
+    <div class="wall"><h3>Home Screen · light</h3><div class="grid" id="homeL"></div></div>
+    <div class="wall dark"><h3>Home Screen · dark</h3><div class="grid" id="homeD"></div></div>
+  </div>
+</main>
+<script>
+const Q = new URLSearchParams(location.search);
+if(Q.get('dark') === '1') document.documentElement.classList.add('dark');
+// The app's colours (iOS style): History indigo, Nature green, the timeline's dawn eras
+const C = {indigo: '#5856D6', indigoHi: '#7D7BF0', indigoLo: '#3634A8', green: '#34C759', greenLo: '#1B7A35', purple: '#AF52DE', pink: '#FF2D55', orange: '#FF9500', yellow: '#FFCC00', teal: '#30B0C7', blue: '#0A84FF'};
+let uid = 0;
+/* One icon in one look. Each idea draws with three paints:
+   glass  frosted glass (white in Default, tinted in Dark, white in Clear, the tint in Tinted)
+   acc    its accent colour
+   soft   a quieter glass for back layers */
+function icon(idea, look){
+  const id = 'i' + (++uid);
+  const L = {
+    def:  {bg: idea.bg, glassA: .96, glassB: .62, glass: '#fff', acc: idea.acc, accB: idea.accB || idea.acc, soft: '#fff', softA: .42},
+    dark: {bg: ['#2C2C30', '#0B0B0D'], glassA: .9, glassB: .45, glass: idea.dark || idea.bg[0], acc: idea.acc, accB: idea.accB || idea.acc, soft: idea.dark || idea.bg[0], softA: .38},
+    clear:{bg: null, glassA: .95, glassB: .55, glass: '#fff', acc: '#fff', accB: '#fff', soft: '#fff', softA: .3, accA: .8},
+    tint: {bg: ['#26262A', '#0E0E10'], glassA: .95, glassB: .5, glass: '#B9B8FF', acc: '#8E8CFF', accB: '#6E6CE8', soft: '#B9B8FF', softA: .3}
+  }[look];
+  const defs = `<defs>
+    <linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.bg ? L.bg[0] : '#fff'}"/><stop offset="1" stop-color="${L.bg ? L.bg[1] : '#fff'}"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${L.glass}" stop-opacity="${L.glassA}"/><stop offset="1" stop-color="${L.glass}" stop-opacity="${L.glassB}"/></linearGradient>
+    <linearGradient id="${id}s" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${L.soft}" stop-opacity="${L.softA + .15}"/><stop offset="1" stop-color="${L.soft}" stop-opacity="${L.softA * .5}"/></linearGradient>
+    <linearGradient id="${id}a" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${L.acc}" stop-opacity="${L.accA || 1}"/><stop offset="1" stop-color="${L.accB}" stop-opacity="${(L.accA || 1) * .92}"/></linearGradient>
+    <linearGradient id="${id}hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${id}sheen" cx=".3" cy=".12" r=".9"><stop offset="0" stop-color="#fff" stop-opacity="${look === 'def' ? .28 : .1}"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="${id}sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.8" flood-color="#000" flood-opacity="${look === 'def' ? .22 : .45}"/></filter>
+  </defs>`;
+  const P = {glass: `url(#${id}g)`, soft: `url(#${id}s)`, acc: `url(#${id}a)`, hl: `url(#${id}hl)`, sh: `url(#${id}sh)`, id, look, C};
+  const ground = look === 'clear' ? '' : `<rect width="100" height="100" fill="url(#${id}bg)"/>` + (idea.ground ? idea.ground(P) : '');
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${defs}${ground}${idea.draw(P)}<rect width="100" height="100" fill="url(#${id}sheen)"/></svg>`;
+}
+// a bright top edge on a glass shape: the same path again, stroked with a fading white
+const edge = (d, P, w = .9) => `<path d="${d}" fill="none" stroke="${P.hl}" stroke-width="${w}"/>`;
+
+const IDEAS = [
+  {id: 'compass', name: 'Glass compass', now: true,
+   say: 'Today’s compass, rebuilt in glass on Wander’s indigo: a frosted ring and a needle whose north half is glass and south half warm orange, like the Look cone. Closest to what you have now, so it still feels like Wander.',
+   bg: ['#7472EE', '#3E3CB4'], acc: C.orange, accB: '#FF7A00', dark: '#8E8CFF',
+   draw: P => { const ring = 'M50 16a34 34 0 1 1 0 68a34 34 0 1 1 0-68z M50 24a26 26 0 1 0 0 52a26 26 0 1 0 0-52z';
+     const n = 'M50 22 L59 50 L41 50 Z', s = 'M41 50 L59 50 L50 78 Z';
+     return `<g filter="${P.sh}"><path d="${ring}" fill="${P.soft}" fill-rule="evenodd"/>${edge('M50 16a34 34 0 1 1 0 68a34 34 0 1 1 0-68z', P, .8)}
+       <path d="${s}" fill="${P.acc}"/><path d="${n}" fill="${P.glass}"/>${edge(n, P)}<circle cx="50" cy="50" r="3.2" fill="${P.glass}"/></g>`; }},
+  {id: 'rings', name: 'Tree rings',
+   say: 'A cut tree’s rings: time and nature in one picture. Each ring is a layer of years, with a bright dot where you stand. Says “the story of this spot, layer by layer” without words, and works in both modes.',
+   bg: ['#3DD26A', '#177A33'], acc: C.yellow, accB: C.orange, dark: '#5BE07F',
+   draw: P => { let r = ''; [36, 29, 22.5, 16.5, 11].forEach((rad, i) => { const cx = 50 + (i % 2 ? 1.6 : -1.2) * (i * .5), cy = 52 - i * .7;
+       r += `<ellipse cx="${cx}" cy="${cy}" rx="${rad}" ry="${rad * .96}" fill="none" stroke="${i === 0 ? P.glass : P.soft}" stroke-width="${i === 0 ? 4.2 : 3}"/>`; });
+     return `<g filter="${P.sh}">${r}<circle cx="52.4" cy="49" r="5.4" fill="${P.acc}"/><circle cx="51.2" cy="47.6" r="1.8" fill="#fff" opacity=".85"/></g>`; }},
+  {id: 'trail', name: 'Dawn trail',
+   say: 'A winding path over glass hills under the timeline’s dawn sky (indigo to pink to orange), ending at a pin. The most “wander” of the six: going out and finding things. Warm and friendly on a Home Screen.',
+   bg: ['#6B5BE0', '#FF8A5B'], acc: '#fff', dark: '#8E7BFF',
+   ground: P => P.look === 'def' ? `<rect width="100" height="100" fill="url(#${P.id}dawn)"/><defs><linearGradient id="${P.id}dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.indigo}"/><stop offset=".55" stop-color="${C.pink}" stop-opacity=".9"/><stop offset="1" stop-color="${C.orange}"/></linearGradient></defs><circle cx="70" cy="40" r="9" fill="${C.yellow}" opacity=".95"/>` : '',
+   draw: P => { const h1 = 'M0 70 C20 58 38 60 52 66 C66 72 82 62 100 58 L100 100 L0 100 Z', h2 = 'M0 82 C22 74 40 78 58 82 C74 86 88 80 100 76 L100 100 L0 100 Z';
+     const path = 'M30 96 C34 86 48 86 46 78 C44 70 58 70 60 62';
+     return `<g filter="${P.sh}"><path d="${h1}" fill="${P.soft}"/>${edge(h1.split(' L100 100')[0], P, .7)}<path d="${h2}" fill="${P.glass}"/>${edge(h2.split(' L100 100')[0], P, .7)}</g>
+       <path d="${path}" fill="none" stroke="${P.look === 'def' ? C.indigo : P.acc}" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5.2"/>
+       <g filter="${P.sh}"><path d="M60 64 C55 57 54 54 54 51.5 a6 6 0 0 1 12 0 C66 54 65 57 60 64 Z" fill="${P.look === 'def' ? '#fff' : P.acc}"/><circle cx="60" cy="51.5" r="2.2" fill="${P.look === 'def' ? C.pink : '#000'}" opacity="${P.look === 'def' ? 1 : .35}"/></g>`; }},
+  {id: 'modes', name: 'Column and leaf',
+   say: 'Wander’s two modes side by side: a classical column (History) and a leaf (Nature) in overlapping glass, on a ground that runs from indigo to green, the same two colours as the dock’s switch.',
+   bg: ['#6664E4', '#239A48'], acc: C.green, accB: '#1E9E46', dark: '#7D7BF0',
+   draw: P => { const col = 'M22 28 h30 v5 h-3 v32 h3 v6 h-30 v-6 h3 v-32 h-3 z', cap = 'M20 23 h34 l-3 5 h-28 z';
+     const fl = (x) => `<rect x="${x}" y="33" width="1.4" height="32" fill="#000" opacity=".08"/>`;
+     const leaf = 'M78 30 C58 30 46 46 48 70 C70 72 82 56 78 30 Z', vein = 'M50 68 C58 58 66 46 76 33';
+     return `<g filter="${P.sh}"><path d="${cap}" fill="${P.glass}"/><path d="${col}" fill="${P.soft}"/>${fl(30)}${fl(36.5)}${fl(43)}${edge(cap, P)}</g>
+       <g filter="${P.sh}"><path d="${leaf}" fill="${P.acc}" opacity=".93"/>${edge(leaf, P, .8)}<path d="${vein}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></g>`; }},
+  {id: 'strata', name: 'Pin of layers',
+   say: 'A map pin cut open to show bands of time inside, in the timeline’s era colours (oldest at the bottom), under a glass front. Says “what’s beneath this spot”: history and geology at once. Bold and easy to spot.',
+   bg: ['#F7F7FA', '#D9D9E2'], acc: C.indigo, dark: '#3A3A3F',
+   draw: P => { const pin = 'M50 88 C36 70 26 58 26 42 a24 24 0 0 1 48 0 C74 58 64 70 50 88 Z';
+     const cid = P.id + 'clip', bands = P.look === 'def' || P.look === 'dark' ? [C.yellow, C.orange, C.pink, C.purple, C.indigo] : ['#fff', '#fff', '#fff', '#fff', '#fff'];
+     const op = P.look === 'tint' ? [.95, .8, .62, .45, .3] : P.look === 'clear' ? [.9, .72, .55, .4, .28] : [1, 1, 1, 1, 1];
+     const fill = P.look === 'tint' ? '#9C9AFF' : null;
+     return `<defs><clipPath id="${cid}"><path d="${pin}"/></clipPath></defs><g filter="${P.sh}"><g clip-path="url(#${cid})">${bands.map((c, i) => `<rect x="20" y="${18 + i * 14.5}" width="60" height="15" fill="${fill || c}" opacity="${op[i]}"/>`).join('')}</g>
+       <path d="${pin}" fill="url(#${P.id}g)" opacity=".38"/>${edge(pin, P, 1.1)}<circle cx="50" cy="40" r="8" fill="${P.glass}"/>${edge('M42 40 a8 8 0 0 1 16 0', P, .8)}</g>`; }},
+  {id: 'arch', name: 'Old arch, open land',
+   say: 'An old stone arch (a gate, a shrine’s entrance, a ruin) in glass, framing green hills and a low sun. A doorway from history onto nature. The most “travel poster” of the six; lovely large, a little busier small.',
+   bg: ['#6E6CEA', '#2E2C96'], acc: C.green, accB: '#1E8A3C', dark: '#8E8CFF',
+   draw: P => { const arch = 'M24 86 V44 a26 26 0 0 1 52 0 V86 H64 V46 a14 14 0 0 0 -28 0 V86 Z', inner = 'M36 86 V46 a14 14 0 0 1 28 0 V86 Z';
+     const cid = P.id + 'win';
+     return `<defs><clipPath id="${cid}"><path d="${inner}"/></clipPath></defs>
+       <g clip-path="url(#${cid})"><circle cx="54" cy="58" r="5" fill="${P.look === 'def' ? C.yellow : P.look === 'dark' ? C.orange : '#fff'}" opacity="${P.look === 'def' || P.look === 'dark' ? 1 : .7}"/>
+         <path d="M30 76 C40 66 50 68 58 72 C64 75 68 72 72 70 V90 H30 Z" fill="${P.acc}"/><path d="M30 84 C42 78 54 80 72 78 V90 H30 Z" fill="${P.acc}" opacity=".7"/></g>
+       <g filter="${P.sh}"><path d="${arch}" fill="${P.glass}"/>${edge('M24 86 V44 a26 26 0 0 1 52 0 V86', P, 1)}<rect x="20" y="84" width="60" height="5" rx="2" fill="${P.soft}"/></g>`; }},
+];
+
+const looks = [['def', 'Default'], ['dark', 'Dark'], ['clear', 'Clear'], ['tint', 'Tinted']];
+const only = Q.get('only');
+const tileHTML = (idea, look) => `<div class="tile"${look === 'clear' ? ' style="background:linear-gradient(160deg,#8FB4E8,#C7A6E0 50%,#F3B59A)"' : ''}>${look === 'clear' ? '<div class="clear-bg" style="background:rgba(255,255,255,.22)"></div>' : ''}${icon(idea, look).replace('<svg', '<svg style="position:relative"')}</div>`;
+document.getElementById('ideas').innerHTML = IDEAS.filter(x => !only || x.id === only).map((x, i) => `<section class="idea"><h2>${i + 1}. ${x.name}${x.now ? '<span class="now">closest to today’s</span>' : ''}</h2><p>${x.say}</p>
+  <div class="looks">${looks.map(([k, n]) => `<div class="look">${tileHTML(x, k)}${n}</div>`).join('')}</div></section>`).join('');
+const home = (look) => IDEAS.map((x, i) => `<div class="app"><div class="tile">${icon(x, look)}</div>${i + 1}. ${x.name.split(' ')[0]}</div>`).join('');
+document.getElementById('homeL').innerHTML = home('def');
+document.getElementById('homeD').innerHTML = home('dark');
+</script>
+</body>
+</html>
