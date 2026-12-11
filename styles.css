@@ -86,7 +86,7 @@
 .st-ios .off-list{border:0;background:var(--fill)}
 .st-ios .legend .lg-menu,.st-ios .layer-menu{border-radius:18px}
 /* glass: blur and lift what is behind, a darkened edge for depth, a bright top highlight */
-.st-ios :is(.mapbtns button,.dock,.layer-menu){background:color-mix(in srgb,var(--raise) 62%,transparent);
+.st-ios :is(.mapbtns button,.dock,.layer-menu){background:color-mix(in srgb,var(--raise) 57%,transparent);   /* 3.51.1: 5% clearer (the owner) */
   -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:1px solid rgba(255,255,255,.55);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.05),0 0 0 .5px rgba(0,0,0,.12),0 6px 22px rgba(0,0,0,.16)}
 @media (prefers-color-scheme:dark){.st-ios :is(.mapbtns button,.dock,.layer-menu){border-color:rgba(255,255,255,.14);
