@@ -839,7 +839,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.57.0">
+<link rel="stylesheet" href="styles.css?v=3.57.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1108,7 +1108,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.57.0"></script>
+<script src="common.js?v=3.57.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3932,22 +3932,22 @@ function naturePrompt(deep, radius){
   if(n.local) known.push(`Bedrock here, from the ${n.local.src}: ${unit(n.local)}.${n.local.surface ? ` Surface deposits: ${unit(n.local.surface)}.` : ''}`);
   if(n.geo) known.push(`${n.local ? 'Macrostrat\'s geologic map says' : 'Bedrock here, from the Macrostrat geologic map'}: ${unit(n.geo)}.${n.geo.map ? ` That comes from "${n.geo.map.title}"${n.geo.map.by ? ` (${n.geo.map.by})` : ''}${n.geo.map.pub ? `, ${n.geo.map.pub}` : ''}${n.geo.map.url ? `, ${n.geo.map.url}` : ''}: start there.` : ''}`);
   if(n.local || n.geo) known.push('Confirm or correct this from the most detailed local survey map you can find, and add what a walker would notice.');
-  else known.push('Wander found no geologic map record for this spot. Fill in the bedrock first, from the local geological survey map.');
+  else known.push('No geologic map record found for this spot. Fill in the bedrock first, from the local geological survey map.');
   if(n.elev != null) known.push(`Elevation: about ${Math.round(n.elev)} m.`);
   const cl = n.climate;
   known.push([n.soil ? `Soil (SoilGrids estimate): ${n.soil.name}.` : '', cl ? `Climate: Köppen ${cl.code}${cl.name ? ` (${cl.name})` : ''}, about ${Math.round(cl.rainYear)} mm of precipitation a year.` : '',
     n.water ? `Watershed: ${[n.water.watershed, n.water.sub].filter(Boolean).join(' / ')}.` : '',
-    n.quakes && n.quakes.length ? `Strongest earthquakes within 80 km: ${n.quakes.slice(0, 3).map(q => `M${q.mag} ${q.place} ${q.year}`).join('; ')}.` : ''].filter(Boolean).join(' ') || 'Wander has nothing on soil, water or climate here.');
+    n.quakes && n.quakes.length ? `Strongest earthquakes within 80 km: ${n.quakes.slice(0, 3).map(q => `M${q.mag} ${q.place} ${q.year}`).join('; ')}.` : ''].filter(Boolean).join(' ') || 'Nothing found yet on soil, water or climate here.');
   known.push('Fill in or deepen soil, water and climate from local sources (soil survey, watershed and groundwater reports).');
   if(n.species && n.species.length) known.push(`Most-recorded species nearby on iNaturalist: ${n.species.slice(0, 10).map(x => x.sci).join(', ')}.`);
   if(n.plants && n.plants.native.length) known.push(`Native plants recorded nearby (iNaturalist, native to ${n.plants.region}): ${n.plants.native.slice(0, 10).map(x => x.sci).join(', ')}.${n.plants.introduced.length ? ` Commonest introduced: ${n.plants.introduced.slice(0, 5).map(x => x.sci).join(', ')}.` : ''}`);
   if(n.ebird && n.ebird.rare.length) known.push(`Rare birds reported nearby on eBird in the last two weeks: ${n.ebird.rare.slice(0, 6).map(r => r.sci).join(', ')}.`);
   if(n.season && n.season.list.some(x => x.seasonal)) known.push(`Seasonal species recorded here in this month of past years: ${n.season.list.filter(x => x.seasonal).slice(0, 8).map(x => x.sci).join(', ')}.`);
   if(n.trees) known.push(`Street trees mapped in OpenStreetMap within ${n.trees.radius} m: ${n.trees.total} trees; commonest ${n.trees.top.slice(0, 6).map(t => `${t.sci || t.name} (${t.n})`).join(', ')}.`);
-  else known.push('Wander found no mapped street trees here: look for the city\'s street-tree inventory or urban forest plan.');
+  else known.push('No mapped street trees found here: look for the city\'s street-tree inventory or urban forest plan.');
   const schema = '{"wander":1,"mode":"nature","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"ground":{"bedrock":{"name":"…","rock":"…","age":"…","notes":"…","mapSheet":"…"},"surface":"…","soil":"…","water":"…","climate":"…","plants":"…","trees":"…","hazards":"…","official":[{"what":"…","value":"…","source":"…","url":"https://…"}],"flow":["…"],"changes":[{"date":"…","text":"…","url":"https://…"}],"inventories":[{"title":"…","text":"…","url":"https://…"}]},"species":[{"name":"…","scientific":"…","note":"…","months":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
     + '"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
-  return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the natural history of the land around me, within about ${size[0]} (${radius} m): what it is made of, how it took shape, its water, soil, plants and animals, and how all of that has changed. Give it to me as data for my walking app, Wander.
+  return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the natural history of the land around me, within about ${size[0]} (${radius} m): what it is made of, how it took shape, its water, soil, plants and animals, and how all of that has changed. Give it to me as data I can load into my map.
 
 RESEARCH
 - First identify the official geological and topographic map sheet that covers this spot (in the US, the USGS 7.5-minute quadrangle name; elsewhere, the national survey's sheet name or number). Much of the best material is filed under that name.
@@ -3957,7 +3957,7 @@ ${size[5] === 'near' ? `- This is a close-up guide for a few minutes' walk: look
 - For each place, say what to look for and exactly where (e.g. "tilted sandstone beds in the road cut on the north side of X"), how precisely the spot is known and from what source, and set confidence to match.
 - Every fact needs a source link. For a PDF, link to the page (add #page=N) and name the figure or table where you can. Do not invent details or positions; if something is uncertain, say so.
 
-WHAT MY APP ALREADY KNOWS
+WHAT I ALREADY HAVE
 ${known.join('\n') || '(nothing about the ground yet)'}
 Places (id | name | lat, lon) — enrich these where you find more, and add places it is missing:
 ${near.join('\n') || '(none yet)'}
@@ -3997,7 +3997,7 @@ function farPrompt(topic, deep, radius){
   const fish = !sp && state.farFish && state.farFish.list.length ? `\nFish recorded in the area on iNaturalist: ${state.farFish.list.slice(0, 12).map(x => x.sci).join(', ')}.` : '';
   const schema = `{"wander":1,"mode":"nature","topic":"${topic}","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","developed":false,"lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…",${sp ? '"temperature":"…",' : '"species":"…","rules":"…",'}"access":"…","land":"…","season":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const what = sp ? 'hot springs' : 'freshwater fishing spots';
-  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the ${what} within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data for my app, Wander. I want the well-known ones and, above all, the little-known and secret ones: this is for my own use, and I will do my own research before going, so include places people have kept quiet about.
+  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the ${what} within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data I can load into my map. Include the well-known ones and, above all, the little-known ones.
 
 RESEARCH
 - Search widely and dig deep. ${sp
@@ -4010,7 +4010,7 @@ RESEARCH
 - Say how precisely each spot's location is known and from what source (coordinates from a survey list, a trail description, a blog's map), and set confidence to match. Do not invent positions; where sources disagree, say so.
 - Every fact needs a source link.
 
-WHAT MY APP ALREADY KNOWS (id | name | lat, lon | notes) — enrich and correct these, and add the ones it is missing:
+WHAT I ALREADY HAVE (id | name | lat, lon | notes) — enrich and correct these, and add the ones missing:
 ${known.join('\n') || '(none yet)'}${fish}
 ${guideKnown('nature', topic, radius * 1.15)}
 REPLY
@@ -4021,7 +4021,7 @@ Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences
 function swimPrompt(deep, radius, mi, locals, hint, known){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang;
   const schema = `{"wander":1,"mode":"nature","topic":"swimming","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","water":"…","lat":0,"lon":0,"to":{"lat":0,"lon":0,"note":"…"},"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…","pool":"…","access":"…","land":"…","season":"…","flow":"…","rules":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
-  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the swimming holes within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data for my app, Wander. I want the well-known ones and, above all, the little-known ones people have kept quiet about: this is for my own use, and I will do my own research before going.
+  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the swimming holes within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data I can load into my map. Include the well-known ones and, above all, the little-known ones.
 
 WHAT COUNTS
 - Only swimming spots in running water: a pool in a creek or stream, a plunge pool below a waterfall, potholes or a slickrock pool, a deep bend or eddy of a river, or a short stretch (under about half a mile) that people report as good for a dip.
@@ -4034,7 +4034,7 @@ RESEARCH
 - Say how precisely each spot's location is known and from what source (coordinates from a guide, a trail mile, a blog's map), and set confidence to match. Do not invent positions; where sources disagree, say so.
 - Every fact needs a source link.
 
-WHAT MY APP ALREADY KNOWS (id | name | lat, lon | notes) — enrich and correct these, and add the ones it is missing:
+WHAT I ALREADY HAVE (id | name | lat, lon | notes) — enrich and correct these, and add the ones missing:
 ${known.join('\n') || '(none yet)'}
 ${guideKnown('nature', 'swimming', radius * 1.15)}
 REPLY
@@ -4050,10 +4050,10 @@ function guidePrompt(deep, radius){
   const areas = state.area.map(a=>`${a.qid} | ${(bestVersion(a).v||{}).title || ''} (the area itself)`);
   const schema = '{"wander":1,"area":{"name":"…","lat":0,"lon":0,"indigenousName":"…","summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"oldMaps":[{"title":"…","year":"…","url":"https://…"}],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
     + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","built":"…","lost":false,"gone":"…","standsNow":"…","designations":[{"name":"…","year":"…","url":"https://…"}],"people":[{"name":"…","role":"…","years":"…","url":"https://…"}],"photos":[{"title":"…","year":"…","url":"https://…","lat":0,"lon":0,"facing":"…","note":"…"}],"conflicts":[{"what":"…","claims":[{"value":"…","source":"…","url":"https://…"}]}],"folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
-  return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the history around me, within about ${size[0]} (${radius} m), and give it to me as data for my walking app, Wander.
+  return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the history around me, within about ${size[0]} (${radius} m), and give it to me as data I can load into my map.
 
 RESEARCH
-- Search the web${locals.length ? ` in ${locals.join(' and ')} first, then English` : ''}. Favour local and native sources: city and regional government pages, tourism boards, local history societies, museum and religious-site websites, national heritage databases${GUIDE_HINTS[state.cc] ? ` (here: ${GUIDE_HINTS[state.cc]})` : ''}, historical-marker databases (they often give a marker's exact coordinates), local news, local blogs, local historians' and enthusiasts' own pages (old personal websites, forums, club and society newsletters, with their old photos and maps) and Atlas Obscura. My app already shows Wikipedia, so use Wikipedia only to check facts.
+- Search the web${locals.length ? ` in ${locals.join(' and ')} first, then English` : ''}. Favour local and native sources: city and regional government pages, tourism boards, local history societies, museum and religious-site websites, national heritage databases${GUIDE_HINTS[state.cc] ? ` (here: ${GUIDE_HINTS[state.cc]})` : ''}, historical-marker databases (they often give a marker's exact coordinates), local news, local blogs, local historians' and enthusiasts' own pages (old personal websites, forums, club and society newsletters, with their old photos and maps) and Atlas Obscura. I already have Wikipedia's articles, so use Wikipedia only to check facts.
 - ${deep ? `Deep dive: use your deep research mode if you have one, up to about 40 searches, and cover the ${size[1]+7}–${size[2]+8} most interesting places.` : `Keep it quick: about ${size[3]}–${size[4]} searches, then stop. Cover the ${size[1]}–${size[2]} most interesting places, spread across the area.`}
 ${size[5] === 'near' ? `- This is a close-up guide for a few minutes' walk: dig for the small details on these streets rather than famous sights further away.\n` : ''}${size[5] === 'town' ? `- This is a town-wide guide: favour the most notable places, spread them across the whole area rather than clustering them near me, and keep each entry brief.\n` : ''}- Every place must be a spot I can walk to. Mix the big landmarks with the small, easy-to-miss things a local would point out:
   • Landmarks: buildings, temples, shrines, churches, monuments, plaques and markers, bridges, gates, walls, gardens, old streets, former sites.
@@ -4065,7 +4065,7 @@ ${size[5] === 'near' ? `- This is a close-up guide for a few minutes' walk: dig 
 - For each place, say how precisely its location is known and where that comes from (e.g. "address given in a 1923 newspaper report", "approximate: sources name only the street"), and set confidence to match.
 - Every fact needs a source link. Do not invent details or positions; if something is uncertain, say so.
 
-PLACES MY APP ALREADY KNOWS (id | name | lat, lon) — enrich these where you find more, and add places it is missing:
+PLACES I ALREADY HAVE (id | name | lat, lon) — enrich these where you find more, and add places missing:
 ${[...areas, ...near].join('\n') || '(none yet)'}
 ${guideKnown('history', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
@@ -4484,7 +4484,7 @@ function askPrompt(it, ai = 'claude'){
     : nat ? 'Tell me about the natural history of this spot: what it is made of and how it formed, its water, plants and animals (native or introduced, and when to see them), how people have used and changed it, and exactly what to look for when I stand there.'
     : 'Tell me the history of this place: when and why it was made, who was involved, notable events and people tied to it, what came before it here (including Indigenous history, if any is tied to the spot), any folklore or legends (told as legend, kept apart from what is documented), and exactly what to look for when I stand there.';
   return `I'm walking in ${state.place || 'this area'} and looking at ${name}${local ? ` (${local})` : ''}, at ${f(it.lat)}, ${f(it.lon)}.
-${known.length ? `What my app already knows: ${known.join('; ')}.
+${known.length ? `What I know so far: ${known.join('; ')}.
 ` : ''}${summary ? `Its summary: ${summary}
 ` : ''}${near.length ? `Nearby: ${near.join(', ')}.
 ` : ''}

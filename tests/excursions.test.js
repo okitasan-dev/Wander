@@ -29,7 +29,7 @@ const J=(r,body)=>r.fulfill({status:200,contentType:'application/json',headers:{
   for(const f of ['wild','dev','all']){ await pg.evaluate(f=>{ state.springFilter=f; render(); }, f); console.log('filter', f, await pg.evaluate(()=>[...document.querySelectorAll('.card.far')].filter(c=>c.querySelector('.fi.spring')).length), 'pins', await pg.evaluate(()=>M.far.size)); }
   // prompt
   await pg.evaluate(()=>{ openGuide(); document.querySelector('input[name="gTopic"][value="springs"]').click(); });
-  const pr = await pg.$eval('#gPrompt', e=>e.value); console.log('PROMPT:', pr.slice(0,330).replace(/\n/g,' / '), '…\n  KNOWS lines:', (pr.split('WHAT MY APP ALREADY KNOWS')[1]||'').split('\n').slice(1,4).join(' / '));
+  const pr = await pg.$eval('#gPrompt', e=>e.value); console.log('PROMPT:', pr.slice(0,330).replace(/\n/g,' / '), '…\n  KNOWS lines:', (pr.split('WHAT I ALREADY HAVE')[1]||'').split('\n').slice(1,4).join(' / '));
   console.log('far row visible:', await pg.$eval('#gFarRow', e=>!e.hidden), 'area row hidden:', await pg.$eval('#gAreaRow', e=>e.hidden));
   await pg.evaluate(()=>{ document.querySelector('input[name="gTopic"][value="fishing"]').click(); }); const pf = await pg.$eval('#gPrompt', e=>e.value); console.log('FISH PROMPT:', pf.slice(0,200).replace(/\n/g,' / '));
   await pg.evaluate(()=>{ document.querySelector('#guide').open=false; const h=[...document.querySelectorAll('h2.band b')].find(b=>b.textContent==='Excursions'); h.scrollIntoView(); state.expanded.add([...state.far.values()].find(x=>x.name==='Kirkham Hot Springs').key); render(); [...document.querySelectorAll('h2.band b')].find(b=>b.textContent==='Excursions').scrollIntoView(); });

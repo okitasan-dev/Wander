@@ -15,6 +15,7 @@ Wander shows the history and nature around your GPS position, as you walk. It's 
 - **Credit every new data source** in the footer in `index.html`. Nature-only credits go in the `.nat-only` span.
 - **Use as many quality sources as possible**, as long as they don't hurt speed. Merge sources rather than replacing them: the same place or species from two sources becomes one entry.
 - **Write for the owner in plain language,** and test before pushing (see Testing).
+- **AI prompts: a personal project, worded plainly** (3.57.1, the owner). Wander is the owner's own app for personal interest and research. The prompts don't call it an app or explain why the owner wants the results (no "for my app", "for my own use", "kept quiet about"): they ask for data "I can load into my map" and head lists "What I already have". Keep what shapes the answer (the museum exhibit, the trip-planning page, what to look for), where to search (local sources and languages, enthusiasts' pages) and the data format; leave out explanations that change nothing, or turn them into plain instructions. Keep the History prompt's sensitive-site guidance.
 
 ## Secrets
 

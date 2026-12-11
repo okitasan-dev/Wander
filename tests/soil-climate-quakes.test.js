@@ -42,7 +42,7 @@ const ALL=[['Los Angeles',34.1366,-118.2942],['London',51.4993,-0.1273],['Kyoto'
   await pg.evaluate(()=>{ document.querySelector('#guide').open=false; state.expanded.add('nature'); render(); document.querySelector('.card.nat .layers').scrollIntoView(); scrollBy(0,-80); }); await pg.waitForTimeout(800);
   await pg.screenshot({path:`${SP}/geo-Paris-ai.png`});
   const pr = await pg.evaluate(()=>{ openGuide(); return document.querySelector('#gPrompt').value; });
-  console.log('\nPROMPT KNOWS (Paris):', pr.split('WHAT MY APP ALREADY KNOWS')[1].split('Places (id')[0]);
+  console.log('\nPROMPT KNOWS (Paris):', pr.split('WHAT I ALREADY HAVE')[1].split('Places (id')[0]);
   console.log('fails', JSON.stringify(fails), 'errors', errs);
   await b.close(); srv.close && srv.close(); process.exit(0);
 })();

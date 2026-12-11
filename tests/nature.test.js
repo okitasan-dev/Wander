@@ -55,7 +55,7 @@ const OSM={elements:[
   // prompt
   await pg.click('#guideBtn'); await pg.waitForTimeout(300);
   const pr = await pg.evaluate(()=>({deep: document.querySelector('input[name=gDepth]:checked').value, prompt: document.querySelector('#gPrompt').value}));
-  console.log('depth default in nature:', pr.deep); console.log(pr.prompt.split('\n').slice(0,4).join('\n').slice(0,600)); console.log('...KNOWS:', pr.prompt.split('WHAT MY APP ALREADY KNOWS')[1].split('REPLY')[0].slice(0,700));
+  console.log('depth default in nature:', pr.deep); console.log(pr.prompt.split('\n').slice(0,4).join('\n').slice(0,600)); console.log('...KNOWS:', pr.prompt.split('WHAT I ALREADY HAVE')[1].split('REPLY')[0].slice(0,700));
   // import a nature guide while in history mode
   await pg.evaluate(()=>{ document.querySelector('#guide').open=false; });
   await pg.click('#modeBtn'); await pg.waitForTimeout(2500);

@@ -13,7 +13,7 @@ const C = {lat: 34.88832, lon: 136.84567}, MI = 1609.34 / 111195;
   await pg.goto('file://' + path.resolve(__dirname, '..') + '/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(400);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   const sec = t => { const m = t.match(/ALREADY IN MY AI GUIDE[^\n]*\n([\s\S]*?)\n\n/); return m ? m[1].split('\n') : null; };
-  const knows = t => t.split(/PLACES MY APP ALREADY KNOWS[^\n]*\n|Places \(id \| name \| lat, lon\)[^\n]*\n/)[1].split('\n\n')[0].split('\n');
+  const knows = t => t.split(/PLACES I ALREADY HAVE[^\n]*\n|Places \(id \| name \| lat, lon\)[^\n]*\n/)[1].split('\n\n')[0].split('\n');
 
   // before any guide: no section
   await pg.evaluate(c => setManual(c.lat, c.lon), C); await pg.waitForTimeout(2000);
