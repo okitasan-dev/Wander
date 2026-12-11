@@ -32,7 +32,7 @@ const J=(r,body)=>r.fulfill({status:200,contentType:'application/json',headers:{
   const pr = await pg.$eval('#gPrompt', e=>e.value); console.log('PROMPT:', pr.slice(0,330).replace(/\n/g,' / '), '…\n  KNOWS lines:', (pr.split('WHAT I ALREADY HAVE')[1]||'').split('\n').slice(1,4).join(' / '));
   console.log('far row visible:', await pg.$eval('#gFarRow', e=>!e.hidden), 'area row hidden:', await pg.$eval('#gAreaRow', e=>e.hidden));
   await pg.evaluate(()=>{ document.querySelector('input[name="gTopic"][value="fishing"]').click(); }); const pf = await pg.$eval('#gPrompt', e=>e.value); console.log('FISH PROMPT:', pf.slice(0,200).replace(/\n/g,' / '));
-  await pg.evaluate(()=>{ document.querySelector('#guide').open=false; const h=[...document.querySelectorAll('h2.band b')].find(b=>b.textContent==='Excursions'); h.scrollIntoView(); state.expanded.add([...state.far.values()].find(x=>x.name==='Kirkham Hot Springs').key); render(); [...document.querySelectorAll('h2.band b')].find(b=>b.textContent==='Excursions').scrollIntoView(); });
+  await pg.evaluate(()=>{ document.querySelector('#guide').open=false; const h=[...document.querySelectorAll('h2.band b')].find(b=>b.textContent==='Day trips'); h.scrollIntoView(); state.expanded.add([...state.far.values()].find(x=>x.name==='Kirkham Hot Springs').key); render(); [...document.querySelectorAll('h2.band b')].find(b=>b.textContent==='Day trips').scrollIntoView(); });
   await pg.waitForTimeout(600); await pg.screenshot({path:SP+'/far-list.png'});
   await pg.evaluate(()=>{ scrollTo(0,0); M.map.setView([44.29,-115.06], 10); }); await pg.waitForTimeout(1500); await pg.screenshot({path:SP+'/far-map.png'});
   console.log('errors', errs); await b.close(); srv.close && srv.close(); process.exit(0); })();

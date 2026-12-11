@@ -39,7 +39,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('reopened is not closed; "historic" and "was a…" mark historic sites; °C converts', unit[0] === '' && unit[1] === 'historic' && unit[2] === 'historic' && unit[3] === 100);
   const card = await pg.evaluate(() => { const c = [...document.querySelectorAll('.card.far')].find(c => /Radium/.test(c.innerText)); return c ? c.innerText.replace(/\n+/g, ' | ') : ''; });
   console.log('card:', card); ok('card shows the Closed tag and why, once', /Closed/.test(card) && (card.match(/demolished/g) || []).length === 1);
-  await pg.evaluate(() => { const h = [...document.querySelectorAll('h2.band b')].find(b => b.textContent === 'Excursions'); h && h.scrollIntoView(); });
+  await pg.evaluate(() => { const h = [...document.querySelectorAll('h2.band b')].find(b => b.textContent === 'Day trips'); h && h.scrollIntoView(); });
   await pg.screenshot({path: OUT + '/springs-status.png'});
   for(const f of ['all', 'wild', 'dev']){
     await pg.evaluate(f => { state.springFilter = f; render(); }, f); const r = await look();

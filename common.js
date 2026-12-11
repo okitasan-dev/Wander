@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.59.0';
+const WANDER_VERSION = '3.60.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -419,9 +419,9 @@ function salvageGuide(s){
     }
   }
   if(!places.length && !area) throw new Error('The guide data is incomplete — copy the whole block');
-  const topic = (/"topic"\s*:\s*"(springs|fishing|swimming)"/.exec(s) || [])[1];
+  const topic = (/"topic"\s*:\s*"(springs|fishing|swimming|trips)"/.exec(s) || [])[1];
   const part = +(/"part"\s*:\s*(\d+)/.exec(s) || [])[1] || undefined, parts = +(/"parts"\s*:\s*(\d+)/.exec(s) || [])[1] || undefined;   // which part was cut off
-  return {wander: 1, mode: /"mode"\s*:\s*"nature"/.test(s) || topic ? 'nature' : undefined, topic, part, parts, by: (/"by"\s*:\s*"([^"]{1,40})"/.exec(s) || [])[1], area: area || {}, places, partial: true};
+  return {wander: 1, mode: /"mode"\s*:\s*"nature"/.test(s) || (topic && topic !== 'trips') ? 'nature' : undefined, topic, part, parts, by: (/"by"\s*:\s*"([^"]{1,40})"/.exec(s) || [])[1], area: area || {}, places, partial: true};
 }
 /* Index just past the {...} that starts at s[i] (the end of the text if it never closes) */
 function endOf(s, i){
@@ -472,8 +472,8 @@ function normalizeGuide(g){
   const view = (v, p) => { if(!v || typeof v !== 'object') return null; const lat = num(v.lat, -90, 90), lon = num(v.lon, -180, 180);
     if(lat == null || lon == null || (p.lat != null && p.lon != null && metres({lat, lon}, p) > 5000)) return null;
     return {lat, lon, note: str(v.note, 200)}; };
-  const topic = ['springs', 'fishing', 'swimming'].includes(g.topic) ? g.topic : undefined;   // a hot-springs, fishing or swimming-holes guide (Nature mode), kept apart from the rest
-  const gmode = g.mode === 'nature' || topic ? 'nature' : 'history';
+  const topic = ['springs', 'fishing', 'swimming', 'trips'].includes(g.topic) ? g.topic : undefined;   // a hot-springs, fishing or swimming-holes guide (Nature mode), or a day-trips guide (3.60.0, either mode), kept apart from the rest
+  const gmode = g.mode === 'nature' || (topic && topic !== 'trips') ? 'nature' : 'history';
   const places = arr(g.places, topic ? 80 : 40, p => {
     if(!p || typeof p !== 'object') return null;
     const name = str(p.name, 120); if(!name) return null;
@@ -481,7 +481,7 @@ function normalizeGuide(g){
     const lat = num(p.lat, -90, 90), lon = num(p.lon, -180, 180);
     const address = str(p.address, 200);
     if(!id && (lat == null || lon == null) && !address) return null;   // a new place needs a position, or an address Wander can look up
-    const extra = topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
+    const extra = topic === 'trips' ? {access: str(p.access, 400), season: str(p.season, 160), why: str(p.why, 300), time: str(p.time, 80)} : topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300),
       ...(topic === 'swimming' ? {water: str(p.water, 100), pool: str(p.pool, 300), flow: str(p.flow, 300), to: view(p.to, {lat, lon}) && metres(view(p.to, {lat, lon}), {lat, lon}) <= 3000 ? view(p.to, {lat, lon}) : null} : {})} : {};   // 3.57.0 swimming holes: the creek, the pool, good and bad flows, and a stretch's other end (within 3 km)
     return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), type: kindFromType(gmode, p.type), themes: themesFrom(gmode, p.themes), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
@@ -495,7 +495,7 @@ function normalizeGuide(g){
       return name || sci ? {name: name || sci, sci, note: str(x.note, 220), months: str(x.months, 60)} : null; })};
   if(!places.length && !area.summary) throw new Error('The guide has no places');
   const parts = num(g.parts, 1, 50), part = num(g.part, 1, 50);   // "part 2 of 4" when the assistant sent the guide in parts
-  return guideBy({mode: g.mode === 'nature' || topic ? 'nature' : 'history', ...(topic ? {topic} : {}), area, places,   // which Wander mode the guide belongs to
+  return guideBy({mode: gmode, ...(topic ? {topic} : {}), area, places,   // which Wander mode the guide belongs to
     ...(parts > 1 && part ? {part: Math.round(part), parts: Math.round(parts)} : {})}, g.by || g.author || g.writer || g.assistant);
 }
 /* 3.42.0 (the owner's request): who wrote a guide (Claude, ChatGPT…). When two assistants write about the same place, each one's

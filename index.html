@@ -135,6 +135,12 @@ svg{flex:none}
 .flt-list .g-far .lg{display:inline-block;order:2}
 .flt-list .g-far .lg-n{order:3}
 .lg-farh{margin-top:10px}
+/* Day trips (3.60.0): worth the drive, coloured by kind */
+.fi.trip,.fpin.trip{color:#fff}
+.card.trip .tripkind{margin:2px 0 4px;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.farrange{margin:0 16px 10px}
+.tripgrp{margin:14px 20px 4px;font:600 13px var(--sans);color:var(--muted);display:flex;gap:8px;align-items:baseline}.tripgrp span{font-weight:500;font-size:12px}
+.lg.trip{background:#8E8E93;border-radius:50%}
 .lg-mh[hidden]{display:none}
 .lg-all{display:flex;gap:4px;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
 .lg-all button{flex:1;justify-content:center;color:var(--brass);font-weight:600}
@@ -180,7 +186,7 @@ svg{flex:none}
 :root.nature .osm{color:#0F2A17}
 @media (prefers-color-scheme:dark){:root.nature .osm{color:#fff}}
 .nat-only{display:none}
-:root:not(.nature) .nat-row,.row[hidden],:root.nature .hist-only{display:none}
+:root:not(.nature) .nat-row,:root:not(.nature) .nat-opt,.row[hidden],:root.nature .hist-only{display:none}
 /* hot springs and fishing: their own pins, chips and list */
 .lg.spring{background:#E0703A}
 .lg.fish{background:#2F7FB8}
@@ -857,7 +863,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.59.0">
+<link rel="stylesheet" href="styles.css?v=3.60.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -971,8 +977,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
         <option value="305">1,000 ft</option>
       </select>
     </div>
-    <div class="row nat-row">
-      <label for="farRadius">Excursion range</label>
+    <div class="row">
+      <label for="farRadius">Day trip range</label>
       <select id="farRadius">
         <option value="16093">10 mi</option>
         <option value="40234">25 mi</option>
@@ -1061,8 +1067,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <p class="note" id="fltNote"></p>
     <h4 class="flt-h">Kinds<span class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></span></h4>
     <div class="flt-list lg-cats" role="group" aria-label="Kinds of place"></div>
-    <h4 class="flt-h lg-farh" hidden>Excursions</h4>
-    <div class="flt-list lg-far" role="group" aria-label="Excursions"><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="swim" aria-pressed="true" hidden><i class="lg swim"></i><span class="lg-t">Swimming holes</span><span class="lg-n"></span></button></div>
+    <h4 class="flt-h lg-farh" hidden>Day trips</h4>
+    <div class="flt-list lg-far" role="group" aria-label="Day trips"><button type="button" class="g-far" data-src="trip" aria-pressed="true" hidden><i class="lg trip"></i><span class="lg-t">Worth the drive</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="swim" aria-pressed="true" hidden><i class="lg swim"></i><span class="lg-t">Swimming holes</span><span class="lg-n"></span></button></div>
     <h4 class="flt-h">Show only</h4>
     <div class="flt-list" id="fltOnly" role="group" aria-label="Show only"></div>
     <h4 class="flt-h">Sources<span class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></span></h4>
@@ -1076,11 +1082,12 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="sheet-head"><div class="grab"></div><h3>AI guide</h3></div>
     <p class="note">Use an AI service to crawl the web and bring in a richer assortment of information to the map. Open the prompt in Claude or ChatGPT, then bring its reply back here. <b>Parts to paste:</b> the data comes in code blocks; paste each part as it arrives (send any message in the chat for the next), or all of them at once. <b>File to download:</b> the assistant makes one wander.json file; download it, then tap Import file.</p>
     <div class="row"><span class="coords"><small>You are at</small><span id="gCoords">No location yet</span></span><button type="button" class="mini" id="gCopyCoords">Copy</button></div>
-    <div class="row nat-row"><span class="lbl">Guide</span><div class="seg">
-      <label><input type="radio" name="gTopic" value="land" checked> Land &amp; life</label>
-      <label><input type="radio" name="gTopic" value="springs"> Hot springs</label>
-      <label><input type="radio" name="gTopic" value="fishing"> Fishing</label>
-      <label><input type="radio" name="gTopic" value="swimming"> Swimming holes</label></div></div>
+    <div class="row"><span class="lbl">Guide</span><div class="seg">
+      <label><input type="radio" name="gTopic" value="land" checked> <span class="hist-only">Around me</span><span class="nat-only">Land &amp; life</span></label>
+      <label class="nat-opt"><input type="radio" name="gTopic" value="springs"> Hot springs</label>
+      <label class="nat-opt"><input type="radio" name="gTopic" value="fishing"> Fishing</label>
+      <label class="nat-opt"><input type="radio" name="gTopic" value="swimming"> Swimming holes</label>
+      <label><input type="radio" name="gTopic" value="trips"> Day trips</label></div></div>
     <div class="row" id="gFarRow" hidden><span class="lbl">Area</span><div class="seg">
       <label><input type="radio" name="gFar" value="16093"> 10 mi</label>
       <label><input type="radio" name="gFar" value="40234"> 25 mi</label>
@@ -1142,7 +1149,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.59.0"></script>
+<script src="common.js?v=3.60.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2012,8 +2019,10 @@ function skylineAhead(h){
    Live sources: NOAA's US Thermal Springs List (bundled), OpenStreetMap and Wikidata for springs; OpenStreetMap for
    fishing spots, and the fish iNaturalist users have recorded; OpenStreetMap for swimming spots on creeks and rivers, with
    today's flow from the nearest USGS gauge on the same water (3.57.0). AI guides of their own add the lesser-known places. */
-const FAR_TOPIC = {springs: 'spring', fishing: 'fish', swimming: 'swim'};   // a guide's topic → its Excursions section
+const FAR_TOPIC = {springs: 'spring', fishing: 'fish', swimming: 'swim', trips: 'trip'};   // a guide's topic → its Day trips section
+const FAR_KEYS = ['spring', 'fish', 'swim', 'trip'];   // Day trips' sections (wander.hiddenSrc keys)
 const FAR_ICON = {
+  trip: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11.5L7 7h10l2 4.5V16"/><path d="M3.5 16h17v2.5h-17z"/><circle cx="7.5" cy="13.2" r=".7" fill="currentColor"/><circle cx="16.5" cy="13.2" r=".7" fill="currentColor"/></svg>',
   spring: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17.4 13.3A8.6 4.6 0 1 1 6.6 13.3"/><path d="M8.4 14.6c-2-1.8 1.4-3.3 0-5.3s1.2-3.2-.2-4.9"/><path d="M12 15c-2-1.9 1.5-3.5 0-5.6s1.4-3.4 0-5.6"/><path d="M15.6 14.6c-2-1.8 1.4-3.3 0-5.3s1.2-3.2-.2-4.9"/></svg>',   // ♨: steam rising from an open ring
   swim: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="5.6" r="1.9"/><path d="M4.5 12.2l4.6-3.4 3.2 2.6 3.9-1.8"/><path d="M2.5 16.2c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 2.2 1.2"/><path d="M2.5 20.2c1.6 0 1.6-1.2 3.2-1.2s1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 3.2 1.2 1.6-1.2 3.2-1.2 1.6 1.2 2.2 1.2"/></svg>',   // a swimmer over waves
   fish: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12c3.2-4.4 9.6-5.4 13.5-1.8L20.5 7v10L16 13.8C12.1 17.4 5.7 16.4 2.5 12Z"/><circle cx="7.5" cy="11.3" r=".6" fill="currentColor"/></svg>'};
@@ -2217,10 +2226,62 @@ async function loadFar(lat, lon, live = () => true){
   state.farAt = {lat, lon, r: R};
   const [sp, fi, fish, sw, gg] = await Promise.allSettled([loadFarSprings(lat, lon, R), loadFarFishing(lat, lon, R), loadFarFish(lat, lon, R), loadFarSwim(lat, lon, R), loadSwimGauges(lat, lon, R)]);
   if(!live() || state.mode !== 'nature'){ state.farAt = null; return; }
-  for(const k of [...state.far.keys()]) if(!state.far.get(k).ai || state.far.get(k).src !== 'AI guide') state.far.delete(k);
+  for(const k of [...state.far.keys()]){ const x = state.far.get(k); if(x.topic !== 'trip' && (!x.ai || x.src !== 'AI guide')) state.far.delete(k); }
   for(const r of [sp, fi, sw]) if(r.status === 'fulfilled') r.value.forEach(x => state.far.set(x.key, x));
   state.farFish = fish.status === 'fulfilled' ? fish.value : null;
   state.swimGauges = gg.status === 'fulfilled' ? gg.value : null;
+  render();
+}
+/* ---------- Day trips: worth the drive (3.60.0, both modes) ----------
+   The best-known places in the Day trip range, from Wikidata: History, heritage-listed places and castles, missions, ghost towns,
+   archaeological sites, museums, battlefields, temples, shrines…; Nature, waterfalls, peaks, canyons, lakes, reserves… (TRIP_NATURE). Ranked by how
+   many Wikipedias write about them (sitelinks). Each distance ring is asked on its own, so a city's own landmarks can't crowd
+   out the places an hour away. Closer than 5 mi (or the search radius) is left to the list. An AI guide (Guide: Day trips) adds
+   the lesser-known ones. */
+const TRIP_RINGS = [[8, 20], [20, 40], [40, 80], [80, 161]];   // km
+// Nature: places to go and see, not whole rivers, valleys, bays or city parks
+const TRIP_NATURE = 'Q8072 Q8502 Q23397 Q35509 Q35666 Q34038 Q107679 Q179049 Q170321 Q40080 Q185113 Q177380 Q46169 Q167346 Q207326 Q150784 Q736917 Q2042028 Q811534 Q3240715 Q6017969 Q23442 Q2143825';
+const TRIP_TYPES = 'Q839954 Q74047 Q23413 Q33506 Q207694 Q4895508 Q39715 Q1785071 Q57821 Q2977 Q44613 Q845945 Q5393308 Q160742 Q1081138 Q15661340 Q1564373';
+// types that aren't a day out (a stadium, an office tower, a hotel) unless the place is also something else
+const NOT_TRIP = /^(?:.*\b(?:stadium|arena|skyscraper|office building|hotel|neighbou?rhood|island|airport|universit\w*|college|school|company|organi[sz]ation|shopping|mall|sports?|hospital|apartment|residential|bank)\b.*)$/i;
+async function loadTrips(lat, lon, live = () => true){
+  const R = state.farRadius, at = state.tripAt, mode = state.mode;
+  if(at && at.r === R && at.mode === mode && hav(at, {lat, lon}) < R * .2) return;
+  state.tripAt = {lat, lon, r: R, mode}; state.tripBusy = true;
+  const minKm = Math.max(8, state.radius * 1.3 / 1000), langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(','), hist = mode !== 'nature';
+  const match = hist ? `{ ?item wdt:P1435 [] } UNION { VALUES ?t { ${TRIP_TYPES.split(' ').map(q => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t. }`
+    : `VALUES ?t { ${TRIP_NATURE.split(' ').map(q => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t.`;
+  const q = ([lo, hi]) => `SELECT ?item ?itemLabel ?itemDescription ?coord ?links ?img ?art ?enart (GROUP_CONCAT(DISTINCT ?tl; separator="|") AS ?types) WHERE {
+    { SELECT ?item ?coord ?links WHERE {
+      SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${hi}"; wikibase:distance ?dist. }
+      FILTER(?dist > ${lo}) ${match}
+      ?item wikibase:sitelinks ?links. FILTER(?links >= 3)
+    } GROUP BY ?item ?coord ?links ORDER BY DESC(?links) LIMIT 14 }
+    OPTIONAL { ?item wdt:P18 ?img. }
+    OPTIONAL { ?art schema:about ?item; schema:isPartOf <https://${state.userLang}.wikipedia.org/>. }
+    OPTIONAL { ?enart schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. }
+    OPTIONAL { ?item wdt:P31 ?ty. ?ty rdfs:label ?tl. FILTER(LANG(?tl) = "en") }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". ?item rdfs:label ?itemLabel. ?item schema:description ?itemDescription. }
+  } GROUP BY ?item ?itemLabel ?itemDescription ?coord ?links ?img ?art ?enart`;
+  const rings = TRIP_RINGS.filter(([lo]) => lo < R / 1000 - 3).map(([lo, hi]) => [Math.max(lo, minKm), Math.min(hi, R / 1000)]).filter(([lo, hi]) => hi > lo);
+  const got = await Promise.all(rings.map(g => fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q(g)), 30000).then(d => d.results.bindings).catch(() => [])));
+  state.tripBusy = false;
+  if(!live() || state.mode !== mode){ state.tripAt = null; return; }
+  if(!got.some(x => x.length)){ state.tripAt = null; }   // nothing came back (a failed request): try again next time
+  for(const k of [...state.far.keys()]){ const x = state.far.get(k); if(x.topic === 'trip' && x.src !== 'AI guide') state.far.delete(k); }
+  for(const b of got.flat()){
+    if(!b.item || !b.coord || !b.links) continue;
+    const qid = b.item.value.split('/').pop(), m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(b.coord.value); if(!m) continue;
+    const types = (b.types && b.types.value || '').split('|').filter(Boolean), name = b.itemLabel && b.itemLabel.value;
+    if(!name || isQ(name)) continue;
+    if(types.length && types.every(t => NOT_TRIP.test(t))) continue;
+    if(!hist && (NOT_NATURE.test(types.join(' ')) || NOT_NATURE.test(name))) continue;
+    const art = (b.art || b.enart || {}).value, img = b.img && b.img.value.replace(/^http:/, 'https:');
+    state.far.set('far:trip:' + qid, {key: 'far:trip:' + qid, topic: 'trip', qid, name, lat: +m[2], lon: +m[1], src: 'Wikidata', links: +b.links.value,
+      facts: types.filter(t => !NOT_TRIP.test(t)).slice(0, 3).map(cap), summary: b.itemDescription ? cap(b.itemDescription.value) : '',
+      url: art || 'https://www.wikidata.org/wiki/' + qid, thumb: img ? img + '?width=330' : ''});
+  }
+  applyFarGuides(loadGuides());   // the guide's day trips join the live ones
   render();
 }
 // iNaturalist asks apps to go gently: at most three requests at a time, a little apart
@@ -2912,6 +2973,7 @@ async function refresh(force){
     const voy = await voyP; if(!live()) return;
     mergeVoyage(voy); matchPhotos();
     if(added && state.loads>1 && navigator.vibrate) navigator.vibrate(40);
+    loadTrips(lat, lon, live);   // Day trips: worth the drive (both modes)
     if(nat){ loadFar(lat, lon, live); await land; } else loadFacts();
   }catch(e){
     if(!live()) return;
@@ -3000,12 +3062,13 @@ function themesOf(it){
   const mode = state.mode === 'nature' ? 'nature' : 'history', far = String(it.key || '').startsWith('far:');
   const sig = [mode, (it.facts || []).length, it.ai ? (it.ai.themes || []).join() + it.ai.kind + (it.ai.folklore ? '!' : '') + (it.ai.lost ? 'L' : '') + ((it.ai.people || []).length ? 'P' : '') : '', it.src || '', Object.keys(it.versions || {}).length, it.tags ? 1 : 0].join('|');
   if(it._thSig === sig) return it._th;
-  const C = CATS[far ? 'nature' : mode], set = new Set(), ai = it.ai || {};
+  const fm = far && it.topic !== 'trip' ? 'nature' : mode;   // a day trip has its mode's themes; hot springs, fishing and swimming holes Nature's
+  const C = CATS[fm], set = new Set(), ai = it.ai || {};
   for(const t of ai.themes || []) if(C.themes[t]) set.add(t);
   if(far && FAR_THEME[it.topic]) set.add(FAR_THEME[it.topic]);
-  if(!far && mode === 'history'){ if(ai.folklore) set.add('ghosts'); if(ai.lost || ai.gone) set.add('lost'); if((ai.people || []).length) set.add('people'); }
+  if(fm === 'history'){ if(ai.folklore) set.add('ghosts'); if(ai.lost || ai.gone) set.add('lost'); if((ai.people || []).length) set.add('people'); }
   const [strong, weak] = catText(it);
-  for(const t of themesFromText(far ? 'nature' : mode, strong + (ai.summary ? ' | ' + ai.summary : ''), weak)) set.add(t);
+  for(const t of themesFromText(fm, strong + (ai.summary ? ' | ' + ai.summary : '') + (it.summary ? ' | ' + it.summary : ''), weak)) set.add(t);
   if(it.src === 'eBird') set.add('birding');
   const th = Object.keys(C.themes).filter(t => set.has(t));   // in the list's order
   it._th = th; it._thSig = sig; return th;
@@ -3518,12 +3581,12 @@ document.addEventListener('click', e => { if(!$('#layerMenu').hidden && !e.targe
    Everything else (GPS, map, radius, Look, Places) is shared. */
 const MODES = {
   history: {hero: 'Explore the history around you.', areaHead: 'About this area', theme: ['#E6E9E4', '#0C2123'],
-    legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes'},
+    legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes', trip: 'Day trips worth the drive'},
     names: {wiki: 'Wikipedia', osm: 'plaques and landmarks', wd: 'heritage and archaeological sites', voy: 'Wikivoyage sights', ai: 'AI guide places'},
     srcs: ['Street plaques and landmarks', 'Heritage registers and archaeological sites'], checking: 'Checking plaques and heritage registers…',
     empty: 'Nothing with a Wikipedia article within {r}. Try a bigger radius in Settings.'},
   nature: {hero: 'Explore the land around you.', areaHead: 'About this land', theme: ['#E9F2EA', '#122019'],
-    legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes'},
+    legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes', trip: 'Day trips worth the drive'},
     names: {wiki: 'Wikipedia', osm: 'natural features', wd: 'Wikidata entries', voy: 'Wikivoyage outdoor listings', ebird: 'birding hotspots', nps: 'National Park Service places', ai: 'AI guide places'},
     srcs: ['Springs, peaks, trees and other features', 'Wikidata entries without an article'], reading: 'Reading the landscape…',
     checking: 'Checking maps and nature records…', empty: 'No natural features found within {r}. Try a bigger radius in Settings.'}
@@ -3551,7 +3614,7 @@ function setMode(m){
   state.gen++; state.loading = false; setBusy(false);   // a search still running for the other mode is dropped
   state.items.clear(); state.nature = null; state.loads = 0; state.lastLoad = null; state.lastLoadTime = 0; state.expanded.clear();
   for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
-  state.far.clear(); state.farAt = null; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
+  state.far.clear(); state.farAt = null; state.tripAt = null; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
   applyModeUI(); render();
   if(state.pos) refresh(); else setStatus('');
   if($('#guide').open){ setDepthRadio(); updateGuideSheet(); }
@@ -3831,9 +3894,9 @@ function lookApply(force){
 // Hot-springs and fishing guides: each place joins a live one it matches (adding the guide's details), or stands on its own
 function applyFarGuides(guides){
   for(const [k, it] of [...state.far]){ if(it.src === 'AI guide') state.far.delete(k); else delete it.ai; }
-  if(state.mode !== 'nature') return;
   for(const g of guides){
     if(!g.topic) continue;
+    if(g.topic === 'trips' ? (g.mode || 'history') !== state.mode : state.mode !== 'nature') continue;   // day-trip guides belong to their mode; the rest to Nature
     const topic = FAR_TOPIC[g.topic] || 'fish';
     (g.places || []).forEach((p0, i) => {
       if(p0.lat == null || p0.lon == null) return;
@@ -3841,7 +3904,7 @@ function applyFarGuides(guides){
       const p = voiced(p0), live = [...state.far.values()].find(x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5)));
       if(live){ live.ai = p; if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
       const key = `far:guide:${g.id}:${i}`;
-      state.far.set(key, {key, topic, name: p.name, lat: p.lat, lon: p.lon, src: 'AI guide', developed: p.developed, ai: p, facts: p.kind ? [p.kind] : []});
+      state.far.set(key, {key, topic, name: p.name, lat: p.lat, lon: p.lon, src: 'AI guide', developed: p.developed, ai: p, facts: p.kind ? [p.kind] : [], ...(p.id ? {qid: p.id} : {})});
     });
   }
 }
@@ -4084,6 +4147,30 @@ REPLY
 ${replyRules(schema, ul)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's ${sp ? 'geothermal setting and soaking culture' : 'waters and fishing'}, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${sp ? '"Wild hot spring", "River-edge seep", "Hot pool", "Onsen" or "Developed hot springs resort"' : '"Trout stream", "Alpine lake", "Reservoir", "Urban pond", "River access" or "Spring creek"'}. ${typeNote('nature')} ${sp ? 'temperature like "104°F (40°C)"' : 'species lists the main fish'}; located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can. view is a public spot to see or reach it from when that differs from the place itself (a pull-out above a river pool, a lakeshore landing), with coordinates and a short note. notChecked says what has not been confirmed recently (for example "pool may be buried by the 2023 floods") and what comes only from old reports. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
+// 3.60.0 Day trips (both modes): the places worth a drive within the Day trip range, the lesser-known ones above all
+function tripPrompt(deep, radius){
+  const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, mi = Math.round(radius / 1609.344), hist = state.mode !== 'nature', mode = hist ? 'history' : 'nature';
+  const locals = state.langs.filter(l => l !== ul).map(l => `${langName(l)} (${l})`), minMi = Math.max(5, Math.round(state.radius * 1.3 / 1609.344));
+  const known = farRows().filter(r => r.it.topic === 'trip' && r.it.src !== 'AI guide').slice(0, 40).map(r => `${r.it.qid || '-'} | ${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)}`);
+  const schema = `{"wander":1,"mode":"${mode}","topic":"trips","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"lat":0,"lon":0,"located":"…","address":"…","why":"…","time":"…","season":"…","access":"…","notChecked":"…","summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
+  const what = hist
+    ? `historic towns and old main streets, ghost towns, missions, castles, temples, shrines and pilgrimage stops, battlefields, old roads and trails, ruins and archaeological sites, Indigenous places that welcome visitors, old mills, mines and railways, museums worth the trip, old shops and food places with history (by the food rules below), film locations, and odd local landmarks`
+    : `waterfalls, peaks and viewpoints, canyons, gorges and caves, lakes and rivers, notable trees and groves, wildflower spots, rock formations and geology sites, wetlands and birding spots, coasts and tide pools, and parks and reserves`;
+  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the places worth a day trip within about ${mi} miles (${Math.round(radius / 1000)} km) of me, at least ${minMi} miles away, and give them to me as data I can load into my map. Include the famous ones and, above all, the little-known ones a local would recommend.
+
+RESEARCH
+- Look for ${what}.
+- Search in ${locals.length ? `${locals.join(' and ')} as well as English` : 'English and any local language'}: regional tourism boards, ${hist ? 'county and town historical societies, heritage registers, historical-marker databases' : 'park, forest and public-land pages, geological surveys, native plant and birding societies'}, local newspapers' day-trip and weekend pieces, guidebooks (Lonely Planet, Rough Guides, Fodor's, Frommer's, Michelin${GUIDEBOOKS[state.cc] ? `, ${GUIDEBOOKS[state.cc]}` : ''}) and their suggested routes, travel blogs, Reddit and forums, and locals' own pages. Use guidebooks to find places, then check them against local sources.
+- ${deep ? 'Deep dive: use your deep research mode if you have one, up to about 40 searches, and cover 30–40 places.' : 'Keep it quick: about 15–20 searches, then stop. Cover the 15–25 best places, spread around me in every direction and at different distances.'}
+- Every place is somewhere to go and see (with a position), not a whole region. Say how precisely its location is known and from what source, and set confidence to match. Do not invent positions. Every fact needs a source link.
+
+WHAT I ALREADY HAVE (id | name | lat, lon) — enrich and correct these, and add the ones missing:
+${known.join('\n') || '(none yet)'}
+${guideKnown(mode, 'trips', radius * 1.15)}
+REPLY
+${replyRules(schema, ul)}
+Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on what the region around me offers for day trips, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${hist ? '"Ghost town", "Mission", "Castle", "Old main street", "Battlefield" or "Railway museum"' : '"Waterfall", "Summit", "Slot canyon", "Wildflower meadow", "Sequoia grove" or "Tide pools"'}. ${typeNote(mode)} why says in one sentence why it is worth the drive; time is how long to allow there (for example "2 hours" or "half a day"); season is the best time to go and when it is closed or unsafe; access is how to get there and in (road, parking, trail, opening hours, fees, permits); located says how precisely the spot is known and from what source; address is the street address or nearest road or trailhead. notChecked says what has not been confirmed recently. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+}
 // 3.57.0 swimming holes: only running water, a specific pool or a short stretch, never a lake or a whole river
 function swimPrompt(deep, radius, mi, locals, hint, known){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang;
@@ -4142,12 +4229,14 @@ Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences
 }
 function updateGuideSheet(){
   const has = !!state.pos, deep = document.querySelector('input[name="gDepth"]:checked').value === 'deep';
-  const topic = state.mode === 'nature' ? (document.querySelector('input[name="gTopic"]:checked') || {}).value || 'land' : 'land', far = topic !== 'land';
+  let topic = (document.querySelector('input[name="gTopic"]:checked') || {}).value || 'land';
+  if(state.mode !== 'nature' && topic !== 'trips') topic = 'land';   // History: around me or day trips
+  const far = topic !== 'land';
   $('#gAreaRow').hidden = far; $('#gFarRow').hidden = !far;
   const radius = +document.querySelector(far ? 'input[name="gFar"]:checked' : 'input[name="gRadius"]:checked').value;
   $('#gCoords').textContent = has ? `${state.pos.lat.toFixed(5)}, ${state.pos.lon.toFixed(5)}` : 'No location yet — tap the location button first';
   $('#gCopyCoords').hidden = !has;
-  const prompt = has ? (far ? farPrompt(topic, deep, radius) : guidePrompt(deep, radius)) : '';
+  const prompt = has ? (topic === 'trips' ? tripPrompt(deep, radius) : far ? farPrompt(topic, deep, radius) : guidePrompt(deep, radius)) : '';
   $('#gPrompt').value = prompt; $('#gCopy').disabled = !has;
   const sz = far ? [0, 15, 25, 15, 20] : GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
   $('#depthHelp').innerHTML = `<p><b>Quick</b> — about ${sz[3]}–${sz[4]} web searches for the ${sz[1]}–${sz[2]} most interesting places. The reply usually arrives in a few minutes. Right for most walks.</p>`
@@ -4155,7 +4244,7 @@ function updateGuideSheet(){
   $('#gOpen').href = has ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : '#';
   $('#gOpenGpt').href = has ? 'https://chatgpt.com/?q=' + encodeURIComponent(prompt) : '#';
   const list = loadGuides().slice().reverse();
-  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.topic === 'swimming' ? 'Swimming holes · ' : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
+  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.topic === 'swimming' ? 'Swimming holes · ' : g.topic === 'trips' ? (g.mode === 'nature' ? 'Nature day trips · ' : 'Day trips · ') : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
       <span class="gacts">${(g.count||1) > 1 && g.latest ? `<button type="button" data-fresh="${esc(g.id)}">Start fresh</button>` : ''}<button type="button" data-rm="${esc(g.id)}">Remove</button></span></div>`).join('')
     + `<button type="button" class="gall" id="gRemoveAll">Remove all guides</button>` : '';
 }
@@ -4404,7 +4493,7 @@ function areaHTML(it, idx){
   </article>`;
 }
 function farRows(){
-  if(state.mode !== 'nature' || !state.pos) return [];
+  if(!state.pos) return [];
   const R = state.farRadius * 1.15;
   return [...state.far.values()].map(it => ({it, d: hav(state.pos, it), b: bearing(state.pos, it)})).filter(r => r.d <= R).sort((a, b) => a.d - b.d);
 }
@@ -4427,7 +4516,7 @@ function springTempF(it){
 // A rough driving time: roads run about a third longer than the straight line, slower close in (town and mountain roads)
 function driveText(d){ if(d < 3000) return ''; const road = d * 1.35 / 1000, min = road / (d < 15000 ? 40 : 65) * 60;
   return min < 55 ? `about ${Math.max(5, Math.round(min / 5) * 5)} min drive` : `about ${(Math.round(min / 30) / 2).toString().replace(/\.0$/, '')} hr drive`; }
-const farShownBase = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r);
+const farShownBase = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r) && !(r.it.topic === 'trip' && state.hiddenCat.has(catOf(r.it)));   // a day trip follows Kinds too
 const farShown = r => farShownBase(r) && onlyOK(r.it) && lensOK(r.it);   // 3.59.0: Show only and the theme lens too
 function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
@@ -4437,14 +4526,17 @@ function farCardHTML(r){
   const temp = it.tempF != null ? `${it.tempF}°F` : ai.temperature && ai.temperature.length <= 24 ? ai.temperature : '';
   const src = it.src === 'AI guide' ? 'AI guide' : it.src + (it.also && it.also.length ? ', ' + it.also.join(', ') : '') + (it.ai ? ' + AI guide' : '');
   const swim = it.topic === 'swim', to = swim && ai.to;
-  const details = [['Water', swim ? swimWater(it) : ''], ['The pool', ai.pool], ['Temperature', ai.temperature], ['Getting there', ai.access], ['Land', ai.land], ['Season', ai.season], ['Flows', ai.flow], ['Fish', ai.species], ['Rules', ai.rules], ['Safety', ai.safety]].filter(([, v]) => v);
+  const trip = it.topic === 'trip', kind = trip ? catOf(it) : '';
+  const details = [['Why go', ai.why], ['Time needed', ai.time], ['Water', swim ? swimWater(it) : ''], ['The pool', ai.pool], ['Temperature', ai.temperature], ['Getting there', ai.access], ['Land', ai.land], ['Season', ai.season], ['Flows', ai.flow], ['Fish', ai.species], ['Rules', ai.rules], ['Safety', ai.safety]].filter(([, v]) => v);
   const facts = (it.facts || []).filter(f => f !== temp).map(f => `<span>${esc(f)}</span>`).join('');
   let actions = seenBtnHTML(it) + (it.ai ? `<button data-act="more" data-key="${k}" aria-expanded="${open}">${open ? 'Less' : 'More'}</button>` : '');
   if(M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(goPoint(it).lat, goPoint(it).lon))}">Google Maps</a>`;
-  if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">Source</a>`;
+  if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">${/wikipedia\.org/.test(it.url) ? 'Article' : 'Source'}</a>`;
   actions += askButtons(k);
-  return `<article class="card far" data-key="${k}"><div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
+  const th = trip ? themesOf(it).map(t => `<span class="src">${esc(themeLabel(state.mode, t))}</span>`).join('') : '';
+  return `<article class="card far${trip ? ' trip' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
+    + (trip ? `<p class="tripkind">${esc(kindLabel(state.mode, kind))}${th}</p>` : '')
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
     + (it.statusNote && !(it.summary || '').includes(it.statusNote.replace(/^Wikipedia: /, '').replace(/…$/, '')) ? `<p class="fnote">${esc(it.statusNote)}</p>` : '')   // the reason, unless the summary already says it
@@ -4455,7 +4547,7 @@ function farCardHTML(r){
     + `<div class="actions">${actions}</div></article>`;
 }
 function farHTML(rows){
-  if(state.mode !== 'nature' || !state.pos) return '';
+  if(!state.pos) return '';
   const lbl = fmtDist(state.farRadius).replace('.0 ', ' '), ff = state.farFish;
   const need = [...new Set(rows.filter(r => r.it.topic === 'swim').map(r => gaugeFor(r.it)).filter(g => g && !SWIM_MED.has(g.site)).map(g => g.site))];
   if(need.length) setTimeout(() => loadSwimMedians(need), 0);   // the usual flow for today, for the gauges in use
@@ -4463,8 +4555,16 @@ function farHTML(rows){
     if(state.hiddenSrc.has(topic)) return '';
     const list = rows.filter(r => r.it.topic === topic), shown = list.filter(farShown), cut = state.farMore.has(topic) ? shown : shown.slice(0, 12);
     if(!shown.length && list.length && (lensKeys().length || onlyKeys().length)) return '';   // a theme or Show only leaves none: no section
+    if(topic === 'trip' && shown.length){   // grouped by drive time, the best-known first in each (else the city's own landmarks fill the list)
+      const all = state.farMore.has('trip'), G = [[20000, 'Under 30 min'], [40000, 'Under an hour'], [80000, 'About an hour or more'], [Infinity, 'A long drive']];
+      let lo = 0, out = '', more = 0;
+      for(const [hi, name] of G){ const g = shown.filter(r => r.d > lo && r.d <= hi).sort((a, b) => (b.it.links || (b.it.ai ? 6 : 0)) - (a.it.links || (a.it.ai ? 6 : 0))); lo = hi;
+        if(!g.length) continue; const cutG = all ? g : g.slice(0, 4); more += g.length - cutG.length;
+        out += `<p class="tripgrp">${name}<span>${g.length}</span></p>` + cutG.map(farCardHTML).join(''); }
+      return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}${out}` + (more ? `<button type="button" class="farmore" data-farmore="trip">Show all ${shown.length}</button>` : '');
+    }
     return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}`
-      + (shown.length ? cut.map(farCardHTML).join('') : `<p class="fishlist">${list.length ? 'None match this filter.' : `None found within ${esc(lbl)} yet. An AI guide (the sparkles button, Guide: ${title}) can dig up more.`}</p>`)
+      + (shown.length ? cut.map(farCardHTML).join('') : `<p class="fishlist">${list.length ? 'None match this filter.' : topic === 'trip' && state.tripBusy ? 'Looking…' : `None found within ${esc(lbl)} yet. An AI guide (the sparkles button, Guide: ${topic === 'trip' ? 'Day trips' : title}) can dig up more.`}</p>`)
       + (shown.length > cut.length ? `<button type="button" class="farmore" data-farmore="${topic}">Show all ${shown.length}</button>` : '');
   };
   const f = state.springFilter;
@@ -4473,7 +4573,12 @@ function farHTML(rows){
     + `<div class="farfilter ftemp" aria-label="Water temperature">${[['all', 'Any temperature'], ['soak', 'Soakable 95–108°F'], ['hot', 'Too hot'], ['warm', 'Warm']].map(([v, l]) => `<button type="button" data-springt="${v}" aria-pressed="${tf === v}">${l}</button>`).join('')}</div>`;
   const fishIntro = ff && ff.list.length ? `<p class="fishlist">Fish recorded within ${esc(lbl)} on iNaturalist (${ff.total} species): ${ff.list.slice(0, 10).map(x => `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.name)}</a>`).join(', ')}</p>` : '';
   const swimIntro = `<p class="fishlist">Pools and stretches of creeks and rivers people swim in. Check the flow before you go: high water after rain or snowmelt is dangerous.</p>`;
-  return `<h2 class="band"><b>Excursions</b><span>within ${esc(lbl)}</span></h2>` + sec('spring', 'Hot springs', '', filt) + sec('fish', 'Fishing', fishIntro, '') + sec('swim', 'Swimming holes', swimIntro, '');
+  // 3.60.0: Day trips (Excursions before) in both modes, with their range right here
+  const range = `<div class="farfilter farrange" aria-label="Day trip range">${[[16093, '10 mi'], [40234, '25 mi'], [80467, '50 mi'], [160934, '100 mi']].map(([v, l]) => `<button type="button" data-farr="${v}" aria-pressed="${state.farRadius === v}">${l}</button>`).join('')}</div>`;
+  const tripIntro = `<p class="fishlist">${state.mode === 'nature' ? 'The best-known natural places within reach' : 'The best-known historic places within reach'}, from Wikidata (the more Wikipedias write about a place, the higher it ranks). Guide: Day trips finds lesser-known ones.</p>`;
+  const nat = state.mode === 'nature';
+  return `<h2 class="band" data-key="daytrips"><b>Day trips</b><span>within ${esc(lbl)}</span></h2>${range}` + (nat ? sec('spring', 'Hot springs', '', filt) + sec('fish', 'Fishing', fishIntro, '') + sec('swim', 'Swimming holes', swimIntro, '') : '')
+    + sec('trip', 'Worth the drive', tripIntro, '');
 }
 function updateFarPins(rows){
   if(!M.map) return;
@@ -4481,8 +4586,9 @@ function updateFarPins(rows){
   const keep = new Set();
   rows.forEach(({it}) => {
     keep.add(it.key);
-    const dev = it.developed === true && it.topic === 'spring', seen = !!seenOf(it), sig = it.topic + (dev ? 'd' : '') + (seen ? 's' : '');
-    const icon = () => L.divIcon({className: '', html: `<div class="fpin ${it.topic}${dev ? ' dev' : ''}">${FAR_ICON[it.topic]}${seen ? SEEN_DOT : ''}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12]});
+    const dev = it.developed === true && it.topic === 'spring', seen = !!seenOf(it), sig = it.topic + (dev ? 'd' : '') + (seen ? 's' : '') + (it.topic === 'trip' ? catOf(it) : '');
+    const kc = it.topic === 'trip' ? ' c-' + catOf(it) : '';
+    const icon = () => L.divIcon({className: '', html: `<div class="fpin ${it.topic}${dev ? ' dev' : ''}${kc}">${FAR_ICON[it.topic]}${seen ? SEEN_DOT : ''}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12]});
     let p = M.far.get(it.key);
     if(!p){ p = L.marker([it.lat, it.lon], {icon: icon(), zIndexOffset: -500}).addTo(M.map); p.bindPopup(() => `<b>${esc(it.name)}</b><br><button data-goto="${esc(it.key)}">Show details</button>`); p.sig = sig; M.far.set(it.key, p); }
     else if(p.sig !== sig){ p.setIcon(icon()); p.sig = sig; }
@@ -4720,7 +4826,7 @@ function render(){
   const far = farAll, farOff = farAll.filter(r=>state.hiddenSrc.has(r.it.topic) && farFilterOK(r));   // Excursions switched off in Filter
   const onlyOff = farAll.filter(r => farShownBase(r) && !onlyOK(r.it)).length;
   const offNames = [...[...state.hiddenCat].filter(c=>perCat[c]).map(c=>CL.labels[c]), ...[...state.hiddenSrc].filter(x=>present.has(x)).map(x=>SRC_NAMES[x]),
-    ...['spring', 'fish', 'swim'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t]), ...onlyNames()];
+    ...FAR_KEYS.filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t]), ...onlyNames()];
   const offCount = hiddenCount + farOff.length + onlyOff;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
   const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
@@ -4859,9 +4965,9 @@ $('#filter').addEventListener('click', e=>{
   const all = e.target.closest('[data-all]');
   if(all){ const show = !!all.dataset.show;
     if(all.dataset.all === 'cat'){   // Kinds' Show all / Hide all covers the Excursions too
-      const src = new Set(state.hiddenSrc); ['spring', 'fish', 'swim'].forEach(t => show ? src.delete(t) : src.add(t)); state.hiddenSrc = src; store.set('hiddenSrc', [...src]);
+      const src = new Set(state.hiddenSrc); FAR_KEYS.forEach(t => show ? src.delete(t) : src.add(t)); state.hiddenSrc = src; store.set('hiddenSrc', [...src]);
       setHiddenCat(new Set(show ? [] : CATS[state.mode === 'nature' ? 'nature' : 'history'].order)); }
-    else setHiddenSrc(new Set(show ? [...state.hiddenSrc].filter(x => ['spring', 'fish', 'swim'].includes(x)) : [...state.hiddenSrc, ...[...document.querySelectorAll('#lgMenu [data-src]')].map(b => b.dataset.src)]));
+    else setHiddenSrc(new Set(show ? [...state.hiddenSrc].filter(x => FAR_KEYS.includes(x)) : [...state.hiddenSrc, ...[...document.querySelectorAll('#lgMenu [data-src]')].map(b => b.dataset.src)]));
     return; }
   const ob = e.target.closest('[data-only]');
   if(ob){ const set = new Set(state.only); set.has(ob.dataset.only) ? set.delete(ob.dataset.only) : set.add(ob.dataset.only); setHiddenOnly(set); return; }
@@ -4871,6 +4977,7 @@ $('#filter').addEventListener('click', e=>{
   const set = new Set(state.hiddenSrc); set.has(b.dataset.src) ? set.delete(b.dataset.src) : set.add(b.dataset.src); setHiddenSrc(set);
 });
 document.addEventListener('click', e=>{
+  const fr = e.target.closest('[data-farr]'); if(fr){ const sel = $('#farRadius'); sel.value = fr.dataset.farr; sel.onchange({target: sel}); return; }   // Day trips' range, as in Settings
   if(e.target.closest('#showAllSrc')){ state.only = new Set(); store.set('only', []); showEverything(); }
   const lc = e.target.closest('[data-lens]');
   if(lc){ const set = new Set(lensKeys()), t = lc.dataset.lens; set.has(t) ? set.delete(t) : set.add(t); setLens(set);
@@ -4980,7 +5087,7 @@ if($('#sight').value !== String(state.sight)){ state.sight = 152; $('#sight').va
 $('#sight').onchange = e=>{ state.sight=+e.target.value; store.set('sight',state.sight); look.html=''; render(); };
 $('#farRadius').value = String(state.farRadius);
 $('#farRadius').onchange = e=>{ state.farRadius = +e.target.value; store.set('farRadius', state.farRadius); state.farAt = null; state.farMore.clear();
-  if(state.mode === 'nature' && state.pos){ const g = state.gen; loadFar(state.pos.lat, state.pos.lon, () => g === state.gen); } render(); };
+  if(state.pos){ const g = state.gen; state.tripAt = null; loadTrips(state.pos.lat, state.pos.lon, () => g === state.gen); if(state.mode === 'nature') loadFar(state.pos.lat, state.pos.lon, () => g === state.gen); } render(); };
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-springf]'); if(f){ state.springFilter = f.dataset.springf; store.set('springFilter', state.springFilter); render(); }
   const tb = e.target.closest('[data-springt]'); if(tb){ state.springTemp = tb.dataset.springt; store.set('springTemp', state.springTemp); render(); }
@@ -5221,7 +5328,7 @@ function oldestYear(it){
 const goneYear = it => it.ai && it.ai.gone ? ((yearOf(it.ai.gone) || {}).y ?? null) : null;
 const seenWhere = () => ({town: state.city || state.hood || '', cc: state.cc || '', sub: state.sub || '', region: state.region || ''});
 function seenPlaceEntry(it){
-  const far = String(it.key).startsWith('far:');
+  const far = String(it.key).startsWith('far:') && it.topic !== 'trip';   // a day trip is ticked as a place of its mode
   const listed = !far && (REG_SRC.test(it.src || '') || /heritage/i.test(it.src || '') || (it.facts || []).some(f => new RegExp(DESIG_RE.source, 'i').test(String(f))));
   return {id: it.key, k: far ? it.topic : 'place', name: seenName(it) || 'Unnamed place', qid: it.qid || undefined, lat: +(+it.lat).toFixed(5), lon: +(+it.lon).toFixed(5),
     at: Date.now(), mode: far ? 'nature' : state.mode, cat: far ? '' : catOf(it), th: themesOf(it).length ? themesOf(it) : undefined, yr: far ? null : oldestYear(it), listed: listed || undefined, ai: it.ai ? 1 : undefined, ...seenWhere()};
