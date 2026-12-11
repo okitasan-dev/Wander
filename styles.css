@@ -82,6 +82,7 @@
 .st-ios #placeForm>button{border-radius:50%;width:38px;height:38px}
 .st-ios .legend .lg-btn{border:0;background:var(--fill)}
 .st-ios .legend .lg-btn[aria-expanded="true"]{background:var(--brass-soft)}
+.st-ios .legend .lg-btn.tour-on,.st-material .legend .lg-btn.tour-on{background:var(--brass);color:#fff}.st-material .legend .lg-btn.tour-on svg{color:#fff}   /* 3.61.0: Walk walks the open tour */
 .st-ios .area-more{border:0;background:var(--fill)}
 .st-ios .off-list{border:0;background:var(--fill)}
 .st-ios .legend .lg-menu,.st-ios .layer-menu{border-radius:18px}

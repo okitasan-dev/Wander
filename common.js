@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.60.0';
+const WANDER_VERSION = '3.61.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -396,7 +396,7 @@ function decodeGuidePayloads(text){
   if(s.includes('#import=') || !s.includes('{')) return [decodeGuidePayload(s)];
   const blocks = [];
   for(let i = s.indexOf('{'); i >= 0; ){ const end = endOf(s, i), chunk = s.slice(i, end);
-    if(/"(wander|places|area)"\s*:/.test(chunk)) blocks.push(chunk);
+    if(/"(wander|places|area|tours)"\s*:/.test(chunk)) blocks.push(chunk);
     i = s.indexOf('{', end); }
   if(blocks.length <= 1) return [decodeGuidePayload(s)];
   const out = []; let err = null;
@@ -474,7 +474,7 @@ function normalizeGuide(g){
     return {lat, lon, note: str(v.note, 200)}; };
   const topic = ['springs', 'fishing', 'swimming', 'trips'].includes(g.topic) ? g.topic : undefined;   // a hot-springs, fishing or swimming-holes guide (Nature mode), or a day-trips guide (3.60.0, either mode), kept apart from the rest
   const gmode = g.mode === 'nature' || (topic && topic !== 'trips') ? 'nature' : 'history';
-  const places = arr(g.places, topic ? 80 : 40, p => {
+  const mkPlace = p => {
     if(!p || typeof p !== 'object') return null;
     const name = str(p.name, 120); if(!name) return null;
     const id = typeof p.id === 'string' && /^Q\d+$/.test(p.id.trim()) ? p.id.trim() : null;
@@ -486,16 +486,30 @@ function normalizeGuide(g){
       ...(topic === 'swimming' ? {water: str(p.water, 100), pool: str(p.pool, 300), flow: str(p.flow, 300), to: view(p.to, {lat, lon}) && metres(view(p.to, {lat, lon}), {lat, lon}) <= 3000 ? view(p.to, {lat, lon}) : null} : {})} : {};   // 3.57.0 swimming holes: the creek, the pool, good and bad flows, and a stretch's other end (within 3 km)
     return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), type: kindFromType(gmode, p.type), themes: themesFrom(gmode, p.themes), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
       view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...body(p), ...extra};
+  };
+  const places = arr(g.places, topic ? 80 : 40, mkPlace);
+  /* 3.61.0 walking tours (step 4 of the tags redesign): published walks and trails, their stops in order. A stop that isn't
+     among the guide's places becomes one (name, position, its note as summary), so it gets a card and a pin like any other. */
+  const tours = topic ? [] : arr(g.tours || g.walks || g.routes, 12, t => {
+    if(!t || typeof t !== 'object') return null; const name = str(t.name || t.title, 120); if(!name) return null;
+    const stops = arr(t.stops, 30, x => { if(!x || typeof x !== 'object') return null; const n = str(x.name, 120), lat = num(x.lat, -90, 90), lon = num(x.lon, -180, 180);
+      if(!n || lat == null || lon == null) return null;
+      return {name: n, localName: str(x.localName, 120), id: typeof x.id === 'string' && /^Q\d+$/.test(x.id.trim()) ? x.id.trim() : null, lat, lon, note: str(x.note, 220)}; });
+    if(stops.length < 2) return null;
+    return {name, source: str(t.source || t.by, 160), url: url(t.url), length: str(t.length || t.distance, 40), time: str(t.time || t.duration, 40), loop: t.loop === true,
+      themes: themesFrom(gmode, t.themes), summary: str(t.summary, 500), stops};
   });
+  for(const t of tours) for(const x of t.stops) if(places.length < 80 && !places.some(q => samePlace(q, x))){
+    const q = mkPlace({...x, summary: x.note, themes: t.themes, located: 'A stop on ' + t.name + (t.source ? ' (' + t.source + ')' : '')}); if(q) places.push(q); }
   const ar = g.area && typeof g.area === 'object' ? g.area : {};
   const area = {name: str(ar.name, 120), lat: num(ar.lat, -90, 90), lon: num(ar.lon, -180, 180), ...body(ar),
     oldMaps: arr(ar.oldMaps, 8, m => { const u = url(m && m.url), title = str(m && m.title, 140); return u && title ? {title, year: str(m.year, 20), url: u} : null; }),   // 3.40.0
     ground: ground(ar.ground),
     species: arr(ar.species, 16, x => { const name = str(x && x.name, 80), sci = str(x && (x.scientific || x.sci), 100);
       return name || sci ? {name: name || sci, sci, note: str(x.note, 220), months: str(x.months, 60)} : null; })};
-  if(!places.length && !area.summary) throw new Error('The guide has no places');
+  if(!places.length && !area.summary && !tours.length) throw new Error('The guide has no places');
   const parts = num(g.parts, 1, 50), part = num(g.part, 1, 50);   // "part 2 of 4" when the assistant sent the guide in parts
-  return guideBy({mode: gmode, ...(topic ? {topic} : {}), area, places,   // which Wander mode the guide belongs to
+  return guideBy({mode: gmode, ...(topic ? {topic} : {}), area, places, ...(tours.length ? {tours} : {}),   // which Wander mode the guide belongs to
     ...(parts > 1 && part ? {part: Math.round(part), parts: Math.round(parts)} : {})}, g.by || g.author || g.writer || g.assistant);
 }
 /* 3.42.0 (the owner's request): who wrote a guide (Claude, ChatGPT…). When two assistants write about the same place, each one's
@@ -683,12 +697,12 @@ function addGuide(g){
     const saved = {...g, id: Date.now().toString(36), savedAt: Date.now(), count: 1, latest: first};
     list.push(saved); saveGuides(list); return {guide: saved, merged: false, added: g.places.length, updated: 0};
   }
-  const {area, places, added, updated} = foldGuide(host, g);
+  const {area, places, added, updated, tours} = foldGuide(host, g);
   // the next part of the same reply: not another guide, and "keep only the newest" keeps every part of it
   const L = host.latest, cont = !!(g.parts && L && L.parts === g.parts && !(L.partsSeen || []).includes(g.part));
   const latest = cont ? {...L, ...foldGuide(L, g), partsSeen: [...L.partsSeen, g.part]} : first;
   delete latest.added; delete latest.updated;
-  const merged = {...host, area, places, count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: Date.now(), latest};
+  const merged = {...host, area, places, ...(tours ? {tours} : {}), count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: Date.now(), latest};
   saveGuides([...list.filter(x => x !== host), merged]);
   return {guide: merged, merged: true, added, updated, cont};
 }
@@ -701,11 +715,16 @@ function foldGuide(base, g){
   }
   const area = mergeEntry(base.area || {}, g.area || {});
   area.name = (base.area && base.area.name) || area.name; area.lat = base.area && base.area.lat != null ? base.area.lat : area.lat; area.lon = base.area && base.area.lon != null ? base.area.lon : area.lon;
-  return {area, places, added, updated};
+  const tours = foldTours(base.tours, g.tours);
+  return {area, places, added, updated, ...(tours.length ? {tours} : {})};
 }
+/* 3.61.0: walking tours of two guides for the same spot: the same tour (by name) takes the newer copy */
+function foldTours(a, b){ const out = (a || []).slice();
+  for(const t of b || []){ const i = out.findIndex(x => normText(x.name) === normText(t.name)); if(i >= 0) out[i] = t; else out.push(t); }
+  return out.slice(-12); }
 /* Keep only the newest guide imported for that area */
 function guideStartFresh(id){ const list = loadGuides(); const i = list.findIndex(g => g.id === id); if(i < 0 || !list[i].latest) return;
-  list[i] = {...list[i], area: list[i].latest.area, places: list[i].latest.places, count: 1, savedAt: Date.now()}; saveGuides(list); }
+  list[i] = {...list[i], area: list[i].latest.area, places: list[i].latest.places, tours: list[i].latest.tours, count: 1, savedAt: Date.now()}; saveGuides(list); }
 /* The newest guide entry for a Wikidata ID, if any */
 function guideFor(qid){ let hit = null; for(const g of loadGuides()) for(const p of g.places || []) if(p.id === qid) hit = p; return voiced(hit); }
 

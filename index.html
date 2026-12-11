@@ -165,6 +165,39 @@ svg{flex:none}
 .lens-row .lens-x{color:var(--brass);font-weight:600;background:none}
 .lens-line{margin:4px 16px 0;font-size:13px;color:var(--muted)}
 .lens-line b{color:var(--ink);font-weight:600}
+/* walking tours (3.61.0): a row of tour cards over the list; one opened shows its stops in order and draws its route on the map */
+.tours-sec{margin:4px 0 10px}
+.tours-sec h2.band{margin-top:6px}
+.tours{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tours::-webkit-scrollbar{display:none}
+.tcard{flex:none;width:250px;border-radius:18px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:12px 14px;text-align:left;display:block;font:inherit;cursor:pointer}
+.tcard .tl{display:flex;gap:9px;align-items:center}
+.tcard .ti{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--brass);display:grid;place-items:center;flex:none}
+.tcard h4{margin:0;font:600 15px/1.2 var(--sans)}
+.tcard .tm{font-size:12.5px;color:var(--muted);margin-top:6px}
+.tcard .tsrc{font-size:12px;color:var(--muted);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ttags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ttags span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--brass) 12%,transparent);color:var(--brass)}
+.tour-open{margin:4px 16px 12px;border-radius:18px;border:1px solid var(--rule);background:var(--surface);padding:14px}
+.tour-open .tk{font:600 12px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--brass);margin:0 0 4px}
+.tour-open h3{margin:0;font:600 19px/1.25 var(--serif)}
+.tour-open .tm{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.tour-open .tm a{color:var(--brass)}
+.tour-open .tsum{font-size:14px;margin:0 0 10px;line-height:1.45}
+.stops{list-style:none;margin:6px 0 12px;padding:0}
+.stops li{position:relative}
+.stops li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:-6px;border-left:2px dashed var(--brass);opacity:.5}
+.stops button{display:flex;gap:10px;align-items:flex-start;width:100%;padding:6px 0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.stops .sn{width:26px;height:26px;border-radius:50%;background:var(--brass);color:#fff;font:700 12.5px/26px var(--sans);text-align:center;flex:none;position:relative}
+.stops .st{font-size:14.5px;font-weight:500;line-height:1.25;padding-top:3px}
+.stops .st small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+.stops .st i{font-style:normal;color:var(--patina,#2E7D32)}
+.tour-btns{display:flex;flex-wrap:wrap;gap:8px}
+.tour-btns .btn.pri{background:var(--brass);color:#fff;border-color:var(--brass)}
+.tpin{width:30px;height:30px;border-radius:50%;background:var(--brass);color:#fff;font:700 13px/26px var(--sans);text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative}
+#map.touring .leaflet-marker-icon:not(.tstop){opacity:.35}
+.lg-tool.tour-on{background:var(--brass);color:#fff;border-color:var(--brass)}
+.legend .lg-tool.tour-on svg{color:#fff}
 /* each source is a chip: tap to hide it from the map and the list */
 .legend button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font-size:12.5px}
 .legend button[aria-pressed="false"]{color:var(--muted);background:transparent;border-style:dashed;text-decoration:line-through}
@@ -863,7 +896,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.60.0">
+<link rel="stylesheet" href="styles.css?v=3.61.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1087,6 +1120,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <label class="nat-opt"><input type="radio" name="gTopic" value="springs"> Hot springs</label>
       <label class="nat-opt"><input type="radio" name="gTopic" value="fishing"> Fishing</label>
       <label class="nat-opt"><input type="radio" name="gTopic" value="swimming"> Swimming holes</label>
+      <label><input type="radio" name="gTopic" value="tours"> Walking tours</label>
       <label><input type="radio" name="gTopic" value="trips"> Day trips</label></div></div>
     <div class="row" id="gFarRow" hidden><span class="lbl">Area</span><div class="seg">
       <label><input type="radio" name="gFar" value="16093"> 10 mi</label>
@@ -1149,7 +1183,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.60.0"></script>
+<script src="common.js?v=3.61.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1198,7 +1232,7 @@ const state = {
   pos:null, lastLoad:null, lastLoadTime:0, loading:false, gen:0, watchId:null, manual:false,
   items:new Map(), area:[], areaKey:'', place:'', langs:[],
   userLang: store.get('userLang', UI_LANGS.includes(navLang)?navLang:'en'),
-  radius: store.get('radius', 805), sight: store.get('sight', 152), nearby:[], cards:new Map(), hiddenSrc: new Set(store.get('hiddenSrc', [])), hiddenCat: new Set(store.get('hiddenCat', []).map(c => KIND_OLD[c] || c)), only: new Set(store.get('only', [])), lens: new Set(),
+  radius: store.get('radius', 805), sight: store.get('sight', 152), nearby:[], cards:new Map(), hiddenSrc: new Set(store.get('hiddenSrc', [])), hiddenCat: new Set(store.get('hiddenCat', []).map(c => KIND_OLD[c] || c)), only: new Set(store.get('only', [])), lens: new Set(), tour: null,
   expanded:new Set(), showOrig:new Set(),
   loads:0,
   useOsm: store.get('useOsm', true), useWd: store.get('useWd', true),
@@ -3614,6 +3648,7 @@ function setMode(m){
   state.gen++; state.loading = false; setBusy(false);   // a search still running for the other mode is dropped
   state.items.clear(); state.nature = null; state.loads = 0; state.lastLoad = null; state.lastLoadTime = 0; state.expanded.clear();
   for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
+  state.tour = null;
   state.far.clear(); state.farAt = null; state.tripAt = null; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
   applyModeUI(); render();
   if(state.pos) refresh(); else setStatus('');
@@ -4171,6 +4206,32 @@ REPLY
 ${replyRules(schema, ul)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on what the region around me offers for day trips, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${hist ? '"Ghost town", "Mission", "Castle", "Old main street", "Battlefield" or "Railway museum"' : '"Waterfall", "Summit", "Slot canyon", "Wildflower meadow", "Sequoia grove" or "Tide pools"'}. ${typeNote(mode)} why says in one sentence why it is worth the drive; time is how long to allow there (for example "2 hours" or "half a day"); season is the best time to go and when it is closed or unsafe; access is how to get there and in (road, parking, trail, opening hours, fees, permits); located says how precisely the spot is known and from what source; address is the street address or nearest road or trailhead. notChecked says what has not been confirmed recently. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
+// 3.61.0 walking tours: published walks and trails near me, their stops in order (a guide like Around me's, with tours)
+function tourPrompt(deep, radius){
+  const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, hist = state.mode !== 'nature', mode = hist ? 'history' : 'nature', size = GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
+  const locals = state.langs.filter(l => l !== ul).map(l => `${langName(l)} (${l})`), reach = Math.max(radius * 2, 3219);
+  const near = (state.nearby || []).filter(r => !r.it.ai).slice(0, 30).map(r => { const {v} = bestVersion(r.it); return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });
+  const have = toursNear().map(t => `- ${t.name}${t.source ? ` (${t.source})` : ''}`);
+  const schema = `{"wander":1,"mode":"${mode}","area":{"name":"…","lat":0,"lon":0},"tours":[{"name":"…","source":"…","url":"https://…","length":"…","time":"…","loop":false,"themes":["…"],"summary":"…","stops":[{"id":"Q123 or null","name":"…","localName":"…","lat":0,"lon":0,"note":"…"}]}],"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"lat":0,"lon":0,"located":"…","address":"…","summary":"…","seeToday":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
+  const what = hist
+    ? `self-guided heritage walks from the city, tourism board or historical society (leaflets, PDFs, walking maps, apps), plaque and marker trails, guidebooks' walking tours (Rick Steves, Lonely Planet, Frommer's, Fodor's, Michelin${GUIDEBOOKS[state.cc] ? `, ${GUIDEBOOKS[state.cc]}` : ''}), the routes of guided tours (architecture, film locations, ghost tours, food and old shops, notable people, graves in a cemetery), pilgrimage routes and old roads through here, and enthusiasts' own walking routes`
+    : `nature trails and interpretive trails (with numbered posts), park and reserve trail leaflets, birding loops, geology and fossil walks, wildflower walks, tree trails in parks and arboretums, waterfall and creek walks, and enthusiasts' own routes`;
+  return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find published walking tours and trails that start within about ${fmtDist(reach)} of me, and give them to me as data I can load into my map, with their stops in order.
+
+RESEARCH
+- Look for ${what}.
+- Search in ${locals.length ? `${locals.join(' and ')} as well as English` : 'English and any local language'}, including local names for them (a heritage trail, a walking map, a self-guided tour; in Japan まち歩きマップ, 散策コース, 史跡めぐり).
+- Only real routes someone published: give the source and a link, and keep its stops in its own order. If a route has no published order, put the stops in a sensible walking order and say so in its summary. Do not invent routes.
+- ${deep ? 'Deep dive: use your deep research mode if you have one, up to about 40 searches, and cover 8–12 tours.' : 'Keep it quick: about 15 searches, then stop. Cover the 3–6 best tours.'} Up to 25 stops a tour.
+- Every stop needs its position: look each one up and give its coordinates; do not invent them.
+
+WHAT I ALREADY HAVE (id | name | lat, lon) — use these ids for stops that are one of them:
+${near.join('\n') || '(none yet)'}
+${have.length ? `TOURS I ALREADY HAVE — don't repeat these unless correcting them:\n${have.join('\n')}\n` : ''}${guideKnown(mode, "", Math.max(reach, radius * 1.5 + 800))}
+REPLY
+${replyRules(schema, ul)}
+Put every tour in part 1; the places continue in later parts. Notes: plain text only, no HTML or markdown. For each tour: source is who published it (for example "City of Pasadena heritage walk (PDF)" or "Rick Steves' Paris walk"); length and time as the source gives them (for example "1.4 mi", "1 h 30 min"), else your estimate marked "about"; loop is true when it ends where it starts; themes from this list: ${THEME_TEXT[mode]}${hist ? ` (${FOOD_RULE})` : ''}; summary in 1–3 sentences: what the walk is about, where it starts, and anything to know (steps, opening hours, a cemetery's gates). Each stop's note is one short line on what to see there. Every stop that is not in my list also goes in places, with a short entry (summary at most 40 words). ${typeNote(mode)} Use the id from my list when a stop is one of mine; use null for new places, with your best coordinates.`;
+}
 // 3.57.0 swimming holes: only running water, a specific pool or a short stretch, never a lake or a whole river
 function swimPrompt(deep, radius, mi, locals, hint, known){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang;
@@ -4230,13 +4291,13 @@ Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences
 function updateGuideSheet(){
   const has = !!state.pos, deep = document.querySelector('input[name="gDepth"]:checked').value === 'deep';
   let topic = (document.querySelector('input[name="gTopic"]:checked') || {}).value || 'land';
-  if(state.mode !== 'nature' && topic !== 'trips') topic = 'land';   // History: around me or day trips
-  const far = topic !== 'land';
+  if(state.mode !== 'nature' && topic !== 'trips' && topic !== 'tours') topic = 'land';   // History: around me, walking tours or day trips
+  const far = topic !== 'land' && topic !== 'tours';
   $('#gAreaRow').hidden = far; $('#gFarRow').hidden = !far;
   const radius = +document.querySelector(far ? 'input[name="gFar"]:checked' : 'input[name="gRadius"]:checked').value;
   $('#gCoords').textContent = has ? `${state.pos.lat.toFixed(5)}, ${state.pos.lon.toFixed(5)}` : 'No location yet — tap the location button first';
   $('#gCopyCoords').hidden = !has;
-  const prompt = has ? (topic === 'trips' ? tripPrompt(deep, radius) : far ? farPrompt(topic, deep, radius) : guidePrompt(deep, radius)) : '';
+  const prompt = has ? (topic === 'tours' ? tourPrompt(deep, radius) : topic === 'trips' ? tripPrompt(deep, radius) : far ? farPrompt(topic, deep, radius) : guidePrompt(deep, radius)) : '';
   $('#gPrompt').value = prompt; $('#gCopy').disabled = !has;
   const sz = far ? [0, 15, 25, 15, 20] : GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
   $('#depthHelp').innerHTML = `<p><b>Quick</b> — about ${sz[3]}–${sz[4]} web searches for the ${sz[1]}–${sz[2]} most interesting places. The reply usually arrives in a few minutes. Right for most walks.</p>`
@@ -4244,7 +4305,7 @@ function updateGuideSheet(){
   $('#gOpen').href = has ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : '#';
   $('#gOpenGpt').href = has ? 'https://chatgpt.com/?q=' + encodeURIComponent(prompt) : '#';
   const list = loadGuides().slice().reverse();
-  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.topic === 'swimming' ? 'Swimming holes · ' : g.topic === 'trips' ? (g.mode === 'nature' ? 'Nature day trips · ' : 'Day trips · ') : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
+  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.topic === 'swimming' ? 'Swimming holes · ' : g.topic === 'trips' ? (g.mode === 'nature' ? 'Nature day trips · ' : 'Day trips · ') : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.tours || []).length ? ` · ${g.tours.length} walking tour${g.tours.length > 1 ? 's' : ''}` : ''}${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
       <span class="gacts">${(g.count||1) > 1 && g.latest ? `<button type="button" data-fresh="${esc(g.id)}">Start fresh</button>` : ''}<button type="button" data-rm="${esc(g.id)}">Remove</button></span></div>`).join('')
     + `<button type="button" class="gall" id="gRemoveAll">Remove all guides</button>` : '';
 }
@@ -4698,6 +4759,102 @@ function walkURL(w){
   const ll = p => `${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}`;
   return 'https://www.google.com/maps/dir/?' + new URLSearchParams({api: '1', origin: ll(state.pos), destination: ll(state.pos), waypoints: w.stops.map(ll).join('|'), travelmode: 'walking'});
 }
+/* ---------- Walking tours (3.61.0, step 4 of the redesign in design/tags-mockup.html) ----------
+   Published walks and trails found by an AI guide (guide.tours: name, source, length, time, themes, stops in order). Tours with a
+   stop within 6 mi show as a row of cards over the list; one opened lists its stops, draws its route on the map with numbered
+   stops and fades the other pins. The Walk icon under the map (and Walk this tour) then opens the route in Google Maps: 10 stops a
+   link, so a longer tour comes in legs. A stop is matched to the card for the same place (samePlaceCard), else drawn from its own position. */
+const TOUR_LEG = 10;
+const TOUR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></svg>';
+function toursNear(){
+  if(!state.pos) return [];
+  const out = [];
+  for(const g of loadGuides()){ if((g.mode || 'history') !== state.mode || g.topic) continue;
+    for(const t of g.tours || []){ if(!(t.stops || []).length) continue;
+      const d = Math.min(...t.stops.map(x => hav(state.pos, x))); if(d > GUIDE_REACH) continue;
+      const key = 'tour:' + normText(t.name).slice(0, 60);
+      const i = out.findIndex(x => x.key === key); if(i >= 0) out.splice(i, 1);   // a newer guide's copy wins
+      out.push({...t, key, d, by: g.by}); } }
+  return out.sort((a, b) => a.d - b.d);
+}
+const tourLensOK = t => { const L = lensKeys(); return !L.length || ((t.themes || []).length ? t.themes.some(x => L.includes(x)) : tourStops(t).some(x => x.it && lensOK(x.it))); };   // by the tour's own themes; a tour with none, by its stops'
+function tourStops(t){
+  const pool = [...state.items.values()].filter(it => it.lat != null && !it.chain && !it.checking);
+  return t.stops.map(x => { const probe = {lat: x.lat, lon: x.lon, src: 'AI guide', qid: x.id, versions: {}, facts: [], ai: {name: x.name, localName: x.localName}};
+    const it = (x.id && pool.find(q => q.qid === x.id && hav(q, x) < 3000)) || pool.filter(q => samePlaceCard(probe, q)).sort((a, b) => hav(x, a) - hav(x, b))[0] || null;
+    return {s: x, it, at: it ? {lat: it.lat, lon: it.lon} : {lat: x.lat, lon: x.lon}}; });
+}
+const openTour = () => state.tour ? toursNear().find(t => t.key === state.tour) || null : null;
+function tourLegs(t){
+  const pts = tourStops(t).map(x => x.at), legs = [];
+  for(let i = 0; ; i += TOUR_LEG - 1){ legs.push({from: i + 1, to: Math.min(pts.length, i + TOUR_LEG), pts: pts.slice(i, i + TOUR_LEG)}); if(i + TOUR_LEG >= pts.length) break; }
+  return legs;
+}
+function tourURL(leg){
+  const ll = p => `${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}`, pts = leg.pts;
+  // from where you are when you're following GPS near its start; otherwise from its first stop
+  const fromHere = state.watchId != null && state.pos && hav(state.pos, pts[0]) < 1500;
+  const q = {api: '1'}; if(!fromHere) q.origin = ll(pts[0]);
+  q.destination = ll(pts[pts.length - 1]);
+  const mid = fromHere ? pts.slice(0, -1) : pts.slice(1, -1); if(mid.length) q.waypoints = mid.map(ll).join('|');
+  q.travelmode = 'walking';
+  return 'https://www.google.com/maps/dir/?' + new URLSearchParams(q);
+}
+const tourMeta = (t, n) => [t.length, t.time && (/^about/i.test(t.time) ? t.time : 'about ' + t.time), `${n} stops`, t.loop ? 'a loop' : ''].filter(Boolean).join(' · ');
+function toursHTML(){
+  const all = toursNear().filter(tourLensOK), t = openTour();
+  if(t){
+    const st = tourStops(t), legs = tourLegs(t), seen = st.filter(x => x.it && seenOf(x.it)).length;
+    const src = t.source ? (t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.source)}</a>` : esc(t.source)) : t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">Source</a>` : '';
+    const stops = st.map((x, i) => { const k = x.it ? catOf(x.it) : '', lab = x.it ? CATS[state.mode === 'nature' ? 'nature' : 'history'].labels[k] : '';
+      return `<li><button type="button" data-tstop="${i}"><span class="sn">${i + 1}</span><span class="st">${esc(x.s.name)}${x.s.localName && x.s.localName !== x.s.name ? ` <span lang="${esc(state.langs[0] || '')}">${esc(x.s.localName)}</span>` : ''}<small>${esc([x.s.note, !x.s.note && lab].filter(Boolean).join(' · '))}${x.it && seenOf(x.it) ? `${x.s.note || lab ? ' · ' : ''}<i>Seen</i>` : ''}</small></span></button></li>`; }).join('');
+    const walk = legs.map(l => `<a class="btn pri" target="_blank" rel="noopener" href="${esc(tourURL(l))}">${legs.length > 1 ? `Walk stops ${l.from}–${l.to}` : 'Walk this tour'}</a>`).join('');
+    return `<section class="tour-open" data-key="tour-open"><p class="tk">Walking tour</p><h3>${esc(t.name)}</h3>
+      <p class="tm">${esc(tourMeta(t, st.length))}${seen ? ` · ${seen} seen` : ''}${src ? ` · ${src}` : ''}</p>
+      ${t.summary ? `<p class="tsum">${esc(t.summary)}</p>` : ''}${(t.themes || []).length ? `<div class="ttags">${t.themes.map(x => `<span>${esc(themeLabel(state.mode, x))}</span>`).join('')}</div>` : ''}
+      <ol class="stops">${stops}</ol>
+      <div class="tour-btns">${walk}<button type="button" class="btn" data-tour-fit>Show on map</button><button type="button" class="btn" data-tour-close>Done</button></div></section>`;
+  }
+  if(!all.length) return '';
+  return `<section class="tours-sec" data-key="tours"><h2 class="band"><b>Walking tours</b><span>${all.length} near here</span></h2><div class="tours">${all.map(t => {
+    const st = tourStops(t), seen = st.filter(x => x.it && seenOf(x.it)).length;
+    return `<button type="button" class="tcard" data-tour="${esc(t.key)}"><div class="tl"><span class="ti">${TOUR_ICON}</span><h4>${esc(t.name)}</h4></div>
+      <div class="tm">${esc(tourMeta(t, st.length))}${seen ? ` · ${seen} seen` : ''} · starts ${esc(fmtDist(hav(state.pos, st[0].at)))} away</div>${t.source ? `<div class="tsrc">${esc(t.source)}</div>` : ''}
+      ${(t.themes || []).length ? `<div class="ttags">${t.themes.slice(0, 3).map(x => `<span>${esc(themeLabel(state.mode, x))}</span>`).join('')}</div>` : ''}</button>`; }).join('')}</div></section>`;
+}
+// the open tour on the map: a dashed route through numbered stops, the other pins faded
+function updateTourMap(){
+  if(!M.map) return;
+  const t = openTour(), st = t ? tourStops(t) : [];
+  const sig = t ? t.key + '|' + st.map(x => `${x.at.lat.toFixed(5)},${x.at.lon.toFixed(5)}${x.it && seenOf(x.it) ? 's' : ''}`).join(';') : '';
+  M.map.getContainer().classList.toggle('touring', !!t);
+  if(M.tourSig === sig) return; M.tourSig = sig;
+  if(M.tour){ M.tour.remove(); M.tour = null; } M.tourPins = [];
+  if(!t) return;
+  const line = L.polyline(st.map(x => [x.at.lat, x.at.lon]), {color: cssv('--brass'), weight: 4, opacity: .85, dashArray: '2 9', lineCap: 'round', interactive: false, className: 'tour-line'});
+  M.tourPins = st.map((x, i) => L.marker([x.at.lat, x.at.lon], {icon: L.divIcon({className: 'tstop', html: `<div class="tpin">${i + 1}${x.it && seenOf(x.it) ? SEEN_DOT : ''}</div>`, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14]}), zIndexOffset: 6000 - i})
+    .bindPopup(`<b>${i + 1}. ${esc(x.s.name)}</b>${x.s.note ? `<br><span class="tpop">${esc(x.s.note)}</span>` : ''}${x.it ? `<br><button data-goto="${esc(x.it.key)}">Show details</button>` : ''}`));
+  M.tour = L.layerGroup([line, ...M.tourPins]).addTo(M.map);
+}
+function tourFit(){
+  const t = openTour(); if(!t || !M.map) return;
+  if($('#mapWrap').classList.contains('collapsed')) toggleMap();
+  M.follow = false; $('#recenterBtn').style.display = 'inline-flex';
+  const b = L.latLngBounds(tourStops(t).map(x => [x.at.lat, x.at.lon])), left = exploreLayout.wide && exploreLayout.panel !== 'off' ? (document.querySelector('main').getBoundingClientRect().right + 24) : 22;
+  M.programmatic = true; M.map.fitBounds(b, {paddingTopLeft: [left, 40], paddingBottomRight: [22, 40], maxZoom: 17}); M.programmatic = false;
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-tour]');
+  if(o){ state.tour = o.dataset.tour; render(); tourFit(); if(!exploreLayout.wide) window.scrollTo({top: 0, behavior: 'smooth'}); else pageScroller().scrollTo({top: 0, behavior: 'smooth'}); return; }
+  if(e.target.closest('[data-tour-close]')){ state.tour = null; render(); return; }
+  if(e.target.closest('[data-tour-fit]')){ tourFit(); if(!exploreLayout.wide) window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+  const sb = e.target.closest('[data-tstop]');
+  if(sb && M.tourPins){ const p = M.tourPins[+sb.dataset.tstop]; if(!p) return;
+    if($('#mapWrap').classList.contains('collapsed')) toggleMap();
+    M.follow = false; $('#recenterBtn').style.display = 'inline-flex';
+    M.programmatic = true; M.map.setView(exploreLayout.centreAt(p.getLatLng(), Math.max(M.map.getZoom(), 16)), Math.max(M.map.getZoom(), 16)); M.programmatic = false;
+    p.openPopup(); if(!exploreLayout.wide) window.scrollTo({top: 0, behavior: 'smooth'}); }
+});
 // What stood here in…: places built after the chosen year fade on the list and the map (History). Their year is the oldest one
 // their facts or first lines give (oldestYear, as Seen uses); places with no known year stay, marked "date unknown".
 function laterThan(it, y){ if(y == null) return false; const k = (it.facts || []).length + '|' + Object.keys(it.versions || {}).length + '|' + (it.ai ? it.ai.built || '' : '');
@@ -4705,10 +4862,11 @@ function laterThan(it, y){ if(y == null) return false; const k = (it.facts || []
 /* Walk a loop and What stood here… are round icons in the row under the map, beside Types and Sources (named for screen
    readers and on hover), so they take no room above the list; the year slider opens at the top of the list. Save offline is in Settings. */
 function toolIconsHTML(rows){
-  if(!rows.length) return '';
-  const w = walkStops(rows), hist = state.mode === 'history', y = state.thenYear;
-  const wl = w ? `Walk a loop: ${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}, ${fmtDist(w.metres)}, in Google Maps` : '';
-  const walk = w ? `<a class="lg-btn lg-tool" data-tool="walk" target="_blank" rel="noopener" href="${esc(walkURL(w))}" aria-label="${esc(wl)}" title="${esc(wl)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2.2V21M7.5 12.2 9.8 8.5l3.7.4 2.2 3.4 2.3.9M9.8 8.5 8.6 14.7"/></svg></a>` : '';
+  const ot = openTour();   // 3.61.0: with a walking tour open, the Walk icon walks the tour (its first leg past 10 stops)
+  if(!rows.length && !ot) return '';
+  const hist = state.mode === 'history', y = state.thenYear, legs = ot ? tourLegs(ot) : null, w = ot ? null : walkStops(rows);
+  const wl = ot ? `Walk this tour: ${ot.name}, ${tourStops(ot).length} stops${legs.length > 1 ? ` (stops 1–${legs[0].to} first)` : ''}, in Google Maps` : w ? `Walk a loop: ${w.stops.length} stop${w.stops.length === 1 ? '' : 's'}, ${fmtDist(w.metres)}, in Google Maps` : '';
+  const walk = ot || w ? `<a class="lg-btn lg-tool${ot ? ' tour-on' : ''}" data-tool="walk" target="_blank" rel="noopener" href="${esc(ot ? tourURL(legs[0]) : walkURL(w))}" aria-label="${esc(wl)}" title="${esc(wl)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M9 21l2.5-6 2.5 2.2V21M7.5 12.2 9.8 8.5l3.7.4 2.2 3.4 2.3.9M9.8 8.5 8.6 14.7"/></svg></a>` : '';
   const tl = y != null ? `What stood here in ${fmtYear(y)} · tap for today` : 'What stood here…';
   const then = hist ? `<button type="button" class="lg-btn lg-tool" data-tool="then" aria-expanded="${y != null}" aria-label="${esc(tl)}" title="${esc(tl)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg></button>` : '';
   return walk + then;
@@ -4831,11 +4989,12 @@ function render(){
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
   const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
   const lensShown = rows.length + far.filter(farShown).length;
-  morphHTML($('#listWrap'), note + lensHTML(perTheme, lens, lensShown, lensBefore) + toolsHTML(allRows) + (lens.length ? '' : featuredHTML(rows)) + (rows.length ? html
+  if(state.tour && !openTour()) state.tour = null;   // its guide was removed, or it's out of reach
+  morphHTML($('#listWrap'), note + lensHTML(perTheme, lens, lensShown, lensBefore) + toolsHTML(allRows) + toursHTML() + (lens.length || state.tour ? '' : featuredHTML(rows)) + (rows.length ? html
     : (state.loading ? '' : lens.length ? `<div class="empty">Nothing near here is about ${esc(lens.map(t => themeLabel(state.mode, t)).join(' or '))}.</div>` : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
-  try{ updateMap(items); updateFarPins(far.filter(farShown)); }catch(e){ console.warn('map', e); }
+  try{ updateMap(items); updateFarPins(far.filter(farShown)); updateTourMap(); }catch(e){ console.warn('map', e); }
   lookApply(true); renderOffline();
   updatePageLang(document.querySelector('main'), state.userLang);
   const lg = document.querySelector('#filter .g-ai'); if(lg) lg.hidden = !present.has('ai');
