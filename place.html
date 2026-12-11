@@ -153,7 +153,7 @@ body.event #guideSec{order:2} body.event #facts{order:4} body.event #trivia{orde
 .err{padding:120px 24px 40px;max-width:520px}
 .err h1{font-size:28px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.53.1">
+<link rel="stylesheet" href="styles.css?v=3.53.2">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -182,7 +182,7 @@ function applyStyle(s){
 try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }catch(e){ applyStyle('ios'); }
 </script>
 </head>
-<body lang="en">
+<body lang="en"><div class="topfix" aria-hidden="true"></div>
 <a class="home" href="./" id="homeBtn"><svg width="18" height="18" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><path d="M16 5.5 19 16 16 26.5 13 16Z" fill="currentColor" stroke="none"/></svg>Wander</a>
 <main id="page">
   <figure class="hero" id="hero" hidden><img id="heroImg" alt=""><a class="credit" id="heroCredit" target="_blank" rel="noopener"></a></figure>
@@ -210,7 +210,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 </div>
 
 
-<script src="common.js?v=3.53.1"></script>
+<script src="common.js?v=3.53.2"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.

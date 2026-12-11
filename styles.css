@@ -155,3 +155,15 @@
 .st-material :is(#settingsDone,#guideDone){border-radius:999px;background:var(--brass);color:var(--on-brass);font-weight:600}
 .st-material .leaflet-popup-content-wrapper{border-radius:16px}
 .st-material .links :is(a,button){border:0;background:var(--tonal);color:var(--tonal-ink);font-weight:600}
+
+/* 3.53.2 (the owner, iOS 27): an installed web app gets a blur over the top edge (WebKit's "scroll pocket", Liquid Glass), and no
+   meta tag, manifest key or CSS property turns it off. WebKit paints a solid colour behind the status bar instead when the first
+   thing at the top centre, 4 px down, is a fixed box at least 90% of the width; over 10 px tall, it takes the box's CSS background
+   colour without reading pixels. This strip is that box, painting nothing (background-clip:text with no text) and taking no taps:
+   11 px, the page's own ground colour (so it follows style, light/dark and mode), iPhone/iPad only, installed app only. Found by
+   others on iOS 27: github.com/rexdotsh/ios-pwa-top-blur (the WebKit rules), FreshRSS/FreshRSS#9382 (this strip). */
+@supports (-webkit-touch-callout: none){
+  @media (display-mode: standalone){
+    .topfix{position:fixed;inset:0 0 auto;height:11px;z-index:2147483647;pointer-events:none;background:var(--ground);-webkit-background-clip:text;background-clip:text}
+  }
+}
