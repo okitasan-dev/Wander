@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wander · kinds, themes and tours mockup</title>
+<!-- Design mockup (Dec 2026, with the owner) for the new way places are tagged and filtered, ready for the new AI searches
+     (walking tours, film locations, ghosts, old shops, graves, architecture, day trips…). Not used by the app yet.
+     Three layers: KIND (what a place is: one each, the pin's colour), THEMES (what it's about: any number, the chip row
+     over the list is a lens), COLLECTIONS (walking tours and routes: stops in order, drawn on the map). Plus a range:
+     near (the search radius) or a day trip (Excursions becomes Day trips, in both modes).
+     Stand-in data: Hollywood (History) and Griffith Park (Nature); positions on a drawn map, not real coordinates.
+     Tap things: the theme chips, Filter, a walking tour, Day trips' range.
+     URL options: ?nature=1, &dark=1, &lens=fade|hide (default fade), &theme=film (a lens on), &tour=1 (a tour open), &sheet=1 (Filter open). -->
+<style>
+:root{--ground:#F2F2F7;--raise:#FFFFFF;--ink:#1C1C1E;--muted:#6C6C70;--rule:rgba(60,60,67,.16);--fill:rgba(118,118,128,.12);
+  --brass:#5856D6;--brass-soft:rgba(88,86,214,.12);--on-brass:#fff;--you:#0A84FF;--patina:#30B0C7;--shadow:0 8px 26px rgba(0,0,0,.12);
+  --map:#F1EEE7;--road:#FFFFFF;--road2:#FBE7A6;--park:#D3E8C7;--water:#B9D8F0;--maptext:#8A8780;
+  --sans:-apple-system,"SF Pro Text",BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
+:root.nature{--brass:#248A3D;--brass-soft:rgba(52,199,89,.15);--you:#FF9F0A}
+:root.dark{--ground:#000;--raise:#1C1C1E;--ink:#fff;--muted:#98989F;--rule:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);
+  --brass:#7D7AFF;--brass-soft:rgba(125,122,255,.18);--shadow:0 10px 30px rgba(0,0,0,.5);
+  --map:#26282C;--road:#3A3D43;--road2:#5A4E2A;--park:#1F3524;--water:#1D3447;--maptext:#8E9096}
+:root.dark.nature{--brass:#34C759;--brass-soft:rgba(52,199,89,.18)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 16px/1.45 var(--sans);background:var(--ground);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ctl{max-width:860px;margin:0 auto;padding:14px 16px 4px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.ctl b{font-weight:600;color:var(--ink)}
+.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px}
+.seg button{padding:4px 11px;border-radius:7px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--raise);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;gap:28px;padding:10px 16px 60px;align-items:flex-start;justify-content:center}
+.phone{width:390px;max-width:100%;height:844px;border-radius:44px;background:var(--ground);box-shadow:0 0 0 10px #1C1C1E,0 30px 60px rgba(0,0,0,.25);overflow:hidden;position:relative;flex:none}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:110px}
+/* ---------- map ---------- */
+.map{position:relative;height:300px;background:var(--map);overflow:hidden}
+.map svg.base{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--sans);color:#fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.35),0 0 0 2px #fff;transition:opacity .25s,transform .25s}
+.pin.dim{opacity:.28;transform:scale(.8)}
+.pin.gone{display:none}
+.pin .tb{position:absolute;right:-9px;top:-9px;width:17px;height:17px;border-radius:50%;background:var(--raise);color:var(--brass);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pin .tb svg{width:11px;height:11px}
+.pin.stop{background:var(--brass)!important;width:28px;height:28px;margin:-14px 0 0 -14px}
+.you{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--you);box-shadow:0 0 0 3px #fff,0 0 0 9px color-mix(in srgb,var(--you) 22%,transparent)}
+.maplbl{position:absolute;left:10px;bottom:8px;font-size:10.5px;color:var(--maptext);background:color-mix(in srgb,var(--map) 80%,transparent);padding:1px 5px;border-radius:5px}
+/* ---------- the row under the map: Go box and Filter ---------- */
+.row{display:flex;gap:8px;padding:10px 14px 6px;align-items:center}
+.go{flex:1;height:38px;border-radius:12px;background:var(--fill);display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:15px;gap:8px}
+.go svg{width:16px;height:16px;flex:none}
+.fbtn{position:relative;height:38px;padding:0 13px 0 10px;border-radius:19px;background:var(--fill);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--brass)}
+.fbtn svg{width:18px;height:18px}
+.fbtn .dot{position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#FF3B30;box-shadow:0 0 0 2px var(--ground)}
+/* ---------- the theme lens ---------- */
+.lens{display:flex;gap:7px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:none}
+.lens::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 12px 0 9px;border-radius:17px;background:var(--raise);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;
+  box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+.chip svg{width:16px;height:16px;color:var(--brass)}
+.chip .n{color:var(--muted);font-size:12.5px;font-weight:400}
+.chip[aria-pressed=true]{background:var(--brass);color:#fff;box-shadow:none}
+.chip[aria-pressed=true] svg,.chip[aria-pressed=true] .n{color:#fff}
+.chip.clear{padding:0 11px;color:var(--brass);font-weight:600}
+.lensline{margin:-2px 18px 8px;font-size:13px;color:var(--muted)}
+.lensline button{color:var(--brass);font-weight:600;font-size:13px}
+/* ---------- list ---------- */
+.sec{margin:16px 18px 7px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;display:flex;justify-content:space-between;align-items:baseline}
+.sec small{text-transform:none;letter-spacing:0;font-weight:400}
+.card{margin:0 14px 10px;padding:13px 14px 13px;border-radius:20px;background:var(--raise);display:grid;grid-template-columns:auto 1fr auto;gap:0 11px;transition:opacity .25s}
+.card.dim{opacity:.35}
+.num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12.5px/1 var(--sans);position:relative;margin-top:1px}
+.num .ck{position:absolute;right:-5px;bottom:-4px;width:13px;height:13px;border-radius:50%;background:var(--patina);box-shadow:0 0 0 2px var(--raise);display:grid;place-items:center}
+.num .ck svg{width:8px;height:8px}
+.card h3{margin:0;font-size:16.5px;font-weight:600;line-height:1.25}
+.kind{font-size:13px;margin-top:2px;color:var(--muted)}
+.kind i{font-style:normal;font-weight:600}
+.thumb{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,#C8B79A,#7A6A50);grid-column:3;grid-row:1/span 3}
+.tags{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 6px;border-radius:11px;background:var(--fill);font-size:12px;color:var(--muted)}
+.tag svg{width:12px;height:12px}
+.tag.on{background:var(--brass-soft);color:var(--brass);font-weight:600}
+.tag.tour{background:none;box-shadow:inset 0 0 0 1px var(--rule)}
+.lostline{grid-column:2/-1;font-size:12.5px;color:#C93400;margin-top:4px}
+/* walking tours */
+.tours{display:flex;gap:10px;overflow-x:auto;padding:0 14px 4px;scrollbar-width:none}
+.tours::-webkit-scrollbar{display:none}
+.tcard{flex:none;width:250px;border-radius:20px;background:var(--raise);padding:12px 14px;text-align:left;display:block;transition:opacity .25s}
+.tcard.dim{opacity:.35}
+.tcard .tl{display:flex;gap:9px;align-items:center}
+.tcard .ti{width:34px;height:34px;border-radius:10px;background:var(--brass-soft);color:var(--brass);display:grid;place-items:center;flex:none}
+.tcard .ti svg{width:20px;height:20px}
+.tcard h4{margin:0;font-size:15px;font-weight:600;line-height:1.2}
+.tcard .tm{font-size:12.5px;color:var(--muted);margin-top:6px}
+.tcard .src{font-size:12px;color:var(--muted);margin-top:2px}
+.tour-open{margin:0 14px 10px;border-radius:20px;background:var(--raise);padding:14px}
+.tour-open h4{margin:0;font-size:18px}
+.tour-open .tm{font-size:13px;color:var(--muted);margin:3px 0 10px}
+.stops{list-style:none;margin:0 0 12px;padding:0;position:relative}
+.stops li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;position:relative}
+.stops li:not(:last-child)::before{content:"";position:absolute;left:12px;top:28px;bottom:-8px;border-left:2px dashed var(--brass);opacity:.5}
+.stops .sn{width:24px;height:24px;border-radius:50%;background:var(--brass);color:#fff;font:700 12px/24px var(--sans);text-align:center;flex:none;position:relative}
+.stops .st{font-size:14.5px;font-weight:500;line-height:1.25}
+.stops .st small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.btns{display:flex;gap:8px}
+.pbtn{height:36px;padding:0 15px;border-radius:18px;background:var(--brass);color:#fff;font-size:14.5px;font-weight:600}
+.sbtn{height:36px;padding:0 15px;border-radius:18px;background:var(--fill);color:var(--brass);font-size:14.5px;font-weight:600}
+/* day trips */
+.range{display:flex;gap:6px;margin:0 18px 10px}
+.range button{height:28px;padding:0 11px;border-radius:14px;background:var(--fill);font-size:13px}
+.range button[aria-pressed=true]{background:var(--ink);color:var(--ground);font-weight:600}
+.drive{font-size:12.5px;color:var(--muted)}
+.hiddenline{margin:6px 18px 12px;font-size:13px;color:var(--muted)}
+.hiddenline button{color:var(--brass);font-weight:600;font-size:13px}
+/* dock (stand-in) */
+.dock{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);height:58px;width:330px;border-radius:29px;background:color-mix(in srgb,var(--raise) 62%,transparent);
+  backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:var(--shadow),inset 0 0 0 1px rgba(255,255,255,.4);display:flex;justify-content:space-around;align-items:center;z-index:5}
+.dock i{width:24px;height:24px;border-radius:7px;background:var(--fill)}
+/* ---------- Filter sheet ---------- */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .25s;z-index:8}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:82%;background:var(--ground);border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:9;display:flex;flex-direction:column}
+.open .veil{opacity:1;pointer-events:auto}
+.open .sheet{transform:none}
+.sh-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}
+.sh-h h2{margin:0;font-size:20px}
+.sh-h .sbtn{height:32px}
+.sh-b{overflow-y:auto;padding:0 0 30px}
+.grp{margin:14px 16px 0}
+.grp h5{margin:0 6px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;display:flex;justify-content:space-between}
+.grp h5 button{color:var(--brass);text-transform:none;letter-spacing:0;font-size:13px}
+.list{background:var(--raise);border-radius:14px;overflow:hidden}
+.li{display:flex;align-items:center;gap:11px;padding:0 14px;min-height:44px;width:100%;text-align:left;border-top:1px solid var(--rule)}
+.li:first-child{border-top:0}
+.li .sw{width:14px;height:14px;border-radius:50%;flex:none}
+.li span.t{flex:1;font-size:15.5px}
+.li .n{color:var(--muted);font-size:14px}
+.li .box{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--rule);display:grid;place-items:center;flex:none}
+.li[aria-checked=true] .box{background:var(--brass);box-shadow:none}
+.li .box svg{width:13px;height:13px;opacity:0}
+.li[aria-checked=true] .box svg{opacity:1}
+.li.off span.t,.li.off .sw{opacity:.4}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 8px 0;line-height:1.4}
+/* ---------- explainer beside the phone ---------- */
+.ex{flex:1 1 360px;max-width:430px;font-size:14.5px}
+.ex h2{font-size:20px;margin:6px 0 8px}
+.ex h3{font-size:15px;margin:20px 0 6px}
+.ex p{margin:6px 0;color:var(--ink)}
+.ex .box2{background:var(--raise);border-radius:16px;padding:12px 14px;margin:8px 0}
+.ex .anat{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:13.5px}
+.ex .anat b{color:var(--muted);font-weight:600}
+.vocab{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.vocab span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:3px 9px 3px 6px;border-radius:11px;background:var(--fill)}
+.vocab span i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.vocab span svg{width:13px;height:13px;color:var(--brass)}
+.ex ol,.ex ul{padding-left:20px;margin:6px 0}
+.ex li{margin:4px 0}
+.q{border-left:3px solid var(--brass);padding-left:10px}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <span><b>Mode</b> <span class="seg" id="cMode"><button data-v="history">History</button><button data-v="nature">Nature</button></span></span>
+  <span><b>Lens</b> <span class="seg" id="cLens"><button data-v="fade">Fade others</button><button data-v="hide">Hide others</button></span></span>
+  <span><b>Look</b> <span class="seg" id="cDark"><button data-v="0">Light</button><button data-v="1">Dark</button></span></span>
+</div>
+<div class="wrap">
+  <div class="phone" id="phone">
+    <div class="scroll" id="scroll"></div>
+    <div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="veil" id="veil"></div>
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <div class="ex" id="ex"></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const S = {mode: Q.get('nature') === '1' ? 'nature' : 'history', lens: Q.get('lens') === 'hide' ? 'hide' : 'fade', dark: Q.get('dark') === '1',
+  themes: new Set(Q.get('theme') ? Q.get('theme').split(',') : []), tour: Q.get('tour') === '1' ? 0 : null, sheet: Q.get('sheet') === '1',
+  offKind: new Set(), offSrc: new Set(), notSeen: false, photo: false, standing: false, aiOnly: false, range: 50, showHidden: false};
+const $ = s => document.querySelector(s);
+/* ---------- icons ---------- */
+const P = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  film: P('<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l2.5-4.5L20 6.5 21 8M8 4l2 4M13 3.5l2 4"/>'),
+  ghost: P('<path d="M5 20V10a7 7 0 0114 0v10l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.6z"/><circle cx="9.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".6" fill="currentColor"/>'),
+  food: P('<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M16 3c-2 1-3 4-3 7h3v11"/>'),
+  people: P('<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c.8-4 3.6-6 7-6s6.2 2 7 6"/>'),
+  arch: P('<path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10L12 4l9.5 6z"/>'),
+  war: P('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 14.5L5 19M3 21l2-2"/>'),
+  crime: P('<path d="M12 3c1 3 5 5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 .5-6 1-8.5z"/>'),
+  road: P('<path d="M8 3l-4 18M16 3l4 18M12 5v2M12 11v2M12 17v2"/>'),
+  industry: P('<path d="M3 21V11l5 3V11l5 3V8l8 4v9zM6 18h2M11 18h2M16 18h2"/>'),
+  lost: P('<path d="M7 21v-9M17 21v-5M5 21h14M6 12l1.5-6h2l-1 3 3-1 1 4zM15 16l1-4 2 .5"/>'),
+  indig: P('<path d="M12 21c0-7 3-13 8-17-1 6-3.5 10-8 12M12 21c-1-5-4-8-8-9 1.5 4 4 7 8 9"/>'),
+  soak: P('<path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M8 13c-1-2 1-3 0-5M12 13c-1-2 1-3 0-5M16 13c-1-2 1-3 0-5"/>'),
+  swim: P('<circle cx="16" cy="6" r="2"/><path d="M3 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 13l5-3 3 3 3-1"/>'),
+  fish: P('<path d="M3 12c3-4 7-5 11-3l4-3v12l-4-3c-4 2-8 1-11-3z"/><circle cx="7" cy="11" r=".7" fill="currentColor"/>'),
+  bird: P('<path d="M3 15c3 0 5-1 7-4l2-4 3 1 3-1-2 3c0 5-4 9-11 8M12 7l-1 3"/>'),
+  geo: P('<path d="M3 20l5-9 4 5 3-4 6 8zM3 14h5M14 14h7"/>'),
+  flower: P('<circle cx="12" cy="9" r="2"/><path d="M12 4.5a2.5 2.5 0 012.5 2.5M12 21v-8M12 17c-3 0-5-2-5-4 3 0 5 1.5 5 4zM12 15c2.5 0 4-1.5 4-3.5-2.5 0-4 1.5-4 3.5"/><circle cx="12" cy="9" r="4.5"/>'),
+  walk: P('<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M7 12l3-4 4 1 2 4 3 1M12 15l-1-6"/>'),
+  filter: P('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+  search: P('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+/* ---------- the fixed vocabularies (what the AI prompts would pick from) ---------- */
+const VOC = {
+  history: {
+    kinds: {bldg: ['Buildings & streets', '#8B6B45'], relig: ['Religious sites', '#8944AB'], monu: ['Monuments & markers', '#00829B'], anc: ['Ancient & archaeological', '#C93400'],
+      grave: ['Cemeteries & graves', '#3634A3'], ruin: ['Ruins & lost places', '#D70015'], art: ['Public art & oddities', '#D30F45'], museum: ['Museums', '#0064E0'], other: ['Other', '#8E8E93']},
+    themes: {film: 'Film & TV', ghost: 'Ghosts & folklore', food: 'Food & old shops', people: 'Notable people', arch: 'Architecture', indig: 'Indigenous',
+      war: 'War & conflict', crime: 'Disasters & crime', road: 'Old roads & pilgrimage', industry: 'Industry & transport', lost: 'Lost places'}
+  },
+  nature: {
+    kinds: {water: ['Water', '#0071A4'], peak: ['Peaks & landforms', '#8B6B45'], rock: ['Rocks & minerals', '#6E6E73'], tree: ['Trees & plants', '#248A3D'],
+      wild: ['Wildlife', '#A05A00'], park: ['Parks & reserves', '#0C817B'], view: ['Viewpoints', '#AF52DE'], camp: ['Camping & trails', '#D30F45'], other: ['Other', '#8E8E93']},
+    themes: {soak: 'Soaking', swim: 'Swimming', fish: 'Fishing', bird: 'Birding', geo: 'Geology', flower: 'Wildflowers', film: 'Film & TV', indig: 'Indigenous'}
+  }
+};
+const SRC = {wiki: 'Wikipedia', wd: 'Wikidata', osm: 'OpenStreetMap', reg: 'Registers', voy: 'Wikivoyage', ai: 'AI guide'};
+/* ---------- stand-in places: kind, themes, where on the drawn map, distance ---------- */
+const DATA = {
+  history: {
+    you: [212, 196], place: 'Hollywood',
+    places: [
+      {n: 'Janes House', k: 'bldg', th: ['arch'], x: 214, y: 178, d: '0.1 mi', src: 'reg', photo: 1, line: 'The last Victorian house left on Hollywood Boulevard, 1903.'},
+      {n: 'Hollywood Walk of Fame', k: 'monu', th: ['film'], x: 236, y: 171, d: '0.1 mi', src: 'wiki', photo: 1, seen: 1},
+      {n: 'Musso & Frank Grill', k: 'bldg', th: ['food', 'film', 'people'], x: 196, y: 166, d: '0.2 mi', src: 'wiki', photo: 1, line: 'Hollywood\'s oldest restaurant, open since 1919.'},
+      {n: 'Hollywood Roosevelt Hotel', k: 'bldg', th: ['ghost', 'film', 'people'], x: 146, y: 168, d: '0.3 mi', src: 'wiki', photo: 1},
+      {n: 'Grauman\'s Chinese Theatre', k: 'bldg', th: ['film', 'arch'], x: 164, y: 158, d: '0.3 mi', src: 'wiki', photo: 1, seen: 1},
+      {n: 'Capitol Records Building', k: 'bldg', th: ['arch'], x: 272, y: 148, d: '0.4 mi', src: 'wiki', photo: 1},
+      {n: 'Pantages Theatre', k: 'bldg', th: ['arch', 'film'], x: 290, y: 171, d: '0.5 mi', src: 'reg', photo: 1},
+      {n: 'Hollywood Heritage Museum', k: 'museum', th: ['film'], x: 246, y: 98, d: '0.6 mi', src: 'wd', line: 'The Lasky-DeMille Barn, where the first Hollywood feature was shot.'},
+      {n: 'Garden of Allah', k: 'ruin', th: ['lost', 'people', 'film'], x: 104, y: 238, d: '0.8 mi', src: 'ai', lost: 'Lost place · 1927–1959 · a bank and shops stand there now'},
+      {n: 'Hollywood Forever Cemetery', k: 'grave', th: ['people', 'film', 'ghost'], x: 300, y: 262, d: '1.0 mi', src: 'wiki', photo: 1},
+      {n: 'Paramount Pictures Bronson Gate', k: 'bldg', th: ['film', 'arch'], x: 340, y: 254, d: '1.1 mi', src: 'osm'},
+      {n: 'Pink\'s Hot Dogs', k: 'bldg', th: ['food'], x: 52, y: 252, d: '1.2 mi', src: 'osm', photo: 1, line: 'A hot-dog stand since 1939.'},
+      {n: 'Kaweenga village (Tongva)', k: 'anc', th: ['indig'], x: 380, y: 72, d: '2.5 mi', src: 'ai', line: 'Shown at the area level, as sensitive sites are.'},
+      {n: 'Hollywood Sign', k: 'monu', th: ['film'], x: 330, y: 28, d: '2.1 mi', src: 'wiki', photo: 1}
+    ],
+    tours: [
+      {n: 'Hollywood Boulevard landmarks', th: ['film', 'arch'], by: 'A city heritage walk (self-guided PDF)', len: '1.4 mi', time: '1 h 10', stops: [6, 5, 2, 0, 1, 4, 3],
+        notes: ['1930 Art Deco movie palace', 'The stack-of-records tower, 1956', 'Open since 1919', 'Victorian, 1903', 'Stars in the sidewalk', 'Handprints in the forecourt', 'First Academy Awards, 1929']},
+      {n: 'Old Hollywood ghosts', th: ['ghost', 'film'], by: 'A ghost-tour company\'s route', len: '2.1 mi', time: '1 h 40', stops: [3, 2, 6, 9], notes: []},
+      {n: 'Stars\' graves at Hollywood Forever', th: ['people', 'film'], by: 'The cemetery\'s own map', len: '1 mi', time: '45 min', stops: [9], notes: [], inside: '14 graves inside one place'}
+    ],
+    trips: [
+      {n: 'Mission San Fernando Rey de España', k: 'relig', th: ['road', 'indig'], mi: 17, drive: '35 min'},
+      {n: 'Iverson Movie Ranch rocks', k: 'ruin', th: ['film', 'lost'], mi: 25, drive: '40 min'},
+      {n: 'Oak of the Golden Dream', k: 'monu', th: ['industry'], mi: 27, drive: '40 min', line: 'California\'s first gold find, 1842.'},
+      {n: 'Old Ridge Route', k: 'bldg', th: ['road', 'industry'], mi: 55, drive: '1 h 10'},
+      {n: 'Llano del Rio colony ruins', k: 'ruin', th: ['lost'], mi: 62, drive: '1 h 20'}
+    ]
+  },
+  nature: {
+    you: [212, 196], place: 'Griffith Park',
+    places: [
+      {n: 'Fern Dell', k: 'water', th: ['bird'], x: 190, y: 160, d: '0.9 mi', src: 'osm', photo: 1, line: 'A shaded stream of ferns, fed by springs.'},
+      {n: 'Griffith Park', k: 'park', th: ['bird', 'flower'], x: 260, y: 110, d: '1.0 mi', src: 'wiki', photo: 1, seen: 1},
+      {n: 'Bronson Caves', k: 'peak', th: ['geo', 'film'], x: 120, y: 70, d: '1.3 mi', src: 'wiki', photo: 1, line: 'A quarry\'s tunnels; the Batcave on 1960s TV.'},
+      {n: 'Brush Canyon Trail', k: 'camp', th: ['flower', 'geo'], x: 150, y: 110, d: '1.4 mi', src: 'osm'},
+      {n: 'Lake Hollywood Reservoir', k: 'water', th: ['bird'], x: 60, y: 60, d: '1.5 mi', src: 'wd', photo: 1},
+      {n: 'Mount Hollywood', k: 'peak', th: ['flower'], x: 300, y: 50, d: '2.0 mi', src: 'wiki'},
+      {n: 'Mount Lee lookout', k: 'view', th: ['film'], x: 200, y: 30, d: '2.0 mi', src: 'ai'}
+    ],
+    tours: [
+      {n: 'Fern Dell to Mount Hollywood', th: ['bird', 'flower'], by: 'A park nature-walk leaflet', len: '3.2 mi', time: '2 h', stops: [0, 1, 3, 5], notes: ['Spring-fed stream', 'Oak woodland', 'Coastal sage scrub', 'The summit']}
+    ],
+    trips: [
+      {n: 'Switzer Falls', k: 'water', th: ['swim'], mi: 18, drive: '35 min'},
+      {n: 'Big Tujunga Creek', k: 'water', th: ['fish', 'swim'], mi: 22, drive: '35 min'},
+      {n: 'Placerita Canyon', k: 'park', th: ['flower', 'geo'], mi: 27, drive: '40 min'},
+      {n: 'Vasquez Rocks', k: 'peak', th: ['geo', 'film'], mi: 40, drive: '50 min'},
+      {n: 'Deep Creek Hot Springs', k: 'water', th: ['soak', 'swim'], mi: 85, drive: '1 h 50'}
+    ]
+  }
+};
+const V = () => VOC[S.mode], D = () => DATA[S.mode];
+const kindOf = k => V().kinds[k] || V().kinds.other;
+/* what passes the Filter sheet (kinds, sources, extras), before the lens */
+const passFilter = p => !S.offKind.has(p.k) && !S.offSrc.has(p.src || 'wiki') && (!S.notSeen || !p.seen) && (!S.photo || p.photo) && (!S.standing || p.k !== 'ruin') && (!S.aiOnly || p.src === 'ai');
+const inLens = th => !S.themes.size || th.some(t => S.themes.has(t));
+const tagHTML = th => th.map(t => `<span class="tag${S.themes.has(t) ? ' on' : ''}">${IC[t] || ''}${V().themes[t]}</span>`).join('');
+/* ---------- drawing ---------- */
+function mapHTML(){
+  const d = D(), tour = S.tour != null ? d.tours[S.tour] : null;
+  const roads = S.mode === 'history'
+    ? `<rect width="430" height="300" fill="var(--map)"/><path d="M0 0h430v60c-60 20-140 25-200 18S80 70 0 90z" fill="var(--park)"/>
+       <path d="M300 90c30-10 60-30 80-60l40 10v70c-40 0-80-5-120-20z" fill="var(--park)" opacity=".7"/>
+       <g stroke="var(--road)" stroke-width="5"><path d="M0 120h430M0 215h430M60 90v210M130 90v210M250 70v230M320 90v210M390 90v210"/></g>
+       <g stroke="var(--road2)" stroke-width="9" stroke-linecap="round" fill="none"><path d="M0 168h430"/><path d="M0 245h430"/><path d="M200 300c10-70 40-140 120-210 30-26 60-40 110-52" stroke-width="10" fill="none"/></g>
+       <text x="12" y="162" font-size="10" fill="var(--maptext)" font-family="-apple-system,sans-serif">Hollywood Blvd</text>
+       <text x="12" y="240" font-size="10" fill="var(--maptext)" font-family="-apple-system,sans-serif">Sunset Blvd</text>
+       <text x="340" y="96" font-size="10" fill="var(--maptext)" font-family="-apple-system,sans-serif">US-101</text>`
+    : `<rect width="430" height="300" fill="var(--park)"/><path d="M0 180c80-10 160 0 240 30s140 40 190 30v60H0z" fill="var(--map)"/>
+       <ellipse cx="62" cy="64" rx="38" ry="22" fill="var(--water)"/><path d="M190 160c-10-30 0-60-20-90" stroke="var(--water)" stroke-width="4" fill="none"/>
+       <g stroke="var(--road)" stroke-width="3" fill="none" stroke-dasharray="4 4"><path d="M190 160c30-20 50-40 70-50s30-40 40-60M150 110c20-10 30-30 40-80"/></g>
+       <g stroke="var(--road)" stroke-width="5"><path d="M0 230h430M120 180v120M300 200v100"/></g>
+       <text x="300" y="44" font-size="10" fill="var(--maptext)" font-family="-apple-system,sans-serif">Mt Hollywood</text>`;
+  let route = '';
+  if(tour && tour.stops.length > 1){ const pts = tour.stops.map(i => d.places[i]).map(p => `${p.x},${p.y}`).join(' ');
+    route = `<polyline points="${pts}" fill="none" stroke="var(--brass)" stroke-width="4" stroke-dasharray="1 7" stroke-linecap="round" stroke-linejoin="round"/>`; }
+  const pins = d.places.map((p, i) => {
+    const stop = tour ? tour.stops.indexOf(i) : -1, f = passFilter(p), l = inLens(p.th);
+    let cls = 'pin';
+    if(tour){ if(stop < 0) cls += ' dim'; else cls += ' stop'; }
+    else if(!f || (!l && S.lens === 'hide')) cls += ' gone';
+    else if(!l) cls += ' dim';
+    const badge = !tour && S.themes.size && l ? `<span class="tb">${IC[p.th.find(t => S.themes.has(t))]}</span>` : '';
+    return `<div class="${cls}" style="left:${p.x}px;top:${p.y}px;background:${kindOf(p.k)[1]}">${stop >= 0 ? stop + 1 : i + 1}${badge}</div>`;
+  }).join('');
+  return `<div class="map"><svg class="base" viewBox="0 0 430 300" preserveAspectRatio="xMidYMid slice">${roads}${route}</svg>${pins}<div class="you" style="left:${d.you[0]}px;top:${d.you[1]}px"></div><div class="maplbl">Stand-in map · ${d.place}</div></div>`;
+}
+function cardHTML(p, i){
+  const kc = kindOf(p.k), l = inLens(p.th);
+  const tours = D().tours.filter(t => t.stops.includes(i)).map(t => `<span class="tag tour">${IC.walk}${t.n}</span>`).join('');
+  return `<article class="card${l ? '' : ' dim'}"><span class="num" style="background:${kc[1]}">${i + 1}${p.seen ? `<span class="ck">${IC.check}</span>` : ''}</span>
+    <div><h3>${p.n}</h3><div class="kind"><i style="color:${kc[1]}">${kc[0]}</i> · ${p.d} · ${SRC[p.src || 'wiki']}</div></div>${p.photo ? '<span class="thumb"></span>' : '<span></span>'}
+    ${p.lost ? `<div class="lostline">${p.lost}</div>` : ''}<div class="tags">${tagHTML(p.th)}${tours}</div></article>`;
+}
+function render(){
+  document.documentElement.classList.toggle('nature', S.mode === 'nature');
+  document.documentElement.classList.toggle('dark', S.dark);
+  const d = D(), v = V(), sc = $('#scroll'), top = sc.scrollTop;
+  const shown = d.places.map((p, i) => ({p, i})).filter(x => passFilter(x.p));
+  // lens chips: only themes that something here has, with counts
+  const count = t => shown.filter(x => x.p.th.includes(t)).length + d.trips.filter(x => x.mi <= S.range && x.th.includes(t)).length;
+  const chips = Object.keys(v.themes).filter(t => count(t)).map(t => `<button class="chip" data-th="${t}" aria-pressed="${S.themes.has(t)}">${IC[t]}${v.themes[t]}<span class="n">${count(t)}</span></button>`).join('');
+  const filtered = S.offKind.size || S.offSrc.size || S.notSeen || S.photo || S.standing || S.aiOnly;
+  let h = mapHTML() + `<div class="row"><div class="go">${IC.search}Go somewhere</div><button class="fbtn" id="fOpen">${IC.filter}Filter${filtered ? '<span class="dot"></span>' : ''}</button></div>`;
+  h += `<div class="lens">${S.themes.size ? '<button class="chip clear" id="lClear">✕ Clear</button>' : ''}${chips}</div>`;
+  const inL = shown.filter(x => inLens(x.p.th)), out = shown.length - inL.length;
+  if(S.themes.size) h += `<div class="lensline">${inL.length} of ${shown.length} places · ${[...S.themes].map(t => v.themes[t]).join(' or ')}${S.lens === 'hide' && out ? ` · <button id="lPeek">${S.showHidden ? 'hide' : 'show'} the other ${out}</button>` : ''}</div>`;
+  // walking tours (collections)
+  if(S.tour != null){
+    const t = d.tours[S.tour];
+    h += `<div class="sec">Walking tour</div><div class="tour-open"><h4>${t.n}</h4><div class="tm">${t.len} · about ${t.time} · ${t.stops.length} stops · ${t.by}</div>
+      <ol class="stops">${t.stops.map((si, k) => { const p = d.places[si]; return `<li><span class="sn">${k + 1}</span><span class="st">${p.n}<small>${t.notes[k] || kindOf(p.k)[0]}${p.seen ? ' · Seen' : ''}</small></span></li>`; }).join('')}</ol>
+      <div class="btns"><button class="pbtn">${t.stops.length > 1 ? 'Walk this tour' : 'Directions'}</button><button class="sbtn" id="tClose">Done</button></div></div>`;
+  } else {
+    const tours = d.tours.map((t, k) => ({t, k})).filter(x => S.lens === 'fade' || inLens(x.t.th));
+    if(tours.length) h += `<div class="sec">Walking tours <small>${tours.length}</small></div><div class="tours">${tours.map(({t, k}) => `<button class="tcard${inLens(t.th) ? '' : ' dim'}" data-tour="${k}">
+      <div class="tl"><span class="ti">${IC.walk}</span><h4>${t.n}</h4></div><div class="tm">${t.inside || `${t.len} · ${t.time} · ${t.stops.length} stops`}${t.stops.filter(i => d.places[i].seen).length ? ` · ${t.stops.filter(i => d.places[i].seen).length} seen` : ''}</div><div class="src">${t.by}</div>
+      <div class="tags" style="margin-top:7px">${tagHTML(t.th)}</div></button>`).join('')}</div>`;
+  }
+  // places near you
+  const list = S.lens === 'hide' && S.themes.size && !S.showHidden ? inL : shown;
+  h += `<div class="sec">Around you <small>${list.length}</small></div>` + list.map(x => cardHTML(x.p, x.i)).join('');
+  const hid = d.places.length - shown.length;
+  if(hid) h += `<div class="hiddenline">${hid} place${hid > 1 ? 's' : ''} hidden by Filter · <button id="fReset">Show all</button></div>`;
+  // day trips (what was Excursions), in both modes
+  const trips = d.trips.filter(x => x.mi <= S.range && !S.offKind.has(x.k) && (S.lens === 'fade' || inLens(x.th)));
+  h += `<div class="sec">Day trips <small>within ${S.range} mi</small></div><div class="range">${[10, 25, 50, 100].map(r => `<button data-range="${r}" aria-pressed="${S.range === r}">${r} mi</button>`).join('')}</div>`
+    + (trips.length ? trips.map(x => { const kc = kindOf(x.k);
+      return `<article class="card${inLens(x.th) ? '' : ' dim'}"><span class="num" style="background:${kc[1]}">${IC[x.th[0]].replace('<svg', '<svg style="width:15px;height:15px;color:#fff"')}</span>
+      <div><h3>${x.n}</h3><div class="kind"><i style="color:${kc[1]}">${kc[0]}</i> · ${x.mi} mi · <span class="drive">${x.drive} drive</span></div></div><span></span>
+      ${x.line ? `<div class="lostline" style="color:var(--muted)">${x.line}</div>` : ''}<div class="tags">${tagHTML(x.th)}</div></article>`; }).join('') : '<div class="hiddenline">None within this range.</div>');
+  sc.innerHTML = h; sc.scrollTop = top;
+  sheetHTML();
+  $('#phone').classList.toggle('open', S.sheet);
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === ({cMode: S.mode, cLens: S.lens, cDark: S.dark ? '1' : '0'})[seg.id]))));
+  explain();
+}
+function sheetHTML(){
+  const d = D(), v = V(), all = [...d.places, ...d.trips];
+  const kn = k => all.filter(p => p.k === k).length, sn = s => d.places.filter(p => (p.src || 'wiki') === s).length;
+  const row = (attr, val, on, label, n, sw) => `<button class="li${on ? '' : ' off'}" role="checkbox" aria-checked="${on}" data-${attr}="${val}">${sw ? `<span class="sw" style="background:${sw}"></span>` : ''}<span class="t">${label}</span><span class="n">${n}</span><span class="box">${IC.check}</span></button>`;
+  const xrow = (key, label, hint) => `<button class="li" role="checkbox" aria-checked="${S[key]}" data-x="${key}"><span class="t">${label}${hint ? `<br><small style="color:var(--muted);font-size:12.5px">${hint}</small>` : ''}</span><span class="box">${IC.check}</span></button>`;
+  $('#sheet').innerHTML = `<div class="sh-h"><h2>Filter</h2><button class="sbtn" id="fDone">Done</button></div><div class="sh-b">
+    <div class="grp"><h5>Kinds <button id="kAll">${S.offKind.size ? 'Show all' : 'Hide all'}</button></h5><div class="list">${Object.entries(v.kinds).filter(([k]) => kn(k)).map(([k, [l, c]]) => row('k', k, !S.offKind.has(k), l, kn(k), c)).join('')}</div>
+      <p class="hint">What a place is: one kind each, the colour of its pin and number.</p></div>
+    <div class="grp"><h5>Show only</h5><div class="list">${xrow('notSeen', 'Not seen yet')}${xrow('photo', 'With a photo')}${S.mode === 'history' ? xrow('standing', 'Still standing', 'leaves out ruins and lost places') : ''}${xrow('aiOnly', 'Found by my AI guides')}</div></div>
+    <div class="grp"><h5>Sources</h5><div class="list">${Object.entries(SRC).filter(([s]) => sn(s)).map(([s, l]) => row('s', s, !S.offSrc.has(s), l, sn(s))).join('')}</div>
+      <p class="hint">Themes aren't here: they're the chips over the list, so you can switch them while looking at the map.</p></div></div>`;
+}
+function explain(){
+  const v = V(), hist = S.mode === 'history';
+  $('#ex').innerHTML = `<h2>How places would be tagged</h2>
+  <p>Every place gets three things instead of one category. The AI guides would pick from these fixed lists rather than the app guessing from words, and each new AI search adds its own theme.</p>
+  <div class="box2"><div class="anat">
+    <b>Kind</b><span>${hist ? 'Cemeteries & graves' : 'Peaks & landforms'}. <span style="color:var(--muted)">What it is. One per place: the colour of its pin and number. Badges like Pilgrim count kinds, as they count categories now.</span></span>
+    <b>Themes</b><span>${hist ? 'Notable people · Film & TV · Ghosts & folklore' : 'Geology · Film & TV'}. <span style="color:var(--muted)">What it's about. Any number. From the data (Wikidata's filming locations and burials, OpenStreetMap's battlefields…) and the AI guides.</span></span>
+    <b>Collections</b><span>${hist ? 'Stars\' graves at Hollywood Forever · Old Hollywood ghosts' : 'none'}. <span style="color:var(--muted)">Walking tours, trails and old roads it's a stop on. A stop you already have joins the tour, not a second pin.</span></span>
+    <b>Range</b><span>Near you. <span style="color:var(--muted)">Or a day trip, with its own range (10–100 mi), in both modes.</span></span>
+  </div><p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">The example is ${hist ? 'Hollywood Forever Cemetery' : 'Bronson Caves'}.</p></div>
+  <h3>${hist ? 'History' : 'Nature'} kinds</h3><div class="vocab">${Object.values(v.kinds).map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+  <h3>${hist ? 'History' : 'Nature'} themes</h3><div class="vocab">${Object.entries(v.themes).map(([t, l]) => `<span>${IC[t]}${l}</span>`).join('')}</div>
+  <p style="font-size:13px;color:var(--muted)">${hist ? 'Film & TV and Indigenous are in both modes (a quarry that was the Batcave, a Tongva village site).' : 'Hot springs, fishing and swimming holes become themes of Water places, so the same filter covers them.'}</p>
+  <h3>Filtering</h3>
+  <ul><li><b>Theme chips over the list</b> are a lens: tap one or several (any of them counts). Only themes something here has are shown, with counts.</li>
+  <li><b>Filter</b> replaces Types and Sources: kinds, sources, and Show only (not seen yet, with a photo, still standing, found by my AI guides). A red dot while anything is off.</li>
+  <li><b>A tour</b> draws its route with numbered stops and fades the other pins; Walk this tour opens Google Maps (split into legs past 9 stops).</li></ul>
+  <h3>For you to decide</h3>
+  <ol><li class="q">With a lens on, should other places <b>fade</b> or be <b>hidden</b>? Switch it at the top.</li>
+  <li class="q">Should <b>Day trips</b> replace Excursions in both modes, as here?</li>
+  <li class="q">Any kinds or themes to add, rename or drop?</li></ol>`;
+}
+/* ---------- taps ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.closest('.seg')){ const id = t.closest('.seg').id, v = t.dataset.v;
+    if(id === 'cMode'){ S.mode = v; S.themes.clear(); S.tour = null; S.offKind.clear(); S.offSrc.clear(); } if(id === 'cLens') S.lens = v; if(id === 'cDark') S.dark = v === '1'; return render(); }
+  if(t.dataset.th){ S.themes.has(t.dataset.th) ? S.themes.delete(t.dataset.th) : S.themes.add(t.dataset.th); S.tour = null; S.showHidden = false; return render(); }
+  if(t.id === 'lClear'){ S.themes.clear(); return render(); }
+  if(t.id === 'lPeek'){ S.showHidden = !S.showHidden; return render(); }
+  if(t.dataset.tour != null){ S.tour = +t.dataset.tour; render(); $('#scroll').scrollTo({top: 0, behavior: 'smooth'}); return; }
+  if(t.id === 'tClose'){ S.tour = null; return render(); }
+  if(t.dataset.range){ S.range = +t.dataset.range; return render(); }
+  if(t.id === 'fOpen'){ S.sheet = true; return render(); }
+  if(t.id === 'fDone'){ S.sheet = false; return render(); }
+  if(t.id === 'fReset'){ S.offKind.clear(); S.offSrc.clear(); S.notSeen = S.photo = S.standing = S.aiOnly = false; return render(); }
+  if(t.id === 'kAll'){ if(S.offKind.size) S.offKind.clear(); else Object.keys(V().kinds).forEach(k => S.offKind.add(k)); return render(); }
+  if(t.dataset.k){ S.offKind.has(t.dataset.k) ? S.offKind.delete(t.dataset.k) : S.offKind.add(t.dataset.k); return render(); }
+  if(t.dataset.s){ S.offSrc.has(t.dataset.s) ? S.offSrc.delete(t.dataset.s) : S.offSrc.add(t.dataset.s); return render(); }
+  if(t.dataset.x){ S[t.dataset.x] = !S[t.dataset.x]; return render(); }
+});
+$('#veil').onclick = () => { S.sheet = false; render(); };
+render();
+</script>
+</body>
+</html>
