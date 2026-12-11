@@ -790,21 +790,39 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .gall{display:block;margin:14px 0 0;font-size:14px;color:#a33a2a;padding:6px 0}
 
 footer{font-size:12px;color:var(--muted);padding:28px 20px 20px;max-width:760px;margin:0 auto;border-top:1px solid var(--rule)}
-/* 3.54.0 Explore layout (the owner: an iPad/desktop version for exploring from home): on a wide screen held sideways the map fills the
-   left and the list is a column on the right, both on screen at once. The page itself still scrolls (only the map is fixed), so every
-   bit of scrolling code works as on the phone. html.wide is set by exploreLayout; :has(#mapWrap.show) keeps the welcome screen centred
-   until there's a map. */
-html.wide{--col:clamp(400px,36vw,520px)}
-html.wide:has(#mapWrap.show) main,html.wide:has(#mapWrap.show) footer{max-width:none;width:var(--col);margin:0 0 0 auto;box-sizing:border-box}
-html.wide #mapWrap.show{position:fixed;top:0;left:0;bottom:0;right:var(--col);z-index:5;display:flex;flex-direction:column;border:0;border-right:1px solid var(--rule)}
-html.wide #map{flex:1;height:auto;min-height:0}
+/* 3.55.0 Explore layout, after onX Backcountry on iPad (the owner's screenshots): on an iPad either way up, or a computer, the map fills
+   the screen and the list floats in a panel down the left, its own scrolling box, ending above the dock, which sits under it at the
+   bottom left. Swipe the panel left (or tap its ‹ tab) to see the whole map; tap a pin, the List button or swipe in from the left edge
+   to bring it back. html.wide and html.panel-off are set by exploreLayout; until there's a map the welcome screen stays as it was. */
+html.wide{--col:clamp(340px,40vw,420px);--pgap:12px;--dockh:74px}
+@media (orientation:landscape){html.wide{--col:clamp(360px,32vw,460px)}}
+html.wide #mapWrap.show{position:fixed;inset:0;z-index:1;display:block;border:0}
+html.wide #map{height:100vh;height:100dvh;min-height:0}
 html.wide #mapToggle{display:none}
-html.wide .legend{background:var(--ground);padding-bottom:calc(env(safe-area-inset-bottom) + 82px)}   /* the row under the map, clear of the dock */
-html.wide:has(#mapWrap.show) :is(.dock,.here-pop,.look,#status){left:calc((100% - var(--col)) / 2)}   /* over the middle of the map */
-html.wide:has(#mapWrap.show) .dock{width:min(440px,calc(100% - var(--col) - 24px))}
-html.wide .upd-pop{top:auto;bottom:calc(env(safe-area-inset-bottom) + 150px)}
-html.wide:has(#mapWrap.show) .sheet-body{margin:0 0 0 auto;width:var(--col);max-width:none;box-sizing:border-box;max-height:94vh;max-height:94dvh}   /* sheets over the list column; the map stays in view */
+html.wide.has-map main{position:fixed;z-index:20;left:var(--pgap);top:calc(env(safe-area-inset-top) + var(--pgap));bottom:calc(env(safe-area-inset-bottom) + var(--pgap) + var(--dockh));
+  width:var(--col);max-width:none;margin:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--ground);border-radius:22px;
+  box-shadow:0 10px 40px rgba(0,0,0,.28);transition:left .28s ease,opacity .28s ease}
+html.wide.has-map.panel-off main{left:calc(-1 * var(--col) - 40px);opacity:0;pointer-events:none}
+html.wide.has-map main>footer{max-width:none;margin:0}
+html.wide.has-map .tools:has(.then-panel){top:0}
+html.wide.has-map .legend{position:absolute;z-index:600;top:calc(env(safe-area-inset-top) + var(--pgap));left:calc(var(--col) + var(--pgap) * 2 + 6px);right:64px;max-width:560px;
+  padding:6px 6px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--raise) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow);transition:left .28s ease}
+html.wide.has-map.panel-off .legend{left:calc(var(--pgap) + 96px)}
+html.wide.has-map .dock{left:var(--pgap);transform:none;width:var(--col);box-sizing:border-box}
+html.wide.has-map :is(.here-pop,.look){left:calc(var(--pgap) + var(--col) / 2)}
+html.wide.has-map #status,html.wide.has-map #areaSearch{left:calc(var(--col) + var(--pgap) * 2 + (100% - var(--col) - var(--pgap) * 2) / 2)}
+html.wide.has-map.panel-off #status,html.wide.has-map.panel-off #areaSearch{left:50%}
+html.wide.has-map #areaSearch{position:fixed;top:calc(env(safe-area-inset-top) + 74px)}
+html.wide.has-map .upd-pop{top:auto;left:auto;right:16px;transform:none;bottom:calc(env(safe-area-inset-bottom) + 110px)}
+html.wide.has-map .sheet-body{margin:0 0 0 var(--pgap);width:var(--col);max-width:none;box-sizing:border-box;max-height:94vh;max-height:94dvh}   /* sheets over the panel; the map stays in view */
 html.wide #listWrap article.hl{box-shadow:0 0 0 2px var(--brass)}
+#panelBtn{display:none}
+html.wide.has-map #panelBtn{display:inline-flex;position:fixed;z-index:25;align-items:center;justify-content:center;gap:6px;top:calc(env(safe-area-inset-top) + var(--pgap) + 14px);
+  left:calc(var(--pgap) + var(--col) - 14px);width:28px;height:44px;padding:0;border-radius:0 12px 12px 0;background:var(--ground);color:var(--muted);box-shadow:6px 4px 12px rgba(0,0,0,.14);transition:left .28s ease}
+html.wide.has-map #panelBtn .pb-t{display:none}
+html.wide.has-map.panel-off #panelBtn{left:var(--pgap);width:auto;height:40px;padding:0 14px 0 10px;border-radius:999px;color:var(--brass);font-size:14px;font-weight:600;box-shadow:var(--shadow);background:var(--raise)}
+html.wide.has-map.panel-off #panelBtn .pb-t{display:inline}
+html.wide.has-map.panel-off #panelBtn svg{transform:scaleX(-1)}
 .pin-hl>.pin,.pin-hl>.fpin{transform:scale(1.3);transition:transform .15s}
 #areaSearch{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:520;display:inline-flex;align-items:center;gap:6px;
   height:38px;padding:0 16px;border-radius:999px;background:var(--raise);color:var(--brass);font-size:14px;font-weight:600;box-shadow:var(--shadow);border:1px solid var(--rule)}
@@ -815,7 +833,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.54.0">
+<link rel="stylesheet" href="styles.css?v=3.55.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -883,6 +901,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   <span class="ver" id="ver"></span>
 </footer>
 
+<button type="button" id="panelBtn" aria-label="Hide the list" title="Hide the list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="pb-t">List</span></button>
 <nav class="dock" aria-label="Controls">
   <button id="gpsBtn" class="primary" aria-label="Start" title="Start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button id="lookBtn" aria-label="Look" title="Look"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z" fill="currentColor" fill-opacity=".25"/></svg></button>
@@ -1082,7 +1101,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.54.0"></script>
+<script src="common.js?v=3.55.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2806,7 +2825,7 @@ function setManual(lat, lon){
   M.follow = true; if($('#recenterBtn')) $('#recenterBtn').style.display='none';
   for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
   onFix(lat, lon, null);
-  $('#settings').open=false; window.scrollTo({top:0});
+  $('#settings').open=false; pageScroller().scrollTo({top:0});
 }
 
 /* ---------- text helpers ---------- */
@@ -2919,27 +2938,48 @@ const mapGestures = (() => {
       M.map.setZoomAround(e.containerPoint, M.map.getZoom() + (e.originalEvent && e.originalEvent.shiftKey ? -1 : 1)); }); }
   };
 })();
-/* 3.54.0 Explore layout (the owner's request: a version for an iPad or a computer, for exploring from home; same settings and data).
-   Wide and held sideways (1000 px or more, landscape): the map on the left, the list in a column on the right (the CSS above).
-   For exploring: "Search this area" on the map once you've moved it away from the searched spot (as Google Maps does), searching
-   there like a dropped pin's Look around here (recorded in Places); a card under the pointer lifts its pin, a pin under the pointer
-   outlines its card; a card's Map button no longer scrolls the list away. A phone, or an iPad held upright, keeps the phone layout. */
+/* 3.54.0 / 3.55.0 Explore layout (the owner: a version for exploring from home on an iPad or a computer, same settings and data;
+   3.55.0 after onX Backcountry on iPad, either way up). The map fills the screen; the list floats in a panel down the left (its own
+   scrolling box, so page scrolling goes through pageScroller), above the dock at the bottom left. The panel slides away with a swipe
+   left or its ‹ tab, and comes back with the List button, a swipe in from the left edge, or a tap on a pin (which opens its card
+   rather than a popup). The map keeps what you're looking at in the part the panel leaves free (centreAt, visibleCentre).
+   For exploring: Search this area once the map has moved from the searched spot; a card under the pointer lifts its pin and a pin
+   outlines its card. iPads (744 px and up, 600 px tall) and computers get it; phones, either way up, keep the phone layout. */
 const exploreLayout = (() => {
-  const mq = matchMedia('(min-width: 1000px) and (orientation: landscape)');
-  let wired = false, hlPin = null, hlCard = null;
+  const mq = matchMedia('(min-width: 744px) and (min-height: 600px)');
+  const root = document.documentElement;
+  let wired = false, hlPin = null, hlCard = null, off = false, shown = 0;
+  const panel = () => document.querySelector('main');
+  const active = () => mq.matches && $('#mapWrap').classList.contains('show');
+  const shift = () => active() && !off ? (panel().offsetWidth + 24) / 2 : 0;   // px the free part's centre sits right of the map's (not from the panel's place, which slides)
+  const place = () => {   // the map out of the panel, the footer into it (and back for the phone layout)
+    const w = $('#mapWrap'), m = panel(), f = document.querySelector('body>footer, main>footer');
+    if(active()){ if(w.parentElement === m) document.body.insertBefore(w, m); if(f && f.parentElement !== m) m.append(f); }
+    else { if(w.parentElement !== m) m.prepend(w); if(f && f.parentElement === m) m.after(f); }
+  };
   const apply = () => {
-    const on = mq.matches; document.documentElement.classList.toggle('wide', on);
-    const w = $('#mapWrap');
+    let ll = null;   // what's in the middle of the free part now, kept there through the change
+    if(M.map){ const sz = M.map.getSize(); ll = M.map.containerPointToLatLng([sz.x / 2 + shown, sz.y / 2]); }
+    const on = mq.matches; root.classList.toggle('wide', on);
+    const w = $('#mapWrap'), has = on && w.classList.contains('show');
+    root.classList.toggle('has-map', has); root.classList.toggle('panel-off', has && off);
     if(on && w.classList.contains('collapsed')) w.classList.remove('collapsed');   // the map always shows here (not saved)
     else if(!on && store.get('mapHidden', false) && !w.classList.contains('collapsed') && M.map){ w.classList.add('collapsed'); $('#mapToggle').textContent = 'Show map'; }
-    if(M.map) setTimeout(() => { M.map.invalidateSize(); check(); }, 60);
+    place();
+    if(M.map){ M.map.invalidateSize({pan: false}); shown = shift(); M.map.setView(centreAt(ll), M.map.getZoom(), {animate: false}); check(); }
   };
+  const setOff = v => { if(off === v) return; const was = shift(); off = v; root.classList.toggle('panel-off', active() && off);
+    const b = $('#panelBtn'); b.setAttribute('aria-label', off ? 'Show the list' : 'Hide the list'); b.title = b.getAttribute('aria-label');
+    shown = shift(); if(M.map && was !== shown) M.map.panBy([was - shown, 0]); check(); };
   const check = () => {
     const b = $('#areaSearch'); if(!b) return;
     let show = false;
-    if(mq.matches && M.map && state.pos){ const c = M.map.getCenter(); show = M.map.getZoom() >= 11 && hav({lat: c.lat, lon: c.lng}, state.pos) > Math.max(state.radius * .5, 250); }
+    if(active() && M.map && state.pos){ const c = visibleCentre(); show = M.map.getZoom() >= 11 && hav({lat: c.lat, lon: c.lng}, state.pos) > Math.max(state.radius * .5, 250); }
     b.hidden = !show;
   };
+  const visibleCentre = () => { const sz = M.map.getSize(); return M.map.containerPointToLatLng([sz.x / 2 + shift(), sz.y / 2]); };
+  const centreAt = (ll, z) => { const s = shift(); if(!s) return L.latLng(ll); const zz = z == null ? M.map.getZoom() : z;
+    return M.map.unproject(M.map.project(L.latLng(ll), zz).subtract([s, 0]), zz); };
   const pinOf = key => { const p = key && M.pins.get(key); return p && p.getElement ? p.getElement() : null; };
   const lift = key => { if(hlPin){ hlPin.classList.remove('pin-hl'); hlPin = null; } const el = pinOf(key); if(el){ el.classList.add('pin-hl'); hlPin = el; } };
   const outline = key => { if(hlCard){ hlCard.classList.remove('hl'); hlCard = null; }
@@ -2947,21 +2987,41 @@ const exploreLayout = (() => {
   mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply);
   apply();
   return {
-    get wide(){ return mq.matches; },
+    get wide(){ return active(); },
+    get panelOff(){ return active() && off; },
+    centreAt, visibleCentre, check, apply,
+    open(){ setOff(false); },
+    scroller(){ return active() ? panel() : window; },
     wire(){
-      if(wired) return; wired = true; apply();
+      if(wired) return; wired = true; shown = 0; apply();   // what was centred moves into the free part
       M.map.on('moveend zoomend', check);
-      $('#areaSearch').onclick = () => { const c = M.map.getCenter(); $('#areaSearch').hidden = true;
+      $('#areaSearch').onclick = () => { const c = visibleCentre(); $('#areaSearch').hidden = true;
         state.libPending = {kind: 'searched', text: 'Map area'}; setManual(c.lat, c.lng); };
-      $('#listWrap').addEventListener('mouseover', e => { if(!mq.matches) return; const a = e.target.closest('article[data-key]'); lift(a && a.dataset.key); });
+      $('#panelBtn').onclick = () => setOff(!off);
+      // a pin opens its card in the panel, not a popup
+      M.map.on('popupopen', e => { if(!active() || Date.now() - (M.fromCard || 0) < 1500) return; const g = e.popup.getElement() && e.popup.getElement().querySelector('[data-goto]');
+        if(g){ const k = g.dataset.goto; setTimeout(() => { M.map.closePopup(e.popup); setOff(false); scrollToCard(k); }, 0); } });
+      // swipe the panel away; swipe in from the left edge to bring it back
+      let t0 = null;
+      const start = e => { const t = e.touches[0]; t0 = {x: t.clientX, y: t.clientY, edge: off && t.clientX < 28}; };
+      const end = e => { if(!t0) return; const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+        if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6){ if(dx < 0 && !off && !t0.edge) setOff(true); else if(dx > 0 && t0.edge) setOff(false); }
+        t0 = null; };
+      panel().addEventListener('touchstart', e => { if(active() && e.touches.length === 1) start(e); }, {passive: true});
+      panel().addEventListener('touchend', end, {passive: true});
+      addEventListener('touchstart', e => { if(active() && off && e.touches.length === 1 && e.touches[0].clientX < 28) start(e); }, {passive: true, capture: true});
+      addEventListener('touchend', e => { if(t0 && t0.edge) end(e); }, {passive: true, capture: true});
+      $('#listWrap').addEventListener('mouseover', e => { if(!active()) return; const a = e.target.closest('article[data-key]'); lift(a && a.dataset.key); });
       $('#listWrap').addEventListener('mouseleave', () => lift(null));
-      M.map.getContainer().addEventListener('mouseover', e => { if(!mq.matches) return; const pin = e.target.closest('.leaflet-marker-icon');
+      M.map.getContainer().addEventListener('mouseover', e => { if(!active()) return; const pin = e.target.closest('.leaflet-marker-icon');
         let key = null; if(pin) for(const [k, p] of M.pins) if(p.getElement && p.getElement() === pin){ key = k; break; }
         outline(key); });
-    },
-    check
+    }
   };
 })();
+// the list's scrolling box: the window on a phone, the panel in the explore layout
+const pageScroller = () => exploreLayout.scroller();
+const pageScrollY = () => { const sc = pageScroller(); return sc === window ? scrollY : sc.scrollTop; };
 /* Long-press the map: a pin drops there with a "Look around here" button, which searches that spot like the Go box does */
 function dropPin(ll){
   if(M.drop) M.drop.remove();
@@ -3147,7 +3207,7 @@ function spotSnap(guides, spot){
 function recenter(){
   if(!M.map || !state.pos) return;
   M.follow = true; $('#recenterBtn').style.display='none';
-  M.programmatic = true; M.map.setView([state.pos.lat, state.pos.lon], Math.max(M.map.getZoom(), 15)); M.programmatic = false;
+  M.programmatic = true; { const z = Math.max(M.map.getZoom(), 15); M.map.setView(exploreLayout.centreAt([state.pos.lat, state.pos.lon], z), z); } M.programmatic = false;
 }
 // Move a drawn pin to where its place is now: an AI guide's pin is moved to its looked-up address after it was first drawn
 function movePin(p, it){ const ll = p.getLatLng(); if(ll.lat !== it.lat || ll.lng !== it.lon) p.setLatLng([it.lat, it.lon]); }
@@ -3169,8 +3229,8 @@ function updateMap(ordered){
   M.me.setLatLng(ll); M.acc.setLatLng(ll).setRadius(state.pos.acc||0); M.ring.setLatLng(ll).setRadius(state.radius); M.sight.setLatLng(ll).setRadius(state.sight);
   if(M.follow){
     M.programmatic = true;
-    const c = M.map.getCenter();
-    if(hav({lat:c.lat, lon:c.lng}, state.pos) > 3000) M.map.setView(ll, 16, {animate:false}); else M.map.panTo(ll, {animate:true});
+    const c = exploreLayout.visibleCentre();   // 3.55.0: centred in the part of the map the explore layout's panel leaves free
+    if(hav({lat:c.lat, lon:c.lng}, state.pos) > 3000) M.map.setView(exploreLayout.centreAt(ll, 16), 16, {animate:false}); else M.map.panTo(exploreLayout.centreAt(ll), {animate:true});
     M.programmatic = false;
   }
   // the area's own original name (an AI guide's, else Wikidata's "Name in …"), a larger label in the middle of the area
@@ -3212,7 +3272,8 @@ function showOnMap(it){
   M.follow=false; $('#recenterBtn').style.display='inline-flex';
   if(!exploreLayout.wide) window.scrollTo({top:0, behavior:'smooth'});   // 3.54.0: the explore layout's map is always in view
   const far = String(it.key || '').startsWith('far:');
-  M.programmatic = true; M.map.setView([it.lat, it.lon], far ? 13 : Math.max(M.map.getZoom(), 17)); M.programmatic = false;
+  { const z = far ? 13 : Math.max(M.map.getZoom(), 17); M.programmatic = true; M.map.setView(exploreLayout.centreAt([it.lat, it.lon], z), z); M.programmatic = false; }
+  M.fromCard = Date.now();   // its popup stays open (in the explore layout a pin tapped on the map opens its card instead)
   const p = M.pins.get(it.key) || (far && M.far && M.far.get(it.key));
   if(p && M.cluster && M.cluster.hasLayer(p)) M.cluster.zoomToShowLayer(p, () => p.fire('click')); else if(p) p.fire('click');   // a grouped pin: open its group first
 }
@@ -3478,8 +3539,9 @@ function toggleMap(){
 function backToCard(key){
   const el = document.querySelector(`article[data-key="${CSS.escape(key)}"]`); if(!el) return;
   const pin = document.querySelector('.then-panel'), ps = pin && pin.getBoundingClientRect();   // the year panel, pinned at the top while on
-  const top = (ps && ps.top < 100 && ps.bottom > 0 ? ps.bottom : 0) + 10, y = el.getBoundingClientRect().top;
-  if(y < top) window.scrollBy({top: y - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  const sc = pageScroller(), base = sc === window ? 0 : sc.getBoundingClientRect().top;   // 3.55.0: the explore layout's panel scrolls itself
+  const top = (ps && ps.top < base + 100 && ps.bottom > base ? ps.bottom : base) + 10, y = el.getBoundingClientRect().top;
+  if(y < top) sc.scrollBy({top: y - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 }
 function scrollToCard(key){
   const el = document.querySelector(`article[data-key="${CSS.escape(key)}"]`); if(!el) return;
@@ -4003,7 +4065,7 @@ function restoreFrom(s){
     far: new Map((s.far || []).map(x => [x.key, x])), photos: s.photos || null, farAt: s.farAt && s.farAt.r === state.farRadius ? s.farAt : null, farFish: s.farFish || null});
   return true;
 }
-addEventListener('pagehide', () => { try{ sessionStorage.setItem('wander.scroll', String(scrollY)); }catch(e){} saveSession(); });
+addEventListener('pagehide', () => { try{ sessionStorage.setItem('wander.scroll', String(pageScrollY())); }catch(e){} saveSession(); });
 
 /* ---------- rendering ---------- */
 /* Titles with a Wikidata ID open the place page in a new tab */
@@ -4357,7 +4419,7 @@ document.addEventListener('click', e => {
   const card = b.closest('[data-key]'), key = card && card.dataset.key, top = b.getBoundingClientRect().top;
   store.set('guideVoice', b.dataset.voice); render();
   const nb = key && document.querySelector(`[data-key="${CSS.escape(key)}"] [data-voice="${CSS.escape(b.dataset.voice)}"]`);
-  if(nb){ const d = nb.getBoundingClientRect().top - top; if(Math.abs(d) > 1) window.scrollBy(0, d); }
+  if(nb){ const d = nb.getBoundingClientRect().top - top; if(Math.abs(d) > 1) pageScroller().scrollBy(0, d); }
 });
 const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
 document.addEventListener('click', e => {
@@ -4499,8 +4561,8 @@ $('#lookBtn').onclick = ()=>{ look.on ? stopLook() : startLook(); };
 $('#look').addEventListener('click', e=>{ const b = e.target.closest('[data-card]'); if(b) scrollToCard(b.dataset.card);
   const pk = e.target.closest('[data-peak]');   // a skyline peak: show it on the map
   if(pk && M.map){ const [la, lo] = pk.dataset.peak.split(',').map(Number); if($('#mapWrap').classList.contains('collapsed')) toggleMap();
-    M.follow = false; $('#recenterBtn').style.display = 'inline-flex'; window.scrollTo({top: 0, behavior: 'smooth'});
-    M.programmatic = true; M.map.setView([la, lo], 13); M.programmatic = false; L.popup().setLatLng([la, lo]).setContent(`<b>${esc(pk.dataset.name)}</b>`).openOn(M.map); } });
+    M.follow = false; $('#recenterBtn').style.display = 'inline-flex'; if(!exploreLayout.wide) window.scrollTo({top: 0, behavior: 'smooth'});
+    M.programmatic = true; M.map.setView(exploreLayout.centreAt([la, lo], 13), 13); M.programmatic = false; L.popup().setLatLng([la, lo]).setContent(`<b>${esc(pk.dataset.name)}</b>`).openOn(M.map); } });
 /* Every sheet: a downward swipe on its header closes it, as do a tap outside it and Escape */
 document.querySelectorAll('details.sheet').forEach(sh=>{
   sh.addEventListener('click', e=>{ if(e.target === sh) sh.open = false; });   // a tap outside the sheet closes it
@@ -4790,7 +4852,7 @@ async function openSaved(a){
   if((s.mode || 'history') !== state.mode) setMode(s.mode || 'history');
   stopGPS(); cancelSearch(); for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
   restoreFrom(s); state.manual = true; state.remote = true; state.lastLoadTime = 0;
-  render(); window.scrollTo({top: 0});
+  render(); pageScroller().scrollTo({top: 0});
   setStatus(`${esc(a.name)} · saved ${esc(libWhen(a.at))}${navigator.onLine === false ? ' · offline' : ' · checking for anything new…'}`);
   if(navigator.onLine !== false) refresh();
 }
@@ -5304,7 +5366,7 @@ if(restoreSession()){
   render(); updateStatus();
   if(state.mode === 'history') loadFacts();   // cards saved from an earlier visit get the newest checks (chains) without waiting for a search
   let y = 0; try{ y = +sessionStorage.getItem('wander.scroll') || 0; }catch(e){}
-  if(y) requestAnimationFrame(() => scrollTo(0, y));
+  if(y) requestAnimationFrame(() => pageScroller().scrollTo(0, y));
   if(state.manual && Date.now() - state.lastLoadTime > STALE) refresh();
 }
 if(!state.manual && navigator.permissions && navigator.permissions.query){
