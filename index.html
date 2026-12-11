@@ -792,8 +792,9 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 footer{font-size:12px;color:var(--muted);padding:28px 20px 20px;max-width:760px;margin:0 auto;border-top:1px solid var(--rule)}
 /* 3.55.0 Explore layout, after onX Backcountry on iPad (the owner's screenshots): on an iPad either way up, or a computer, the map fills
    the screen and the list floats in a panel down the left, its own scrolling box, ending above the dock, which sits under it at the
-   bottom left. Swipe the panel left (or tap its ‹ tab) to see the whole map; tap a pin, the List button or swipe in from the left edge
-   to bring it back. html.wide and html.panel-off are set by exploreLayout; until there's a map the welcome screen stays as it was. */
+   bottom left. 3.56.0: like onX's, the panel is a sheet with a handle at the top: swipe it down to lower it (half way, then a strip
+   above the dock), up to raise it; a tap on a pin brings it up at its card. Its top is set by exploreLayout (TOPS); html.panel-half and
+   html.panel-off (the strip) mark where it is. Until there's a map the welcome screen stays as it was. */
 html.wide{--col:clamp(340px,40vw,420px);--pgap:12px;--dockh:74px}
 @media (orientation:landscape){html.wide{--col:clamp(360px,32vw,460px)}}
 html.wide #mapWrap.show{position:fixed;inset:0;z-index:1;display:block;border:0}
@@ -801,13 +802,13 @@ html.wide #map{height:100vh;height:100dvh;min-height:0}
 html.wide #mapToggle{display:none}
 html.wide.has-map main{position:fixed;z-index:20;left:var(--pgap);top:calc(env(safe-area-inset-top) + var(--pgap));bottom:calc(env(safe-area-inset-bottom) + var(--pgap) + var(--dockh));
   width:var(--col);max-width:none;margin:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--ground);border-radius:22px;
-  box-shadow:0 10px 40px rgba(0,0,0,.28);transition:left .28s ease,opacity .28s ease}
-html.wide.has-map.panel-off main{left:calc(-1 * var(--col) - 40px);opacity:0;pointer-events:none}
+  box-shadow:0 10px 40px rgba(0,0,0,.28);transition:top .32s cubic-bezier(.2,.8,.2,1);padding-top:0}
+html.wide.has-map main.dragging{transition:none}
+html.wide.has-map.panel-off main{overflow:hidden}
 html.wide.has-map main>footer{max-width:none;margin:0}
 html.wide.has-map .tools:has(.then-panel){top:0}
 html.wide.has-map .legend{position:absolute;z-index:600;top:calc(env(safe-area-inset-top) + var(--pgap));left:calc(var(--col) + var(--pgap) * 2 + 6px);right:64px;max-width:560px;
   padding:6px 6px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--raise) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow);transition:left .28s ease}
-html.wide.has-map.panel-off .legend{left:calc(var(--pgap) + 96px)}
 html.wide.has-map .dock{left:var(--pgap);transform:none;width:var(--col);box-sizing:border-box}
 html.wide.has-map :is(.here-pop,.look){left:calc(var(--pgap) + var(--col) / 2)}
 html.wide.has-map #status,html.wide.has-map #areaSearch{left:calc(var(--col) + var(--pgap) * 2 + (100% - var(--col) - var(--pgap) * 2) / 2)}
@@ -816,13 +817,11 @@ html.wide.has-map #areaSearch{position:fixed;top:calc(env(safe-area-inset-top) +
 html.wide.has-map .upd-pop{top:auto;left:auto;right:16px;transform:none;bottom:calc(env(safe-area-inset-bottom) + 110px)}
 html.wide.has-map .sheet-body{margin:0 0 0 var(--pgap);width:var(--col);max-width:none;box-sizing:border-box;max-height:94vh;max-height:94dvh}   /* sheets over the panel; the map stays in view */
 html.wide #listWrap article.hl{box-shadow:0 0 0 2px var(--brass)}
-#panelBtn{display:none}
-html.wide.has-map #panelBtn{display:inline-flex;position:fixed;z-index:25;align-items:center;justify-content:center;gap:6px;top:calc(env(safe-area-inset-top) + var(--pgap) + 14px);
-  left:calc(var(--pgap) + var(--col) - 14px);width:28px;height:44px;padding:0;border-radius:0 12px 12px 0;background:var(--ground);color:var(--muted);box-shadow:6px 4px 12px rgba(0,0,0,.14);transition:left .28s ease}
-html.wide.has-map #panelBtn .pb-t{display:none}
-html.wide.has-map.panel-off #panelBtn{left:var(--pgap);width:auto;height:40px;padding:0 14px 0 10px;border-radius:999px;color:var(--brass);font-size:14px;font-weight:600;box-shadow:var(--shadow);background:var(--raise)}
-html.wide.has-map.panel-off #panelBtn .pb-t{display:inline}
-html.wide.has-map.panel-off #panelBtn svg{transform:scaleX(-1)}
+#panelGrab{display:none}
+html.wide.has-map #panelGrab{display:flex;flex-direction:column;align-items:center;gap:6px;position:sticky;top:0;z-index:30;padding:9px 0 12px;background:var(--ground);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#panelGrab .pg-bar{width:40px;height:5px;border-radius:3px;background:var(--muted);opacity:.5}
+#panelGrab .pg-t{display:none;font-size:14px;font-weight:600;color:var(--brass)}
+html.wide.has-map.panel-off #panelGrab .pg-t{display:block}
 .pin-hl>.pin,.pin-hl>.fpin{transform:scale(1.3);transition:transform .15s}
 #areaSearch{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:520;display:inline-flex;align-items:center;gap:6px;
   height:38px;padding:0 16px;border-radius:999px;background:var(--raise);color:var(--brass);font-size:14px;font-weight:600;box-shadow:var(--shadow);border:1px solid var(--rule)}
@@ -833,7 +832,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.55.0">
+<link rel="stylesheet" href="styles.css?v=3.56.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -866,6 +865,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 <div id="status" role="status" hidden></div>
 
 <main>
+<div id="panelGrab" role="button" tabindex="0" aria-label="Lower the list"><span class="pg-bar"></span><span class="pg-t"></span></div>
   <div id="mapWrap">
     <div id="map"></div>
     <div class="upd-pop spot-pop" id="spotPop" role="status" hidden><span>Found out what it is?</span><button type="button" id="spotPaste">Add it to my map</button><button type="button" id="spotClose" aria-label="Not now" title="Not now">×</button></div>
@@ -901,7 +901,6 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   <span class="ver" id="ver"></span>
 </footer>
 
-<button type="button" id="panelBtn" aria-label="Hide the list" title="Hide the list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="pb-t">List</span></button>
 <nav class="dock" aria-label="Controls">
   <button id="gpsBtn" class="primary" aria-label="Start" title="Start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button id="lookBtn" aria-label="Look" title="Look"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z" fill="currentColor" fill-opacity=".25"/></svg></button>
@@ -1101,7 +1100,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.55.0"></script>
+<script src="common.js?v=3.56.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2940,18 +2939,24 @@ const mapGestures = (() => {
 })();
 /* 3.54.0 / 3.55.0 Explore layout (the owner: a version for exploring from home on an iPad or a computer, same settings and data;
    3.55.0 after onX Backcountry on iPad, either way up). The map fills the screen; the list floats in a panel down the left (its own
-   scrolling box, so page scrolling goes through pageScroller), above the dock at the bottom left. The panel slides away with a swipe
-   left or its ‹ tab, and comes back with the List button, a swipe in from the left edge, or a tap on a pin (which opens its card
-   rather than a popup). The map keeps what you're looking at in the part the panel leaves free (centreAt, visibleCentre).
+   scrolling box, so page scrolling goes through pageScroller), above the dock at the bottom left. 3.56.0, as onX's: a sheet with a
+   handle (#panelGrab): dragged down it stops half way or as a strip above the dock, up back to full; a pull down on the list at its top
+   lowers it too, a push up on a lowered one raises it; a tap on the handle lowers it or brings the strip up half way; a tap on a pin
+   brings it up at its card (rather than a popup). The map keeps what you're looking at in the part the panel leaves free (centreAt, visibleCentre).
    For exploring: Search this area once the map has moved from the searched spot; a card under the pointer lifts its pin and a pin
    outlines its card. iPads (744 px and up, 600 px tall) and computers get it; phones, either way up, keep the phone layout. */
 const exploreLayout = (() => {
   const mq = matchMedia('(min-width: 744px) and (min-height: 600px)');
   const root = document.documentElement;
-  let wired = false, hlPin = null, hlCard = null, off = false, shown = 0;
+  let wired = false, hlPin = null, hlCard = null, pos = 'full', shown = 0, drag = null;
+  const TOPS = {full: 'calc(env(safe-area-inset-top) + 12px)', half: '50dvh', peek: 'calc(100dvh - env(safe-area-inset-bottom) - 12px - 74px - 56px)'};
+  const ORDER = ['full', 'half', 'peek'];
+  let probe = null;
+  const tops = () => { if(!probe){ probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none'; document.body.append(probe); }
+    const o = {}; for(const k of ORDER){ probe.style.top = TOPS[k]; o[k] = parseFloat(getComputedStyle(probe).top); } return o; };
   const panel = () => document.querySelector('main');
   const active = () => mq.matches && $('#mapWrap').classList.contains('show');
-  const shift = () => active() && !off ? (panel().offsetWidth + 24) / 2 : 0;   // px the free part's centre sits right of the map's (not from the panel's place, which slides)
+  const shift = () => active() && pos !== 'peek' ? (panel().offsetWidth + 24) / 2 : 0;   // px the free part's centre sits right of the map's (not from the panel's place, which slides)
   const place = () => {   // the map out of the panel, the footer into it (and back for the phone layout)
     const w = $('#mapWrap'), m = panel(), f = document.querySelector('body>footer, main>footer');
     if(active()){ if(w.parentElement === m) document.body.insertBefore(w, m); if(f && f.parentElement !== m) m.append(f); }
@@ -2962,15 +2967,27 @@ const exploreLayout = (() => {
     if(M.map){ const sz = M.map.getSize(); ll = M.map.containerPointToLatLng([sz.x / 2 + shown, sz.y / 2]); }
     const on = mq.matches; root.classList.toggle('wide', on);
     const w = $('#mapWrap'), has = on && w.classList.contains('show');
-    root.classList.toggle('has-map', has); root.classList.toggle('panel-off', has && off);
+    root.classList.toggle('has-map', has); marks(has);
     if(on && w.classList.contains('collapsed')) w.classList.remove('collapsed');   // the map always shows here (not saved)
     else if(!on && store.get('mapHidden', false) && !w.classList.contains('collapsed') && M.map){ w.classList.add('collapsed'); $('#mapToggle').textContent = 'Show map'; }
     place();
     if(M.map){ M.map.invalidateSize({pan: false}); shown = shift(); M.map.setView(centreAt(ll), M.map.getZoom(), {animate: false}); check(); }
   };
-  const setOff = v => { if(off === v) return; const was = shift(); off = v; root.classList.toggle('panel-off', active() && off);
-    const b = $('#panelBtn'); b.setAttribute('aria-label', off ? 'Show the list' : 'Hide the list'); b.title = b.getAttribute('aria-label');
-    shown = shift(); if(M.map && was !== shown) M.map.panBy([was - shown, 0]); check(); };
+  const marks = has => { root.classList.toggle('panel-off', has && pos === 'peek'); root.classList.toggle('panel-half', has && pos === 'half');
+    const m = panel(); if(has) m.style.top = TOPS[pos]; else m.style.removeProperty('top');
+    const g = $('#panelGrab'); g.setAttribute('aria-label', pos === 'peek' ? 'Raise the list' : 'Lower the list');
+    const n = document.querySelectorAll('#listWrap article[data-key]').length;
+    g.querySelector('.pg-t').textContent = n ? `List · ${n} place${n === 1 ? '' : 's'}` : 'List'; };
+  const setPos = p => { const was = shift(); pos = p; marks(active()); shown = shift(); if(M.map && was !== shown) M.map.panBy([was - shown, 0]); check(); };
+  // dragging the sheet: begin at a finger's y, follow it, then settle on the nearest stop (one stop on at least, for a clear swipe)
+  const begin = y => { drag = {y0: y, top0: panel().getBoundingClientRect().top, t: tops(), moved: false}; };
+  const follow = y => { const dy = y - drag.y0; if(!drag.moved && Math.abs(dy) < 6) return false;
+    drag.moved = true; const m = panel(); m.classList.add('dragging'); m.style.top = Math.min(drag.t.peek, Math.max(drag.t.full, drag.top0 + dy)) + 'px'; return true; };
+  const settle = y => { const d = drag; drag = null; panel().classList.remove('dragging'); if(!d || !d.moved) return false;
+    const dy = y - d.y0, cur = Math.min(d.t.peek, Math.max(d.t.full, d.top0 + dy));
+    let best = ORDER.reduce((a, k) => Math.abs(d.t[k] - cur) < Math.abs(d.t[a] - cur) ? k : a, 'full');
+    if(best === pos && Math.abs(dy) > 40) best = ORDER[Math.max(0, Math.min(2, ORDER.indexOf(pos) + (dy > 0 ? 1 : -1)))];
+    setPos(best); return true; };
   const check = () => {
     const b = $('#areaSearch'); if(!b) return;
     let show = false;
@@ -2988,29 +3005,34 @@ const exploreLayout = (() => {
   apply();
   return {
     get wide(){ return active(); },
-    get panelOff(){ return active() && off; },
+    get panel(){ return active() ? pos : null; },
     centreAt, visibleCentre, check, apply,
-    open(){ setOff(false); },
+    open(p){ setPos(p || 'half'); },
     scroller(){ return active() ? panel() : window; },
     wire(){
       if(wired) return; wired = true; shown = 0; apply();   // what was centred moves into the free part
       M.map.on('moveend zoomend', check);
       $('#areaSearch').onclick = () => { const c = visibleCentre(); $('#areaSearch').hidden = true;
         state.libPending = {kind: 'searched', text: 'Map area'}; setManual(c.lat, c.lng); };
-      $('#panelBtn').onclick = () => setOff(!off);
       // a pin opens its card in the panel, not a popup
       M.map.on('popupopen', e => { if(!active() || Date.now() - (M.fromCard || 0) < 1500) return; const g = e.popup.getElement() && e.popup.getElement().querySelector('[data-goto]');
-        if(g){ const k = g.dataset.goto; setTimeout(() => { M.map.closePopup(e.popup); setOff(false); scrollToCard(k); }, 0); } });
-      // swipe the panel away; swipe in from the left edge to bring it back
-      let t0 = null;
-      const start = e => { const t = e.touches[0]; t0 = {x: t.clientX, y: t.clientY, edge: off && t.clientX < 28}; };
-      const end = e => { if(!t0) return; const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
-        if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6){ if(dx < 0 && !off && !t0.edge) setOff(true); else if(dx > 0 && t0.edge) setOff(false); }
-        t0 = null; };
-      panel().addEventListener('touchstart', e => { if(active() && e.touches.length === 1) start(e); }, {passive: true});
-      panel().addEventListener('touchend', end, {passive: true});
-      addEventListener('touchstart', e => { if(active() && off && e.touches.length === 1 && e.touches[0].clientX < 28) start(e); }, {passive: true, capture: true});
-      addEventListener('touchend', e => { if(t0 && t0.edge) end(e); }, {passive: true, capture: true});
+        if(g){ const k = g.dataset.goto; setTimeout(() => { M.map.closePopup(e.popup); if(pos === 'peek'){ setPos('half'); setTimeout(() => scrollToCard(k), 360); } else scrollToCard(k); }, 0); } });   // once it has risen
+      // the handle: drag it (finger or mouse), or tap it
+      const g = $('#panelGrab'), tapGrab = () => setPos(pos === 'peek' ? 'half' : 'peek');
+      g.addEventListener('pointerdown', e => { if(!active() || e.button > 0) return; begin(e.clientY); try{ g.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
+      g.addEventListener('pointermove', e => { if(drag) follow(e.clientY); });
+      g.addEventListener('pointerup', e => { if(drag && !settle(e.clientY)) tapGrab(); });
+      g.addEventListener('pointercancel', e => { if(drag) settle(e.clientY); });
+      g.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tapGrab(); } });
+      // the list itself: a pull down at its top lowers the sheet, a push up on a lowered sheet raises it; otherwise it scrolls
+      let ty = null;
+      panel().addEventListener('touchstart', e => { ty = active() && e.touches.length === 1 && !e.target.closest('#panelGrab') ? e.touches[0].clientY : null; }, {passive: true});
+      panel().addEventListener('touchmove', e => { if(ty == null) return; const y = e.touches[0].clientY, dy = y - ty;
+        if(!drag){ if(Math.abs(dy) < 6) return;
+          if((dy > 0 && panel().scrollTop <= 0) || (dy < 0 && pos !== 'full')) begin(ty); else { ty = null; return; } }
+        e.preventDefault(); follow(y); }, {passive: false});
+      panel().addEventListener('touchend', e => { if(drag && ty != null) settle(e.changedTouches[0].clientY); ty = null; }, {passive: true});
+      panel().addEventListener('touchcancel', () => { if(drag && ty != null) settle(drag.y0); ty = null; }, {passive: true});
       $('#listWrap').addEventListener('mouseover', e => { if(!active()) return; const a = e.target.closest('article[data-key]'); lift(a && a.dataset.key); });
       $('#listWrap').addEventListener('mouseleave', () => lift(null));
       M.map.getContainer().addEventListener('mouseover', e => { if(!active()) return; const pin = e.target.closest('.leaflet-marker-icon');

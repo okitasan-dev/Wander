@@ -1,7 +1,7 @@
 // The Explore layout (3.55.0, after onX Backcountry on iPad): on an iPad either way up (or a computer) the map fills the screen and
 // the list floats in a panel down the left that scrolls itself, with the dock under it at the bottom left; the map keeps what you're
-// looking at in the part the panel leaves free; the panel's tab or a swipe hides it, the List button or a swipe in from the left edge
-// brings it back, and tapping a pin opens the panel at its card; Search this area, hover highlights, Settings over the panel;
+// looking at in the part the panel leaves free; 3.56.0: the panel is a sheet with a handle: swiped down it stops half way or as a strip
+// above the dock, up it rises, a tap on the handle lowers it or brings the strip up; tapping a pin brings it up at its card; Search this area, hover highlights, Settings over the panel;
 // a phone keeps the phone layout.
 const {OUT} = require('./paths');
 const {chromium} = require('playwright');
@@ -28,9 +28,6 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   const box = s => pg.$eval(s, e => { const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height)}; });
   const posX = () => pg.evaluate(() => Math.round(M.map.latLngToContainerPoint([state.pos.lat, state.pos.lon]).x));
   const cdp = await ctx.newCDPSession(pg);
-  const swipe = async (x0, x1, y) => { await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: x0, y}]});
-    for(let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x0 + (x1 - x0) * i / 6, y}]});
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await pg.waitForTimeout(500); };
 
   ok('welcome screen centred before there is a map', await pg.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return document.documentElement.classList.contains('wide') && Math.abs((m.left + m.right) / 2 - innerWidth / 2) < 30; }));
   await pg.evaluate(() => setManual(34.1425, -118.2551));
@@ -61,35 +58,49 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   ok('and puts the place in the free part of the map', await pg.evaluate(() => { const it = state.items.get(window._it), x = M.map.latLngToContainerPoint([it.lat, it.lon]).x; return x > document.querySelector('main').getBoundingClientRect().right; }));
   await pg.evaluate(() => { M.map.closePopup(); document.querySelector('main').scrollTop = 0; }); await pg.waitForTimeout(200);
 
-  // hide and show the panel
+  // the sheet: a handle at the top; swipe down to lower it, up to raise it
   const vc = await pg.evaluate(() => { const c = exploreLayout.visibleCentre(); window._vc = c; return Math.round(M.map.latLngToContainerPoint(c).x); });
   const vx = () => pg.evaluate(() => Math.round(M.map.latLngToContainerPoint(window._vc).x));
-  await pg.click('#panelBtn'); await pg.waitForTimeout(600);
-  let pan = await box('main');
-  ok('the tab hides the panel and the List button appears', pan.r <= 0 && await pg.$eval('#panelBtn', e => /List/.test(e.textContent) && e.getBoundingClientRect().left < 20 && e.getAttribute('aria-label') === 'Show the list'));
+  const where = () => pg.evaluate(() => exploreLayout.panel);
+  const vswipe = async (x, y0, y1) => { await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y: y0}]});
+    for(let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y0 + (y1 - y0) * i / 8}]});
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await pg.waitForTimeout(600); };
+  let gb = await box('#panelGrab'), pan0 = await box('main');
+  ok('the panel has a handle at its top', gb.t - pan0.t < 4 && gb.h >= 20 && gb.w >= pan0.w - 2 && await pg.$eval('#panelGrab .pg-bar', e => e.getBoundingClientRect().width >= 30));
+  const H = await pg.evaluate(() => innerHeight), mid = gb.l + gb.w / 2;
+  await vswipe(mid, gb.t + 10, gb.t + 120);
+  ok('a short swipe down on the handle lowers it half way', await where() === 'half' && Math.abs((await box('main')).t - H / 2) < 4);
+  ok('the dock stays put', (await box('.dock')).l <= 14 && (await box('.dock')).b <= H);
+  gb = await box('#panelGrab'); await vswipe(mid, gb.t + 10, H - 20);
+  pan0 = await box('main');
+  ok('swiped down further it is a strip above the dock, saying how many places', await where() === 'peek' && pan0.h < 70 && pan0.b <= (await box('.dock')).t + 2 && await pg.$eval('#panelGrab .pg-t', e => getComputedStyle(e).display !== 'none' && /8 places/.test(e.textContent)));
   ok('the map shifts so the same spot stays in the middle', Math.abs(await vx() - 590) < 6 && vc - 590 > 100);
-  ok('the dock stays at the bottom left', (await box('.dock')).l <= 14);
   await pg.screenshot({path: OUT + '/explore-layout-off.png'});
-  await pg.click('#panelBtn'); await pg.waitForTimeout(600);
-  ok('the List button brings it back', (await box('main')).l === 12 && Math.abs(await vx() - vc) < 6);
-  await swipe(300, 100, 400);
-  ok('a swipe left on the panel hides it', await pg.evaluate(() => document.documentElement.classList.contains('panel-off')));
-  await swipe(8, 220, 400);
-  ok('a swipe in from the left edge brings it back', await pg.evaluate(() => !document.documentElement.classList.contains('panel-off')));
-  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 300, y: 300}]});
-  for(let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: 300 - i * 12, y: 300 + i * 40}]});
-  await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await pg.waitForTimeout(500);
-  ok('scrolling the panel with a slanted swipe leaves it', await pg.evaluate(() => !document.documentElement.classList.contains('panel-off')));
+  gb = await box('#panelGrab'); await vswipe(mid, gb.t + 10, 20);
+  ok('a long swipe up brings it back to the top', await where() === 'full' && (await box('main')).t <= 14 && Math.abs(await vx() - vc) < 6);
+  await pg.click('#panelGrab'); await pg.waitForTimeout(600);
+  ok('a tap (or click) on the handle lowers it', await where() === 'peek');
+  await pg.click('#panelGrab'); await pg.waitForTimeout(600);
+  ok('a tap on the strip brings it up half way', await where() === 'half');
+  await vswipe(200, 600, 300);
+  ok('a push up on the half-way list raises it', await where() === 'full');
+  await pg.evaluate(() => document.querySelector('main').scrollTop = 300);
+  await vswipe(200, 300, 500);
+  ok('a pull down on a scrolled list only scrolls it', await where() === 'full');
+  await pg.evaluate(() => document.querySelector('main').scrollTop = 0);
+  await vswipe(200, 300, 520);
+  ok('a pull down at the top of the list lowers it', await where() === 'half');
 
   // tapping a pin opens the panel at its card
-  await pg.click('#panelBtn'); await pg.waitForTimeout(600);
+  await pg.click('#panelGrab'); await pg.waitForTimeout(600);
   await pg.evaluate(() => M.map.setView([34.1425, -118.2551], 17, {animate: false})); await pg.waitForTimeout(500);
   const pk = await pg.evaluate(() => { const ks = [...document.querySelectorAll('#listWrap article[data-key]')].map(a => a.dataset.key);
     for(const k of ks.slice().reverse()){ const p = M.pins.get(k), e = p && p.getElement && p.getElement(); if(e){ const r = e.getBoundingClientRect(); if(r.left > 40 && r.right < innerWidth - 80 && r.top > 120 && r.bottom < innerHeight - 120) return {k, x: r.left + r.width / 2, y: r.top + r.height / 2}; } } return null; });
   if(pk) await pg.mouse.click(pk.x, pk.y); await pg.waitForTimeout(1200);
-  ok('tapping a pin opens the panel at its card, with no popup', !!pk && await pg.evaluate(k => { const a = document.querySelector(`#listWrap article[data-key="${CSS.escape(k)}"]`), r = a.getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect();
-    return !document.documentElement.classList.contains('panel-off') && r.top >= m.top - 2 && r.bottom <= m.bottom + 40 && !document.querySelector('.leaflet-popup'); }, pk.k));
+  ok('tapping a pin brings the strip up half way at its card, with no popup', !!pk && await pg.evaluate(k => { const a = document.querySelector(`#listWrap article[data-key="${CSS.escape(k)}"]`), r = a.getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect();
+    return document.documentElement.classList.contains('panel-half') && r.top >= m.top - 2 && r.bottom <= m.bottom + 40 && !document.querySelector('.leaflet-popup'); }, pk.k));
 
+  await pg.evaluate(() => exploreLayout.open('full')); await pg.waitForTimeout(500);
   // card hover lifts its pin; pin hover outlines its card
   const key = await pg.$eval('#listWrap article[data-key]', a => a.dataset.key);
   await pg.evaluate(() => document.querySelector('main').scrollTop = 0);
