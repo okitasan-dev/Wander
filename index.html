@@ -796,7 +796,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.52.0">
+<link rel="stylesheet" href="styles.css?v=3.53.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1062,7 +1062,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.52.0"></script>
+<script src="common.js?v=3.53.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2830,7 +2830,7 @@ function initMap(){
   if(M.map || typeof L==='undefined' || !state.pos) return;
   $('#mapWrap').classList.add('show'); placeGoBox();
   if(store.get('mapHidden', false)){ $('#mapWrap').classList.add('collapsed'); $('#mapToggle').textContent='Show map'; }
-  M.map = L.map('map', {zoomControl:false, attributionControl:true}).setView([state.pos.lat, state.pos.lon], 16);
+  M.map = L.map('map', {zoomControl:false, attributionControl:true, doubleClickZoom:false}).setView([state.pos.lat, state.pos.lon], 16);   // double-tap zoom is mapGestures' (3.53.0)
   setLayer(store.get('mapLayer', 'street'));
   L.control.zoom({position:'bottomright'}).addTo(M.map);
   M.ring = L.circle([state.pos.lat, state.pos.lon], {radius:state.radius, color:cssv('--brass'), weight:1, dashArray:'4 6', fill:false, interactive:false}).addTo(M.map);
@@ -2841,8 +2841,62 @@ function initMap(){
   const stopFollow = ()=>{ if(M.programmatic) return; M.follow=false; $('#recenterBtn').style.display='inline-flex'; };
   M.map.on('dragstart', stopFollow);
   M.map.on('popupopen', e=>{ const b = e.popup.getElement() && e.popup.getElement().querySelector('[data-goto]'); if(b) b.onclick = ()=>{ M.map.closePopup(); scrollToCard(b.dataset.goto); }; });
-  M.map.on('contextmenu', e => dropPin(e.latlng));   // a long press on a phone (Leaflet turns it into contextmenu on iPhone too), or a right-click
+  M.map.on('contextmenu', e => { if(!mapGestures.busy()) dropPin(e.latlng); });
+  mapGestures.wire();   // a long press on a phone (Leaflet turns it into contextmenu on iPhone too), or a right-click
 }
+/* 3.53.0 (the owner: "the same gestures as Google Maps"): with one finger, a double tap zooms in a step around the tap, and a double
+   tap held and dragged zooms smoothly, down in and up out (about one step per 100 px), snapping to a whole step on release, as a pinch
+   does. Leaflet has no one-finger zoom, and its double-tap zoom didn't answer touch taps, so its doubleClickZoom is off and both are
+   here; a mouse double-click still zooms in (Shift: out). Pointer events are caught on window in the capture phase, before Leaflet's
+   own on the map, so the map's dragging can be switched off before it starts a pan. A long press in the gesture drops no pin. */
+const mapGestures = (() => {
+  let last = null, g = null, quietTill = 0, raf = 0;
+  const T = 300, NEAR = 40, PX = 100;
+  const onMap = e => M.map && e.target && e.target.closest && e.target.closest('#map') && !e.target.closest('.leaflet-control,.leaflet-popup,.leaflet-marker-icon');
+  const pt = e => { const r = M.map.getContainer().getBoundingClientRect(); return L.point(e.clientX - r.left, e.clientY - r.top); };
+  const centreFor = (ll, p, z) => M.map.unproject(M.map.project(ll, z).subtract(p.subtract(M.map.getSize().divideBy(2))), z);   // keeps ll under p at zoom z
+  const end = (cancel) => {
+    if(!g) return; const m = M.map; cancelAnimationFrame(raf);
+    if(g.zooming && !cancel){ const z = m._limitZoom(g.z); m._animateZoom(centreFor(g.ll, g.p, z), z, true, m.options.zoomSnap); }
+    else if(g.zooming) m._resetView(m.getCenter(), m._limitZoom(m.getZoom()));
+    m.dragging.enable(); if(m.touchZoom) m.touchZoom.enable();
+    quietTill = Date.now() + 500; g = null;
+  };
+  addEventListener('pointerdown', e => {
+    if(e.pointerType !== 'touch'){ return; }
+    if(g){ end(true); return; }   // a second finger: it's a pinch, Leaflet's
+    if(!onMap(e)){ last = null; return; }
+    const now = Date.now();
+    if(last && now - last.t < T && Math.hypot(e.clientX - last.x, e.clientY - last.y) < NEAR){
+      const m = M.map; m._stop(); m.dragging.disable(); if(m.touchZoom) m.touchZoom.disable();
+      const p = pt(e);
+      g = {id: e.pointerId, y: e.clientY, t: now, p, ll: m.containerPointToLatLng(p), z0: m.getZoom(), z: m.getZoom(), zooming: false};
+      last = null;
+    } else last = {t: now, x: e.clientX, y: e.clientY, down: now};
+  }, true);
+  addEventListener('pointermove', e => {
+    if(!g || e.pointerId !== g.id) return;
+    const dy = e.clientY - g.y, m = M.map;
+    if(!g.zooming){ if(Math.abs(dy) < 8) return; g.zooming = true; g.y = e.clientY; m._moveStart(true, false); return; }
+    g.z = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), g.z0 + (e.clientY - g.y) / PX));
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if(g) m._move(centreFor(g.ll, g.p, g.z), g.z, {pinch: true, round: false}); });
+    e.preventDefault();
+  }, {capture: true, passive: false});
+  addEventListener('pointerup', e => {
+    if(e.pointerType !== 'touch') return;
+    if(last && (Date.now() - last.down > T || Math.hypot(e.clientX - last.x, e.clientY - last.y) > NEAR)) last = null;   // a held press or a pan isn't the first tap of a double tap
+    else if(last) last.t = Date.now(), last.x = e.clientX, last.y = e.clientY;
+    if(!g || e.pointerId !== g.id) return;
+    if(!g.zooming && Date.now() - g.t < T){ const m = M.map, p = g.p, z = m._limitZoom(m.getZoom() + 1); end(true); m.setZoomAround(p, z); return; }
+    end(false);
+  }, true);
+  addEventListener('pointercancel', e => { if(g && e.pointerId === g.id) end(false); last = null; }, true);
+  return {
+    busy: () => !!g || Date.now() < quietTill,
+    wire(){ M.map.on('dblclick', e => { if(Date.now() < quietTill) return;   // a mouse double-click (touch ones are handled above)
+      M.map.setZoomAround(e.containerPoint, M.map.getZoom() + (e.originalEvent && e.originalEvent.shiftKey ? -1 : 1)); }); }
+  };
+})();
 /* Long-press the map: a pin drops there with a "Look around here" button, which searches that spot like the Go box does */
 function dropPin(ll){
   if(M.drop) M.drop.remove();
