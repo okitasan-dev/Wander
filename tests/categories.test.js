@@ -64,50 +64,68 @@ const N = [
     {name: 'B', lat: 1, lon: 1, type: 'Cemeteries & graves'}, {name: 'C', lat: 1, lon: 1, type: 'castle'}]}); return g.places.map(p => [p.type, p.themes]); });
   ok('guide type and themes read loosely ' + JSON.stringify(parsed), JSON.stringify(parsed) === JSON.stringify([['bldg', ['food', 'ghosts', 'film']], ['grave', []], ['', []]]));
   for(const r of [...res.h, ...res.n].filter(r => r.wantTh)) ok(`${r.title} themes ${JSON.stringify(r.th)}${JSON.stringify(r.th) !== JSON.stringify(r.wantTh) ? ' (wanted ' + JSON.stringify(r.wantTh) + ')' : ''}`, JSON.stringify(r.th) === JSON.stringify(r.wantTh));
-  const chips = () => pg.evaluate(() => [...document.querySelectorAll('.lg-cats [data-cat]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'false' ? ' (off)' : '')));
+  const chips = () => pg.evaluate(() => { render(); return [...document.querySelectorAll('.lg-cats [data-cat]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'false' ? ' (off)' : '')); });
   console.log('chips:', (await chips()).join(' · '));
   // every pin, also those inside a group circle (grouped pins, 3.33.0), from its icon
   const pins = await pg.evaluate(() => [...M.pins.values()].map(p => (/class="pin ([^"]+)"/.exec(p.options.icon.options.html) || [])[1] || '').slice(0, 6));
   console.log('pins:', pins.join(' / '));
-  ok('pins coloured by category', pins.some(c => /c-relig/.test(c)) && pins.some(c => /src-ai/.test(c)));
+  ok('pins coloured by kind', pins.some(c => /c-relig/.test(c)) && pins.some(c => /src-ai/.test(c)));
   await pg.evaluate(() => document.querySelector('.legend').scrollIntoView({block: 'center'}));
   const clip = async () => { const r = await pg.$eval('.legend', e => { const x = e.getBoundingClientRect(); return {y: x.y}; }); return {x: 0, y: Math.max(0, r.y - 60), width: 390, height: 420}; };
   await pg.screenshot({path: OUT + '/categories-chips.png', clip: await clip()});
 
-  // the Types menu: opens, hides a category: its cards and pins go, and the note says so
-  await pg.click('.lg-catbtn'); await pg.waitForTimeout(150);
-  ok('Types menu opens', await pg.evaluate(() => !document.querySelector('#catMenu').hidden && document.querySelector('#lgMenu').hidden));
-  await pg.screenshot({path: OUT + '/categories-types-menu.png', clip: await clip()});
-  await pg.click('#catMenu [data-cat="relig"]'); await pg.waitForTimeout(200);
-  const afterCat = await pg.evaluate(() => ({cards: document.querySelectorAll('#listWrap article[data-key]').length, note: (document.querySelector('.hidden-note') || {}).innerText, saved: localStorage.getItem('wander.hiddenCat')}));
-  console.log('after hiding Religious:', JSON.stringify(afterCat));
-  ok('category hidden and remembered', /Religious sites/.test(afterCat.note || '') && /relig/.test(afterCat.saved || ''));
-  ok('Types button shows a dot', await pg.evaluate(() => !document.querySelector('.lg-catbtn .lg-dot').hidden));
-  await pg.click('#catMenu [data-all="cat"]:not([data-show])'); await pg.waitForTimeout(150);
-  ok('Types: Hide all hides every card', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 0 && [...document.querySelectorAll('#catMenu [data-cat]')].every(b => b.getAttribute('aria-pressed') === 'false')));
-  await pg.click('#catMenu [data-all="cat"][data-show]'); await pg.waitForTimeout(150);
-  ok('Types: Show all brings them back', await pg.evaluate(() => state.hiddenCat.size === 0 && document.querySelectorAll('#listWrap article[data-key]').length > 0 && document.querySelector('.lg-catbtn .lg-dot').hidden));
-  await pg.click('#catMenu [data-cat="relig"]'); await pg.waitForTimeout(150);
+  // the theme lens (3.59.0): chips over the list for the themes here; a pick shows only places about it, list and map; remembered per mode
+  const lensChips = () => pg.evaluate(() => [...document.querySelectorAll('[data-lens]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')));
+  console.log('theme chips:', (await lensChips()).join(' · '));
+  ok('theme chips for the themes here, with counts', (await lensChips()).some(t => /^Ghosts & folklore\d/.test(t)) && (await lensChips()).some(t => /^Film & TV\d/.test(t)));
+  await pg.click('[data-lens="ghosts"]'); await pg.waitForTimeout(200);
+  const lensed = await pg.evaluate(() => ({cards: [...document.querySelectorAll('#listWrap article[data-key]')].map(a => a.querySelector('h3').textContent.trim()), pins: M.pins.size, line: document.querySelector('.lens-line').textContent,
+    first: document.querySelector('[data-lens]').dataset.lens, saved: localStorage.getItem('wander.lens.history'), feat: !!document.querySelector('.feat')}));
+  console.log('ghosts lens:', JSON.stringify(lensed));
+  ok('a theme shows only its places, on the list and the map, says how many, comes first, and is remembered', lensed.cards.length === 1 && /Grey Lady/.test(lensed.cards[0]) && lensed.pins === 1 && /^1 of \d+ places · Ghosts & folklore$/.test(lensed.line) && lensed.first === 'ghosts' && /ghosts/.test(lensed.saved || '') && !lensed.feat);
+  await pg.screenshot({path: OUT + '/categories-lens.png', clip: await clip()});
+  await pg.click('[data-lens="film"]'); await pg.waitForTimeout(200);
+  ok('two themes: places about either', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length >= 3 && /Ghosts & folklore or Film & TV|Film & TV or Ghosts & folklore/.test(document.querySelector('.lens-line').textContent)));
+  await pg.click('[data-lens-clear]'); await pg.waitForTimeout(200);
+  ok('Clear brings everything back', await pg.evaluate(() => !document.querySelector('.lens-line') && state.lens.size === 0 && document.querySelectorAll('#listWrap article[data-key]').length > 10));
 
-  // the Sources menu: opens, hides AI guide places, closes on an outside tap
-  await pg.click('.lg-srcbtn'); await pg.waitForTimeout(150);
-  const menu = await pg.evaluate(() => ({open: !document.querySelector('#lgMenu').hidden, typesClosed: document.querySelector('#catMenu').hidden, rows: [...document.querySelectorAll('#lgMenu [data-src]')].filter(b => !b.hidden).map(b => b.textContent)}));
-  console.log('menu:', JSON.stringify(menu));
-  await pg.screenshot({path: OUT + '/categories-menu.png', clip: await clip()});
+  // the Filter sheet: one button in the row (named for screen readers), kinds, Show only, sources
+  await pg.click('.lg-filtbtn'); await pg.waitForTimeout(250);
+  ok('Filter opens its sheet; no Types or Sources buttons any more', await pg.evaluate(() => $('#filter').open && document.querySelector('.lg-filtbtn').getAttribute('aria-label') === 'Filter' && !document.querySelector('.lg-catbtn, .lg-srcbtn')));
+  await pg.screenshot({path: OUT + '/categories-filter.png'});
+  await pg.click('#filter [data-cat="relig"]'); await pg.waitForTimeout(200);
+  const afterCat = await pg.evaluate(() => ({cards: document.querySelectorAll('#listWrap article[data-key]').length, note: (document.querySelector('.hidden-note') || {}).innerText, saved: localStorage.getItem('wander.hiddenCat'), sheet: $('#fltNote').textContent}));
+  console.log('after hiding Religious:', JSON.stringify(afterCat));
+  ok('kind hidden and remembered, the sheet says so', /Religious sites/.test(afterCat.note || '') && /relig/.test(afterCat.saved || '') && /1 place hidden/.test(afterCat.sheet));
+  ok('Filter button shows a dot, Show everything appears', await pg.evaluate(() => !document.querySelector('.lg-filtbtn .lg-dot').hidden && !$('#fltReset').hidden));
+  await pg.click('#filter [data-all="cat"]:not([data-show])'); await pg.waitForTimeout(150);
+  ok('Kinds: Hide all hides every card', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 0 && [...document.querySelectorAll('#filter [data-cat]')].every(b => b.getAttribute('aria-pressed') === 'false')));
+  await pg.click('#filter [data-all="cat"][data-show]'); await pg.waitForTimeout(150);
+  ok('Kinds: Show all brings them back', await pg.evaluate(() => state.hiddenCat.size === 0 && document.querySelectorAll('#listWrap article[data-key]').length > 0 && document.querySelector('.lg-filtbtn .lg-dot').hidden));
+  await pg.click('#filter [data-cat="relig"]'); await pg.waitForTimeout(150);
+  const menu = await pg.evaluate(() => ({rows: [...document.querySelectorAll('#lgMenu [data-src]')].filter(b => !b.hidden).map(b => b.textContent)}));
+  console.log('sources:', JSON.stringify(menu));
   await pg.click('#lgMenu [data-src="ai"]'); await pg.waitForTimeout(150);
-  const afterSrc = await pg.evaluate(() => ({stillOpen: !document.querySelector('#lgMenu').hidden, dot: !document.querySelector('.lg-srcbtn .lg-dot').hidden, note: document.querySelector('.hidden-note').innerText}));
-  console.log('after hiding AI guide:', JSON.stringify(afterSrc));
-  ok('menu stays open while choosing, dot shows a source is off', afterSrc.stillOpen && afterSrc.dot && /AI guide/.test(afterSrc.note));
-  ok('opening Sources closed Types', menu.typesClosed);
-  await pg.click('#lgMenu [data-all="src"]:not([data-show])'); await pg.waitForTimeout(150);
+  const afterSrc = await pg.evaluate(() => ({open: $('#filter').open, note: document.querySelector('.hidden-note').innerText}));
+  ok('the sheet stays open while choosing; a source hidden', afterSrc.open && /AI guide/.test(afterSrc.note));
+  await pg.click('#filter [data-all="src"]:not([data-show])'); await pg.waitForTimeout(150);
   ok('Sources: Hide all hides every card', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 0 && [...document.querySelectorAll('#lgMenu [data-src]')].every(b => b.getAttribute('aria-pressed') === 'false')));
-  await pg.click('#lgMenu [data-all="src"][data-show]'); await pg.waitForTimeout(150);
-  ok('Sources: Show all brings them back, Types left alone', await pg.evaluate(() => state.hiddenSrc.size === 0 && state.hiddenCat.has('relig')));
-  await pg.click('#lgMenu [data-src="ai"]'); await pg.waitForTimeout(150);
-  await pg.click('footer'); await pg.waitForTimeout(150);
-  ok('tap elsewhere closes the menu', await pg.evaluate(() => document.querySelector('#lgMenu').hidden));
+  await pg.click('#filter [data-all="src"][data-show]'); await pg.waitForTimeout(150);
+  ok('Sources: Show all brings them back, kinds left alone', await pg.evaluate(() => state.hiddenSrc.size === 0 && state.hiddenCat.has('relig')));
+  // Show only
+  const n0 = await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length);
+  await pg.evaluate(() => { const it = [...state.items.values()].find(x => !x.ai && catOf(x) !== 'relig'); it.thumb = 'x.jpg'; render(); });
+  await pg.click('#filter [data-only="photo"]'); await pg.waitForTimeout(150);
+  console.log('photo only:', await pg.evaluate(() => [document.querySelectorAll('#listWrap article[data-key]').length, (document.querySelector('.hidden-note')||{}).innerText, localStorage.getItem('wander.only')]));
+  ok('Show only With a photo', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 1 && /With a photo only/.test(document.querySelector('.hidden-note').innerText) && /photo/.test(localStorage.getItem('wander.only'))));
+  await pg.click('#filter [data-only="photo"]'); await pg.click('#filter [data-only="ai"]'); await pg.waitForTimeout(150);
+  ok('Show only Found by my AI guides', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 2));
+  await pg.click('#filter [data-only="ai"]'); await pg.click('#filter [data-only="standing"]'); await pg.waitForTimeout(150);
+  ok('Show only Still standing leaves out ruins and lost places', await pg.evaluate(([n0]) => { const t = [...document.querySelectorAll('#listWrap article[data-key] h3')].map(h => h.textContent); return t.length < n0 && !t.some(x => /Tintern|Garden of Allah/.test(x)); }, [n0]));
+  await pg.click('#fltDone'); await pg.waitForTimeout(150);
+  ok('Done closes the sheet', await pg.evaluate(() => !$('#filter').open));
   await pg.click('#showAllSrc'); await pg.waitForTimeout(150);
-  ok('Show all brings everything back', await pg.evaluate(() => !document.querySelector('.hidden-note') && state.hiddenCat.size === 0 && state.hiddenSrc.size === 0));
+  ok('Show all brings everything back', await pg.evaluate(() => !document.querySelector('.hidden-note') && state.hiddenCat.size === 0 && state.hiddenSrc.size === 0 && state.only.size === 0));
 
   // Nature mode: its own categories
   await pg.evaluate(([N]) => { state.mode = 'nature'; state.items.clear(); N.forEach(([, x], i) => state.items.set('n' + i, {key: 'n' + i, src: x.src, lat: 34.18172 + i * .0004, lon: -118.31143, facts: x.facts || [], tags: x.tags, versions: {en: {title: x.title, extract: '', url: '#'}}})); applyModeUI(); render(); }, [N]);

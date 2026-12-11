@@ -61,10 +61,10 @@ const STAT = `# test\nagency_cd\tsite_no\tparameter_cd\tts_id\tloc_web_ds\tmonth
   await pg.screenshot({path: OUT + '/swimming-holes.png', fullPage: false});
 
   // the Types menu
-  await pg.evaluate(() => { const b = document.querySelector('.legend [data-src="swim"]'); b.click(); });
+  await pg.evaluate(() => { const b = document.querySelector('#filter [data-src="swim"]'); b.click(); });
   await pg.waitForTimeout(300);
   ok('Types → Swimming holes hides them (list and pins) and says so', await pg.evaluate(() => !document.querySelector('.fi.swim') && ![...(M.far || new Map()).keys()].some(k => /osm:node\/1$/.test(k)) && /Swimming holes/.test((document.querySelector('.hidden-note') || {}).textContent || '')));
-  await pg.evaluate(() => document.querySelector('.legend [data-src="swim"]').click()); await pg.waitForTimeout(300);
+  await pg.evaluate(() => document.querySelector('#filter [data-src="swim"]').click()); await pg.waitForTimeout(300);
   ok('and shows them again', await pg.evaluate(() => !!document.querySelector('.fi.swim')));
 
   // the AI guide

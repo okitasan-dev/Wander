@@ -11,7 +11,7 @@
      near (the search radius) or a day trip (Excursions becomes Day trips, in both modes).
      Stand-in data: Hollywood (History) and Griffith Park (Nature); positions on a drawn map, not real coordinates.
      Tap things: the theme chips, Filter, a walking tour, Day trips' range.
-     URL options: ?nature=1, &dark=1, &lens=fade|hide (default fade), &theme=film (a lens on), &tour=1 (a tour open), &sheet=1 (Filter open). -->
+     URL options: ?nature=1, &dark=1, &lens=fade (the dropped fade option; hide is the default and the owner's choice), &theme=film (a lens on), &tour=1 (a tour open), &sheet=1 (Filter open). -->
 <style>
 :root{--ground:#F2F2F7;--raise:#FFFFFF;--ink:#1C1C1E;--muted:#6C6C70;--rule:rgba(60,60,67,.16);--fill:rgba(118,118,128,.12);
   --brass:#5856D6;--brass-soft:rgba(88,86,214,.12);--on-brass:#fff;--you:#0A84FF;--patina:#30B0C7;--shadow:0 8px 26px rgba(0,0,0,.12);
@@ -165,7 +165,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <body>
 <div class="ctl">
   <span><b>Mode</b> <span class="seg" id="cMode"><button data-v="history">History</button><button data-v="nature">Nature</button></span></span>
-  <span><b>Settings → Outside a theme</b> <span class="seg" id="cLens"><button data-v="fade">Fade</button><button data-v="hide">Hide</button></span></span>
   <span><b>Look</b> <span class="seg" id="cDark"><button data-v="0">Light</button><button data-v="1">Dark</button></span></span>
 </div>
 <div class="wrap">
@@ -179,7 +178,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 </div>
 <script>
 const Q = new URLSearchParams(location.search);
-const S = {mode: Q.get('nature') === '1' ? 'nature' : 'history', lens: Q.get('lens') === 'hide' ? 'hide' : 'fade', dark: Q.get('dark') === '1',
+const S = {mode: Q.get('nature') === '1' ? 'nature' : 'history', lens: Q.get('lens') === 'fade' ? 'fade' : 'hide', dark: Q.get('dark') === '1',
   themes: new Set(Q.get('theme') ? Q.get('theme').split(',') : []), tour: Q.get('tour') === '1' ? 0 : null, sheet: Q.get('sheet') === '1',
   offKind: new Set(), offSrc: new Set(), notSeen: false, photo: false, standing: false, aiOnly: false, range: 50, showHidden: false};
 const $ = s => document.querySelector(s);
@@ -409,7 +408,7 @@ function explain(){
   <p><b>Left out:</b> “world's best”, “famous”, “must-try”, rankings, viral spots and chain branches (the original first shop still counts). A 元祖 or “original” on a sign is marketing unless a source backs it. When two places both claim a first, both show it, each with its source, as Sources disagree does now.</p>
   <p style="font-size:13px;color:var(--muted)">On the card: <b style="color:#A05A00">Since 1919</b>, what makes it notable, and where that comes from. The AI prompts would ask for founding year, generations, what it was first for and what to see today (the old sign, the counter, the noren). From the data: Wikidata's founding dates for shops and restaurants, OpenStreetMap's <i>start_date</i>, and Japanese Wikipedia's 創業 years.</p>
   <h3>Decided</h3>
-  <ol><li class="q"><b>Fade or hide</b> outside a theme: your choice in Settings (try it at the top). Fade by default?</li>
+  <ol><li class="q"><b>Hide</b> what's outside a theme (no fade option). Built in 3.59.0, with the Filter sheet.</li>
   <li class="q"><b>Day trips</b> replace Excursions in both modes.</li>
   <li class="q"><b>Food</b> is in, as Old shops & local food, by the rules above, including places known for the region's own food, each saying why.</li></ol>`;
 }

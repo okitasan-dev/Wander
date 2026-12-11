@@ -115,32 +115,50 @@ svg{flex:none}
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.14);border:1px solid var(--rule)}
 #recenterBtn{display:none;color:var(--brass)}
 .legend{position:relative;display:flex;gap:8px;align-items:center;padding:10px 0 12px 16px;font-size:12.5px;color:var(--muted)}
-/* a row (You), then Types and Sources buttons that each open a small menu; Hot springs and Fishing are their own entries in Types */
+/* the row under the map: the Go box, the tools, and the Filter button, which opens the Filter sheet (3.59.0, it replaced the Types and Sources menus) */
 .legend .lg-btn{flex:none;gap:5px;padding:6px 11px;color:var(--ink)}
-.legend .lg-srcbtn{margin-right:16px}
+.legend .lg-filtbtn{margin-right:16px}
 .lg-btn svg{width:15px;height:15px;color:var(--brass)}
 .lg-btn[aria-expanded="true"]{background:var(--brass-soft);border-color:var(--brass)}
 .lg-dot{width:7px;height:7px;border-radius:50%;background:var(--brass);display:inline-block}
 .lg-dot[hidden]{display:none}
-.lg-menu{position:absolute;right:12px;top:calc(100% - 6px);z-index:900;width:250px;max-width:calc(100vw - 24px);max-height:70vh;overflow-y:auto;padding:6px;border-radius:14px;
-  background:var(--raise);border:1px solid var(--rule);box-shadow:var(--shadow)}
-.lg-menu[hidden]{display:none}
 .lg-mh{margin:6px 10px 4px;font:600 11.5px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.legend .lg-menu button{display:flex;width:100%;gap:10px;padding:10px;border:0;border-radius:10px;background:none;font-size:14px;text-decoration:none;text-align:left}
-.legend .lg-menu button:active{background:var(--brass-soft)}
-.legend .lg-menu :is([data-src],[data-cat])::before{content:"";flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--brass);background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
-.legend .lg-menu :is([data-src],[data-cat])[aria-pressed="false"]{color:var(--muted)}
-.legend .lg-menu :is([data-src],[data-cat])[aria-pressed="false"]::before{background:none}
-.legend .lg-menu .lg-t{flex:1}
-.legend .lg-menu [data-src] .lg{display:none}
-.legend .lg-menu [data-cat] .lg{order:2}
-.legend .lg-menu [data-cat] .lg-n{order:3}
-.legend .lg-menu .g-far .lg{display:inline-block;order:2}
-.legend .lg-menu .g-far .lg-n{order:3}
+.flt-list button{display:flex;width:100%;gap:10px;padding:10px;border:0;border-radius:10px;background:none;font-size:14px;text-decoration:none;text-align:left}
+.flt-list button:active{background:var(--brass-soft)}
+.flt-list :is([data-src],[data-cat],[data-only])::before{content:"";flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--brass);background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.flt-list :is([data-src],[data-cat],[data-only])[aria-pressed="false"]{color:var(--muted)}
+.flt-list :is([data-src],[data-cat],[data-only])[aria-pressed="false"]::before{background:none}
+.flt-list .lg-t{flex:1}
+.flt-list [data-src] .lg{display:none}
+.flt-list [data-cat] .lg{order:2}
+.flt-list [data-cat] .lg-n{order:3}
+.flt-list .g-far .lg{display:inline-block;order:2}
+.flt-list .g-far .lg-n{order:3}
 .lg-farh{margin-top:10px}
 .lg-mh[hidden]{display:none}
 .lg-all{display:flex;gap:4px;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
-.legend .lg-all button{flex:1;justify-content:center;color:var(--brass);font-weight:600}
+.lg-all button{flex:1;justify-content:center;color:var(--brass);font-weight:600}
+#filter .sheet-head h3{display:inline-block}
+#fltReset{float:right;margin-top:5px;font-size:14px;font-weight:600;color:var(--brass);background:none;border:0;padding:6px 2px}
+#fltReset[hidden]{display:none}
+.flt-h{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font:600 12px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.flt-h[hidden]{display:none}
+.flt-h .lg-all{margin:0 0 0 auto;padding:0;border:0;gap:12px}.flt-h .lg-all button{flex:none;padding:2px;background:none;border:0;font:600 13px var(--sans);letter-spacing:0;text-transform:none}
+.flt-list{border-radius:14px;background:var(--surface);border:1px solid var(--rule);padding:4px}
+.flt-list button[hidden],.flt-list[hidden]{display:none}
+.flt-list [data-only][aria-pressed="false"]{color:var(--ink)}
+#filter .flt-done{display:block;width:100%;margin:18px 0 6px;padding:12px;border-radius:999px;font-weight:600;justify-content:center;background:var(--brass);color:#fff;border:0}
+/* theme chips over the list (3.59.0): tap one or more themes and only places about any of them show, on the list and the map */
+.lens{margin:2px 0 8px}
+.lens-row{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lens-row::-webkit-scrollbar{display:none}
+.lens-row button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font-size:13.5px;white-space:nowrap}
+.lens-row button b{font-weight:600;color:var(--muted);font-size:12.5px}
+.lens-row button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#fff}
+.lens-row button[aria-pressed="true"] b{color:rgba(255,255,255,.85)}
+.lens-row .lens-x{color:var(--brass);font-weight:600;background:none}
+.lens-line{margin:4px 16px 0;font-size:13px;color:var(--muted)}
+.lens-line b{color:var(--ink);font-weight:600}
 /* each source is a chip: tap to hide it from the map and the list */
 .legend button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);font-size:12.5px}
 .legend button[aria-pressed="false"]{color:var(--muted);background:transparent;border-style:dashed;text-decoration:line-through}
@@ -559,7 +577,7 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .legend #placeForm input::placeholder{font-size:13px}
 .legend #placeForm>button{width:36px;height:36px;padding:0;border:0;border-radius:50%;justify-content:center;font-size:0}   /* a round arrow */
 .legend #placeForm>button svg{width:16px;height:16px}
-.legend:has(#placeInput:focus) .lg-btn,.legend:has(#placeInput:focus) .lg-menu{display:none}   /* typing: the field takes the whole row; Types and Sources come back after */
+.legend:has(#placeInput:focus) .lg-btn{display:none}   /* typing: the field takes the whole row; the icons come back after */
 .legend:has(#placeInput:focus) #placeForm{margin-right:16px}
 .legend .lg-bt{display:none}   /* Types and Sources are icons (named for screen readers and on hover), so the Go box has room */
 .legend .lg-btn{position:relative;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}
@@ -839,7 +857,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.58.0">
+<link rel="stylesheet" href="styles.css?v=3.59.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -890,7 +908,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <button type="button" data-layer="geo" aria-pressed="false"><i class="sw-geo"></i>Geology</button>
       <button type="button" data-layer="old" aria-pressed="false"><i class="sw-old"></i>Old map</button>
     </div>
-    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-catbtn" aria-expanded="false" aria-controls="catMenu" aria-label="Types" title="Types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="lg-bt">Types</span><i class="lg-dot" hidden></i></button><button type="button" class="lg-btn lg-srcbtn" aria-expanded="false" aria-controls="lgMenu" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Sources</span><i class="lg-dot" hidden></i></button><div class="lg-menu" id="catMenu" role="group" aria-label="Types of place" hidden><p class="lg-mh">Show these types</p><div class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></div><div class="lg-cats"></div><p class="lg-mh lg-farh" hidden>Excursions</p><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="swim" aria-pressed="true" hidden><i class="lg swim"></i><span class="lg-t">Swimming holes</span><span class="lg-n"></span></button></div><div class="lg-menu" id="lgMenu" role="group" aria-label="Sources" hidden><p class="lg-mh">Show places from</p><div class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></div><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div></div>
+    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="dialog" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
   </div>
   <section id="areaWrap"></section>
   <section id="listWrap">
@@ -1036,6 +1054,22 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   </div>
 </details>
 
+<details class="sheet" id="filter">
+  <summary>Filter</summary>
+  <div class="sheet-body">
+    <div class="sheet-head"><div class="grab"></div><h3>Filter</h3><button type="button" id="fltReset" hidden>Show everything</button></div>
+    <p class="note" id="fltNote"></p>
+    <h4 class="flt-h">Kinds<span class="lg-all"><button type="button" data-all="cat" data-show="1">Show all</button><button type="button" data-all="cat">Hide all</button></span></h4>
+    <div class="flt-list lg-cats" role="group" aria-label="Kinds of place"></div>
+    <h4 class="flt-h lg-farh" hidden>Excursions</h4>
+    <div class="flt-list lg-far" role="group" aria-label="Excursions"><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="swim" aria-pressed="true" hidden><i class="lg swim"></i><span class="lg-t">Swimming holes</span><span class="lg-n"></span></button></div>
+    <h4 class="flt-h">Show only</h4>
+    <div class="flt-list" id="fltOnly" role="group" aria-label="Show only"></div>
+    <h4 class="flt-h">Sources<span class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></span></h4>
+    <div class="flt-list" id="lgMenu" role="group" aria-label="Sources"><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div>
+    <button type="button" class="flt-done" id="fltDone">Done</button>
+  </div>
+</details>
 <details class="sheet" id="guide">
   <summary>AI guide</summary>
   <div class="sheet-body">
@@ -1108,7 +1142,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.58.0"></script>
+<script src="common.js?v=3.59.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1157,7 +1191,7 @@ const state = {
   pos:null, lastLoad:null, lastLoadTime:0, loading:false, gen:0, watchId:null, manual:false,
   items:new Map(), area:[], areaKey:'', place:'', langs:[],
   userLang: store.get('userLang', UI_LANGS.includes(navLang)?navLang:'en'),
-  radius: store.get('radius', 805), sight: store.get('sight', 152), nearby:[], cards:new Map(), hiddenSrc: new Set(store.get('hiddenSrc', [])), hiddenCat: new Set(store.get('hiddenCat', []).map(c => KIND_OLD[c] || c)),
+  radius: store.get('radius', 805), sight: store.get('sight', 152), nearby:[], cards:new Map(), hiddenSrc: new Set(store.get('hiddenSrc', [])), hiddenCat: new Set(store.get('hiddenCat', []).map(c => KIND_OLD[c] || c)), only: new Set(store.get('only', [])), lens: new Set(),
   expanded:new Set(), showOrig:new Set(),
   loads:0,
   useOsm: store.get('useOsm', true), useWd: store.get('useWd', true),
@@ -3513,7 +3547,7 @@ function applyModeUI(){
 }
 function setMode(m){
   if(!MODES[m] || m === state.mode) return;
-  state.mode = m; store.set('mode', m); haptic();
+  state.mode = m; store.set('mode', m); haptic(); lensLoad();
   state.gen++; state.loading = false; setBusy(false);   // a search still running for the other mode is dropped
   state.items.clear(); state.nature = null; state.loads = 0; state.lastLoad = null; state.lastLoadTime = 0; state.expanded.clear();
   for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
@@ -3523,6 +3557,7 @@ function setMode(m){
   if($('#guide').open){ setDepthRadio(); updateGuideSheet(); }
 }
 $('#modeBtn').onclick = () => setMode(state.mode === 'nature' ? 'history' : 'nature');
+state.lens = new Set(store.get('lens.' + state.mode, []));   // the theme lens, per mode (lensLoad, defined with Filter)
 applyModeUI();
 // Two geologic maps may answer: the national survey's and Macrostrat's. The more detailed one leads (the national one on a tie);
 // when both name the same unit, the leader borrows a more precise age from the other.
@@ -4392,7 +4427,8 @@ function springTempF(it){
 // A rough driving time: roads run about a third longer than the straight line, slower close in (town and mountain roads)
 function driveText(d){ if(d < 3000) return ''; const road = d * 1.35 / 1000, min = road / (d < 15000 ? 40 : 65) * 60;
   return min < 55 ? `about ${Math.max(5, Math.round(min / 5) * 5)} min drive` : `about ${(Math.round(min / 30) / 2).toString().replace(/\.0$/, '')} hr drive`; }
-const farShown = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r);
+const farShownBase = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r);
+const farShown = r => farShownBase(r) && onlyOK(r.it) && lensOK(r.it);   // 3.59.0: Show only and the theme lens too
 function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
   const tag = (dev === true ? '<span class="tag dev">Developed</span>' : dev === false && it.topic === 'spring' ? '<span class="tag">Wild</span>' : '')
@@ -4426,6 +4462,7 @@ function farHTML(rows){
   const sec = (topic, title, intro, extra) => {
     if(state.hiddenSrc.has(topic)) return '';
     const list = rows.filter(r => r.it.topic === topic), shown = list.filter(farShown), cut = state.farMore.has(topic) ? shown : shown.slice(0, 12);
+    if(!shown.length && list.length && (lensKeys().length || onlyKeys().length)) return '';   // a theme or Show only leaves none: no section
     return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}`
       + (shown.length ? cut.map(farCardHTML).join('') : `<p class="fishlist">${list.length ? 'None match this filter.' : `None found within ${esc(lbl)} yet. An AI guide (the sparkles button, Guide: ${title}) can dig up more.`}</p>`)
       + (shown.length > cut.length ? `<button type="button" class="farmore" data-farmore="${topic}">Show all ${shown.length}</button>` : '');
@@ -4646,9 +4683,14 @@ function render(){
     .filter(x=>x.d <= state.radius*1.3 || (x.it.ai && x.d <= GUIDE_REACH)).sort((a,b)=>a.d-b.d);   // AI guide places show out to 6 mi, whatever the radius
   const present = new Set(rows.map(r=>srcClass(r.it))), perSrc = {}, perCat = {};
   rows.forEach(r=>{ const c = srcClass(r.it); perSrc[c] = (perSrc[c] || 0) + 1; r.cat = catOf(r.it); perCat[r.cat] = (perCat[r.cat] || 0) + 1; });
-  const isHidden = r => state.hiddenSrc.has(srcClass(r.it)) || state.hiddenCat.has(r.cat);
+  const isHidden = r => state.hiddenSrc.has(srcClass(r.it)) || state.hiddenCat.has(r.cat) || !onlyOK(r.it);
   const hiddenCount = rows.filter(isHidden).length;
   if(hiddenCount) rows.splice(0, rows.length, ...rows.filter(r=>!isHidden(r)));
+  // the theme lens (3.59.0): with themes picked, only places about any of them (themesOf); the chips count what Filter leaves
+  const farAll = farRows(), farVis = farAll.filter(r => farShownBase(r) && onlyOK(r.it)), lens = lensKeys();
+  const lensBefore = rows.length + farVis.length, perTheme = {};
+  [...rows, ...farVis].forEach(r => themesOf(r.it).forEach(t => { perTheme[t] = (perTheme[t] || 0) + 1; }));
+  if(lens.length) rows.splice(0, rows.length, ...rows.filter(r => lensOK(r.it)));
   rows.forEach(r=>{ r.band = r.d > state.radius*1.3 ? 3 : bandOf(r.d); r.it._later = state.mode === 'history' && laterThan(r.it, state.thenYear); r.it._gone = goneYear(r.it); });
   state.nearby = rows;
   // What stood here…: only what stood in that year; built later and undated fold into two rows at the end (see toolsHTML)
@@ -4675,33 +4717,37 @@ function render(){
   if(thenOn && !html) html = `<div class="empty">Nothing here has a known date before ${esc(fmtYear(state.thenYear))}. Slide later, or open the folds below.</div>`;
   html += foldHTML;
   const SRC_NAMES = MD().names, CL = CATS[state.mode === 'nature' ? 'nature' : 'history'];
-  const far = farRows(), farOff = far.filter(r=>state.hiddenSrc.has(r.it.topic) && farFilterOK(r));   // Excursions switched off with their chips
+  const far = farAll, farOff = farAll.filter(r=>state.hiddenSrc.has(r.it.topic) && farFilterOK(r));   // Excursions switched off in Filter
+  const onlyOff = farAll.filter(r => farShownBase(r) && !onlyOK(r.it)).length;
   const offNames = [...[...state.hiddenCat].filter(c=>perCat[c]).map(c=>CL.labels[c]), ...[...state.hiddenSrc].filter(x=>present.has(x)).map(x=>SRC_NAMES[x]),
-    ...['spring', 'fish', 'swim'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t])];
-  const offCount = hiddenCount + farOff.length;
+    ...['spring', 'fish', 'swim'].filter(t=>farOff.some(r=>r.it.topic===t)).map(t=>MD().legend[t]), ...onlyNames()];
+  const offCount = hiddenCount + farOff.length + onlyOff;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
   const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
-  morphHTML($('#listWrap'), note + toolsHTML(allRows) + featuredHTML(rows) + (rows.length ? html
-    : (state.loading ? '' : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
+  const lensShown = rows.length + far.filter(farShown).length;
+  morphHTML($('#listWrap'), note + lensHTML(perTheme, lens, lensShown, lensBefore) + toolsHTML(allRows) + (lens.length ? '' : featuredHTML(rows)) + (rows.length ? html
+    : (state.loading ? '' : lens.length ? `<div class="empty">Nothing near here is about ${esc(lens.map(t => themeLabel(state.mode, t)).join(' or '))}.</div>` : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
   try{ updateMap(items); updateFarPins(far.filter(farShown)); }catch(e){ console.warn('map', e); }
   lookApply(true); renderOffline();
   updatePageLang(document.querySelector('main'), state.userLang);
-  const lg = document.querySelector('.legend .g-ai'); if(lg) lg.hidden = !present.has('ai');
-  const lv = document.querySelector('.legend .g-voy'); if(lv) lv.hidden = !present.has('voy');
-  const le = document.querySelector('.legend .g-ebird'); if(le) le.hidden = !present.has('ebird');
-  const ln = document.querySelector('.legend .g-nps'); if(ln) ln.hidden = !present.has('nps');
-  document.querySelectorAll('.legend [data-src]').forEach(b=>{ b.setAttribute('aria-pressed', String(!state.hiddenSrc.has(b.dataset.src)));
+  const lg = document.querySelector('#filter .g-ai'); if(lg) lg.hidden = !present.has('ai');
+  const lv = document.querySelector('#filter .g-voy'); if(lv) lv.hidden = !present.has('voy');
+  const le = document.querySelector('#filter .g-ebird'); if(le) le.hidden = !present.has('ebird');
+  const ln = document.querySelector('#filter .g-nps'); if(ln) ln.hidden = !present.has('nps');
+  document.querySelectorAll('#filter [data-src]').forEach(b=>{ b.setAttribute('aria-pressed', String(!state.hiddenSrc.has(b.dataset.src)));
     b.querySelector('.lg-n').textContent = perSrc[b.dataset.src] || 0; });   // how many places each source has in range, shown or hidden
-  // the Types menu: the categories with places in range, in a fixed order
+  // the Filter sheet's kinds: those with places in range, in a fixed order
   const chips = CL.order.filter(c=>perCat[c]).map(c=>`<button type="button" data-cat="${c}" aria-pressed="${!state.hiddenCat.has(c)}"><i class="lg c-${c}"></i><span class="lg-t">${esc(CL.labels[c])}</span><span class="lg-n">${perCat[c]}</span></button>`).join('');
   const cw = document.querySelector('.lg-cats'); if(cw && cw.dataset.sig !== chips){ cw.innerHTML = chips || '<p class="lg-mh">No places in range yet</p>'; cw.dataset.sig = chips; }
-  const dot = document.querySelector('.lg-srcbtn .lg-dot'); if(dot) dot.hidden = ![...state.hiddenSrc].some(x=>present.has(x));
-  const cdot = document.querySelector('.lg-catbtn .lg-dot'); if(cdot) cdot.hidden = ![...state.hiddenCat].some(c=>perCat[c]) && !farOff.length;   // a dot while a type (or an Excursion) with places in range is hidden
+  const anyOff = [...state.hiddenSrc].some(x=>present.has(x)) || [...state.hiddenCat].some(c=>perCat[c]) || farOff.length > 0 || onlyKeys().length > 0;
+  const dot = document.querySelector('.lg-filtbtn .lg-dot'); if(dot) dot.hidden = !anyOff;   // a dot while anything in Filter that has places in range is off
+  filterSheetDraw(anyOff, offCount);
   const fh = document.querySelector('.lg-farh'); if(fh) fh.hidden = !far.length;
+  const fl = document.querySelector('#filter .lg-far'); if(fl) fl.hidden = !far.length;
   // Excursion chips count what the list shows (after the Wild/Developed filter); they stay visible while any exist in range
-  document.querySelectorAll('.legend .g-far').forEach(b => { const L = far.filter(r => r.it.topic === b.dataset.src); b.hidden = !L.length; b.querySelector('.lg-n').textContent = L.filter(farFilterOK).length; });
+  document.querySelectorAll('#filter .g-far').forEach(b => { const L = far.filter(r => r.it.topic === b.dataset.src); b.hidden = !L.length; b.querySelector('.lg-n').textContent = L.filter(farFilterOK).length; });
   document.querySelectorAll('.grp [aria-pressed="true"]').forEach(b => { const c = b.parentElement, id = b.dataset.g;   // bring a newly picked group into view (once, so a row you scrolled stays put)
     if(c._centred !== id){ c._centred = id; c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; } });
   saveSessionSoon();
@@ -4771,31 +4817,66 @@ document.addEventListener('keydown', e=>{ if(e.key === 'Escape') document.queryS
 function setHiddenSrc(set){ state.hiddenSrc = set; store.set('hiddenSrc', [...set]); render(); }
 function setHiddenCat(set){ state.hiddenCat = set; store.set('hiddenCat', [...set]); render(); }
 const showEverything = () => { state.hiddenCat = new Set(); store.set('hiddenCat', []); setHiddenSrc(new Set()); };
-/* The Types menu hides or shows a category; the Sources menu does the same for each source. One menu is open at a time. */
-const lgMenu = (id) => document.querySelectorAll('.legend .lg-btn[aria-controls]').forEach(b => { const on = b.getAttribute('aria-controls') === id, m = $('#' + b.getAttribute('aria-controls'));
-  m.hidden = !on; b.setAttribute('aria-expanded', String(on));
-  if(on){ const dock = document.querySelector('.dock'), bottom = dock ? dock.getBoundingClientRect().top : innerHeight;   // fit above the dock; a long list scrolls inside the menu
-    m.style.maxHeight = Math.max(200, bottom - m.getBoundingClientRect().top - 12) + 'px'; } });
-document.querySelector('.legend').addEventListener('click', e=>{
-  const mb = e.target.closest('.lg-btn[aria-controls]');
-  if(mb){ lgMenu(mb.getAttribute('aria-expanded') === 'true' ? null : mb.getAttribute('aria-controls')); return; }
+/* ---------- Filter (3.59.0): one sheet for kinds, Excursions, Show only and sources; and the theme lens over the list ---------- */
+const ONLY = {unseen: 'Not seen yet', photo: 'With a photo', standing: 'Still standing', ai: 'Found by my AI guides'};
+const onlyKeys = () => [...state.only].filter(k => ONLY[k] && (k !== 'standing' || state.mode === 'history'));
+const onlyNames = () => onlyKeys().map(k => ONLY[k] + ' only');
+function onlyOK(it){
+  for(const k of onlyKeys()){
+    if(k === 'unseen' && seenOf(it)) return false;
+    if(k === 'photo' && !it.thumb) return false;
+    if(k === 'standing' && (themesOf(it).includes('lost') || catOf(it) === 'ruin')) return false;
+    if(k === 'ai' && !it.ai) return false;
+  }
+  return true;
+}
+// the lens is per mode, remembered (so a walk "only film locations" stays so); keys a mode doesn't have are ignored
+const lensKeys = () => [...state.lens].filter(t => CATS[state.mode === 'nature' ? 'nature' : 'history'].themes[t]);
+const lensOK = it => { const L = lensKeys(); return !L.length || themesOf(it).some(t => L.includes(t)); };
+function lensLoad(){ state.lens = new Set(store.get('lens.' + state.mode, [])); }
+function setLens(set){ state.lens = set; store.set('lens.' + state.mode, [...set]); render(); }
+function lensHTML(per, lens, shown, total){
+  const C = CATS[state.mode === 'nature' ? 'nature' : 'history'], keys = Object.keys(C.themes).filter(t => per[t] || lens.includes(t));
+  if(!keys.length) return '';
+  keys.sort((a, b) => lens.includes(b) - lens.includes(a));   // picked themes first, so they stay in view
+  const chip = t => `<button type="button" data-lens="${t}" aria-pressed="${lens.includes(t)}">${esc(C.themes[t])}<b>${per[t] || 0}</b></button>`;
+  return `<div class="lens" data-key="lens"><div class="lens-row" role="group" aria-label="Themes: show only places about">${keys.map(chip).join('')}${lens.length ? '<button type="button" class="lens-x" data-lens-clear>Clear</button>' : ''}</div>`
+    + (lens.length ? `<p class="lens-line"><b>${shown} of ${total}</b> place${total === 1 ? '' : 's'} · ${esc(lens.map(t => C.themes[t]).join(' or '))}</p>` : '') + '</div>';
+}
+function filterSheetDraw(anyOff, offCount){
+  const o = $('#fltOnly'); if(!o) return;
+  const html = Object.keys(ONLY).filter(k => k !== 'standing' || state.mode === 'history').map(k => `<button type="button" data-only="${k}" aria-pressed="${state.only.has(k)}"><span class="lg-t">${ONLY[k]}</span></button>`).join('');
+  if(o._html !== html){ o._html = html; o.innerHTML = html; }
+  $('#fltReset').hidden = !anyOff;
+  $('#fltNote').textContent = offCount ? `${offCount} place${offCount === 1 ? '' : 's'} hidden.` : 'Everything in range is showing.';
+}
+function setHiddenOnly(set){ state.only = set; store.set('only', [...set]); render(); }
+const openFilter = () => { render(); $('#filter').open = true; };
+document.querySelector('.legend').addEventListener('click', e=>{ if(e.target.closest('.lg-filtbtn')) openFilter(); });
+$('#filter').addEventListener('click', e=>{
+  if(e.target.closest('#fltDone')){ $('#filter').open = false; return; }
+  if(e.target.closest('#fltReset')){ state.only = new Set(); store.set('only', []); showEverything(); return; }
   const all = e.target.closest('[data-all]');
   if(all){ const show = !!all.dataset.show;
-    if(all.dataset.all === 'cat'){   // the Types menu holds Hot springs and Fishing too
+    if(all.dataset.all === 'cat'){   // Kinds' Show all / Hide all covers the Excursions too
       const src = new Set(state.hiddenSrc); ['spring', 'fish', 'swim'].forEach(t => show ? src.delete(t) : src.add(t)); state.hiddenSrc = src; store.set('hiddenSrc', [...src]);
       setHiddenCat(new Set(show ? [] : CATS[state.mode === 'nature' ? 'nature' : 'history'].order)); }
-    else setHiddenSrc(new Set(show ? [] : [...document.querySelectorAll('#lgMenu [data-src]')].map(b => b.dataset.src)));
+    else setHiddenSrc(new Set(show ? [...state.hiddenSrc].filter(x => ['spring', 'fish', 'swim'].includes(x)) : [...state.hiddenSrc, ...[...document.querySelectorAll('#lgMenu [data-src]')].map(b => b.dataset.src)]));
     return; }
+  const ob = e.target.closest('[data-only]');
+  if(ob){ const set = new Set(state.only); set.has(ob.dataset.only) ? set.delete(ob.dataset.only) : set.add(ob.dataset.only); setHiddenOnly(set); return; }
   const c = e.target.closest('[data-cat]');
   if(c){ const set = new Set(state.hiddenCat); set.has(c.dataset.cat) ? set.delete(c.dataset.cat) : set.add(c.dataset.cat); setHiddenCat(set); return; }
   const b = e.target.closest('[data-src]'); if(!b) return;
   const set = new Set(state.hiddenSrc); set.has(b.dataset.src) ? set.delete(b.dataset.src) : set.add(b.dataset.src); setHiddenSrc(set);
 });
 document.addEventListener('click', e=>{
-  if(e.target.closest('#showAllSrc')) showEverything();
-  if(e.target.isConnected && !e.target.closest('.lg-menu, .lg-btn')) lgMenu(null);   // a row the Types menu just redrew is not a tap outside   // a tap anywhere else closes the menu
+  if(e.target.closest('#showAllSrc')){ state.only = new Set(); store.set('only', []); showEverything(); }
+  const lc = e.target.closest('[data-lens]');
+  if(lc){ const set = new Set(lensKeys()), t = lc.dataset.lens; set.has(t) ? set.delete(t) : set.add(t); setLens(set);
+    const row = document.querySelector('.lens-row'); if(row && set.has(t)) row.scrollLeft = 0; return; }
+  if(e.target.closest('[data-lens-clear]')) setLens(new Set());
 });
-document.addEventListener('keydown', e=>{ if(e.key === 'Escape') lgMenu(null); });   // Escape closes whichever menu is open
 let guideUndo = null, guideUndoTimer = null;
 $('#ver').textContent = 'Wander ' + WANDER_VERSION;
 $('#guideDone').onclick = ()=>{ $('#guide').open = false; };

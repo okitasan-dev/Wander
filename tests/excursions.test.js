@@ -16,7 +16,7 @@ const J=(r,body)=>r.fulfill({status:200,contentType:'application/json',headers:{
   await pg.waitForFunction(()=>state.far.size>0 && !state.loading, null, {timeout:90000}); await pg.waitForTimeout(3000);
   const sum = () => pg.evaluate(()=>{ const rows=farRows(); return {cc:state.cc, springs: rows.filter(r=>r.it.topic==='spring').length, fish: rows.filter(r=>r.it.topic==='fish').length,
     first: rows.filter(r=>r.it.topic==='spring').slice(0,6).map(r=>`${r.it.name} (${fmtDist(r.d)}, ${r.it.tempF??'?'}°F, ${r.it.developed===true?'dev':r.it.developed===false?'wild':'?'}, ${r.it.src}${r.it.also?'+'+r.it.also:''})`),
-    fishList: state.farFish && state.farFish.list.slice(0,5).map(x=>x.name), chips:[...document.querySelectorAll('.legend .g-far')].map(b=>b.hidden?'(hidden)':b.textContent), pins: M.far ? M.far.size : 0, cards: document.querySelectorAll('.card.far').length}; });
+    fishList: state.farFish && state.farFish.list.slice(0,5).map(x=>x.name), chips:[...document.querySelectorAll('#filter .g-far')].map(b=>b.hidden?'(hidden)':b.textContent), pins: M.far ? M.far.size : 0, cards: document.querySelectorAll('.card.far').length}; });
   console.log('LIVE', JSON.stringify(await sum(), null, 1));
   // AI springs guide: one matches a NOAA spring, one is a secret spot
   const g={wander:1,mode:'nature',topic:'springs',area:{name:'Boise National Forest',lat:44.29,lon:-115.06,summary:'Dozens of springs line the South Fork Payette and Middle Fork Boise rivers.',sources:[{title:'x',url:'https://example.org'}]},
