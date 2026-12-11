@@ -11,7 +11,9 @@ Claude and Codex share these rules. Read the relevant sections of [CLAUDE.md](CL
 ## Before handing off
 
 - Review the diff. Avoid unrelated formatting. Run node tests/syntax.test.js first for app changes, then the relevant tests in CLAUDE.md. Check completion, FAIL lines and page errors. Report skipped and blocked checks separately.
-- Use a pull request for main. Never push directly to main or merge without explicit owner approval. Share the branch, commit, affected areas, checks and remaining work. If you cannot publish a branch, give the owner a local handoff.
+- Prepare a pull request against main and handle GitHub steps for the owner when access permits. Never push directly to main or enable automatic merging.
+- In chat, summarize the changes, test results and outstanding risks in plain language. Link the pull request and ask whether to publish this update. Wait for explicit approval in that conversation. A clear “go ahead” in reply applies only to the described update.
+- After approval, verify the reviewed changes still match the pull request and check the latest main. If the scope or risks change, explain and request fresh approval. Respect required checks and reviews. Merge the approved commit, confirm it reached main and report deployment status separately. If blocked, explain the specific step that needs help.
 - Merge overlapping changes one at a time. The agent preparing the next app change for merge must first integrate the latest main, preserve both sets of edits, choose the next version, and retest the combined result. Coordinate version edits with the other agent. Documentation-only changes leave the app version alone.
 - Record released changes once in [CHANGELOG.md](CHANGELOG.md). Keep secrets and private locations out of all shared notes.
 
