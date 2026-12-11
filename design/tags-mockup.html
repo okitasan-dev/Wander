@@ -83,6 +83,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tag.on{background:var(--brass-soft);color:var(--brass);font-weight:600}
 .tag.tour{background:none;box-shadow:inset 0 0 0 1px var(--rule)}
 .lostline{grid-column:2/-1;font-size:12.5px;color:#C93400;margin-top:4px}
+.heir{grid-column:2/-1;font-size:12.5px;margin-top:5px;color:var(--ink);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.heir b{font-weight:600;color:#A05A00}
+.heir small{color:var(--muted);font-size:12px}
+.heir .disp{color:#C93400}
 /* walking tours */
 .tours{display:flex;gap:10px;overflow-x:auto;padding:0 14px 4px;scrollbar-width:none}
 .tours::-webkit-scrollbar{display:none}
@@ -161,7 +165,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <body>
 <div class="ctl">
   <span><b>Mode</b> <span class="seg" id="cMode"><button data-v="history">History</button><button data-v="nature">Nature</button></span></span>
-  <span><b>Lens</b> <span class="seg" id="cLens"><button data-v="fade">Fade others</button><button data-v="hide">Hide others</button></span></span>
+  <span><b>Settings → Outside a theme</b> <span class="seg" id="cLens"><button data-v="fade">Fade</button><button data-v="hide">Hide</button></span></span>
   <span><b>Look</b> <span class="seg" id="cDark"><button data-v="0">Light</button><button data-v="1">Dark</button></span></span>
 </div>
 <div class="wrap">
@@ -209,7 +213,7 @@ const VOC = {
   history: {
     kinds: {bldg: ['Buildings & streets', '#8B6B45'], relig: ['Religious sites', '#8944AB'], monu: ['Monuments & markers', '#00829B'], anc: ['Ancient & archaeological', '#C93400'],
       grave: ['Cemeteries & graves', '#3634A3'], ruin: ['Ruins & lost places', '#D70015'], art: ['Public art & oddities', '#D30F45'], museum: ['Museums', '#0064E0'], other: ['Other', '#8E8E93']},
-    themes: {film: 'Film & TV', ghost: 'Ghosts & folklore', food: 'Food & old shops', people: 'Notable people', arch: 'Architecture', indig: 'Indigenous',
+    themes: {film: 'Film & TV', ghost: 'Ghosts & folklore', food: 'Old shops & food firsts', people: 'Notable people', arch: 'Architecture', indig: 'Indigenous',
       war: 'War & conflict', crime: 'Disasters & crime', road: 'Old roads & pilgrimage', industry: 'Industry & transport', lost: 'Lost places'}
   },
   nature: {
@@ -226,7 +230,8 @@ const DATA = {
     places: [
       {n: 'Janes House', k: 'bldg', th: ['arch'], x: 214, y: 178, d: '0.1 mi', src: 'reg', photo: 1, line: 'The last Victorian house left on Hollywood Boulevard, 1903.'},
       {n: 'Hollywood Walk of Fame', k: 'monu', th: ['film'], x: 236, y: 171, d: '0.1 mi', src: 'wiki', photo: 1, seen: 1},
-      {n: 'Musso & Frank Grill', k: 'bldg', th: ['food', 'film', 'people'], x: 196, y: 166, d: '0.2 mi', src: 'wiki', photo: 1, line: 'Hollywood\'s oldest restaurant, open since 1919.'},
+      {n: 'Musso & Frank Grill', k: 'bldg', th: ['food', 'film', 'people'], x: 196, y: 166, d: '0.2 mi', src: 'wiki', photo: 1, since: 'Since 1919', why: 'Hollywood\'s oldest restaurant, same room and red booths', how: 'Wikipedia · LA Historic-Cultural Monument'},
+      {n: 'Larry Edmunds Bookshop', k: 'bldg', th: ['food', 'film'], x: 178, y: 172, d: '0.2 mi', src: 'ai', since: 'Since 1938', why: 'A film-book and poster shop, one of the last on the Boulevard', how: 'AI guide · LA Legacy Business'},
       {n: 'Hollywood Roosevelt Hotel', k: 'bldg', th: ['ghost', 'film', 'people'], x: 146, y: 168, d: '0.3 mi', src: 'wiki', photo: 1},
       {n: 'Grauman\'s Chinese Theatre', k: 'bldg', th: ['film', 'arch'], x: 164, y: 158, d: '0.3 mi', src: 'wiki', photo: 1, seen: 1},
       {n: 'Capitol Records Building', k: 'bldg', th: ['arch'], x: 272, y: 148, d: '0.4 mi', src: 'wiki', photo: 1},
@@ -235,17 +240,18 @@ const DATA = {
       {n: 'Garden of Allah', k: 'ruin', th: ['lost', 'people', 'film'], x: 104, y: 238, d: '0.8 mi', src: 'ai', lost: 'Lost place · 1927–1959 · a bank and shops stand there now'},
       {n: 'Hollywood Forever Cemetery', k: 'grave', th: ['people', 'film', 'ghost'], x: 300, y: 262, d: '1.0 mi', src: 'wiki', photo: 1},
       {n: 'Paramount Pictures Bronson Gate', k: 'bldg', th: ['film', 'arch'], x: 340, y: 254, d: '1.1 mi', src: 'osm'},
-      {n: 'Pink\'s Hot Dogs', k: 'bldg', th: ['food'], x: 52, y: 252, d: '1.2 mi', src: 'osm', photo: 1, line: 'A hot-dog stand since 1939.'},
+      {n: 'Pink\'s Hot Dogs', k: 'bldg', th: ['food'], x: 52, y: 252, d: '1.2 mi', src: 'osm', photo: 1, since: 'Since 1939', why: 'Began as a pushcart; the same family runs it', how: 'Wikipedia', note: 'Not counted: “LA\'s most famous hot dog”, which is praise, not history'},
       {n: 'Kaweenga village (Tongva)', k: 'anc', th: ['indig'], x: 380, y: 72, d: '2.5 mi', src: 'ai', line: 'Shown at the area level, as sensitive sites are.'},
       {n: 'Hollywood Sign', k: 'monu', th: ['film'], x: 330, y: 28, d: '2.1 mi', src: 'wiki', photo: 1}
     ],
     tours: [
-      {n: 'Hollywood Boulevard landmarks', th: ['film', 'arch'], by: 'A city heritage walk (self-guided PDF)', len: '1.4 mi', time: '1 h 10', stops: [6, 5, 2, 0, 1, 4, 3],
+      {n: 'Hollywood Boulevard landmarks', th: ['film', 'arch'], by: 'A city heritage walk (self-guided PDF)', len: '1.4 mi', time: '1 h 10', stops: [7, 6, 2, 0, 1, 5, 4],
         notes: ['1930 Art Deco movie palace', 'The stack-of-records tower, 1956', 'Open since 1919', 'Victorian, 1903', 'Stars in the sidewalk', 'Handprints in the forecourt', 'First Academy Awards, 1929']},
-      {n: 'Old Hollywood ghosts', th: ['ghost', 'film'], by: 'A ghost-tour company\'s route', len: '2.1 mi', time: '1 h 40', stops: [3, 2, 6, 9], notes: []},
-      {n: 'Stars\' graves at Hollywood Forever', th: ['people', 'film'], by: 'The cemetery\'s own map', len: '1 mi', time: '45 min', stops: [9], notes: [], inside: '14 graves inside one place'}
+      {n: 'Old Hollywood ghosts', th: ['ghost', 'film'], by: 'A ghost-tour company\'s route', len: '2.1 mi', time: '1 h 40', stops: [4, 2, 7, 10], notes: []},
+      {n: 'Stars\' graves at Hollywood Forever', th: ['people', 'film'], by: 'The cemetery\'s own map', len: '1 mi', time: '45 min', stops: [10], notes: [], inside: '14 graves inside one place'}
     ],
     trips: [
+      {n: 'Philippe the Original', k: 'bldg', th: ['food'], mi: 7, drive: '20 min', line: 'Since 1908 · claims the first French dip sandwich, 1918. Disputed: Cole\'s, a mile away, claims it too (both claims shown, each with its source).'},
       {n: 'Mission San Fernando Rey de España', k: 'relig', th: ['road', 'indig'], mi: 17, drive: '35 min'},
       {n: 'Iverson Movie Ranch rocks', k: 'ruin', th: ['film', 'lost'], mi: 25, drive: '40 min'},
       {n: 'Oak of the Golden Dream', k: 'monu', th: ['industry'], mi: 27, drive: '40 min', line: 'California\'s first gold find, 1842.'},
@@ -317,7 +323,7 @@ function cardHTML(p, i){
   const tours = D().tours.filter(t => t.stops.includes(i)).map(t => `<span class="tag tour">${IC.walk}${t.n}</span>`).join('');
   return `<article class="card${l ? '' : ' dim'}"><span class="num" style="background:${kc[1]}">${i + 1}${p.seen ? `<span class="ck">${IC.check}</span>` : ''}</span>
     <div><h3>${p.n}</h3><div class="kind"><i style="color:${kc[1]}">${kc[0]}</i> · ${p.d} · ${SRC[p.src || 'wiki']}</div></div>${p.photo ? '<span class="thumb"></span>' : '<span></span>'}
-    ${p.lost ? `<div class="lostline">${p.lost}</div>` : ''}<div class="tags">${tagHTML(p.th)}${tours}</div></article>`;
+    ${p.lost ? `<div class="lostline">${p.lost}</div>` : ''}${p.since ? `<div class="heir"><b>${p.since}</b><span>${p.why}</span><small>${p.how}</small>${p.note ? `<small class="disp">${p.note}</small>` : ''}</div>` : ''}<div class="tags">${tagHTML(p.th)}${tours}</div></article>`;
 }
 function render(){
   document.documentElement.classList.toggle('nature', S.mode === 'nature');
@@ -326,7 +332,7 @@ function render(){
   const shown = d.places.map((p, i) => ({p, i})).filter(x => passFilter(x.p));
   // lens chips: only themes that something here has, with counts
   const count = t => shown.filter(x => x.p.th.includes(t)).length + d.trips.filter(x => x.mi <= S.range && x.th.includes(t)).length;
-  const chips = Object.keys(v.themes).filter(t => count(t)).map(t => `<button class="chip" data-th="${t}" aria-pressed="${S.themes.has(t)}">${IC[t]}${v.themes[t]}<span class="n">${count(t)}</span></button>`).join('');
+  const chips = Object.keys(v.themes).filter(t => count(t)).sort((a, b) => S.themes.has(b) - S.themes.has(a)).map(t => `<button class="chip" data-th="${t}" aria-pressed="${S.themes.has(t)}">${IC[t]}${v.themes[t]}<span class="n">${count(t)}</span></button>`).join('');
   const filtered = S.offKind.size || S.offSrc.size || S.notSeen || S.photo || S.standing || S.aiOnly;
   let h = mapHTML() + `<div class="row"><div class="go">${IC.search}Go somewhere</div><button class="fbtn" id="fOpen">${IC.filter}Filter${filtered ? '<span class="dot"></span>' : ''}</button></div>`;
   h += `<div class="lens">${S.themes.size ? '<button class="chip clear" id="lClear">✕ Clear</button>' : ''}${chips}</div>`;
@@ -391,10 +397,18 @@ function explain(){
   <ul><li><b>Theme chips over the list</b> are a lens: tap one or several (any of them counts). Only themes something here has are shown, with counts.</li>
   <li><b>Filter</b> replaces Types and Sources: kinds, sources, and Show only (not seen yet, with a photo, still standing, found by my AI guides). A red dot while anything is off.</li>
   <li><b>A tour</b> draws its route with numbered stops and fades the other pins; Walk this tour opens Google Maps (split into legs past 9 stops).</li></ul>
-  <h3>For you to decide</h3>
-  <ol><li class="q">With a lens on, should other places <b>fade</b> or be <b>hidden</b>? Switch it at the top.</li>
-  <li class="q">Should <b>Day trips</b> replace Excursions in both modes, as here?</li>
-  <li class="q">Any kinds or themes to add, rename or drop?</li></ol>`;
+  <h3>Old shops & food firsts</h3>
+  <p>Only places with history behind them, never praise. A place counts when a source shows one of these:</p>
+  <ul><li><b>Long-lived:</b> about 100 years or more in business, or the oldest of its kind in the town, or many generations of one family (a 10th-generation tea shop counts even as a modern café today).</li>
+  <li><b>A first:</b> where a dish or product was first made or served (the first shoyu ramen, where the French dip began), or the first shop of its kind.</li>
+  <li><b>On an official list:</b> legacy-business registries (San Francisco, Los Angeles), Italy's <i>botteghe storiche</i>, Madrid's and Barcelona's protected historic shops, Royal Warrants, the Hénokiens (families in business 200+ years), Japan's 老舗 and 百年企業 lists.</li></ul>
+  <p>Shops count as much as food: a candy maker, a knife smith (Aritsugu in Kyoto, since 1560), a sake brewery, a pharmacy, a bookshop, an old tea or wagashi shop. A vanished one (Asakusa's Rairaiken, 1910, often called Tokyo's first ramen shop) is also a Lost place.</p>
+  <p><b>Left out:</b> “world's best”, “famous”, “must-try”, rankings, viral spots and chain branches (the original first shop still counts). A 元祖 or “original” on a sign is marketing unless a source backs it. When two places both claim a first, both show it, each with its source, as Sources disagree does now.</p>
+  <p style="font-size:13px;color:var(--muted)">On the card: <b style="color:#A05A00">Since 1919</b>, what makes it notable, and where that comes from. The AI prompts would ask for founding year, generations, what it was first for and what to see today (the old sign, the counter, the noren). From the data: Wikidata's founding dates for shops and restaurants, OpenStreetMap's <i>start_date</i>, and Japanese Wikipedia's 創業 years.</p>
+  <h3>Decided</h3>
+  <ol><li class="q"><b>Fade or hide</b> outside a theme: your choice in Settings (try it at the top). Fade by default?</li>
+  <li class="q"><b>Day trips</b> replace Excursions in both modes.</li>
+  <li class="q"><b>Food</b> is in, as Old shops & food firsts, by the rules above.</li></ol>`;
 }
 /* ---------- taps ---------- */
 document.addEventListener('click', e => {
