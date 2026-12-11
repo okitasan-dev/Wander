@@ -790,13 +790,32 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .gall{display:block;margin:14px 0 0;font-size:14px;color:#a33a2a;padding:6px 0}
 
 footer{font-size:12px;color:var(--muted);padding:28px 20px 20px;max-width:760px;margin:0 auto;border-top:1px solid var(--rule)}
+/* 3.54.0 Explore layout (the owner: an iPad/desktop version for exploring from home): on a wide screen held sideways the map fills the
+   left and the list is a column on the right, both on screen at once. The page itself still scrolls (only the map is fixed), so every
+   bit of scrolling code works as on the phone. html.wide is set by exploreLayout; :has(#mapWrap.show) keeps the welcome screen centred
+   until there's a map. */
+html.wide{--col:clamp(400px,36vw,520px)}
+html.wide:has(#mapWrap.show) main,html.wide:has(#mapWrap.show) footer{max-width:none;width:var(--col);margin:0 0 0 auto;box-sizing:border-box}
+html.wide #mapWrap.show{position:fixed;top:0;left:0;bottom:0;right:var(--col);z-index:5;display:flex;flex-direction:column;border:0;border-right:1px solid var(--rule)}
+html.wide #map{flex:1;height:auto;min-height:0}
+html.wide #mapToggle{display:none}
+html.wide .legend{background:var(--ground);padding-bottom:calc(env(safe-area-inset-bottom) + 82px)}   /* the row under the map, clear of the dock */
+html.wide:has(#mapWrap.show) :is(.dock,.here-pop,.look,#status){left:calc((100% - var(--col)) / 2)}   /* over the middle of the map */
+html.wide:has(#mapWrap.show) .dock{width:min(440px,calc(100% - var(--col) - 24px))}
+html.wide .upd-pop{top:auto;bottom:calc(env(safe-area-inset-bottom) + 150px)}
+html.wide:has(#mapWrap.show) .sheet-body{margin:0 0 0 auto;width:var(--col);max-width:none;box-sizing:border-box;max-height:94vh;max-height:94dvh}   /* sheets over the list column; the map stays in view */
+html.wide #listWrap article.hl{box-shadow:0 0 0 2px var(--brass)}
+.pin-hl>.pin,.pin-hl>.fpin{transform:scale(1.3);transition:transform .15s}
+#areaSearch{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:520;display:inline-flex;align-items:center;gap:6px;
+  height:38px;padding:0 16px;border-radius:999px;background:var(--raise);color:var(--brass);font-size:14px;font-weight:600;box-shadow:var(--shadow);border:1px solid var(--rule)}
+#areaSearch[hidden]{display:none}
 footer a{color:var(--muted)}
 .ver{display:block;margin-top:10px;font-size:11px;opacity:.7}
 .spin{display:inline-block;width:11px;height:11px;border:1.5px solid var(--brass);border-top-color:transparent;border-radius:50%;margin-right:6px;vertical-align:-1px}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.53.2">
+<link rel="stylesheet" href="styles.css?v=3.54.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -833,6 +852,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div id="map"></div>
     <div class="upd-pop spot-pop" id="spotPop" role="status" hidden><span>Found out what it is?</span><button type="button" id="spotPaste">Add it to my map</button><button type="button" id="spotClose" aria-label="Not now" title="Not now">×</button></div>
     <div class="upd-pop" id="updPop" role="status" hidden><span>Wander <b></b> is ready</span><button type="button" id="updReload">Reload</button><button type="button" id="updClose" aria-label="Not now" title="Not now">×</button></div>
+    <button type="button" id="areaSearch" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Search this area</button>
     <div class="mapbtns">
       <button id="recenterBtn">Recenter</button>
       <button type="button" id="layerBtn" aria-label="Map style" title="Map style" aria-expanded="false" aria-controls="layerMenu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg></button>
@@ -1062,7 +1082,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.53.2"></script>
+<script src="common.js?v=3.54.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2842,7 +2862,8 @@ function initMap(){
   M.map.on('dragstart', stopFollow);
   M.map.on('popupopen', e=>{ const b = e.popup.getElement() && e.popup.getElement().querySelector('[data-goto]'); if(b) b.onclick = ()=>{ M.map.closePopup(); scrollToCard(b.dataset.goto); }; });
   M.map.on('contextmenu', e => { if(!mapGestures.busy()) dropPin(e.latlng); });
-  mapGestures.wire();   // a long press on a phone (Leaflet turns it into contextmenu on iPhone too), or a right-click
+  mapGestures.wire();
+  exploreLayout.wire();   // a long press on a phone (Leaflet turns it into contextmenu on iPhone too), or a right-click
 }
 /* 3.53.0 (the owner: "the same gestures as Google Maps"): with one finger, a double tap zooms in a step around the tap, and a double
    tap held and dragged zooms smoothly, down in and up out (about one step per 170 px since 3.53.1), snapping to a whole step on release, as a pinch
@@ -2896,6 +2917,49 @@ const mapGestures = (() => {
     busy: () => !!g || Date.now() < quietTill,
     wire(){ M.map.on('dblclick', e => { if(Date.now() < quietTill) return;   // a mouse double-click (touch ones are handled above)
       M.map.setZoomAround(e.containerPoint, M.map.getZoom() + (e.originalEvent && e.originalEvent.shiftKey ? -1 : 1)); }); }
+  };
+})();
+/* 3.54.0 Explore layout (the owner's request: a version for an iPad or a computer, for exploring from home; same settings and data).
+   Wide and held sideways (1000 px or more, landscape): the map on the left, the list in a column on the right (the CSS above).
+   For exploring: "Search this area" on the map once you've moved it away from the searched spot (as Google Maps does), searching
+   there like a dropped pin's Look around here (recorded in Places); a card under the pointer lifts its pin, a pin under the pointer
+   outlines its card; a card's Map button no longer scrolls the list away. A phone, or an iPad held upright, keeps the phone layout. */
+const exploreLayout = (() => {
+  const mq = matchMedia('(min-width: 1000px) and (orientation: landscape)');
+  let wired = false, hlPin = null, hlCard = null;
+  const apply = () => {
+    const on = mq.matches; document.documentElement.classList.toggle('wide', on);
+    const w = $('#mapWrap');
+    if(on && w.classList.contains('collapsed')) w.classList.remove('collapsed');   // the map always shows here (not saved)
+    else if(!on && store.get('mapHidden', false) && !w.classList.contains('collapsed') && M.map){ w.classList.add('collapsed'); $('#mapToggle').textContent = 'Show map'; }
+    if(M.map) setTimeout(() => { M.map.invalidateSize(); check(); }, 60);
+  };
+  const check = () => {
+    const b = $('#areaSearch'); if(!b) return;
+    let show = false;
+    if(mq.matches && M.map && state.pos){ const c = M.map.getCenter(); show = M.map.getZoom() >= 11 && hav({lat: c.lat, lon: c.lng}, state.pos) > Math.max(state.radius * .5, 250); }
+    b.hidden = !show;
+  };
+  const pinOf = key => { const p = key && M.pins.get(key); return p && p.getElement ? p.getElement() : null; };
+  const lift = key => { if(hlPin){ hlPin.classList.remove('pin-hl'); hlPin = null; } const el = pinOf(key); if(el){ el.classList.add('pin-hl'); hlPin = el; } };
+  const outline = key => { if(hlCard){ hlCard.classList.remove('hl'); hlCard = null; }
+    const el = key && document.querySelector(`#listWrap article[data-key="${CSS.escape(key)}"]`); if(el){ el.classList.add('hl'); hlCard = el; } };
+  mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply);
+  apply();
+  return {
+    get wide(){ return mq.matches; },
+    wire(){
+      if(wired) return; wired = true; apply();
+      M.map.on('moveend zoomend', check);
+      $('#areaSearch').onclick = () => { const c = M.map.getCenter(); $('#areaSearch').hidden = true;
+        state.libPending = {kind: 'searched', text: 'Map area'}; setManual(c.lat, c.lng); };
+      $('#listWrap').addEventListener('mouseover', e => { if(!mq.matches) return; const a = e.target.closest('article[data-key]'); lift(a && a.dataset.key); });
+      $('#listWrap').addEventListener('mouseleave', () => lift(null));
+      M.map.getContainer().addEventListener('mouseover', e => { if(!mq.matches) return; const pin = e.target.closest('.leaflet-marker-icon');
+        let key = null; if(pin) for(const [k, p] of M.pins) if(p.getElement && p.getElement() === pin){ key = k; break; }
+        outline(key); });
+    },
+    check
   };
 })();
 /* Long-press the map: a pin drops there with a "Look around here" button, which searches that spot like the Go box does */
@@ -3146,7 +3210,7 @@ function showOnMap(it){
   if(!M.map || it.lat==null) return;
   if($('#mapWrap').classList.contains('collapsed')) toggleMap();
   M.follow=false; $('#recenterBtn').style.display='inline-flex';
-  window.scrollTo({top:0, behavior:'smooth'});
+  if(!exploreLayout.wide) window.scrollTo({top:0, behavior:'smooth'});   // 3.54.0: the explore layout's map is always in view
   const far = String(it.key || '').startsWith('far:');
   M.programmatic = true; M.map.setView([it.lat, it.lon], far ? 13 : Math.max(M.map.getZoom(), 17)); M.programmatic = false;
   const p = M.pins.get(it.key) || (far && M.far && M.far.get(it.key));
