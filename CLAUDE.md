@@ -11,7 +11,7 @@ Wander shows the history and nature around your GPS position, as you walk. It's 
   - `place.html`: `<script src="common.js?v=x.y.z">` and `<link href="styles.css?v=x.y.z">`
   - `sw.js`: `const APP = 'wander-app-vx.y.z'` (a new cache name makes phones fetch the update)
   
-  Quick way: `sed -i 's/OLD/NEW/' index.html place.html common.js sw.js`.
+  Quick way (touches only those four spots, not the version notes in code comments, which a plain `s/OLD/NEW/` used to rewrite): `sed -i -E 's/(\?v=|WANDER_VERSION = .|wander-app-v)OLD/\1NEW/g' index.html place.html common.js sw.js` (dots in OLD as `\.`).
 - **Credit every new data source** in the footer in `index.html`. Nature-only credits go in the `.nat-only` span.
 - **Use as many quality sources as possible**, as long as they don't hurt speed. Merge sources rather than replacing them: the same place or species from two sources becomes one entry.
 - **Write for the owner in plain language,** and test before pushing (see Testing).
