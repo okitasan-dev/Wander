@@ -213,7 +213,7 @@ const VOC = {
   history: {
     kinds: {bldg: ['Buildings & streets', '#8B6B45'], relig: ['Religious sites', '#8944AB'], monu: ['Monuments & markers', '#00829B'], anc: ['Ancient & archaeological', '#C93400'],
       grave: ['Cemeteries & graves', '#3634A3'], ruin: ['Ruins & lost places', '#D70015'], art: ['Public art & oddities', '#D30F45'], museum: ['Museums', '#0064E0'], other: ['Other', '#8E8E93']},
-    themes: {film: 'Film & TV', ghost: 'Ghosts & folklore', food: 'Old shops & food firsts', people: 'Notable people', arch: 'Architecture', indig: 'Indigenous',
+    themes: {film: 'Film & TV', ghost: 'Ghosts & folklore', food: 'Old shops & local food', people: 'Notable people', arch: 'Architecture', indig: 'Indigenous',
       war: 'War & conflict', crime: 'Disasters & crime', road: 'Old roads & pilgrimage', industry: 'Industry & transport', lost: 'Lost places'}
   },
   nature: {
@@ -242,7 +242,8 @@ const DATA = {
       {n: 'Paramount Pictures Bronson Gate', k: 'bldg', th: ['film', 'arch'], x: 340, y: 254, d: '1.1 mi', src: 'osm'},
       {n: 'Pink\'s Hot Dogs', k: 'bldg', th: ['food'], x: 52, y: 252, d: '1.2 mi', src: 'osm', photo: 1, since: 'Since 1939', why: 'Began as a pushcart; the same family runs it', how: 'Wikipedia', note: 'Not counted: “LA\'s most famous hot dog”, which is praise, not history'},
       {n: 'Kaweenga village (Tongva)', k: 'anc', th: ['indig'], x: 380, y: 72, d: '2.5 mi', src: 'ai', line: 'Shown at the area level, as sensitive sites are.'},
-      {n: 'Hollywood Sign', k: 'monu', th: ['film'], x: 330, y: 28, d: '2.1 mi', src: 'wiki', photo: 1}
+      {n: 'Hollywood Sign', k: 'monu', th: ['film'], x: 330, y: 28, d: '2.1 mi', src: 'wiki', photo: 1},
+      {n: 'Guelaguetza', k: 'bldg', th: ['food'], x: 378, y: 288, d: '3.9 mi', src: 'ai', since: 'Known for Oaxacan food', why: 'A standard place to try Oaxacan cooking in LA (moles, tlayudas), named in the James Beard Foundation\'s America\'s Classics, 2015. Here for that, not for age: it opened in 1994', how: 'AI guide · James Beard Foundation · LA Times'}
     ],
     tours: [
       {n: 'Hollywood Boulevard landmarks', th: ['film', 'arch'], by: 'A city heritage walk (self-guided PDF)', len: '1.4 mi', time: '1 h 10', stops: [7, 6, 2, 0, 1, 5, 4],
@@ -397,18 +398,20 @@ function explain(){
   <ul><li><b>Theme chips over the list</b> are a lens: tap one or several (any of them counts). Only themes something here has are shown, with counts.</li>
   <li><b>Filter</b> replaces Types and Sources: kinds, sources, and Show only (not seen yet, with a photo, still standing, found by my AI guides). A red dot while anything is off.</li>
   <li><b>A tour</b> draws its route with numbered stops and fades the other pins; Walk this tour opens Google Maps (split into legs past 9 stops).</li></ul>
-  <h3>Old shops & food firsts</h3>
+  <h3>Old shops & local food</h3>
   <p>Only places with history behind them, never praise. A place counts when a source shows one of these:</p>
   <ul><li><b>Long-lived:</b> about 100 years or more in business, or the oldest of its kind in the town, or many generations of one family (a 10th-generation tea shop counts even as a modern café today).</li>
   <li><b>A first:</b> where a dish or product was first made or served (the first shoyu ramen, where the French dip began), or the first shop of its kind.</li>
-  <li><b>On an official list:</b> legacy-business registries (San Francisco, Los Angeles), Italy's <i>botteghe storiche</i>, Madrid's and Barcelona's protected historic shops, Royal Warrants, the Hénokiens (families in business 200+ years), Japan's 老舗 and 百年企業 lists.</li></ul>
+  <li><b>On an official list:</b> legacy-business registries (San Francisco, Los Angeles), Italy's <i>botteghe storiche</i>, Madrid's and Barcelona's protected historic shops, Royal Warrants, the Hénokiens (families in business 200+ years), Japan's 老舗 and 百年企業 lists.</li>
+  <li><b>Known for the region's own food:</b> a place widely named as <i>the</i> one to try a regional dish or cuisine, even with no long history (Hiroshima okonomiyaki, Sanuki udon in Kagawa, Neapolitan pizza in Naples, Oaxacan cooking in LA). It needs more than one review site saying so: local food writers, regional guidebooks, a food award with a jury (James Beard's America's Classics, the Michelin guide's Bib Gourmand), a regional food association, or the dish's own preservation society. One site's top-ten list doesn't count.</li></ul>
+  <p><b>Every card says why it's here,</b> in one line under the name: how old, what it was first for, which list it's on, or which dish it's known for and who says so (as Guelaguetza does in the History list).</p>
   <p>Shops count as much as food: a candy maker, a knife smith (Aritsugu in Kyoto, since 1560), a sake brewery, a pharmacy, a bookshop, an old tea or wagashi shop. A vanished one (Asakusa's Rairaiken, 1910, often called Tokyo's first ramen shop) is also a Lost place.</p>
   <p><b>Left out:</b> “world's best”, “famous”, “must-try”, rankings, viral spots and chain branches (the original first shop still counts). A 元祖 or “original” on a sign is marketing unless a source backs it. When two places both claim a first, both show it, each with its source, as Sources disagree does now.</p>
   <p style="font-size:13px;color:var(--muted)">On the card: <b style="color:#A05A00">Since 1919</b>, what makes it notable, and where that comes from. The AI prompts would ask for founding year, generations, what it was first for and what to see today (the old sign, the counter, the noren). From the data: Wikidata's founding dates for shops and restaurants, OpenStreetMap's <i>start_date</i>, and Japanese Wikipedia's 創業 years.</p>
   <h3>Decided</h3>
   <ol><li class="q"><b>Fade or hide</b> outside a theme: your choice in Settings (try it at the top). Fade by default?</li>
   <li class="q"><b>Day trips</b> replace Excursions in both modes.</li>
-  <li class="q"><b>Food</b> is in, as Old shops & food firsts, by the rules above.</li></ol>`;
+  <li class="q"><b>Food</b> is in, as Old shops & local food, by the rules above, including places known for the region's own food, each saying why.</li></ol>`;
 }
 /* ---------- taps ---------- */
 document.addEventListener('click', e => {
