@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.62.0';
+const WANDER_VERSION = '3.63.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -510,6 +510,7 @@ function normalizeGuide(g){
   const area = {name: str(ar.name, 120), lat: num(ar.lat, -90, 90), lon: num(ar.lon, -180, 180), ...body(ar),
     oldMaps: arr(ar.oldMaps, 8, m => { const u = url(m && m.url), title = str(m && m.title, 140); return u && title ? {title, year: str(m.year, 20), url: u} : null; }),   // 3.40.0
     ground: ground(ar.ground),
+    checked: arr(ar.checked, 20, c => { const lat = num(c && c.lat, -90, 90), lon = num(c && c.lon, -180, 180); return lat != null && lon != null && typeof c.swim === 'boolean' ? {name: str(c.name, 120), lat, lon, swim: c.swim, why: str(c.why, 200)} : null; }),   // 3.63.0: the app's possible pools, as an AI guide checked them
     species: arr(ar.species, 16, x => { const name = str(x && x.name, 80), sci = str(x && (x.scientific || x.sci), 100);
       return name || sci ? {name: name || sci, sci, note: str(x.note, 220), months: str(x.months, 60)} : null; })};
   if(!places.length && !area.summary && !tours.length) throw new Error('The guide has no places');
@@ -687,6 +688,7 @@ function mergeEntry(a, b){
     sources: unionBy([...(b.sources||[]), ...(a.sources||[])], s => s.url, 12),
     terms: unionBy([...(b.terms||[]), ...(a.terms||[])], t => t.text.toLowerCase(), 10),
     ...(a.ground || b.ground ? {ground: mergeGround(a.ground, b.ground)} : {}),
+    ...(a.checked || b.checked ? {checked: unionBy([...(b.checked||[]), ...(a.checked||[])], c => c.lat.toFixed(3) + ',' + c.lon.toFixed(3), 30)} : {}),
     ...('developed' in a || 'developed' in b ? {developed: b.developed ?? a.developed ?? null,
       ...Object.fromEntries(['temperature', 'access', 'land', 'season', 'species', 'rules', 'safety'].map(k => [k, b[k] || a[k] || '']))} : {}),
     ...(a.species || b.species ? {species: unionBy([...(b.species||[]), ...(a.species||[])], x => (x.sci || x.name).toLowerCase(), 16)} : {})};

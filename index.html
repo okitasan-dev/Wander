@@ -196,6 +196,9 @@ svg{flex:none}
 .tour-btns .btn.pri{background:var(--brass);color:#fff;border-color:var(--brass)}
 .tpin{width:30px;height:30px;border-radius:50%;background:var(--brass);color:#fff;font:700 13px/26px var(--sans);text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative}
 #map.touring .leaflet-marker-icon:not(.tstop){opacity:.35}
+.fpin.maybe{border-style:dashed!important;opacity:.8;background:color-mix(in srgb,#0E9C9C 55%,#fff)!important}
+.card.far.maybe .fi{outline:2px dashed #0E9C9C;outline-offset:1px;opacity:.85}
+.tag.maybe{border:1px dashed currentColor;background:none!important;color:#0E9C9C}
 .card .why{grid-column:1/-1;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink)}
 .card .why b{font-weight:600;color:#A05A00;margin-right:6px}
 @media (prefers-color-scheme:dark){.card .why b{color:#FFB340}}
@@ -900,7 +903,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.62.0">
+<link rel="stylesheet" href="styles.css?v=3.63.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1188,7 +1191,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.62.0"></script>
+<script src="common.js?v=3.63.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2181,6 +2184,41 @@ async function loadFarSwim(lat, lon, R){
     y.facts = [y.water && !y.name.includes(y.water) ? y.water : '', fall ? (fall === true ? 'Waterfall nearby' : `Near ${fall}`) : '', ...y.facts].filter(Boolean);
     return y; }));
 }
+/* 3.63.0 swimming holes, step 2: likely pools the app guesses from the map, for an AI guide to check. A waterfall on a creek or
+   river (a plunge pool below it), scored by water all year (not tagged intermittent), a river rather than a creek, a trail within
+   250 m and public land (a protected area, national park or reserve around it); the best 12 within 40 km. Shown as Possible,
+   dashed, after the known swimming holes; one within 400 m of a known spot, or that an AI guide checked and found unswimmable, steps aside. */
+async function loadSwimMaybe(lat, lon, R){
+  const A = `(around:${Math.min(R, 40000)},${lat},${lon})`;
+  const q = `[out:json][timeout:40];node${A}[waterway=waterfall]["access"!~"^(private|no)$"]->.f;`
+    + `foreach.f->.w(.w out;way(around.w:60)[waterway~"^(river|stream)$"];out tags 1;way(around.w:250)[highway~"^(path|footway|track|bridleway)$"];out tags 1;`
+    + `.w is_in->.a;(area.a[boundary~"^(protected_area|national_park)$"];area.a[leisure=nature_reserve];);out tags 1;);`;
+  let els = null;
+  for(const base of OVERPASS){ try{ els = (await fetchJSON(base + '?data=' + encodeURIComponent(q), 45000)).elements || []; break; }catch(e){} }
+  if(!els) return [];
+  const out = []; let cur = null;
+  for(const e of els){ const t = e.tags || {};
+    if(e.type === 'node' && t.waterway === 'waterfall'){ cur = {e, t, stream: null, trail: false, land: ''}; out.push(cur); continue; }
+    if(!cur) continue;
+    if(e.type === 'way' && /^(river|stream)$/.test(t.waterway || '')){ if(!cur.stream) cur.stream = t; }
+    else if(e.type === 'way' && t.highway) cur.trail = true;
+    else if(e.type === 'area') cur.land = cur.land || t.name || 'Public land';
+  }
+  return out.filter(c => c.stream && c.e.lat != null).map(c => {
+    const s = c.stream, dry = s.intermittent === 'yes' || s.seasonal === 'yes', river = s.waterway === 'river', creek = s.name || '';
+    const score = 2 + (dry ? -1 : 1) + (river ? 1 : 0) + (c.trail ? 1 : 0) + (c.land ? 1 : 0), h = parseFloat(c.t.height);
+    const fall = c.t['name:' + state.userLang] || c.t.name || '';
+    return {key: `far:maybe:node/${c.e.id}`, topic: 'swim', possible: true, score, lat: c.e.lat, lon: c.e.lon, src: 'OpenStreetMap', water: creek, developed: null,
+      name: fall ? `Pool below ${fall}` : creek ? `Possible pool on ${creek}` : 'Possible pool below a waterfall', url: `https://www.openstreetmap.org/node/${c.e.id}`,
+      facts: [h > 0 && h < 200 ? `Waterfall ${Math.round(h)} m` : 'Waterfall', creek && !fall.includes(creek) ? creek : '', dry ? 'May dry up' : 'Water all year (by the map)', c.trail ? 'Trail nearby' : 'No trail mapped', c.land].filter(Boolean)};
+  }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score || hav({lat, lon}, a) - hav({lat, lon}, b)).slice(0, 12);
+}
+// a possible pool steps aside near a known swimming hole, or where an AI guide found no swimming
+function maybeCovered(it){
+  for(const x of state.far.values()) if(x.topic === 'swim' && !x.possible && hav(x, it) < 400) return true;
+  for(const g of loadGuides()) if(g.topic === 'swimming') for(const c of (g.area && g.area.checked) || []) if(c.swim === false && hav(c, it) < 300) return true;
+  return false;
+}
 /* Today's flow at the nearest USGS stream gauge on the same creek or river (US), against the usual flow for this day of the year
    (the gauge's long-term daily median). Only a gauge whose stream name is the spot's water is used: the wrong creek's flow
    would mislead. One request for the gauges of the area; the medians for the gauges in use, in one more. */
@@ -2263,10 +2301,10 @@ async function loadFar(lat, lon, live = () => true){
   const R = state.farRadius, at = state.farAt;
   if(at && at.r === R && hav(at, {lat, lon}) < R * .2) return;   // still near where they were looked up
   state.farAt = {lat, lon, r: R};
-  const [sp, fi, fish, sw, gg] = await Promise.allSettled([loadFarSprings(lat, lon, R), loadFarFishing(lat, lon, R), loadFarFish(lat, lon, R), loadFarSwim(lat, lon, R), loadSwimGauges(lat, lon, R)]);
+  const [sp, fi, fish, sw, gg, mb] = await Promise.allSettled([loadFarSprings(lat, lon, R), loadFarFishing(lat, lon, R), loadFarFish(lat, lon, R), loadFarSwim(lat, lon, R), loadSwimGauges(lat, lon, R), loadSwimMaybe(lat, lon, R)]);
   if(!live() || state.mode !== 'nature'){ state.farAt = null; return; }
   for(const k of [...state.far.keys()]){ const x = state.far.get(k); if(x.topic !== 'trip' && (!x.ai || x.src !== 'AI guide')) state.far.delete(k); }
-  for(const r of [sp, fi, sw]) if(r.status === 'fulfilled') r.value.forEach(x => state.far.set(x.key, x));
+  for(const r of [sp, fi, sw, mb]) if(r.status === 'fulfilled') r.value.forEach(x => state.far.set(x.key, x));
   state.farFish = fish.status === 'fulfilled' ? fish.value : null;
   state.swimGauges = gg.status === 'fulfilled' ? gg.value : null;
   render();
@@ -2322,6 +2360,7 @@ async function loadTrips(lat, lon, live = () => true){
   }
   applyFarGuides(loadGuides());   // the guide's day trips join the live ones
   render();
+  loadWdThemes([...state.far.values()].filter(x => x.topic === 'trip' && x.qid)).then(n => { if(n && live() && state.mode === mode) render(); }).catch(() => {});   // filmed there, someone notable buried there
 }
 // iNaturalist asks apps to go gently: at most three requests at a time, a little apart
 const inatQ = {running: 0, waiting: []};
@@ -2914,6 +2953,20 @@ async function loadFacts(){
   await Promise.all(chunks.map(factsFor));
   render();
   if(state.mode === 'history' && showOrig()) loadOrigNames(items.filter(it => !it.chain)).then(n => { if(n) render(); }).catch(() => {});
+  loadWdThemes(items.filter(it => !it.chain)).then(n => { if(n) render(); }).catch(() => {});
+}
+/* 3.63.0: what Wikidata knows a place is about, for the theme chips without an AI guide: filmed here (anything whose filming
+   location, P915, is this place) → Film & TV; someone notable buried here (P119) → Notable people. One small query per 80 cards. */
+async function loadWdThemes(items){
+  const need = items.filter(it => it.qid && !it._wdThAsked); if(!need.length) return 0;
+  need.forEach(it => { it._wdThAsked = true; }); let found = 0;
+  for(let i = 0; i < need.length; i += 80){ const part = need.slice(i, i + 80), by = new Map();
+    part.forEach(it => { if(!by.has(it.qid)) by.set(it.qid, []); by.get(it.qid).push(it); });
+    const rows = await sparql(`SELECT ?item ?k (COUNT(DISTINCT ?x) AS ?n) WHERE { VALUES ?item { ${[...by.keys()].map(q => 'wd:' + q).join(' ')} }
+      { ?x wdt:P915 ?item. BIND("f" AS ?k) } UNION { ?x wdt:P119 ?item. BIND("b" AS ?k) } } GROUP BY ?item ?k`);
+    for(const r of rows){ const n = +r.n.value, k = r.k.value; if(!n || !/^[fb]$/.test(k)) continue;
+      for(const it of by.get(r.item.value.split('/').pop()) || []){ it.wdTh = {...(it.wdTh || {}), [k]: n}; found++; } } }
+  return found;
 }
 /* ---------- Original names on the map (History): a place's Indigenous or older name, as a small label beside its pin ----------
    From the AI guide's indigenousName, else Wikidata's native-language and official names (P1705, P1448) in an Indigenous or older
@@ -3013,7 +3066,7 @@ async function refresh(force){
     mergeVoyage(voy); matchPhotos();
     if(added && state.loads>1 && navigator.vibrate) navigator.vibrate(40);
     loadTrips(lat, lon, live);   // Day trips: worth the drive (both modes)
-    if(nat){ loadFar(lat, lon, live); await land; } else loadFacts();
+    if(nat){ loadFar(lat, lon, live); loadWdThemes([...state.items.values()].filter(it => !it.chain)).then(n => { if(n && live()) render(); }).catch(() => {}); await land; } else loadFacts();
   }catch(e){
     if(!live()) return;
     setStatus('Could not load: '+esc(e.message)+' — check your connection and tap ↻');
@@ -3099,7 +3152,7 @@ const kindOf = catOf;
 const FAR_THEME = {spring: 'soaking', fish: 'fishing', swim: 'swimming'};
 function themesOf(it){
   const mode = state.mode === 'nature' ? 'nature' : 'history', far = String(it.key || '').startsWith('far:');
-  const sig = [mode, (it.facts || []).length, it.ai ? (it.ai.themes || []).join() + it.ai.kind + (it.ai.folklore ? '!' : '') + (it.ai.lost ? 'L' : '') + ((it.ai.people || []).length ? 'P' : '') : '', it.src || '', Object.keys(it.versions || {}).length, it.tags ? 1 : 0].join('|');
+  const sig = [mode, (it.facts || []).length, it.ai ? (it.ai.themes || []).join() + it.ai.kind + (it.ai.folklore ? '!' : '') + (it.ai.lost ? 'L' : '') + ((it.ai.people || []).length ? 'P' : '') + (it.ai.films || []).length + '/' + (it.ai.graves || []).length : '', it.src || '', Object.keys(it.versions || {}).length, it.tags ? 1 : 0, it.wdTh ? JSON.stringify(it.wdTh) : ''].join('|');
   if(it._thSig === sig) return it._th;
   const fm = far && it.topic !== 'trip' ? 'nature' : mode;   // a day trip has its mode's themes; hot springs, fishing and swimming holes Nature's
   const C = CATS[fm], set = new Set(), ai = it.ai || {};
@@ -3109,6 +3162,9 @@ function themesOf(it){
   const [strong, weak] = catText(it);
   for(const t of themesFromText(fm, strong + (ai.summary ? ' | ' + ai.summary : '') + (it.summary ? ' | ' + it.summary : ''), weak)) set.add(t);
   if(it.src === 'eBird') set.add('birding');
+  const wt = it.wdTh || {};   // 3.63.0: Wikidata's filming locations and burials, and a focused guide's films and graves
+  if((wt.f || (ai.films || []).length) && C.themes.film) set.add('film');
+  if((wt.b || (ai.graves || []).length) && C.themes.people) set.add('people');
   const th = Object.keys(C.themes).filter(t => set.has(t));   // in the list's order
   it._th = th; it._thSig = sig; return th;
 }
@@ -3933,7 +3989,7 @@ function lookApply(force){
 /* Guide entries attach to the places Wander already shows (by Wikidata ID) and add the ones it was missing. */
 // Hot-springs and fishing guides: each place joins a live one it matches (adding the guide's details), or stands on its own
 function applyFarGuides(guides){
-  for(const [k, it] of [...state.far]){ if(it.src === 'AI guide') state.far.delete(k); else delete it.ai; }
+  for(const [k, it] of [...state.far]){ if(it.src === 'AI guide') state.far.delete(k); else { delete it.ai; if(it._guess) it.possible = true; } }
   for(const g of guides){
     if(!g.topic) continue;
     if(g.topic === 'trips' ? (g.mode || 'history') !== state.mode : state.mode !== 'nature') continue;   // day-trip guides belong to their mode; the rest to Nature
@@ -3941,8 +3997,9 @@ function applyFarGuides(guides){
     (g.places || []).forEach((p0, i) => {
       if(p0.lat == null || p0.lon == null) return;
       if(topic === 'swim' && !p0.water && NOT_SWIM.test(`${p0.name} ${p0.kind || ''}`)) return;   // a lake or a beach the AI slipped in: swimming holes are running water
-      const p = voiced(p0), live = [...state.far.values()].find(x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5)));
-      if(live){ live.ai = p; if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
+      const p = voiced(p0), same = x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5));
+      const far = [...state.far.values()], live = far.find(x => !x.possible && same(x)) || far.find(x => x.possible && hav(x, p) < 400 && same(x));
+      if(live){ live.ai = p; if(live.possible){ live.possible = false; live._guess = true; }   /* a guess the guide confirmed is a swimming hole now */ if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
       const key = `far:guide:${g.id}:${i}`;
       state.far.set(key, {key, topic, name: p.name, lat: p.lat, lon: p.lon, src: 'AI guide', developed: p.developed, ai: p, facts: p.kind ? [p.kind] : [], ...(p.id ? {qid: p.id} : {})});
     });
@@ -4166,7 +4223,7 @@ const FAR_HINTS = {
 function farPrompt(topic, deep, radius){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, sp = topic === 'springs', sw = topic === 'swimming', mi = Math.round(radius / 1609.344);
   const locals = state.langs.filter(l => l !== ul).map(l => `${langName(l)} (${l})`), hint = (FAR_HINTS[topic] || {})[state.cc];
-  const known = farRows().filter(r => r.it.topic === (FAR_TOPIC[topic] || 'fish') && r.it.src !== 'AI guide').slice(0, 40)
+  const known = farRows().filter(r => r.it.topic === (FAR_TOPIC[topic] || 'fish') && r.it.src !== 'AI guide' && !r.it.possible).slice(0, 40)
     .map(r => `${r.it.qid || '-'} | ${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)}${r.it.developed === true ? ' | developed' : ''}${r.it.tempF != null ? ` | ${r.it.tempF}°F` : ''}${sw && swimWater(r.it) ? ` | on ${swimWater(r.it)}` : ''}`);
   if(sw) return swimPrompt(deep, radius, mi, locals, hint, known);
   const fish = !sp && state.farFish && state.farFish.list.length ? `\nFish recorded in the area on iNaturalist: ${state.farFish.list.slice(0, 12).map(x => x.sci).join(', ')}.` : '';
@@ -4309,7 +4366,8 @@ Put every tour in part 1; the places continue in later parts. Notes: plain text 
 // 3.57.0 swimming holes: only running water, a specific pool or a short stretch, never a lake or a whole river
 function swimPrompt(deep, radius, mi, locals, hint, known){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang;
-  const schema = `{"wander":1,"mode":"nature","topic":"swimming","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"water":"…","lat":0,"lon":0,"to":{"lat":0,"lon":0,"note":"…"},"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…","pool":"…","access":"…","land":"…","season":"…","flow":"…","rules":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
+  const maybe = farRows().filter(r => r.it.possible).slice(0, 12).map(r => `${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)} | ${(r.it.facts || []).join(', ')}`);   // 3.63.0: the app's guesses, to check
+  const schema = `{"wander":1,"mode":"nature","topic":"swimming","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}],"checked":[{"name":"…","lat":0,"lon":0,"swim":false,"why":"…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"water":"…","lat":0,"lon":0,"to":{"lat":0,"lon":0,"note":"…"},"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"notChecked":"…","pool":"…","access":"…","land":"…","season":"…","flow":"…","rules":"…","safety":"…","summary":"…","keyPoints":["…"],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   return `I'm at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the swimming holes within about ${mi} miles (${Math.round(radius / 1000)} km) of me, and give them to me as data I can load into my map. Include the well-known ones and, above all, the little-known ones.
 
 WHAT COUNTS
@@ -4325,7 +4383,7 @@ RESEARCH
 
 WHAT I ALREADY HAVE (id | name | lat, lon | notes) — enrich and correct these, and add the ones missing:
 ${known.join('\n') || '(none yet)'}
-${guideKnown('nature', 'swimming', radius * 1.15)}
+${maybe.length ? `POSSIBLE POOLS — my map's guesses (waterfalls on creeks, where plunge pools form), not known swimming spots (name | lat, lon | why). Check each: if people do swim there, add it as a place (with what you found, at the pool's position); if not, or it can't be reached or isn't allowed, add it to the area's "checked" with swim false and why. Don't count a guess as confirmed without a source.\n${maybe.join('\n')}\n` : ''}${guideKnown('nature', 'swimming', radius * 1.15)}
 REPLY
 ${replyRules(schema, ul)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's creeks and rivers and where people swim, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as "Plunge pool", "Swimming hole", "River bend", "Potholes", "Slickrock pool" or "Creek stretch". ${typeNote('nature')} water is the creek or river's name as maps give it (for example "Deep Creek"); located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can. view is the trailhead or parking spot to start from, with coordinates and a short note. to is the other end of a stretch (leave it out for a single pool), with a short note such as "the footbridge". notChecked says what has not been confirmed recently (for example "pool may have filled with sand after the 2023 floods") and what comes only from old reports. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
@@ -4555,7 +4613,7 @@ function cardHTML(it, opts={}){
     <div>
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}
-      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.gone && it._gone!=null?`<span class="src">gone ${esc(fmtYear(it._gone))}</span>`:opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
+      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.gone && it._gone!=null?`<span class="src">gone ${esc(fmtYear(it._gone))}</span>`:opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
     </div>
     ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
@@ -4634,7 +4692,7 @@ function areaHTML(it, idx){
 function farRows(){
   if(!state.pos) return [];
   const R = state.farRadius * 1.15;
-  return [...state.far.values()].map(it => ({it, d: hav(state.pos, it), b: bearing(state.pos, it)})).filter(r => r.d <= R).sort((a, b) => a.d - b.d);
+  return [...state.far.values()].filter(it => !it.possible || !maybeCovered(it)).map(it => ({it, d: hav(state.pos, it), b: bearing(state.pos, it)})).filter(r => r.d <= R).sort((a, b) => a.d - b.d);
 }
 // Does it pass the Wild/Developed filter? (the chip counts these, so it matches the list)
 function farFilterOK(r){
@@ -4661,7 +4719,7 @@ function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
   const tag = (dev === true ? '<span class="tag dev">Developed</span>' : dev === false && it.topic === 'spring' ? '<span class="tag">Wild</span>' : '')
     + (it.status === 'closed' ? '<span class="tag closed">Closed</span>' : it.status === 'historic' ? '<span class="tag">Historic site</span>' : '')
-    + (it.topic === 'swim' && highWater(it) ? '<span class="tag high">High water</span>' : '');
+    + (it.topic === 'swim' && highWater(it) ? '<span class="tag high">High water</span>' : '') + (it.possible ? '<span class="tag maybe">Possible</span>' : '');
   const temp = it.tempF != null ? `${it.tempF}°F` : ai.temperature && ai.temperature.length <= 24 ? ai.temperature : '';
   const src = it.src === 'AI guide' ? 'AI guide' : it.src + (it.also && it.also.length ? ', ' + it.also.join(', ') : '') + (it.ai ? ' + AI guide' : '');
   const swim = it.topic === 'swim', to = swim && ai.to;
@@ -4674,7 +4732,7 @@ function farCardHTML(r){
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">${/wikipedia\.org/.test(it.url) ? 'Article' : 'Source'}</a>`;
   actions += askButtons(k);
   const th = trip ? themesOf(it).map(t => `<span class="src">${esc(themeLabel(state.mode, t))}</span>`).join('') : '';
-  return `<article class="card far${trip ? ' trip' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
+  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
     + (trip ? `<p class="tripkind">${esc(kindLabel(state.mode, kind))}${th}</p>` : '')
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
@@ -4702,6 +4760,13 @@ function farHTML(rows){
         out += `<p class="tripgrp">${name}<span>${g.length}</span></p>` + cutG.map(farCardHTML).join(''); }
       return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}${out}` + (more ? `<button type="button" class="farmore" data-farmore="trip">Show all ${shown.length}</button>` : '');
     }
+    if(topic === 'swim' && shown.some(r => r.it.possible)){   // 3.63.0: the app's guesses after the known swimming holes
+      const known = shown.filter(r => !r.it.possible), maybe = shown.filter(r => r.it.possible), mAll = state.farMore.has('maybe'), kCut = state.farMore.has('swim') ? known : known.slice(0, 12), mCut = mAll ? maybe : maybe.slice(0, 4);
+      return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}` + (known.length ? kCut.map(farCardHTML).join('') : `<p class="fishlist">No known swimming holes within ${esc(lbl)} yet.</p>`)
+        + (known.length > kCut.length ? `<button type="button" class="farmore" data-farmore="swim">Show all ${known.length}</button>` : '')
+        + `<p class="tripgrp">Possible pools · the app's guesses<span>${maybe.length}</span></p><p class="fishlist">Waterfalls on creeks, where plunge pools form, scored by water all year, a trail and public land. Not known swimming spots: Guide: Swimming holes asks an AI to check them.</p>`
+        + mCut.map(farCardHTML).join('') + (maybe.length > mCut.length ? `<button type="button" class="farmore" data-farmore="maybe">Show all ${maybe.length}</button>` : '');
+    }
     return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}`
       + (shown.length ? cut.map(farCardHTML).join('') : `<p class="fishlist">${list.length ? 'None match this filter.' : topic === 'trip' && state.tripBusy ? 'Looking…' : `None found within ${esc(lbl)} yet. An AI guide (the sparkles button, Guide: ${topic === 'trip' ? 'Day trips' : title}) can dig up more.`}</p>`)
       + (shown.length > cut.length ? `<button type="button" class="farmore" data-farmore="${topic}">Show all ${shown.length}</button>` : '');
@@ -4725,9 +4790,9 @@ function updateFarPins(rows){
   const keep = new Set();
   rows.forEach(({it}) => {
     keep.add(it.key);
-    const dev = it.developed === true && it.topic === 'spring', seen = !!seenOf(it), sig = it.topic + (dev ? 'd' : '') + (seen ? 's' : '') + (it.topic === 'trip' ? catOf(it) : '');
+    const dev = it.developed === true && it.topic === 'spring', seen = !!seenOf(it), sig = it.topic + (dev ? 'd' : '') + (seen ? 's' : '') + (it.topic === 'trip' ? catOf(it) : '') + (it.possible ? 'm' : '');
     const kc = it.topic === 'trip' ? ' c-' + catOf(it) : '';
-    const icon = () => L.divIcon({className: '', html: `<div class="fpin ${it.topic}${dev ? ' dev' : ''}${kc}">${FAR_ICON[it.topic]}${seen ? SEEN_DOT : ''}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12]});
+    const icon = () => L.divIcon({className: '', html: `<div class="fpin ${it.topic}${dev ? ' dev' : ''}${kc}${it.possible ? ' maybe' : ''}">${FAR_ICON[it.topic]}${seen ? SEEN_DOT : ''}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12]});
     let p = M.far.get(it.key);
     if(!p){ p = L.marker([it.lat, it.lon], {icon: icon(), zIndexOffset: -500}).addTo(M.map); p.bindPopup(() => `<b>${esc(it.name)}</b><br><button data-goto="${esc(it.key)}">Show details</button>`); p.sig = sig; M.far.set(it.key, p); }
     else if(p.sig !== sig){ p.setIcon(icon()); p.sig = sig; }
