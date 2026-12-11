@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.61.0';
+const WANDER_VERSION = '3.62.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -474,6 +474,11 @@ function normalizeGuide(g){
     return {lat, lon, note: str(v.note, 200)}; };
   const topic = ['springs', 'fishing', 'swimming', 'trips'].includes(g.topic) ? g.topic : undefined;   // a hot-springs, fishing or swimming-holes guide (Nature mode), or a day-trips guide (3.60.0, either mode), kept apart from the rest
   const gmode = g.mode === 'nature' || (topic && topic !== 'trips') ? 'nature' : 'history';
+  /* 3.62.0 focused searches (step 5 of the tags redesign): why a place is included, since when, the films shot there, notable
+     graves, a plaque's inscription, its architect and style, and when to go */
+  const focus = p => ({why: str(p.why, 300), since: str(p.since, 40), season: str(p.season, 160), inscription: str(p.inscription, 600), architect: str(p.architect, 120), style: str(p.style, 80),
+    films: arr(p.films, 10, x => { const title = str(x && x.title, 120); return title ? {title, year: str(x.year, 12), scene: str(x.scene, 200), url: url(x.url)} : null; }),
+    graves: arr(p.graves, 20, x => { const name = str(x && x.name, 100); return name ? {name, role: str(x.role, 120), years: str(x.years, 40), where: str(x.where, 160), url: url(x.url)} : null; })});
   const mkPlace = p => {
     if(!p || typeof p !== 'object') return null;
     const name = str(p.name, 120); if(!name) return null;
@@ -485,7 +490,7 @@ function normalizeGuide(g){
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300),
       ...(topic === 'swimming' ? {water: str(p.water, 100), pool: str(p.pool, 300), flow: str(p.flow, 300), to: view(p.to, {lat, lon}) && metres(view(p.to, {lat, lon}), {lat, lon}) <= 3000 ? view(p.to, {lat, lon}) : null} : {})} : {};   // 3.57.0 swimming holes: the creek, the pool, good and bad flows, and a stretch's other end (within 3 km)
     return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), type: kindFromType(gmode, p.type), themes: themesFrom(gmode, p.themes), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
-      view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...body(p), ...extra};
+      view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...focus(p), ...body(p), ...extra};
   };
   const places = arr(g.places, topic ? 80 : 40, mkPlace);
   /* 3.61.0 walking tours (step 4 of the tags redesign): published walks and trails, their stops in order. A stop that isn't
@@ -673,6 +678,8 @@ function mergeEntry(a, b){
     designations: unionBy([...(b.designations||[]), ...(a.designations||[])], d => normText(d.name), 6),
     people: unionBy([...(b.people||[]), ...(a.people||[])], x => normText(x.name), 8),
     photos: unionBy([...(b.photos||[]), ...(a.photos||[])], x => x.url, 4),
+    ...Object.fromEntries(['why', 'since', 'season', 'inscription', 'architect', 'style'].map(k => [k, b[k] || a[k] || ''])),   // 3.62.0
+    films: unionBy([...(b.films||[]), ...(a.films||[])], x => normText(x.title), 10), graves: unionBy([...(b.graves||[]), ...(a.graves||[])], x => normText(x.name), 20),
     ...(a.oldMaps || b.oldMaps ? {oldMaps: unionBy([...(b.oldMaps||[]), ...(a.oldMaps||[])], m => m.url, 8)} : {}),
     keyPoints: unionBy([...(b.keyPoints||[]), ...(a.keyPoints||[])], normText, 40),   // 3.42.1: every distinct point (was 8), as the owner asked
     timeline: byDate(unionBy([...(a.timeline||[]), ...(b.timeline||[])], t => (t.date||'') + '|' + normText(t.text).slice(0, 40), 14)),

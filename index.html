@@ -196,6 +196,10 @@ svg{flex:none}
 .tour-btns .btn.pri{background:var(--brass);color:#fff;border-color:var(--brass)}
 .tpin{width:30px;height:30px;border-radius:50%;background:var(--brass);color:#fff;font:700 13px/26px var(--sans);text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative}
 #map.touring .leaflet-marker-icon:not(.tstop){opacity:.35}
+.card .why{grid-column:1/-1;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink)}
+.card .why b{font-weight:600;color:#A05A00;margin-right:6px}
+@media (prefers-color-scheme:dark){.card .why b{color:#FFB340}}
+.factoids.films span,.factoids.graves span{display:block;font-size:12.5px;color:var(--muted)}
 .lg-tool.tour-on{background:var(--brass);color:#fff;border-color:var(--brass)}
 .legend .lg-tool.tour-on svg{color:#fff}
 /* each source is a chip: tap to hide it from the map and the list */
@@ -896,7 +900,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.61.0">
+<link rel="stylesheet" href="styles.css?v=3.62.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1122,6 +1126,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <label class="nat-opt"><input type="radio" name="gTopic" value="swimming"> Swimming holes</label>
       <label><input type="radio" name="gTopic" value="tours"> Walking tours</label>
       <label><input type="radio" name="gTopic" value="trips"> Day trips</label></div></div>
+    <div class="row" id="gFocusRow"><span class="lbl">Focus</span><select id="gFocus" aria-label="What to look for"></select></div>
     <div class="row" id="gFarRow" hidden><span class="lbl">Area</span><div class="seg">
       <label><input type="radio" name="gFar" value="16093"> 10 mi</label>
       <label><input type="radio" name="gFar" value="40234"> 25 mi</label>
@@ -1183,7 +1188,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.61.0"></script>
+<script src="common.js?v=3.62.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4042,6 +4047,11 @@ function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (ar
   if(g.lost) h += `<p class="see lostp"><b>Lost place${g.built || g.gone ? ` · ${[g.built, g.gone].filter(Boolean).map(esc).join('–')}` : ''}</b>${g.standsNow ? 'Stands there now: ' + esc(g.standsNow) : 'Nothing of it stands today.'}</p>`;
   if(g.conflicts && g.conflicts.length) h += `<div class="see disagree"><b>Sources disagree</b>${g.conflicts.map(c => `<p><span>${esc(c.what)}:</span> ${c.claims.map(x => `${esc(x.value)}${x.source ? ` <small>(${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.source)}</a>` : esc(x.source)})</small>` : ''}`).join(' · ')}</p>`).join('')}</div>`;
   if(g.designations && g.designations.length) h += `<p class="see"><b>Listings</b>${g.designations.map(d => (d.url ? `<a target="_blank" rel="noopener" href="${esc(d.url)}">${esc(d.name)}</a>` : esc(d.name)) + (d.year ? ` (${esc(d.year)})` : '')).join(' · ')}</p>`;
+  // 3.62.0 focused searches: its architecture, when to go, the films shot here, notable graves
+  if(g.architect || g.style) h += `<p class="see"><b>Architecture</b>${esc([g.style, g.architect && 'by ' + g.architect, g.built && !g.lost ? g.built : ''].filter(Boolean).join(' · '))}</p>`;
+  if(g.season && !('developed' in g) && !g.time) h += `<p class="see"><b>When to go</b>${esc(g.season)}</p>`;
+  if(g.films && g.films.length) h += `<h4>Seen on screen</h4><ul class="factoids films">${g.films.map(x => `<li><b>${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.title)}</a>` : esc(x.title)}</b>${x.year ? ` <small>${esc(x.year)}</small>` : ''}${x.scene ? `<span>${esc(x.scene)}</span>` : ''}</li>`).join('')}</ul>`;
+  if(g.graves && g.graves.length) h += `<h4>Graves here</h4><ul class="factoids ppl graves">${g.graves.map(x => `<li><b>${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}</b>${x.role ? ', ' + esc(x.role) : ''}${x.years ? ` <small>${esc(x.years)}</small>` : ''}${x.where ? `<span>${esc(x.where)}</span>` : ''}</li>`).join('')}</ul>`;
   if(g.people && g.people.length) h += `<h4>Who was here</h4><ul class="factoids ppl">${g.people.map(x => `<li><b>${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.name)}</a>` : esc(x.name)}</b>${x.role ? ', ' + esc(x.role) : ''}${x.years ? ` <small>${esc(x.years)}</small>` : ''}</li>`).join('')}</ul>`;
   if(g.photos && g.photos.length) h += `<h4>Match an old photo</h4><ul class="factoids oldph">${g.photos.map(x => `<li><b>${esc(x.year || '')}${x.year && x.title ? ' · ' : ''}${esc(x.title || 'Old photo')}</b>`
     + `${x.note || x.facing ? `<span>${esc([x.note, x.facing ? 'facing ' + x.facing : ''].filter(Boolean).join(', '))}</span>` : ''}`
@@ -4206,6 +4216,70 @@ REPLY
 ${replyRules(schema, ul)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on what the region around me offers for day trips, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${hist ? '"Ghost town", "Mission", "Castle", "Old main street", "Battlefield" or "Railway museum"' : '"Waterfall", "Summit", "Slot canyon", "Wildflower meadow", "Sequoia grove" or "Tide pools"'}. ${typeNote(mode)} why says in one sentence why it is worth the drive; time is how long to allow there (for example "2 hours" or "half a day"); season is the best time to go and when it is closed or unsafe; access is how to get there and in (road, parking, trail, opening hours, fees, permits); located says how precisely the spot is known and from what source; address is the street address or nearest road or trailhead. notChecked says what has not been confirmed recently. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
+/* ---------- Focused searches (3.62.0, step 5 of the redesign in design/tags-mockup.html) ----------
+   A Focus for the AI guide (Around me / Land & life, Walking tours, Day trips): the prompt then looks only for places about one
+   thing, where enthusiasts write about it, gives each the theme, and asks for that theme's own fields (films, graves, since…). */
+const FOCUS = {
+  history: {
+    film: {label: 'Film & TV locations', theme: 'film', what: 'places used as filming locations for films, TV series, music videos and anime (and the spots anime fans visit), studios and their old lots, where famous scenes were shot, and cinemas with history',
+      where: 'IMDb filming locations, movie-locations sites and guides, film commissions\' location pages, fans\' sites and blogs that compare a scene with today, local news, and in Japan 聖地巡礼 and ロケ地 pages',
+      schema: '"films":[{"title":"…","year":"…","scene":"…","url":"https://…"}],', note: 'films lists each film or show shot there, with its year and the scene (what to line up to match the shot).'},
+    ghosts: {label: 'Ghosts & folklore', theme: 'ghosts', what: 'ghost stories, haunted buildings, local legends and folk tales tied to a spot, yōkai, curses, and sacred trees, stones and wells with a story',
+      where: 'local folklore collections, old newspapers, folklore and paranormal societies, ghost-tour companies\' routes, local history books, and in Japan 怪談, 伝説 and 妖怪 pages and the 怪異・妖怪伝承データベース',
+      schema: '', note: 'Set folklore to true. Tell each story as legend ("said to…"), with the oldest source you can find for it, never as fact. Leave out private homes that are not already public landmarks.'},
+    food: {label: 'Old shops & local food', theme: 'food', what: 'old shops and food places, by the food rule below: shops count as much as food (a candy maker, a knife smith, a sake brewery, a pharmacy, a bookshop, a tea or wagashi shop), and a vanished one is also a lost place',
+      where: 'legacy-business registries, historic-shop lists (botteghe storiche and the like), chambers of commerce, local food writers, regional guidebooks, juried awards (James Beard\'s America\'s Classics, Bib Gourmand), regional food associations, and in Japan 老舗 and 百年企業 lists',
+      schema: '"since":"…","why":"…",', note: 'since is the year it opened (or the family business began). why says in one line why it is included: how old it is, what it was first for, which list it is on, or which dish it is known for and who says so.', food: true},
+    graves: {label: 'Graves & notable burials', theme: 'people', type: 'cemetery', what: 'cemeteries, churchyards, tombs and mausoleums near me where notable people are buried, and, inside each, the graves worth finding',
+      where: 'Find a Grave, BillionGraves, cemeteries\' own maps and lists of notable burials, Wikidata\'s place of burial, local history societies, and in Japan 墓所 and 著名人の墓 pages',
+      schema: '"graves":[{"name":"…","role":"…","years":"…","where":"…","url":"https://…"}],', note: 'graves lists the notable people buried there: who they were, their years, and where the grave is (section, plot or how to find it). Leave out Indigenous burial grounds and graves the family keeps private.'},
+    architecture: {label: 'Architecture', theme: 'architecture', what: 'buildings worth seeing for their architecture: works of known architects, landmark examples of a style (Art Deco, Craftsman, Mission Revival, Brutalism, Meiji Western-style, machiya…), interiors open to the public, and old bridges and engineering',
+      where: 'architecture guides (the AIA guides, SAH Archipedia, Docomomo, Pevsner), heritage registers, architects\' archives, local preservation groups and architecture blogs',
+      schema: '"architect":"…","style":"…","built":"…",', note: 'architect is who designed it, style its style, built the year it was built.'},
+    plaques: {label: 'Plaques & markers', theme: '', type: 'monument', what: 'historical markers, plaques (blue plaques and the like), milestones, boundary stones and monuments with an inscription',
+      where: 'the Historical Marker Database (hmdb.org), Open Plaques, the country\'s marker programmes, city plaque lists and local history societies',
+      schema: '"inscription":"…",', note: 'inscription is the plaque\'s text as written, in its own language, when you can find it.'},
+    lost: {label: 'Ghost towns & lost places', theme: 'lost', what: 'ghost towns, vanished villages, demolished landmarks, ruins, abandoned railways and mines, places under reservoirs, and what once stood where',
+      where: 'ghost-town databases, old maps and gazetteers, local history societies, newspapers\' "lost" series, and abandoned-places blogs (only public, legal places)',
+      schema: '', note: 'For a place that is gone, set lost to true with built, gone and standsNow.'},
+    roads: {label: 'Old roads & pilgrimage', theme: 'roads', what: 'old roads and trails and what is left of them: post roads, stagecoach and wagon routes, pilgrimage routes and their waymarks, milestones, old bridges, inns and post towns, and old highway sites',
+      where: 'historic trail associations, national trails pages, pilgrimage route guides, old maps, hmdb.org, and in Japan 街道, 宿場 and 道標 pages',
+      schema: '', note: 'Name the road or route each place belongs to in its kind or key points.'},
+    castles: {label: 'Castles, missions & forts', theme: '', what: 'castles and castle sites, forts and presidios, missions and their outposts, old town walls and gates',
+      where: 'castle databases (in Japan 城郭 databases, in Britain the Gatehouse record), mission and fort societies, state and national park pages',
+      schema: '"built":"…",', note: 'built is when it was built or founded.'},
+    war: {label: 'Battlefields & war', theme: 'war', what: 'battlefields and sites of battles and skirmishes, war memorials, military cemeteries, forts, bunkers and air-raid shelters, internment and prisoner-of-war camps, and wartime sites with markers',
+      where: 'national battlefield registers, the American Battlefield Trust, Historic England\'s battlefields, war-memorial registers, hmdb.org and local history societies',
+      schema: '', note: 'Put each place\'s events in its timeline, with dates. Treat war graves and camps with respect.'},
+    people: {label: 'Notable people', theme: 'people', what: 'where notable people lived, worked, died or are buried: their houses, studios, workplaces and graves',
+      where: 'blue-plaque schemes, historic house museums, biographies, Wikidata, and local history societies', schema: '', note: 'Put the people in people, with their role and years.'}
+  },
+  nature: {
+    birding: {label: 'Birding', theme: 'birding', what: 'birding spots: hotspots, wetlands, migration stopovers, nesting colonies, feeders and hides open to the public',
+      where: 'eBird hotspots, Audubon and BirdLife Important Bird Areas, local birding clubs\' site guides and trip reports, and birders\' own pages', schema: '"season":"…",', note: 'season is when the birds are best (and which ones).'},
+    geology: {label: 'Geology', theme: 'geology', what: 'rock formations, outcrops, fossils, faults, caves, mineral spots and landforms with a story',
+      where: 'geological surveys\' field guides and road logs, geology field-trip guides, Mindat, university pages and geologists\' own pages', schema: '', note: 'Say what the rock is, how old, and how the place formed.'},
+    wildflowers: {label: 'Wildflowers', theme: 'wildflowers', what: 'wildflower spots, meadows, spring blooms, rare plants and notable trees and groves',
+      where: 'native plant societies, park bloom reports, wildflower hotlines, botanical gardens and botanists\' own pages', schema: '"season":"…",', note: 'season is when it blooms best.'},
+    film: {label: 'Film & TV locations', theme: 'film', what: 'natural places used as filming locations (canyons, rocks, beaches, forests, lakes)',
+      where: 'IMDb filming locations, movie-locations sites, film commissions and fans\' pages', schema: '"films":[{"title":"…","year":"…","scene":"…","url":"https://…"}],', note: 'films lists each film or show shot there, with its year and the scene.'}
+  }
+};
+const focusKey = () => store.get('guideFocus.' + state.mode, '');
+function focusOptions(){
+  const sel = $('#gFocus'); if(!sel) return; const F = FOCUS[state.mode === 'nature' ? 'nature' : 'history'], k = focusKey();
+  const html = `<option value="">Everything</option>` + Object.entries(F).map(([key, f]) => `<option value="${key}">${esc(f.label)}</option>`).join('');
+  if(sel._html !== html){ sel._html = html; sel.innerHTML = html; }
+  sel.value = F[k] ? k : '';
+}
+// Turn a prompt into its focused version: a FOCUS block before RESEARCH, the focus's fields in the places' schema, and its note at the end
+function applyFocus(prompt){
+  const F = FOCUS[state.mode === 'nature' ? 'nature' : 'history'], f = F[focusKey()]; if(!f) return prompt;
+  const block = `FOCUS: ${f.label}. Find only places about this: ${f.what}. Search especially ${f.where}. ${f.theme ? `Give each place the theme "${f.theme}" (and any others that fit). ` : ''}${f.type ? `Most places here are type "${f.type}". ` : ''}Leave out places that aren't about this, even well-known ones; if few turn up, give fewer rather than padding.${f.food ? ' The ' + FOOD_RULE : ''}\n\n`;
+  let out = prompt.replace(/\n\nRESEARCH\n/, m => '\n\n' + block + 'RESEARCH\n');
+  if(f.schema){ const i = out.lastIndexOf('"themes":["…"],'); if(i >= 0) out = out.slice(0, i + 15) + f.schema + out.slice(i + 15); }
+  return out + ' ' + f.note;
+}
 // 3.61.0 walking tours: published walks and trails near me, their stops in order (a guide like Around me's, with tours)
 function tourPrompt(deep, radius){
   const p = state.pos, f = n => n.toFixed(5), ul = state.userLang, hist = state.mode !== 'nature', mode = hist ? 'history' : 'nature', size = GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
@@ -4294,10 +4368,12 @@ function updateGuideSheet(){
   if(state.mode !== 'nature' && topic !== 'trips' && topic !== 'tours') topic = 'land';   // History: around me, walking tours or day trips
   const far = topic !== 'land' && topic !== 'tours';
   $('#gAreaRow').hidden = far; $('#gFarRow').hidden = !far;
+  focusOptions(); $('#gFocusRow').hidden = !['land', 'tours', 'trips'].includes(topic);   // 3.62.0: a focus for these three
   const radius = +document.querySelector(far ? 'input[name="gFar"]:checked' : 'input[name="gRadius"]:checked').value;
   $('#gCoords').textContent = has ? `${state.pos.lat.toFixed(5)}, ${state.pos.lon.toFixed(5)}` : 'No location yet — tap the location button first';
   $('#gCopyCoords').hidden = !has;
-  const prompt = has ? (topic === 'tours' ? tourPrompt(deep, radius) : topic === 'trips' ? tripPrompt(deep, radius) : far ? farPrompt(topic, deep, radius) : guidePrompt(deep, radius)) : '';
+  let prompt = has ? (topic === 'tours' ? tourPrompt(deep, radius) : topic === 'trips' ? tripPrompt(deep, radius) : far ? farPrompt(topic, deep, radius) : guidePrompt(deep, radius)) : '';
+  if(prompt && ['land', 'tours', 'trips'].includes(topic)) prompt = applyFocus(prompt);
   $('#gPrompt').value = prompt; $('#gCopy').disabled = !has;
   const sz = far ? [0, 15, 25, 15, 20] : GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
   $('#depthHelp').innerHTML = `<p><b>Quick</b> — about ${sz[3]}–${sz[4]} web searches for the ${sz[1]}–${sz[2]} most interesting places. The reply usually arrives in a few minutes. Right for most walks.</p>`
@@ -4481,11 +4557,13 @@ function cardHTML(it, opts={}){
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}
       ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.gone && it._gone!=null?`<span class="src">gone ${esc(fmtYear(it._gone))}</span>`:opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
     </div>
+    ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
     ${it.ai && it.ai.summary ? `<p class="text" lang="${esc(ul)}"${expanded && wlTerms(it.ai.terms) ? ` data-wl="t:${wlTerms(it.ai.terms)}"` : ''}>${esc(expanded ? it.ai.summary : trimText(it.ai.summary, limit))}</p>${expanded ? voiceHTML(it.ai) : ''}`
       : text || !it.src ? `<p class="text" lang="${esc(bodyLang)}"${expanded && !it.src && /wikipedia\.org/.test(bodyV.url||'') ? ` data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}"` : ''}>${esc(text||'No summary available yet.')}${text?langNote:''}</p>` + (text ? xlateHTML(full, bodyLang, {about: head.title, googleURL: !it.src && lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}) : '') : ''}
     ${it.inscription?`<blockquote class="inscr" lang="${esc(it.inscrLang)}"><span class="cap">Inscription</span>${esc(it.inscription)}</blockquote>` + xlateHTML(it.inscription, it.inscrLang, {about: head.title}) :''}
+    ${!it.inscription && expanded && it.ai && it.ai.inscription ? `<blockquote class="inscr"><span class="cap">Inscription · from your AI guide</span>${esc(it.ai.inscription)}</blockquote>` : ''}
     ${expanded && it.regText ? `<p class="text voy-note"><b>${esc(it.regSrc)}:</b> ${esc(trimText(it.regText, 600))}</p>` : ''}
     ${expanded && it.voyText ? `<p class="text voy-note"><b>Wikivoyage:</b> ${esc(it.voyText)}</p>` : ''}
     ${expanded ? thenNowHTML(it) + (it.ai ? guideHTML(it.ai, {noTl: it.more && !it.more.loading}) : '') + placeDetailsHTML(it) : ''}
@@ -5164,6 +5242,7 @@ $('#guide').addEventListener('click', e=>{
 document.querySelectorAll('input[name="gDepth"]').forEach(r=>r.onchange = ()=>{ store.set('guideDepth.' + state.mode, r.value); updateGuideSheet(); });
 { const t = store.get('guideTopic', 'land'), f = String(store.get('guideFar', state.farRadius));   // Nature guides: land & life, hot springs or fishing, and the radius for the last two
   document.querySelectorAll('input[name="gTopic"]').forEach(r => { r.checked = r.value === t; r.onchange = () => { store.set('guideTopic', r.value); updateGuideSheet(); }; });
+  $('#gFocus').onchange = e => { store.set('guideFocus.' + state.mode, e.target.value); updateGuideSheet(); };
   document.querySelectorAll('input[name="gFar"]').forEach(r => { r.checked = r.value === f; r.onchange = () => { store.set('guideFar', +r.value); updateGuideSheet(); }; }); }
 $('#depthHelpBtn').onclick = ()=>{ const b = $('#depthHelpBtn'), open = b.getAttribute('aria-expanded') !== 'true';
   b.setAttribute('aria-expanded', String(open)); $('#depthHelp').hidden = !open; };
