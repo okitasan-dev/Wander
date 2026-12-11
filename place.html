@@ -153,7 +153,7 @@ body.event #guideSec{order:2} body.event #facts{order:4} body.event #trivia{orde
 .err{padding:120px 24px 40px;max-width:520px}
 .err h1{font-size:28px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.57.2">
+<link rel="stylesheet" href="styles.css?v=3.58.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -210,7 +210,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 </div>
 
 
-<script src="common.js?v=3.57.2"></script>
+<script src="common.js?v=3.58.0"></script>
 <script>
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
@@ -467,7 +467,7 @@ async function main(){
 const PAGE = {hist: null, guideKey: ''};
 /* ---------- Seen: the same tick as on the main page's cards (wander.seen; badges and their pop-up are in common.js) ----------
    This page's place is the card's when the Wikidata item matches, or the same name within 150 m. Ticking it saves what the page
-   knows (category from its types and first lines, the oldest year, a heritage listing) and where, from the last search if it's
+   knows (kind and themes from its types and first lines, the oldest year, a heritage listing) and where, from the last search if it's
    near, so badges count it like a card. */
 function pageSeen(){
   const it = PAGE.item; if(!it) return null;
@@ -476,6 +476,12 @@ function pageSeen(){
     || (c && name ? SEEN.find(e => e.k === 'place' && e.lat != null && metres(e, c) <= SEEN_NEAR && nameOverlap(name, e.name).cont >= .5) : null) || null;
 }
 function seenDraw(){ const b = $('#seenBtn'), e = pageSeen(); if(!b) return; b.setAttribute('aria-pressed', String(!!e)); b.innerHTML = seenBtnInner(e); b.setAttribute('aria-label', e ? 'Seen: tap to take it back' : 'Mark as seen'); }
+// 3.58.0: the themes the page's text shows, and an AI guide's (an event, which used to be its own category, gets its themes this way)
+function pageThemes(mode, strong, weak){
+  const g = guideFor(QID) || {}, th = new Set([...(g.themes || []), ...themesFromText(mode, strong, weak)]);
+  if(mode === 'history'){ if(g.folklore) th.add('ghosts'); if(g.lost || g.gone) th.add('lost'); }
+  const out = Object.keys(CATS[mode].themes).filter(t => th.has(t)); return out.length ? {th: out} : {};
+}
 function pageSeenEntry(){
   const it = PAGE.item, m = PAGE.m || {facts: []}, a = PAGE.article, mode = jGet('mode', 'history') === 'nature' ? 'nature' : 'history';
   const facts = m.facts.map(([l, v]) => `${l}: ${textOf(v)}`), cc = tlCountry(SESSION.cc, SESSION.sub);
@@ -483,7 +489,7 @@ function pageSeenEntry(){
   const name = cap(it.label || P.get('t') || 'Unnamed place'), weak = `${name} | ${((a && a.extract) || '').slice(0, 220)}`;
   const c = it.coord ? {lat: +(+it.coord[0]).toFixed(5), lon: +(+it.coord[1]).toFixed(5)} : {lat: null, lon: null};
   const near = c.lat != null && SESSION.pos && metres(SESSION.pos, c) <= 30000;   // the last search's town and region only if it's this place's
-  return {id: QID, k: 'place', name, qid: QID, ...c, at: Date.now(), mode, cat: PAGE.event ? 'event' : catFromText(mode, strong, weak),
+  return {id: QID, k: 'place', name, qid: QID, ...c, at: Date.now(), mode, cat: catFromText(mode, strong, weak), ...pageThemes(mode, strong, weak),
     yr: oldestYearOf(m.facts.filter(([l]) => /^(Founded|Opened|Built)$/.test(l)).map(([l, v]) => `${l} ${textOf(v)}`), m.keys, a && a.extract, cc),
     listed: m.facts.some(([l]) => l === 'Heritage') || undefined, ai: guideFor(QID) ? 1 : undefined,
     town: near ? SESSION.city || SESSION.hood || '' : '', cc: near ? SESSION.cc || '' : '', sub: near ? SESSION.sub || '' : '', region: near ? SESSION.region || '' : ''};

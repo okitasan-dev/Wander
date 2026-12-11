@@ -1,22 +1,31 @@
-// Categories: what each place is (pin colour, chips under the map), and the Sources menu
+// Kinds and themes (3.58.0): what each place is (pin colour, chips under the map) and what it's about, and the Sources menu
 const {ROOT, OUT} = require('./paths');
 const {chromium} = require('playwright');
-const H = [   // [expected category, item]
+const H = [   // [expected kind, item, expected themes (only these, when given)]
   ['relig', {facts: ['Church building', 'Grade I listed building'], title: 'St Mary'}],
-  ['indig', {facts: ['Scheduled monument'], title: 'Bowl barrow 300m south of Manor Farm'}],
+  ['anc', {facts: ['Scheduled monument'], title: 'Bowl barrow 300m south of Manor Farm'}, []],
   ['bldg', {facts: ['Scheduled monument'], title: 'Castle Rushen'}],
   ['bldg', {facts: ['Grade II* listed building'], title: 'The George'}],
   ['monu', {tags: {historic: 'memorial', memorial: 'plaque'}, title: 'Blue plaque to Charles Dickens'}],
   ['art', {tags: {tourism: 'artwork', artwork_type: 'mural'}, title: 'Hope Mural'}],
-  ['event', {ai: {kind: 'Film location'}, src: 'AI guide', title: 'Back to the Future clock tower scene'}],
-  ['folk', {ai: {kind: 'Haunted house', folklore: true}, src: 'AI guide', title: 'The Grey Lady'}],
-  ['indig', {facts: ['Marae'], title: 'Ōrākei Marae'}],
-  ['indig', {facts: ['Village site'], title: 'X̱wáýx̱way'}],
+  ['bldg', {ai: {kind: 'Film location'}, src: 'AI guide', title: 'Back to the Future clock tower scene'}, ['film']],
+  ['bldg', {ai: {kind: 'Haunted house', folklore: true}, src: 'AI guide', title: 'The Grey Lady'}, ['ghosts']],
+  ['anc', {facts: ['Marae'], title: 'Ōrākei Marae'}, ['indigenous']],
+  ['anc', {facts: ['Village site'], title: 'X̱wáýx̱way'}],
   ['museum', {facts: ['Art museum'], title: 'Museum of Neon Art'}],
   ['monu', {facts: ['Colossal statue'], title: 'Statue of Liberty'}],
   ['bldg', {extract: 'The Burbank Central Library is a public library in Burbank, California.', title: 'Burbank Central Library'}],
-  ['event', {facts: ['Battlefield'], title: 'Battle of Bannockburn'}],
-  ['other', {title: 'Smith'}]
+  ['monu', {facts: ['Battlefield'], title: 'Battle of Bannockburn'}, ['war']],
+  ['other', {title: 'Smith'}, []],
+  ['grave', {facts: ['Cemetery'], title: 'Hollywood Forever Cemetery', extract: 'Hollywood Forever Cemetery is a cemetery where many film stars are buried.'}],
+  ['grave', {tags: {historic: 'tomb'}, title: 'Tomb of the Unknown'}],
+  ['ruin', {facts: ['Abbey ruins'], title: 'Tintern Abbey'}],
+  ['ruin', {ai: {kind: 'Hotel', lost: true, gone: '1959', people: [{name: 'A'}]}, src: 'AI guide', title: 'Garden of Allah'}, ['people', 'lost']],
+  ['museum', {ai: {kind: 'Bookshop', type: 'museum', themes: ['film', 'food', 'nonsense']}, src: 'AI guide', title: 'Typed by the guide'}, ['film', 'food']],
+  ['bldg', {extract: 'Musso & Frank Grill is the oldest restaurant in Hollywood, a filming location for many films.', title: 'Musso & Frank Grill'}, ['film', 'food']],
+  ['bldg', {extract: 'Aritsugu is a knife shop. 創業1560年の老舗.', title: '有次'}, ['food']],
+  ['monu', {facts: ['Milestone'], extract: 'A milestone on the old Tōkaidō post road.', title: 'Tōkaidō milestone'}, ['roads']],
+  ['bldg', {facts: ['Art Deco', 'Architect: Claud Beelman'], title: 'Board of Trade Building'}, ['architecture']]
 ];
 const N = [
   ['peak', {facts: ['Mountain', '5,000 ft elevation'], title: 'Mount Lee'}],
@@ -27,7 +36,9 @@ const N = [
   ['tree', {tags: {natural: 'tree'}, title: 'Big Oak'}],
   ['park', {tags: {leisure: 'nature_reserve'}, title: 'Lake Wood Reserve'}],
   ['camp', {facts: ['Trail'], title: 'Brush Canyon Trail'}],
-  ['wild', {facts: ['Bird sanctuary'], title: 'Ballona'}]
+  ['wild', {facts: ['Bird sanctuary'], title: 'Ballona'}, ['birding']],
+  ['water', {tags: {natural: 'hot_spring'}, title: 'Deep Creek Hot Springs'}, ['soaking']],
+  ['peak', {facts: ['Cave'], extract: 'Bronson Caves, a filming location in Griffith Park.', title: 'Bronson Caves'}, ['geology', 'film']]
 ];
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 2});
@@ -38,7 +49,7 @@ const N = [
   const res = await pg.evaluate(([H, N]) => {
     localStorage.clear(); state.pos = {lat: 34.18172, lon: -118.31143}; state.manual = true; state.langs = ['en']; state.place = 'Burbank'; state.loading = false; state.lastLoadTime = Date.now();
     const mk = ([want, x], i) => ({want, it: {key: 'k' + i, src: x.src, lat: 34.18172 + i * .0003, lon: -118.31143, facts: x.facts || [], tags: x.tags, ai: x.ai, versions: {en: {title: x.title, extract: x.extract || '', url: '#'}}}});
-    const run = list => list.map(mk).map(({want, it}) => ({want, got: catOf(it), title: it.versions.en.title}));
+    const run = list => list.map(mk).map(({want, it}, i) => ({want, got: catOf(it), title: it.versions.en.title, th: themesOf(it), wantTh: list[i][2]}));
     state.mode = 'history'; const h = run(H); state.mode = 'nature'; const n = run(N); state.mode = 'history';
     H.map(mk).filter(({it}) => !it.ai).forEach(({it}) => state.items.set(it.key, it));
     // AI guide places come from a saved guide (render rebuilds them from storage)
@@ -49,6 +60,10 @@ const N = [
     render();
     return {h, n}; }, [H, N]);
   for(const r of [...res.h, ...res.n]) ok(`${r.title} → ${r.got}${r.got !== r.want ? ' (wanted ' + r.want + ')' : ''}`, r.got === r.want);
+  const parsed = await pg.evaluate(() => { const g = normalizeGuide({wander: 1, places: [{name: 'A', lat: 1, lon: 1, kind: 'Bookshop', type: 'Building', themes: ['Old shops & local food', 'ghost', 'Film & TV', 'nonsense']},
+    {name: 'B', lat: 1, lon: 1, type: 'Cemeteries & graves'}, {name: 'C', lat: 1, lon: 1, type: 'castle'}]}); return g.places.map(p => [p.type, p.themes]); });
+  ok('guide type and themes read loosely ' + JSON.stringify(parsed), JSON.stringify(parsed) === JSON.stringify([['bldg', ['food', 'ghosts', 'film']], ['grave', []], ['', []]]));
+  for(const r of [...res.h, ...res.n].filter(r => r.wantTh)) ok(`${r.title} themes ${JSON.stringify(r.th)}${JSON.stringify(r.th) !== JSON.stringify(r.wantTh) ? ' (wanted ' + JSON.stringify(r.wantTh) + ')' : ''}`, JSON.stringify(r.th) === JSON.stringify(r.wantTh));
   const chips = () => pg.evaluate(() => [...document.querySelectorAll('.lg-cats [data-cat]')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'false' ? ' (off)' : '')));
   console.log('chips:', (await chips()).join(' · '));
   // every pin, also those inside a group circle (grouped pins, 3.33.0), from its icon

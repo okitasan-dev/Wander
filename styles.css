@@ -32,15 +32,15 @@
    indigo, purple, pink, orange, yellow (lighter at night) */
 :root:is(.st-ios,.st-material){--e0:#5856D6;--e1:#AF52DE;--e2:#FF2D55;--e3:#FF9500;--e4:#FFCC00}
 @media (prefers-color-scheme:dark){:root:is(.st-ios,.st-material){--e0:#5E5CE6;--e1:#BF5AF2;--e2:#FF375F;--e3:#FF9F0A;--e4:#FFD60A}}
-/* categories (pins, list numbers, menus): the same meaning, Apple's hues */
+/* kinds (pins, list numbers, menus): the same meaning, Apple's hues */
 :root:is(.st-ios,.st-material) :is(.c-bldg,.c-peak){background:#8B6B45}
 :root:is(.st-ios,.st-material) .c-relig{background:#8944AB}
 :root:is(.st-ios,.st-material) .c-monu{background:#00829B}
-:root:is(.st-ios,.st-material) .c-indig{background:#C93400}
-:root:is(.st-ios,.st-material) .c-event{background:#D70015}
+:root:is(.st-ios,.st-material) .c-anc{background:#C93400}
+:root:is(.st-ios,.st-material) .c-ruin{background:#D70015}
 :root:is(.st-ios,.st-material) :is(.c-art,.c-camp){background:#D30F45}
 :root:is(.st-ios,.st-material) .c-museum{background:#0064E0}
-:root:is(.st-ios,.st-material) .c-folk{background:#3634A3}
+:root:is(.st-ios,.st-material) .c-grave{background:#3634A3}
 :root:is(.st-ios,.st-material) .c-water{background:#0071A4}
 :root:is(.st-ios,.st-material) .c-rock{background:#6E6E73}
 :root:is(.st-ios,.st-material) .c-tree{background:#248A3D}

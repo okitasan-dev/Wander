@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.57.2';
+const WANDER_VERSION = '3.58.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -473,6 +473,7 @@ function normalizeGuide(g){
     if(lat == null || lon == null || (p.lat != null && p.lon != null && metres({lat, lon}, p) > 5000)) return null;
     return {lat, lon, note: str(v.note, 200)}; };
   const topic = ['springs', 'fishing', 'swimming'].includes(g.topic) ? g.topic : undefined;   // a hot-springs, fishing or swimming-holes guide (Nature mode), kept apart from the rest
+  const gmode = g.mode === 'nature' || topic ? 'nature' : 'history';
   const places = arr(g.places, topic ? 80 : 40, p => {
     if(!p || typeof p !== 'object') return null;
     const name = str(p.name, 120); if(!name) return null;
@@ -483,7 +484,7 @@ function normalizeGuide(g){
     const extra = topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300),
       ...(topic === 'swimming' ? {water: str(p.water, 100), pool: str(p.pool, 300), flow: str(p.flow, 300), to: view(p.to, {lat, lon}) && metres(view(p.to, {lat, lon}), {lat, lon}) <= 3000 ? view(p.to, {lat, lon}) : null} : {})} : {};   // 3.57.0 swimming holes: the creek, the pool, good and bad flows, and a stretch's other end (within 3 km)
-    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
+    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), type: kindFromType(gmode, p.type), themes: themesFrom(gmode, p.themes), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
       view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...body(p), ...extra};
   });
   const ar = g.area && typeof g.area === 'object' ? g.area : {};
@@ -649,7 +650,7 @@ function mergeEntry(a, b){
   const pin = x => hasPos(x) && /^Placed at your pin\./.test(x.located || '');   // 3.50.1: a place you put a pin on stays there
   const better = pin(b) ? b : pin(a) ? a : (CONF[b.confidence]||0) >= (CONF[a.confidence]||0) && hasPos(b) ? b : hasPos(a) ? a : b;   // the more precisely located
   return {...a, ...b,
-    id: a.id || b.id || null, name: b.name || a.name, localName: b.localName || a.localName, kind: b.kind || a.kind,
+    id: a.id || b.id || null, name: b.name || a.name, localName: b.localName || a.localName, kind: b.kind || a.kind, type: b.type || a.type || '', themes: [...new Set([...(a.themes || []), ...(b.themes || [])])],
     lat: better.lat ?? a.lat ?? null, lon: better.lon ?? a.lon ?? null, located: better.located || b.located || a.located || '', confidence: better.confidence || b.confidence || a.confidence || '',
     summary: b.summary || a.summary, seeToday: b.seeToday || a.seeToday, ...(a.voices || b.voices ? {voices: mergeVoices(a.voices, b.voices)} : {}), indigenousName: b.indigenousName || a.indigenousName || '',
     view: b.view || a.view || null, access: b.access || a.access || '', notChecked: b.notChecked || a.notChecked || '',
@@ -1563,23 +1564,48 @@ function tlPhoto(e){ const p = TL.parts.photo; p.innerHTML = `<img alt="" src="$
   document.head.append(css);
 })();
 
-/* ---------- Categories: what a place is (History: Buildings, Religious sites…; Nature: Water, Peaks…) ----------
-   Rules in priority order, first on what sources say it is (strong: types, register entries, OSM tags, the AI guide's kind), then on
-   its name and first lines (weak). Protection labels are set aside first: they say how a place is listed, not what it is. */
-const W = alts => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${alts})(?=$|[^\\p{L}\\p{N}])`, 'iu');
+/* ---------- Kinds and themes (3.58.0, designed in design/tags-mockup.html) ----------
+   Every place gets one KIND (what it is: the pin's colour and number, the Types filter, badges) and any number of THEMES (what it's
+   about: Film & TV, Ghosts & folklore, Old shops & local food…). The AI guides pick both from the fixed lists below ("type" and
+   "themes"); for everything else they come from rules, first on what sources say a place is (strong: types, register entries,
+   OSM tags, the AI guide's kind), then on its name and first lines (weak). Kinds take the first rule that matches; themes take
+   every one. Protection labels are set aside first: they say how a place is listed, not what it is. (Before 3.58.0 these were
+   "categories", with Events & stories and Folklore as kinds; those are themes now, and Indigenous & ancient became Ancient &
+   archaeological plus the Indigenous theme.) */
+// cjk: Japanese and Chinese words, matched anywhere (they have no spaces around them)
+const W = (alts, cjk) => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${alts})(?=$|[^\\p{L}\\p{N}])${cjk ? '|' + cjk : ''}`, 'iu');
 const CATS = {
   history: {
-    labels: {bldg: 'Buildings', relig: 'Religious sites', monu: 'Monuments & plaques', indig: 'Indigenous & ancient', event: 'Events & stories', art: 'Art & quirky', museum: 'Museums', folk: 'Folklore', other: 'Other'},
+    labels: {bldg: 'Buildings & streets', relig: 'Religious sites', monu: 'Monuments & markers', anc: 'Ancient & archaeological', grave: 'Cemeteries & graves', ruin: 'Ruins & lost places', art: 'Public art & oddities', museum: 'Museums', other: 'Other'},
     rules: [
-      ['indig', W('archaeolog\\p{L}*|prehistor\\p{L}*|neolithic|mesolithic|palaeolithic|paleolithic|bronze age|iron age|hill ?forts?|barrows?|tumul\\p{L}*|cairns?|dolmens?|cromlechs?|menhirs?|standing stones?|stone (?:circle|row)s?|henges?|petroglyph\\p{L}*|pictograph\\p{L}*|rock art|cup and ring|middens?|earthworks?|burial mounds?|mounds?|kofun|pueblos?|cliff dwellings?|village sites?|marae|pā|heiau|ahu|indigenous|aborigin\\p{L}*|first nations|native american\\p{L}*|tribal|crannogs?|brochs?|souterrains?|ring ?forts?|raths?|ogham|roman (?:forts?|villas?|roads?|camps?|walls?)|ancient|antiquity|crop ?marks?|enclosures?|findspots?|stone age|shell mounds?')],
-      ['event', W('battle\\p{L}*|massacres?|assassinat\\p{L}*|site of|scene of|film(?:ing)? locations?|shipwrecks?|wrecks?|disasters?|riots?|murders?|crimes?|uprisings?|sieges?|rebellions?|protests?|explosions?|crash\\p{L}*|historical events?|incidents?|landing sites?|treaty')],
+      ['anc', W('archaeolog\\p{L}*|prehistor\\p{L}*|neolithic|mesolithic|palaeolithic|paleolithic|bronze age|iron age|hill ?forts?|barrows?|tumul\\p{L}*|cairns?|dolmens?|cromlechs?|menhirs?|standing stones?|stone (?:circle|row)s?|henges?|petroglyph\\p{L}*|pictograph\\p{L}*|rock art|cup and ring|middens?|earthworks?|burial mounds?|mounds?|kofun|pueblos?|cliff dwellings?|village sites?|marae|pā|heiau|ahu|crannogs?|brochs?|souterrains?|ring ?forts?|raths?|ogham|roman (?:forts?|villas?|roads?|camps?|walls?)|ancient|antiquity|crop ?marks?|enclosures?|findspots?|stone age|shell mounds?|geoglyphs?')],
+      ['ruin', W('ruins?|ruined|remains of|former site|site of (?:the )?former|demolished|destroyed|razed|vanished|lost (?:place|building)s?|abandoned|ghost towns?|disused|derelict')],
       ['museum', W('museums?|galler(?:y|ies)|heritage cent(?:re|er)s?|visitor cent(?:re|er)s?|exhibitions?|archives?|interpretive cent(?:re|er)s?')],
-      ['relig', W('church\\p{L}*|cathedrals?|chapels?|abbe(?:y|ys)|prior(?:y|ies)|monaster\\p{L}*|convents?|friar(?:y|ies)|nunner(?:y|ies)|temples?|shrines?|mosques?|synagogues?|basilicas?|minsters?|kirks?|jinja|pagodas?|stupas?|gurdwaras?|missions?|religious|place of worship|parish\\p{L}*|orator(?:y|ies)|meeting ?houses?|torii|wayside (?:cross|shrine)|calvar(?:y|ies)|holy wells?|hermitages?|cemeter(?:y|ies)|graveyards?|burial grounds?')],
+      ['grave', W('cemeter(?:y|ies)|graveyards?|burial grounds?|necropol\\p{L}*|mausole\\p{L}*|tombs?|graves?|crypts?|ossuar(?:y|ies)|columbari\\p{L}*|churchyards?|memorial parks?|burial places?')],
+      ['relig', W('church\\p{L}*|cathedrals?|chapels?|abbe(?:y|ys)|prior(?:y|ies)|monaster\\p{L}*|convents?|friar(?:y|ies)|nunner(?:y|ies)|temples?|shrines?|mosques?|synagogues?|basilicas?|minsters?|kirks?|jinja|pagodas?|stupas?|gurdwaras?|missions?|religious|place of worship|parish\\p{L}*|orator(?:y|ies)|meeting ?houses?|torii|wayside (?:cross|shrine)|calvar(?:y|ies)|holy wells?|hermitages?')],
       ['art', W('murals?|public art|sculptures?|artworks?|graffiti|street art|mosaics?|installations?|neon|signs?|time capsules?|curiosit\\p{L}*|oddit\\p{L}*|quirky')],
-      ['monu', W('monuments?|memorial\\p{L}*|statues?|plaques?|markers?|obelisks?|cenotaphs?|fountains?|stolperstein\\p{L}*|bust|columns?|milestones?|boundary stones?|graves?|tombs?|mausole\\p{L}*|commemorat\\p{L}*')],
-      ['bldg', W('building\\p{L}*|houses?|halls?|castles?|palaces?|towers?|bridges?|stations?|hotels?|theat(?:re|er)s?|cinemas?|schools?|colleges?|universit\\p{L}*|mills?|factor(?:y|ies)|warehouses?|lighthouses?|forts?|fortress\\p{L}*|fortifications?|gates?|gatehouses?|walls?|pubs?|inns?|taverns?|bars?|restaurants?|caf[eé]s?|shops?|stores?|markets?|manors?|mansions?|villas?|cottages?|barns?|farm\\p{L}*|ruins?|structures?|architect\\p{L}*|residences?|offices?|banks?|librar(?:y|ies)|court ?houses?|hospitals?|almshouses?|terraces?|tenements?|dwellings?|stadium|arcades?|aqueducts?|viaducts?|tunnels?|canals?|docks?|piers?|quays?|harbou?rs?|mines?|kilns?|brewer(?:y|ies)|distiller(?:y|ies)|streets?|squares?|parks?|gardens?|homes?|estates?|houses? museum')]
+      ['monu', W('monuments?|memorial\\p{L}*|statues?|plaques?|markers?|obelisks?|cenotaphs?|fountains?|stolperstein\\p{L}*|bust|columns?|milestones?|boundary stones?|commemorat\\p{L}*')],
+      ['bldg', W('building\\p{L}*|houses?|halls?|castles?|palaces?|towers?|bridges?|stations?|hotels?|theat(?:re|er)s?|cinemas?|schools?|colleges?|universit\\p{L}*|mills?|factor(?:y|ies)|warehouses?|lighthouses?|forts?|fortress\\p{L}*|fortifications?|gates?|gatehouses?|walls?|pubs?|inns?|taverns?|bars?|restaurants?|caf[eé]s?|shops?|stores?|markets?|manors?|mansions?|villas?|cottages?|barns?|farm\\p{L}*|structures?|architect\\p{L}*|residences?|offices?|banks?|librar(?:y|ies)|court ?houses?|hospitals?|almshouses?|terraces?|tenements?|dwellings?|stadium|arcades?|aqueducts?|viaducts?|tunnels?|canals?|docks?|piers?|quays?|harbou?rs?|mines?|kilns?|brewer(?:y|ies)|distiller(?:y|ies)|streets?|squares?|parks?|gardens?|homes?|estates?|houses? museum|baker(?:y|ies)|confectioner\\p{L}*')],
+      ['monu', W('battlefields?|battle sites?|site of|scene of')]   // where something happened, with nothing else to go on: a sign or a monument marks it
     ],
-    order: ['bldg', 'relig', 'monu', 'indig', 'event', 'art', 'museum', 'folk', 'other']
+    order: ['bldg', 'relig', 'monu', 'anc', 'grave', 'ruin', 'art', 'museum', 'other'],
+    // the AI guides' "type" (one word from the prompt's list) → kind
+    types: {building: 'bldg', street: 'bldg', religious: 'relig', monument: 'monu', marker: 'monu', ancient: 'anc', archaeological: 'anc', cemetery: 'grave', grave: 'grave', ruin: 'ruin', lost: 'ruin', art: 'art', oddity: 'art', museum: 'museum', other: 'other'},
+    themes: {film: 'Film & TV', ghosts: 'Ghosts & folklore', food: 'Old shops & local food', people: 'Notable people', architecture: 'Architecture', indigenous: 'Indigenous',
+      war: 'War & conflict', crime: 'Disasters & crime', roads: 'Old roads & pilgrimage', industry: 'Industry & transport', lost: 'Lost places'},
+    themeRules: [
+      ['film', W('film(?:ing)? locations?|filmed (?:here|at|in)|film studios?|movie studios?|studio lots?|movie ranch\\p{L}*|movie palaces?|film sets?|shooting locations?', 'ロケ地|撮影地')],
+      ['ghosts', W('haunted|ghosts?|hauntings?|legends?|legendary|folklore|folk ?tales?|myths?|mythical|yōkai|yokai|curse[ds]?|miracles?|apparitions?|witch\\p{L}*|fair(?:y|ies) (?:tree|hill|fort|ring)s?', '妖怪|伝説|幽霊')],
+      ['war', W('battle\\p{L}*|war memorials?|wars?|military|siege\\p{L}*|massacres?|bombings?|bombed|air raids?|bunkers?|pillboxes?|fortifications?|barracks|internment|prisoner of war|uprisings?|rebellions?|veterans?|soldiers?', '戦争|戦跡|空襲')],
+      ['crime', W('murders?|murdered|assassinat\\p{L}*|crimes?|criminals?|gangsters?|outlaws?|robber(?:y|ies)|heists?|disasters?|earthquakes?|great fire|fires? of|burned down|floods?|tsunamis?|shipwrecks?|wrecks?|explosions?|riots?|plague|epidemic|executions?|gallows|prisons?|jails?')],
+      ['roads', W('pilgrim\\p{L}*|old roads?|post towns?|post stations?|shukuba|kaidō|kaido|tōkaidō|tokaido|nakasendō|nakasendo|camino|stagecoach\\p{L}*|toll roads?|turnpikes?|toll ?houses?|coaching inns?|waystations?|route 66|mission trail|el camino real|wagon roads?|trading posts?|ichirizuka', '宿場|街道')],
+      ['industry', W('mills?|factor(?:y|ies)|mines?|mining|collier(?:y|ies)|quarr(?:y|ies)|kilns?|furnaces?|foundr(?:y|ies)|ironworks|gasworks|waterworks|pumping stations?|power stations?|railway\\p{L}*|railroad\\p{L}*|railway stations?|train stations?|depots?|tramways?|streetcars?|canals?|docks?|wharf|wharves|harbou?rs?|lighthouses?|airfields?|aviation|industrial|warehouses?|signal box|roundhouses?|viaducts?|aqueducts?')],
+      ['food', W('oldest (?:restaurant|bar|pub|inn|shop|store|bakery|café|cafe|tavern|saloon|brewery|confectioner\\p{L}*|tea ?house)s?|first (?:restaurant|bar|shop)|birthplace of the|where the first|legacy business\\p{L}*|botteghe storiche|bottega storica|negozi storici|royal warrant', '老舗|元祖|百年企業')],
+      ['architecture', W('architect(?:ed)? by|architect|architecture|architectural|art deco|art nouveau|beaux[- ]arts|gothic revival|romanesque|baroque|neoclassical|brutalis\\p{L}*|mid-century modern|craftsman|bungalows?|victorian|georgian|tudor revival|queen anne|spanish colonial revival|mission revival|streamline moderne|googie')],
+      ['indigenous', W('indigenous|aborigin\\p{L}*|first nations?|native americans?|tribal|māori|maori|tongva|kizh|chumash|ohlone|cahuilla|luiseño|kumeyaay|lakota|navajo|diné|hopi|ainu|ryukyuan|sámi|inuit|métis|haudenosaunee|cherokee|marae|pā|heiau|puebloans?')],
+      ['people', W('birthplace|born here|residence of|lived here|once home to|died here|grave of|tomb of|final resting place|buried here|former home|childhood home', '生家|旧居|旧宅|墓所')],
+      ['lost', W('demolished|destroyed|razed|vanished|former site|site of (?:the )?former|no longer (?:stands|exists)|lost (?:place|building)s?|torn down|burned down|ghost towns?')]
+    ]
   },
   nature: {
     labels: {water: 'Water', peak: 'Peaks & landforms', rock: 'Rocks & minerals', tree: 'Trees & plants', wild: 'Wildlife', park: 'Parks & reserves', view: 'Viewpoints', camp: 'Camping & trails', other: 'Other'},
@@ -1593,9 +1619,45 @@ const CATS = {
       ['tree', W('trees?|groves?|forests?|woods?|woodlands?|botanic\\p{L}*|gardens?|arboret\\p{L}*|meadows?|flora|plants?|orchards?|heath\\p{L}*|grasslands?|prairies?|redwoods?|oaks?|yews?|pines?|cedars?|sakura|cherr(?:y|ies)|bamboo|vegetation|copses?|thickets?')],
       ['park', W('parks?|reserves?|preserves?|protected|conservation|national (?:park|forest|monument)s?|nature reserves?|sssi|wilderness|open spaces?|recreation areas?|commons?|biosphere|ramsar|area of outstanding')]
     ],
-    order: ['water', 'peak', 'rock', 'tree', 'wild', 'park', 'view', 'camp', 'other']
+    order: ['water', 'peak', 'rock', 'tree', 'wild', 'park', 'view', 'camp', 'other'],
+    types: {water: 'water', peak: 'peak', landform: 'peak', rock: 'rock', mineral: 'rock', tree: 'tree', plant: 'tree', wildlife: 'wild', park: 'park', reserve: 'park', viewpoint: 'view', trail: 'camp', camp: 'camp', other: 'other'},
+    themes: {soaking: 'Soaking', swimming: 'Swimming', fishing: 'Fishing', birding: 'Birding', geology: 'Geology', wildflowers: 'Wildflowers', film: 'Film & TV', indigenous: 'Indigenous'},
+    themeRules: [
+      ['soaking', W('hot springs?|thermal springs?|warm springs?|onsen|hot pools?|soaking|geothermal', '温泉')],
+      ['swimming', W('swimming(?: holes?| areas?| spots?)?|bathing (?:places?|spots?|areas?)|plunge pools?|wild swimming')],
+      ['fishing', W('fishing|angling|anglers?|trout|fly fishing|boat ramps?', '釣り')],
+      ['birding', W('birds?|birding|birdwatching|bird hides?|ornitholog\\p{L}*|rooker(?:y|ies)|heronr(?:y|ies)|wildfowl|waterfowl|raptors?|ebird')],
+      ['geology', W('geolog\\p{L}*|fossil\\p{L}*|outcrops?|strata|lava|basalt|granite|sandstone|limestone|volcan\\p{L}*|faults?|fault scarps?|erratics?|minerals?|caves?|caverns?|rock formations?|road ?cuts?|quarr(?:y|ies)')],
+      ['wildflowers', W('wildflowers?|wild flowers?|flower fields?|meadows?|poppies|poppy|lupines?|bluebells?|superbloom|azaleas?|rhododendrons?', '花畑')],
+      ['film', W('film(?:ing)? locations?|filmed (?:here|at|in)|movie ranch\\p{L}*|film sets?', 'ロケ地')],
+      ['indigenous', W('indigenous|aborigin\\p{L}*|first nations?|native americans?|tribal|māori|maori|tongva|chumash|ainu|sacred (?:site|mountain|place)s?|petroglyph\\p{L}*|pictograph\\p{L}*|rock art')]
+    ]
   }
 };
+const kindLabel = (mode, k) => CATS[mode === 'nature' ? 'nature' : 'history'].labels[k] || '';
+const themeLabel = (mode, t) => CATS[mode === 'nature' ? 'nature' : 'history'].themes[t] || '';
+// The AI guides' "type" → a kind key; a kind key or its label is taken as is (older guides wrote free words in "kind", which the rules read)
+function kindFromType(mode, v){
+  const C = CATS[mode === 'nature' ? 'nature' : 'history'], s = String(v || '').toLowerCase().trim(); if(!s) return '';
+  if(C.types[s]) return C.types[s]; if(C.labels[s]) return s;
+  const hit = Object.entries(C.labels).find(([, l]) => l.toLowerCase() === s); return hit ? hit[0] : '';
+}
+// The AI guides' "themes" → the known theme keys (a label or a near spelling, "ghost", "Film & TV", counts too)
+function themesFrom(mode, v){
+  const C = CATS[mode === 'nature' ? 'nature' : 'history'], out = new Set();
+  for(const x of Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,;|]/) : []){
+    const s = String(x || '').toLowerCase().trim(); if(!s) continue;
+    const key = C.themes[s] ? s : Object.keys(C.themes).find(k => C.themes[k].toLowerCase() === s || s.replace(/s$/, '') === k.replace(/s$/, '') || C.themes[k].toLowerCase().startsWith(s + ' '));
+    if(key) out.add(key);
+  }
+  return [...out];
+}
+function themesFromText(mode, strong, weak){
+  const C = CATS[mode === 'nature' ? 'nature' : 'history'], out = [];
+  if(mode !== 'nature') strong = strong.replace(DESIG_RE, ' ');
+  for(const [k, re] of C.themeRules) if(re.test(strong) || (weak && re.test(weak))) out.push(k);
+  return out;
+}
 // Protection labels say how a place is listed, not what it is ("Scheduled monument" can be a castle), so they're set aside
 const DESIG_RE = /scheduled (?:ancient )?monument|ancient monument|listed building|(?:grade|category) [^|,;]{1,6}listed|\blisted\b|monument historique|historic monument|registered (?:park|garden)s?(?: and garden)?|national register of historic places|\bnrhp\b|world heritage site|propert(?:y|ies) in care|heritage (?:site|asset|register)|(?:important )?cultural propert(?:y|ies)|national treasure|historic site/gi;
 const CAT_TAGS = ['historic', 'memorial', 'tourism', 'amenity', 'building', 'man_made', 'natural', 'waterway', 'leisure', 'landuse', 'boundary', 'geological', 'religion', 'artwork_type', 'highway', 'garden:type'];
@@ -1606,6 +1668,7 @@ function catFromText(mode, strong, weak){
   for(const text of [strong, weak || '']) for(const [k, re] of C.rules) if(re.test(text)) return k;
   return listed ? 'bldg' : 'other';
 }
+const KIND_OLD = {indig: 'anc'};   // Seen ticks and hidden types saved before 3.58.0
 
 /* ---------- Your journal: Seen and badges, shared by both pages ----------
    Seen (wander.seen) is ticked on the main page's cards and species tiles and on the place page; badges are worked out from it
@@ -1613,7 +1676,7 @@ function catFromText(mode, strong, weak){
 const jGet = (k, d) => { try{ const v = localStorage.getItem('wander.' + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } };
 const jSet = (k, v) => { try{ localStorage.setItem('wander.' + k, JSON.stringify(v)); }catch(e){} };
 const SEEN_MAX = 5000, SEEN_NEAR = 150;
-const seenLoad = () => { const v = jGet('seen', []); return Array.isArray(v) ? v.filter(e => e && e.id) : []; };
+const seenLoad = () => { const v = jGet('seen', []); return Array.isArray(v) ? v.filter(e => e && e.id).map(e => KIND_OLD[e.cat] ? {...e, cat: KIND_OLD[e.cat]} : e) : []; };
 let SEEN = seenLoad(), seenVer = 0, seenIx = null;
 function seenSave(){ SEEN = SEEN.slice(-SEEN_MAX); jSet('seen', SEEN); seenIx = null; seenVer++; }
 /* What a ticked place is, from Wikidata, saved with the tick so city badges can recognise it in any reading language:
@@ -1689,6 +1752,8 @@ const B_IC = {
   stones: '<path d="M5 20V9.5C5 8 6 7 7 7s2 1 2 2.5V20"/><path d="M15 20V7c0-1.5 1-2.5 2-2.5s2 1 2 2.5v13"/><path d="M10.5 20v-6c0-1 .7-1.8 1.5-1.8s1.5.8 1.5 1.8v6"/><path d="M3 20h18"/>',
   house: '<path d="M4 11 12 4.5 20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
   columns: '<path d="M4 9 12 4l8 5z"/><path d="M6 9v9M10 9v9M14 9v9M18 9v9"/><path d="M4 18h16M3.5 20.5h17"/>',
+  headstone: '<path d="M7 20V9a5 5 0 0 1 10 0v11"/><path d="M5 20h14M12 9v6M9.5 11.5h5"/>',
+  ruin: '<path d="M5 20h14M7 20V9h3v11M14 20v-6l3-2v8"/><path d="M6 9h5M7 6.5l2-1 1.5 1.5"/>',
   lantern: '<path d="M9 4h6M12 4v2"/><path d="M8 7h8c1 2 1 8 0 10H8C7 15 7 9 8 7z"/><path d="M8 12h8M10 17v2h4v-2"/>',
   book: '<path d="M4 5.5c3-1 5.5-1 8 1 2.5-2 5-2 8-1V19c-3-1-5.5-1-8 1-2.5-2-5-2-8-1z"/><path d="M12 6.5V20"/>',
   brush: '<path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13c-2 1-2.5 4-2.5 7 3 0 6-.5 7-2.5"/>',
@@ -1742,21 +1807,23 @@ function jStats(){
     (sides.get(d) || sides.set(d, new Set()).get(d)).add(e.k === 'place' && e.mode === 'history' ? 'h' : 'n'); }
   const days = [...byDay.keys()].sort((a, b) => a - b); let run = 0, best = 0;
   days.forEach((d, i) => { run = i && d === days[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
-  const hist = c => P.filter(e => e.k === 'place' && e.mode === 'history' && e.cat === c).length, nat = c => P.filter(e => e.k === 'place' && e.mode === 'nature' && e.cat === c).length;
+  const hist = c => P.filter(e => e.k === 'place' && e.mode === 'history' && e.cat === c).length,
+    // 3.58.0: themes; ticks from before then kept Folklore and Events & stories as their category
+    theme = (...t) => P.filter(e => e.k === 'place' && e.mode === 'history' && ((e.th || []).some(x => t.includes(x)) || (t.includes('ghosts') && e.cat === 'folk') || ((t.includes('war') || t.includes('crime')) && e.cat === 'event'))).length, nat = c => P.filter(e => e.k === 'place' && e.mode === 'nature' && e.cat === c).length;
   const grp = (...g) => SP.filter(e => g.includes(e.grp)).length;
   const hour = e => new Date(e.at).getHours(), md = e => { const d = new Date(e.at); return [d.getMonth() + 1, d.getDate()]; };
   const ages = P.filter(e => e.yr != null).map(e => TL_NOW - e.yr);
   // the farthest two things you've seen, in miles (one point per half-degree square keeps this quick)
   const pts = [...new Map(SEEN.filter(e => e.lat != null).map(e => [Math.round(e.lat * 2) + ':' + Math.round(e.lon * 2), e])).values()].slice(0, 400);
   let far = 0; for(let i = 0; i < pts.length; i++) for(let j = i + 1; j < pts.length; j++) far = Math.max(far, metres(pts[i], pts[j]));
-  return {P, SP, all: SEEN.length, byDay, maxDay: Math.max(0, ...byDay.values()), days: days.length, streak: best, hist, nat, grp,
+  return {P, SP, all: SEEN.length, byDay, maxDay: Math.max(0, ...byDay.values()), days: days.length, streak: best, hist, theme, nat, grp,
     places: P.filter(e => e.k === 'place').length, springs: P.filter(e => e.k === 'spring').length, fish: P.filter(e => e.k === 'fish').length,
     both: [...sides.values()].some(s => s.size === 2) ? 1 : 0, age: ages.length ? Math.max(...ages) : 0,
     listed: P.filter(e => e.listed).length, ai: P.filter(e => e.ai).length, rare: SP.filter(e => e.rare).length, seasonal: SP.filter(e => e.seasonal).length,
     groups: new Set(SP.map(e => e.grp).filter(Boolean)).size, towns: new Set(SEEN.filter(e => e.town).map(e => e.cc + '|' + e.town)).size,
     ccs: new Set(SEEN.map(e => e.cc).filter(Boolean)), subs: new Set(SEEN.map(e => e.sub).filter(Boolean)), miles: Math.floor(far / 1609.344),
     hourAny: f => SEEN.some(e => f(hour(e), e)), dateAny: f => SEEN.some(e => f(...md(e))),
-    histCats: ['bldg', 'relig', 'monu', 'indig', 'event', 'art', 'museum', 'folk'].filter(c => hist(c) > 0).length,
+    histCats: ['bldg', 'relig', 'monu', 'anc', 'grave', 'ruin', 'art', 'museum'].filter(c => hist(c) > 0).length,
     inCC: (ccs, f) => SEEN.filter(e => ccs.includes(e.cc) && f(e)).length};
 }
 /* The badges: id, icon, name, what's counted (for "3 of 5 …"), steps (bronze, silver, gold; one step = a gold badge), group, count.
@@ -1771,11 +1838,13 @@ const BADGES = [
   B('streak', 'flame', 'On a roll', 'days in a row', [3, 7, 14], 'Getting started', S => S.streak),
   B('pilgrim', 'torii', 'Pilgrim', 'religious sites', [5, 15, 40], 'History', S => S.hist('relig')),
   B('monument', 'obelisk', 'Monument hunter', 'monuments and plaques', [5, 20, 50], 'History', S => S.hist('monu')),
-  B('stones', 'stones', 'Old stones', 'Indigenous and ancient sites', [3, 10, 25], 'History', S => S.hist('indig')),
+  B('stones', 'stones', 'Old stones', 'Indigenous and ancient sites', [3, 10, 25], 'History', S => S.hist('anc')),
   B('architect', 'house', 'Architecture buff', 'historic buildings', [10, 30, 75], 'History', S => S.hist('bldg')),
   B('curator', 'columns', 'Curator', 'museums', [3, 10, 25], 'History', S => S.hist('museum')),
-  B('folklorist', 'lantern', 'Folklorist', 'folklore places', [3, 8, 15], 'History', S => S.hist('folk')),
-  B('stories', 'book', 'Story seeker', 'places where something happened', [3, 10, 25], 'History', S => S.hist('event')),
+  B('graves', 'headstone', 'Grave matters', 'cemeteries and graves', [3, 10, 25], 'History', S => S.hist('grave')),
+  B('ruins', 'ruin', 'Ruin hunter', 'ruins and lost places', [3, 10, 25], 'History', S => S.hist('ruin')),
+  B('folklorist', 'lantern', 'Folklorist', 'places of ghosts and folklore', [3, 8, 15], 'History', S => S.theme('ghosts')),
+  B('stories', 'book', 'Story seeker', 'places of war, disasters and crime', [3, 10, 25], 'History', S => S.theme('war', 'crime')),
   B('artwalk', 'brush', 'Art walk', 'art and quirky places', [3, 10, 25], 'History', S => S.hist('art')),
   B('register', 'scroll', 'On the register', 'listed or registered places', [5, 20, 50], 'History', S => S.listed),
   B('time', 'hourglass', 'Time traveller', 'years old', [500, 1000, 2000], 'History', S => S.age, {unit: 'years'}),
@@ -1805,7 +1874,7 @@ const BADGES = [
   // surprises: hidden until earned
   B('night', 'moon', 'Night owl', 'ticked something between 10 pm and 4 am', [1], 'Surprises', S => +S.hourAny(h => h >= 22 || h < 4), {hidden: 1}),
   B('lark', 'dawn', 'Up with the lark', 'ticked something before 6 am', [1], 'Surprises', S => +S.hourAny(h => h >= 4 && h < 6), {hidden: 1}),
-  B('ghost', 'ghost', 'Ghost hunter', 'a folklore place, after dark', [1], 'Surprises', S => +S.hourAny((h, e) => e.cat === 'folk' && e.mode === 'history' && (h >= 19 || h < 5)), {hidden: 1}),
+  B('ghost', 'ghost', 'Ghost hunter', 'a place of ghosts or folklore, after dark', [1], 'Surprises', S => +S.hourAny((h, e) => (e.cat === 'folk' || (e.th || []).includes('ghosts')) && e.mode === 'history' && (h >= 19 || h < 5)), {hidden: 1}),
   B('newyear', 'firework', 'First footing', 'out exploring on New Year\'s Day', [1], 'Surprises', S => +S.dateAny((m, d) => m === 1 && d === 1), {hidden: 1}),
   B('solstice', 'seasons', 'Turn of the season', 'out on a solstice or equinox', [1], 'Surprises', S => +S.dateAny((m, d) => (m === 3 && d >= 19 && d <= 21) || (m === 6 && d >= 20 && d <= 22) || (m === 9 && d >= 22 && d <= 23) || (m === 12 && d >= 21 && d <= 22)), {hidden: 1}),
   B('deep', 'fossil', 'Deep time', 'a place over 3,000 years old', [1], 'Surprises', S => +(S.age >= 3000), {hidden: 1}),
@@ -1821,20 +1890,20 @@ const isH = (e, c) => e.k === 'place' && e.mode === 'history' && e.cat === c;
 const REGIONAL = [
   B('jp-goshuin', 'torii', 'Goshuin trail', 'temples and shrines in Japan', [10, 30, 88], 'Regional', S => S.inCC(['jp'], e => isH(e, 'relig')), {cc: ['jp']}),
   B('jp-onsen', 'steam', 'Onsen hopper', 'hot springs in Japan', [1, 3, 10], 'Regional', S => S.inCC(['jp'], e => e.k === 'spring'), {cc: ['jp']}),
-  B('jp-kofun', 'stones', 'Ancient Japan', 'kofun, shell mounds and other ancient sites in Japan', [1, 5, 15], 'Regional', S => S.inCC(['jp'], e => isH(e, 'indig')), {cc: ['jp']}),
+  B('jp-kofun', 'stones', 'Ancient Japan', 'kofun, shell mounds and other ancient sites in Japan', [1, 5, 15], 'Regional', S => S.inCC(['jp'], e => isH(e, 'anc')), {cc: ['jp']}),
   B('jp-sakura', 'tree', 'Hanami', 'plants seen in Japan in cherry blossom season (late March to April)', [3], 'Regional', S => S.inCC(['jp'], e => e.k === 'sp' && e.grp === 'Plant' && [3, 4].includes(new Date(e.at).getMonth() + 1)), {cc: ['jp']}),
   B('uk-castle', 'castle', 'Castle keeper', 'castles in Britain and Ireland', [1, 5, 15], 'Regional', S => S.inCC(['gb', 'ie'], e => e.k === 'place' && /\b(castle|caisleán|castell)\b/i.test(e.name)), {cc: ['gb', 'ie']}),
   B('uk-pubs', 'mug', 'Last orders', 'historic pubs and inns in Britain and Ireland', [1, 5, 15], 'Regional', S => S.inCC(['gb', 'ie'], e => e.k === 'place' && /\b(inn|tavern|arms|pub|public house|alehouse)\b/i.test(e.name)), {cc: ['gb', 'ie']}),
   B('uk-listed', 'scroll', 'Listed', 'listed and scheduled places in the UK', [10, 40, 100], 'Regional', S => S.inCC(['gb'], e => e.listed), {cc: ['gb']}),
-  B('ie-ancient', 'stones', 'Ancient Ireland', 'ring forts, tombs and other ancient sites in Ireland', [3, 10, 25], 'Regional', S => S.inCC(['ie', 'gb'], e => (e.cc === 'ie' || e.sub === 'GB-NIR') && isH(e, 'indig')), {cc: ['ie']}),
+  B('ie-ancient', 'stones', 'Ancient Ireland', 'ring forts, tombs and other ancient sites in Ireland', [3, 10, 25], 'Regional', S => S.inCC(['ie', 'gb'], e => (e.cc === 'ie' || e.sub === 'GB-NIR') && isH(e, 'anc')), {cc: ['ie']}),
   B('us-missions', 'bell', 'Mission trail', 'of the California missions', [1, 5, 21], 'Regional', S => S.inCC(['us'], e => e.sub === 'US-CA' && e.k === 'place' && /\bmission\b/i.test(e.name)), {cc: ['us']}),
   B('us-west', 'steam', 'Wild West waters', 'hot springs in the western states', [1, 5, 15], 'Regional', S => S.inCC(['us'], e => e.k === 'spring' && WEST_US.includes(e.sub)), {cc: ['us']}),
   B('us-nrhp', 'scroll', 'National Register', 'registered historic places in the US', [5, 20, 50], 'Regional', S => S.inCC(['us'], e => e.listed), {cc: ['us']}),
-  B('nz-aotearoa', 'stones', 'Aotearoa', 'marae, pā and other Māori and ancient sites', [1, 5, 15], 'Regional', S => S.inCC(['nz'], e => isH(e, 'indig')), {cc: ['nz']}),
+  B('nz-aotearoa', 'stones', 'Aotearoa', 'marae, pā and other Māori and ancient sites', [1, 5, 15], 'Regional', S => S.inCC(['nz'], e => isH(e, 'anc')), {cc: ['nz']}),
   B('fr-mh', 'scroll', 'Monuments historiques', 'listed monuments in France', [5, 20, 50], 'Regional', S => S.inCC(['fr'], e => e.listed), {cc: ['fr']}),
-  B('it-roman', 'columns', 'Roman holiday', 'ancient sites in Italy', [3, 10, 25], 'Regional', S => S.inCC(['it'], e => isH(e, 'indig')), {cc: ['it']}),
+  B('it-roman', 'columns', 'Roman holiday', 'ancient sites in Italy', [3, 10, 25], 'Regional', S => S.inCC(['it'], e => isH(e, 'anc')), {cc: ['it']}),
   B('de-burgen', 'castle', 'Burgen und Schlösser', 'castles and palaces in Germany, Austria and Switzerland', [1, 5, 15], 'Regional', S => S.inCC(['de', 'at', 'ch'], e => e.k === 'place' && /(burg|schloss|schloß|festung|château)/i.test(e.name)), {cc: ['de', 'at', 'ch']}),
-  B('mx-ancient', 'pyramid', 'Ancient Mexico', 'ancient sites in Mexico', [1, 5, 15], 'Regional', S => S.inCC(['mx'], e => isH(e, 'indig')), {cc: ['mx']}),
+  B('mx-ancient', 'pyramid', 'Ancient Mexico', 'ancient sites in Mexico', [1, 5, 15], 'Regional', S => S.inCC(['mx'], e => isH(e, 'anc')), {cc: ['mx']}),
 ];
 /* City badges, researched one by one against Wikidata (Dec 2026): each counts specific places (by Wikidata item, its listing,
    type or style, or a name) or species, inside its own area (centre and km). A city's group is listed once something is seen
@@ -1867,7 +1936,7 @@ const LOCAL = [
   LB('la-palace', 'ticket', 'Movie palace', 'historic theatres', [2, 5, 12], 'Los Angeles', null, e => isP(e) && THEATRE(e) && (e.listed || wdHas(e, 'h', ['Q5335134', 'Q2933979']) || (e.wd && e.wd.h && e.wd.h.length > 0) || (e.yr && e.yr < 1950))),
   LB('la-screen', 'film', 'Seen on screen', 'filming locations', [3, 10, 30], 'Los Angeles', null, e => isP(e) && !!(e.wd && e.wd.f)),
   LB('la-missions', 'bell', 'Mission bells', 'of the San Gabriel and San Fernando missions and the Plaza church', [1, 2, 3], 'Los Angeles', null, e => qIn(e, ['Q1939046', 'Q6878715', 'Q7068579']) || isP(e) && /mission san (gabriel|fernando)/i.test(e.name || '')),
-  LB('la-tongva', 'stones', 'Tovaangar', 'Tongva places in the Los Angeles basin', [1, 3, 5], 'Los Angeles', null, e => qIn(e, ['Q104864809', 'Q7455190']) || isP(e) && (/tongva|kizh|gabriele[nñ]o|puvung|kuruvung|yaanga/i.test(eTxt(e)) || isH(e, 'indig'))),
+  LB('la-tongva', 'stones', 'Tovaangar', 'Tongva places in the Los Angeles basin', [1, 3, 5], 'Los Angeles', null, e => qIn(e, ['Q104864809', 'Q7455190']) || isP(e) && (/tongva|kizh|gabriele[nñ]o|puvung|kuruvung|yaanga/i.test(eTxt(e)) || isH(e, 'anc'))),
   LB('la-dtla', 'star', 'Downtown icons', 'Downtown landmarks (City Hall, Union Station, Angels Flight…)', [2, 5, 10], 'Los Angeles', null, e => qIn(e, LA_DTLA)),
   LB('la-broadway', 'ticket', 'Broadway lights', 'historic buildings on Broadway', [3, 10, 20], 'Los Angeles', [34.0470, -118.2510, 0.65], e => isP(e) && (e.listed || (e.wd && e.wd.h && e.wd.h.length > 0) || THEATRE(e) || /\b(building|block|arcade|market|exchange|bradbury)\b/i.test(eTxt(e)))),
   LB('la-jtown', 'torii', 'Nikkei roots', 'Little Tokyo places', [2, 4, 6], 'Los Angeles', [34.0505, -118.2400, 0.6], e => qIn(e, LA_JTOWN) || isP(e) && /japan|nikkei|buddhist|hongwanji|honganji|\bzen\b|tokyo/i.test(eTxt(e))),
