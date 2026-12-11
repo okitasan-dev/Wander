@@ -5,7 +5,7 @@ Claude and Codex share these rules. Read the relevant sections of [CLAUDE.md](CL
 ## Before editing
 
 1. Check git status and preserve existing work. Use your own checkout or isolated session. Start new work from current origin/main on a separate branch such as claude/map-filters or codex/map-tests. A dedicated session branch is fine.
-2. Check [TASKS.md](TASKS.md), open pull requests and the owner's latest assignments. A branch-local edit is invisible to the other agent until shared. If you cannot see current assignments, say so and confirm any likely overlap with the owner.
+2. Check [TASKS.md](TASKS.md), open pull requests and the owner's latest assignments. A branch-local edit is invisible to the other agent until shared, so **claim a task by opening a draft pull request as soon as you start** (title says what and which files or sections); the other agent sees it at once. Neither agent can read the owner's chats with the other: anything the other needs to know goes in the repository (a pull request, its comments, or these notes). If you cannot see current assignments, say so and confirm any likely overlap with the owner.
 3. Agree on one editor per area. Identify specific functions or sections in index.html and styles.css. If work overlaps, let one agent edit while the other reviews or writes separate tests. Review requests are read-only unless the owner asks for edits.
 
 ## Before handing off
@@ -14,8 +14,9 @@ Claude and Codex share these rules. Read the relevant sections of [CLAUDE.md](CL
 - Prepare a pull request against main and handle GitHub steps for the owner when access permits. Never push directly to main or enable automatic merging.
 - In chat, summarize the changes, test results and outstanding risks in plain language. Link the pull request and ask whether to publish this update. Wait for explicit approval in that conversation. A clear “go ahead” in reply applies only to the described update.
 - After approval, verify the reviewed changes still match the pull request and check the latest main. If the scope or risks change, explain and request fresh approval. Respect required checks and reviews. Merge the approved commit, confirm it reached main and report deployment status separately. If blocked, explain the specific step that needs help.
-- Merge overlapping changes one at a time. The agent preparing the next app change for merge must first integrate the latest main, preserve both sets of edits, choose the next version, and retest the combined result. Coordinate version edits with the other agent. Documentation-only changes leave the app version alone.
-- Record released changes once in [CHANGELOG.md](CHANGELOG.md). Keep secrets and private locations out of all shared notes.
+- Merge overlapping changes one at a time. The agent preparing the next app change for merge must first integrate the latest main, preserve both sets of edits, choose the next version (**pick the number at merge time**, the next one above main's, not when starting, so parallel branches don't claim the same one), and retest the combined result. Coordinate version edits with the other agent. Documentation-only changes leave the app version alone.
+- **Reviews go on the pull request** as a review or comment, not only in chat, so the author sees them.
+- Record released changes once in [CHANGELOG.md](CHANGELOG.md), **written at merge time** by whoever merges (lines added on every branch clash on merge). Keep secrets and private locations out of all shared notes.
 
 ## Project rules
 

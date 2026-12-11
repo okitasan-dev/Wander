@@ -27,6 +27,7 @@ Read [AGENTS.md](AGENTS.md) before editing, including the branch, release and te
 | `design/mockup-themes.js` | CSS for the theme mockups A–F. The app doesn't use it yet (see Open threads). |
 | `manifest.webmanifest`, `icons/` | The home-screen app definition and its icons (the Glass compass since 3.52.0, see the icons mockup). A phone's Home Screen keeps the old icon until the app is removed and added again. |
 | `tests/` | Playwright tests (see Testing). |
+| `AGENTS.md`, `TASKS.md`, `CHANGELOG.md` | Shared with Codex: working rules (branches, pull requests, the owner's approval before publishing), task handoffs, and released changes. |
 
 ## Modes
 
