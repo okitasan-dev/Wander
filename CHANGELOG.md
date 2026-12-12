@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.65.0
+
+- Choose Quick look, Explore or Investigate for ChatGPT on place cards. Save a default in Settings or use the arrow beside ChatGPT for one question.
+
 ## 3.64.0
 
 - ChatGPT place cards tailor illustrated stories, maps and timelines to the location and how you explore it. Long prompts can be copied in full.
