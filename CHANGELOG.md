@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.64.0
+
+- ChatGPT place cards tailor illustrated stories, maps and timelines to the location and how you explore it. Long prompts can be copied in full.
+
 - Added shared instructions for Claude and Codex, including task handoffs and pull-request review.
 
 ## 3.63.0
