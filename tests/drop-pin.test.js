@@ -29,16 +29,14 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.click('.leaflet-popup-close-button'); await pg.waitForTimeout(200);
   ok('closing the popup removes the pin and stays put', await pg.evaluate(() => !M.drop && !document.querySelector('.drop-pin') && Math.abs(state.pos.lon + 118.31143) < 1e-6));
 
-  // Phase 3: What was here before? on a pin with no address (this answer has no street address): asks by its coordinates alone
+  // What was here before? on a pin with no address (this answer has no street address): one link, asking by its coordinates alone
   await pg.mouse.click(at.x, at.y, {button: 'right'}); await pg.waitForTimeout(300);
   const pll = await pg.evaluate(() => M.drop.getLatLng());
-  await pg.click('.spot-l'); await pg.waitForTimeout(300); await pg.click('.spot-past'); await pg.waitForTimeout(1500);
-  const hq = await pg.evaluate(() => [...document.querySelectorAll('.leaflet-popup-content .spot-hist a[data-hist]')].map(a => ({k: a.dataset.hist, q: decodeURIComponent(a.href.split('?q=')[1] || '')})));
+  await pg.click('.spot-l'); await pg.waitForTimeout(1500);
+  const hq = await pg.evaluate(() => { const a = document.querySelector('.leaflet-popup-content a.spot-past'); return a ? {tag: a.tagName, t: a.target, q: decodeURIComponent(a.href.split('?q=')[1] || '')} : null; });
   const f6 = n => n.toFixed(6);
-  ok('a pin with no address: What was here before? offers the three choices, each asking by the pin’s coordinates alone', hq.map(x => x.k).join() === 'land,biz,decades'
-    && hq.every(x => x.q.startsWith(`What was here before? Investigate the spot where I dropped a map pin at ${f6(pll.lat)}, ${f6(pll.lng)}, in `) && !/local spelling/.test(x.q)));
-  await pg.click('.spot-back'); await pg.waitForTimeout(100);
-  ok('…Back returns to the pin’s own choices, Look around here still there', await pg.evaluate(() => document.querySelector('.leaflet-popup-content .spot-row').offsetParent !== null && !!document.querySelector('.lookhere')));
+  ok('a pin with no address: What was here before? is one ChatGPT link asking by the pin’s coordinates alone', hq && hq.tag === 'A' && hq.t === '_blank'
+    && hq.q.startsWith(`WHAT WAS HERE BEFORE?\nThe spot where I dropped a map pin at ${f6(pll.lat)}, ${f6(pll.lng)}, in `) && !/local spelling/.test(hq.q) && !/Search in .* first/.test(hq.q));
   await pg.click('.leaflet-popup-close-button'); await pg.waitForTimeout(700);
 
   // drop again and look around there
@@ -51,15 +49,11 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('searches the pin\'s spot', Math.abs(s.pos.lat - ll.lat) < 1e-6 && Math.abs(s.pos.lon - ll.lng) < 1e-6 && s.manual && /Toluca Lake/.test(s.place));
   ok('map moves there and the pin is gone', Math.abs(s.centre.lng - ll.lng) < .002 && !s.pin);
   ok('Places library records it as searched', s.lib.some(x => /Toluca Lake.*searched/.test(x)));
-  // Test before automation can scroll a clipped link into view.
+  // the link is on screen and tappable at small sizes (tested before automation could scroll it into view)
   const reachable = selector => pg.evaluate(sel => {
-    const rows = [...document.querySelectorAll(sel + ' .spot-hist > *')];
-    const bounds = sel === '#herePop' ? {top:0, bottom:innerHeight} : $('#map').getBoundingClientRect();
-    return rows.length === 4 && rows.every(row => {
-      const r = row.getBoundingClientRect();
-      return r.top >= bounds.top && r.bottom <= bounds.bottom &&
-        row.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
-    });
+    const row = document.querySelector(sel + ' a.spot-past'); if(!row) return false;
+    const bounds = sel === '#herePop' ? {top:0, bottom:innerHeight} : $('#map').getBoundingClientRect(), r = row.getBoundingClientRect();
+    return r.top >= bounds.top && r.bottom <= bounds.bottom && row.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
   }, selector);
   for(const [width,height] of [[320,568],[375,667],[390,844]]){
     await pg.setViewportSize({width,height}); await pg.waitForTimeout(400);
@@ -69,19 +63,17 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
       dropPin(point);
     });
     await pg.waitForTimeout(350);
-    await pg.click('.spot-l'); await pg.waitForTimeout(350);
-    await pg.click('.spot-past'); await pg.waitForTimeout(500);
-    ok('pin history rows reachable at ' + width, await reachable('.leaflet-popup-content'));
+    await pg.click('.spot-l'); await pg.waitForTimeout(800);
+    ok('pin’s What was here before? reachable at ' + width, await reachable('.leaflet-popup-content'));
     ok('panned pin uses its own neighbourhood', await pg.evaluate(() => {
-      const q = new URL($('.leaflet-popup-content [data-hist]').href).searchParams.get('q');
+      const q = new URL($('.leaflet-popup-content a.spot-past').href).searchParams.get('q');
       return q.includes('Magnolia Park') && !q.includes('Toluca Lake');
     }));
     await pg.evaluate(() => M.drop.closePopup());
   }
   await pg.setViewportSize({width:667,height:320}); await pg.waitForTimeout(400);
-  await pg.click('#hereBtn'); await pg.click('#herePop .spot-past'); await pg.waitForTimeout(300);
-  ok('landscape dock choices and Back reachable', await reachable('#herePop'));
-  await pg.keyboard.press('Escape'); await pg.click('#hereBtn');
-  ok('reopening dock restores standard actions', await pg.isVisible('#herePop .spot-past'));
+  await pg.click('#hereBtn'); await pg.waitForTimeout(300);
+  ok('landscape dock: What was here before? reachable', await reachable('#herePop'));
+  await pg.keyboard.press('Escape');
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);
 })();
