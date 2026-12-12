@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.66.1
+
+- ChatGPT depth now offers Quick look and Explore on place cards and in Settings. Previously saved Investigate preferences use Explore.
+
 ## 3.66.0
 
 - Choose **What was here before?** from a place card’s ChatGPT menu or from **What’s here?** on a dropped pin or the dock. Explore earlier buildings and land use, trace businesses at an address, or walk the same block through the decades. Answers stay in ChatGPT.

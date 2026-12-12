@@ -19,14 +19,19 @@ const {chromium} = require('playwright');
   await pg.click('#setMain summary'); await pg.waitForTimeout(300);
   s = await look();
   ok('tapping it opens the rows', s.open && s.radiusShown);
-  await pg.selectOption('#gptDepth', 'investigate');
+  await pg.selectOption('#gptDepth', 'quick');
   await pg.selectOption('#radius', '1609'); await pg.waitForTimeout(200);
   ok('a change updates the summary', /^1 mi · /.test(await pg.$eval('#setSum', e => e.textContent)));
   await pg.reload(); await pg.waitForTimeout(300); await pg.click('#settingsBtn'); await pg.waitForTimeout(400);
-  ok('ChatGPT depth survives reload', await pg.inputValue('#gptDepth') === 'investigate');
+  ok('ChatGPT depth survives reload', await pg.inputValue('#gptDepth') === 'quick');
   ok('remembered open after a reload', (await look()).open);
   await pg.click('#setMain summary'); await pg.waitForTimeout(200); await pg.reload(); await pg.waitForTimeout(300);
   ok('and closed again after closing it', await pg.evaluate(() => !$('#setMain').open));
+  await pg.evaluate(() => localStorage.setItem('wander.gptDepth', JSON.stringify('investigate')));
+  await pg.reload();
+  ok('retired Investigate defaults to Explore in Settings and on cards', await pg.evaluate(() =>
+    [...$('#gptDepth').options].map(o => o.value).join() === 'quick,explore' &&
+    $('#gptDepth').value === 'explore' && savedDepth() === 'explore'));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();

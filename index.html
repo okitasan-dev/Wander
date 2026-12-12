@@ -952,7 +952,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.66.0">
+<link rel="stylesheet" href="styles.css?v=3.66.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1244,7 +1244,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.66.0"></script>
+<script src="common.js?v=3.66.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4891,8 +4891,7 @@ const ASK_AI = {   // ChatGPT first (3.43.3, the owner's choice)
 };
 const GPT_DEPTHS = [
   ['quick', 'Quick look', 'Highlights and details to spot in 100–150 words.'],
-  ['explore', 'Explore', 'An illustrated story, maps and discoveries.'],
-  ['investigate', 'Investigate', 'A deeper investigation with original sources and competing accounts.']
+  ['explore', 'Explore', 'An illustrated story, maps and discoveries.']
 ];
 function savedDepth(){
   const depth = store.get('gptDepth', 'explore');
@@ -5144,12 +5143,8 @@ function askPrompt(it, ai = 'claude', depth = ai === 'gpt' ? savedDepth() : unde
     : nat ? 'Tell me about the natural history of this spot: what it is made of and how it formed, its water, plants and animals (native or introduced, and when to see them), how people have used and changed it, and exactly what to look for when I stand there.'
     : 'Tell me the history of this place: when and why it was made, who was involved, notable events and people tied to it, what came before it here (including Indigenous history, if any is tied to the spot), any folklore or legends (told as legend, kept apart from what is documented), and exactly what to look for when I stand there.';
   const gpt = ai === 'gpt', exhibit = gpt && !spring && !fish && !swim;
-  const quick = gpt && depth === 'quick', investigate = gpt && depth === 'investigate';
-  const research = !exhibit ? 'Compare dated field reports with current official rules and closures. Explain seasonal risks, missing data and changes over time. Put safety and legal access first.'
-    : nat ? 'Trace the landscape and ecology through time using local surveys, scientific papers and historical maps. Separate sightings here from regional possibilities.'
-    : 'Follow leads in local-language archives, maps, newspapers, oral histories and original records. Trace changes over time and include overlooked perspectives.';
+  const quick = gpt && depth === 'quick';
   const scope = quick ? 'Prioritize the essentials in 100–150 words'
-    : investigate ? `Investigate in as much depth as the evidence warrants. ${research} Link original records directly. Weigh conflicting accounts and explain what remains uncertain. Write clearly`
     : exhibit ? 'Aim for 300–400 words of main narrative plus concise illustrated sections, tables and captions'
     : gpt ? 'Keep practical advice to about 300 words. Date conditions and verify current access with official sources'
     : 'Keep the writing to what a walker would want to read on the spot, about 300 words';
