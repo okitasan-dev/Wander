@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.67.3
+
+- The Go box's Recent list no longer opens as a thin sliver after it had been scrolled.
+
 ## 3.67.2
 
 - AI prompts avoid repeated instructions and use country-specific examples. History requests use the selected spot for local research.
