@@ -25,7 +25,7 @@ const guide = {wander: 1, by: 'Claude', mode: 'history', area: {name: 'Hollywood
   const pick = async v => pg.evaluate(v => { const s = $('#gFocus'); s.value = v; s.dispatchEvent(new Event('change')); return $('#gPrompt').value; }, v);
   const film = await pick('film');
   ok('Film: a FOCUS block before RESEARCH, the film theme, film sources, the films field in the places and its note', /FOCUS: Film & TV locations\. Find only places about this: places used as filming locations[^]*\n\nRESEARCH\n/.test(film) && film.indexOf('FOCUS:') < film.indexOf('RESEARCH')
-    && /Give each place the theme "film"/.test(film) && /聖地巡礼/.test(film) && /"themes":\["…"\],"films":\[\{"title"/.test(film) && /films lists each film or show shot there/.test(film) && /Leave out places that aren't about this/.test(film));
+    && /Give each place the theme "film"/.test(film) && !/聖地巡礼|Japan/.test(film) && /"themes":\["…"\],"films":\[\{"title"/.test(film) && /films lists each film or show shot there/.test(film) && /Leave out places that aren't about this/.test(film));
   const food = await pick('food');
   ok('Old shops & local food: since and why fields, and the food rule', /"since":"…","why":"…"/.test(food) && /food is only for shops/.test(food) && /legacy-business registries/.test(food) && /why says in one line why it is included/.test(food));
   ok('the focus is remembered for History', await pg.evaluate(() => store.get('guideFocus.history') === 'food'));
