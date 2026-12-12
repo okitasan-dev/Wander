@@ -6,6 +6,7 @@
 
 - “What was here before?” now opens one ChatGPT request from place cards, dropped pins and the map dock. It covers past occupants, buildings and nearby changes, with shorter answers when records are scarce.
 - History requests prioritize sources in the local languages of the selected spot and translate findings into your reading language.
+- ChatGPT place questions no longer ask it to close with a research archive, a final photo and a reflection.
 
 ## 3.66.1
 
