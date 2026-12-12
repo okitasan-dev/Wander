@@ -21,7 +21,7 @@ const LAT = 35.0037, LON = 135.7788;
         {item: {value: 'http://www.wikidata.org/entity/Q901'}, n: {value: 'Same name', 'xml:lang': 'mi'}}, {item: {value: 'http://www.wikidata.org/entity/Q902'}, n: {value: 'Name in French', 'xml:lang': 'fr'}}]}});
       return J(r, {results: {bindings: []}}); }
     return r.abort(); });
-  await pg.goto('http://localhost:8785/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8785/index.html'); await pg.evaluate(o => { localStorage.clear(); if(o.st) localStorage.setItem('wander.style', JSON.stringify(o.st)); if(o.dk) localStorage.setItem('wander.appearance', JSON.stringify('dark')); }, {st: process.env.WANDER_STYLE, dk: process.env.WANDER_DARK}); await pg.reload(); await pg.waitForTimeout(300);
   await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
 
@@ -107,17 +107,26 @@ const LAT = 35.0037, LON = 135.7788;
     [kinds.spring, kinds.fish].every(k => /verify current access/.test(k.quick) && /dated field reports/.test(k.deep)));
   const card = 'article[data-key="Q905"] ';
   await pg.click(card + '[data-act="askdepth"]');
-  ok('chooser marks Explore as default', /Default/.test(await pg.innerText('dialog[open] [data-depth="explore"]')));
+  ok('chooser marks Explore as default with a tick', await pg.$('.depth-pop [data-depth="explore"][aria-current] .tick svg') && !await pg.$('.depth-pop [data-depth="quick"] .tick svg'));
+  ok('…no title, no Cancel, opens beside the arrow', await pg.evaluate(() => { const p = document.querySelector('.depth-pop'), a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').getBoundingClientRect(), r = p.getBoundingClientRect();
+    return !p.querySelector('strong,button') && !/depth for this question/i.test(p.textContent) && (Math.abs(r.top - a.bottom) < 20 || Math.abs(a.top - r.bottom) < 20); }));
+  ok('…no row highlighted when it opens (the menu itself has the focus)', await pg.evaluate(() => document.activeElement === document.querySelector('.depth-pop') && !document.querySelector('.depth-pop a:focus')));
+  await pg.waitForTimeout(300);
+  await pg.screenshot({path: `tests/out/depth-menu${process.env.WANDER_STYLE ? '-' + process.env.WANDER_STYLE : ''}${process.env.WANDER_DARK ? '-dark' : ''}.png`, clip: await pg.evaluate(() => { const r = document.querySelector('.depth-pop').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 70), width: innerWidth, height: r.height + 100}; })});
+  await pg.mouse.click(20, 20);
+  ok('…a tap outside closes it', !await pg.$('.depth-pop') && !await pg.$('.depth-bg'));
+  await pg.click(card + '[data-act="askdepth"]');
   await pg.keyboard.press('Escape');
+  ok('…and Escape', !await pg.$('.depth-pop'));
   await pg.evaluate(() => { $('#gptDepth').value = 'quick'; $('#gptDepth').dispatchEvent(new Event('change')); });
   await pg.click(card + '[data-act="askdepth"]');
-  await pg.click('dialog[open] [data-depth="investigate"]');
+  await pg.click('.depth-pop [data-depth="investigate"]');
   await pg.click(card + '[data-ai="gpt"]');
   await pg.click(card + '[data-ai="claude"]');
   await pg.waitForTimeout(150);
   const [deep, brief, unchanged] = opened.slice(2).map(url => new URL(url).searchParams.get('q'));
   ok('one-time investigation retains exhibition and removes word cap', /local-language archives/.test(deep) &&
-    /museum exhibition/.test(deep) && !/300–400/.test(deep) && !await pg.$('dialog[open]'));
+    /museum exhibition/.test(deep) && !/300–400/.test(deep) && !await pg.$('.depth-pop'));
   ok('next tap uses saved Quick look and Claude stays unchanged', /100–150/.test(brief) &&
     /interactive map/.test(brief) && !/300–400|museum exhibition/.test(brief) && unchanged === q);
   await pg.evaluate(() => { $('#gptDepth').value = 'explore'; $('#gptDepth').dispatchEvent(new Event('change')); });
