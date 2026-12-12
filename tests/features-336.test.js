@@ -81,8 +81,10 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Claude\'s opens claude.ai with a prompt about that place', /^https:\/\/claude\.ai\/new\?q=/.test(opened[0] || '') && /Temple 5/.test(q) && /35\.00/.test(q) && /Buddhist temple/.test(q) && /folklore/.test(q) && /Nearby: /.test(q));
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="gpt"]').click()); await pg.waitForTimeout(200);
   const gq = opened[1] ? decodeURIComponent(opened[1].split('?q=')[1] || '') : '';
-  console.log(gq.slice(gq.indexOf('Make it feel'))); console.log('link lengths', opened[0].length, opened[1].length);
-  ok('ChatGPT\'s opens chatgpt.com with the same question about the place', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[1] || '') && gq.split(/\n(?:Make it feel|Answer in plain)/)[0] === q.split(/\n(?:Make it feel|Answer in plain)/)[0]);
+  console.log('link lengths', opened[0].length, opened[1].length);
+  const question = t => t.slice(t.indexOf('Temple 5'), t.indexOf('only Wikipedia'));
+  ok('ChatGPT opens with the same subject, coordinates, facts, nearby pins and research question as Claude',
+    opened[1]?.startsWith('https://chatgpt.com/?q=') && question(gq) === question(q) && /museum exhibition/.test(gq));
   ok('…each asked for a museum exhibit in what it can show (ChatGPT: carousel, interactive map, clickable timeline, follow-up questions; Claude: plain text, no artifact), nearby places with positions for the map, nothing invented',
     /carousel/.test(gq) && /interactive map/.test(gq) && /clickable timeline/.test(gq) && /follow-up questions I can tap/.test(gq) && /plain text, without building an artifact/.test(q) && !/carousel|museum exhibit/.test(q)
     && /Nearby: [^\n]*\(35\.\d{4}, 135\.\d{4}\)/.test(q) && [q, gq].every(t => /never invent images, media or details/.test(t) && /reconstruction/.test(t)));
@@ -101,6 +103,39 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Fishing: fish to tell apart, access points and ramps, stocking chart, flow gauge, rules page, anglers\' own pages', /how to tell them apart/.test(kinds.fish.gpt) && /boat ramps/.test(kinds.fish.gpt) && /stocking/.test(kinds.fish.gpt) && /flow gauge/.test(kinds.fish.gpt) && /anglers' own pages too/.test(kinds.fish.gpt));
   ok('…Claude stays plain text for all three, linking anglers\' and soakers\' own sites; every link short enough', ['nature', 'spring', 'fish'].every(k => /plain text, without building an artifact/.test(kinds[k].claude) && !/carousel|interactive map/.test(kinds[k].claude))
     && /anglers' own sites, forums and blogs in Japanese/.test(kinds.fish.claude) && Object.values(kinds).every(v => encodeURIComponent(v.gpt).length < 5900));
+  const variants = await pg.evaluate(async ()=>{
+    const it = state.items.get('Q905'), {remote,manual,watchId} = state;
+    const sample = ai => askPrompt({...it,ai},'gpt');
+    state.remote = true;
+    const temple = sample({type:'relig'});
+    state.remote = state.manual = false; state.watchId = 0;
+    const lost = sample({type:'bldg',lost:true,themes:['film']});
+    Object.assign(state,{remote,manual,watchId});
+    const facts = it.facts;
+    it.facts = ['京都'.repeat(450)];
+    const full = askPrompt(it,'gpt');
+    const link = document.querySelector('article[data-key="Q905"] [data-act="ask"][data-ai="gpt"]');
+    const blocked = !link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    it.facts = facts;
+    const box = document.querySelector('dialog[open]');
+    if(!box) return {};
+    const field = box.querySelector('textarea'), copy = box.querySelector('button');
+    let copied;
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{copied=t;}}});
+    copy.click(); await Promise.resolve();
+    navigator.clipboard.writeText = async ()=>{ throw Error('denied'); };
+    copy.click(); await Promise.resolve();
+    delete navigator.clipboard;
+    const selected = field.selectionStart === 0 && field.selectionEnd === full.length;
+    box.close();
+    return {temple,lost,blocked,selected,exact:copied===full && field.value===full && link.href==='https://chatgpt.com/'};
+  });
+  ok('remote temple opens with story, facts and timeline, omits activities and ends with three suggestions',
+    /remotely.*Temple 5/.test(variants.temple) && /Founding traditions/.test(variants.temple) &&
+    /flowing story.*At a glance.*clickable timeline/.test(variants.temple) && /No quizzes/.test(variants.temple) && /three distinct illustrated/.test(variants.temple));
+  ok('GPS context avoids assuming arrival and combines film and lost themes',
+    /out exploring.*reached the site/.test(variants.lost) && /film stills/.test(variants.lost) && /original footprint/.test(variants.lost));
+  ok('long encoded prompts stay complete, copy and allow manual selection on denial', variants.blocked && variants.exact && variants.selected);
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(300);
   await pg.screenshot({path: require('./paths').OUT + '/ask-ai.png', clip: await pg.evaluate(() => { const r = document.querySelector('article[data-key="Q905"] .actions').getBoundingClientRect(); return {x: 0, y: r.top + scrollY - 10, width: 390, height: r.height + 20}; }), fullPage: true});
 
