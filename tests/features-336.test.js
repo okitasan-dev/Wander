@@ -92,7 +92,7 @@ const LAT = 35.0037, LON = 135.7788;
   // 3.44.0: what ChatGPT is asked to show depends on the place; hot springs and fishing look for soakers' and anglers' own pages
   const kinds = await pg.evaluate(() => { const was = state.mode, langs = state.langs; state.langs = ['en', 'ja'];
     const it = state.items.get('Q905'), sp = {key: 'far:x', topic: 'spring', name: 'Test onsen', lat: 35.1, lon: 135.8, facts: []}, fi = {key: 'far:y', topic: 'fish', name: 'Test river', lat: 35.1, lon: 135.8, facts: []};
-    const o = {}; for(const [k, x, m] of [['nature', it, 'nature'], ['spring', sp, 'nature'], ['fish', fi, 'nature']]){ state.mode = m; o[k] = {gpt: askPrompt(x, 'gpt'), claude: askPrompt(x, 'claude')}; }
+    const o = {}; for(const [k, x, m] of [['nature', it, 'nature'], ['spring', sp, 'nature'], ['fish', fi, 'nature']]){ state.mode = m; o[k] = {gpt: askPrompt(x, 'gpt'), quick: askPrompt(x, 'gpt', 'quick'), deep: askPrompt(x, 'gpt', 'investigate'), claude: askPrompt(x, 'claude')}; }
     state.mode = was; state.langs = langs; return o; });
   ok('Nature: ChatGPT asked for species look-alikes side by side, how the ground formed, a month-by-month chart', /look-alikes side by side/.test(kinds.nature.gpt) && /cross-section/.test(kinds.nature.gpt) && /month-by-month/.test(kinds.nature.gpt) && !/archival photographs, postcards/.test(kinds.nature.gpt));
   ok('Hot springs: a trip-planning page (map from parking to the pools, pool temperatures, dated trip reports), soakers\' own pages in Japanese too, their photos and hand-drawn maps only if it can see them, a pasted map screenshot welcome',
@@ -103,6 +103,24 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Fishing: fish to tell apart, access points and ramps, stocking chart, flow gauge, rules page, anglers\' own pages', /how to tell them apart/.test(kinds.fish.gpt) && /boat ramps/.test(kinds.fish.gpt) && /stocking/.test(kinds.fish.gpt) && /flow gauge/.test(kinds.fish.gpt) && /anglers' own pages too/.test(kinds.fish.gpt));
   ok('…Claude stays plain text for all three, linking anglers\' and soakers\' own sites; every link short enough', ['nature', 'spring', 'fish'].every(k => /plain text, without building an artifact/.test(kinds[k].claude) && !/carousel|interactive map/.test(kinds[k].claude))
     && /anglers' own sites, forums and blogs in Japanese/.test(kinds.fish.claude) && Object.values(kinds).every(v => encodeURIComponent(v.gpt).length < 5900));
+  ok('depth adapts to nature and keeps safety and access for trips', /scientific papers/.test(kinds.nature.deep) &&
+    [kinds.spring, kinds.fish].every(k => /verify current access/.test(k.quick) && /dated field reports/.test(k.deep)));
+  const card = 'article[data-key="Q905"] ';
+  await pg.click(card + '[data-act="askdepth"]');
+  ok('chooser marks Explore as default', /Default/.test(await pg.innerText('dialog[open] [data-depth="explore"]')));
+  await pg.keyboard.press('Escape');
+  await pg.evaluate(() => { $('#gptDepth').value = 'quick'; $('#gptDepth').dispatchEvent(new Event('change')); });
+  await pg.click(card + '[data-act="askdepth"]');
+  await pg.click('dialog[open] [data-depth="investigate"]');
+  await pg.click(card + '[data-ai="gpt"]');
+  await pg.click(card + '[data-ai="claude"]');
+  await pg.waitForTimeout(150);
+  const [deep, brief, unchanged] = opened.slice(2).map(url => new URL(url).searchParams.get('q'));
+  ok('one-time investigation retains exhibition and removes word cap', /local-language archives/.test(deep) &&
+    /museum exhibition/.test(deep) && !/300–400/.test(deep) && !await pg.$('dialog[open]'));
+  ok('next tap uses saved Quick look and Claude stays unchanged', /100–150/.test(brief) &&
+    /interactive map/.test(brief) && !/300–400|museum exhibition/.test(brief) && unchanged === q);
+  await pg.evaluate(() => { $('#gptDepth').value = 'explore'; $('#gptDepth').dispatchEvent(new Event('change')); });
   const variants = await pg.evaluate(async ()=>{
     const it = state.items.get('Q905'), {remote,manual,watchId} = state;
     const sample = ai => askPrompt({...it,ai},'gpt');

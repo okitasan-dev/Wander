@@ -483,8 +483,15 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .actions.top{margin-top:8px}   /* Show less, right under an open area card's heading */
 .actions button,.actions a{font-size:13.5px;font-weight:500;color:var(--brass);padding:4px 0}
 /* Ask Claude / Ask ChatGPT: two round icon buttons side by side */
+.ask-depth{width:min(90vw,22rem);border:1px solid var(--rule);border-radius:18px;padding:18px;background:var(--surface);color:var(--ink)}
+.ask-depth::backdrop{background:#0007}
+.ask-depth a{display:block;padding:14px 0;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
+.ask-depth small{display:block;margin-top:4px;line-height:1.4}
+.ask-depth button{margin-top:14px}
 .actions .ask-ai{display:inline-flex;gap:6px}
 .actions .ask-ai .ask{text-decoration:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+.actions .ask-ai .ask[data-ai="gpt"]{border-radius:999px 0 0 999px}
+.actions .ask-ai .ask[data-act="askdepth"]{margin-left:-6px;border-radius:0 999px 999px 0;box-shadow:inset 1px 0 var(--rule)}
 .actions .ask-ai .ask:active{transform:scale(.92)}
 
 /* area frontispiece */
@@ -903,7 +910,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.64.0">
+<link rel="stylesheet" href="styles.css?v=3.65.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1037,6 +1044,10 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <input type="text" class="keyfield" id="npsKey" placeholder="Paste your NPS API key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="npsKeyOk">
       <a class="mini" target="_blank" rel="noopener" href="https://www.nps.gov/subjects/developer/get-started.htm">Get one</a>
       <span class="key-ok" id="npsKeyOk" role="status" aria-live="polite"></span>
+    </div>
+    <div class="row">
+      <label for="gptDepth">ChatGPT depth</label>
+      <select id="gptDepth"></select>
     </div>
     <div class="row">
       <label for="appearance">Appearance</label>
@@ -1191,7 +1202,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.64.0"></script>
+<script src="common.js?v=3.65.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4814,8 +4825,34 @@ const ASK_AI = {   // ChatGPT first (3.43.3, the owner's choice)
   gpt: {name: 'ChatGPT', url: 'https://chatgpt.com/?q=', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(0 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(60 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(120 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(180 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(240 12 12) translate(3.3 0)"/><rect x="9" y="2" width="6" height="10" rx="3" transform="rotate(300 12 12) translate(3.3 0)"/></g></svg>'},
   claude: {name: 'Claude', url: 'https://claude.ai/new?q=', icon: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#D97757" stroke="#D97757" stroke-width=".6" stroke-linejoin="round" d="M13.15 10.80L12.45 1.40L11.55 1.40L10.85 10.80ZM13.64 11.73L17.41 5.56L16.70 5.02L11.80 10.35ZM13.61 12.40L21.06 7.29L20.61 6.51L12.46 10.40ZM13.05 13.29L20.88 13.54L20.99 12.65L13.33 11.00ZM12.46 13.60L21.13 17.79L21.58 17.01L13.61 11.60ZM11.41 13.55L14.79 19.72L15.62 19.37L13.53 12.66ZM10.85 13.20L11.55 22.00L12.45 22.00L13.15 13.20ZM10.36 12.27L5.98 19.24L6.70 19.78L12.20 13.65ZM10.39 11.60L2.60 16.91L3.05 17.69L11.54 13.60ZM10.95 10.71L3.52 10.51L3.41 11.40L10.67 13.00ZM11.54 10.40L3.39 6.51L2.94 7.29L10.39 12.40ZM12.59 10.45L8.90 3.54L8.07 3.89L10.47 11.34Z"/><circle cx="12" cy="12" r="2.1" fill="#D97757"/></svg>'}
 };
+const GPT_DEPTHS = [
+  ['quick', 'Quick look', 'Highlights and details to spot in 100–150 words.'],
+  ['explore', 'Explore', 'An illustrated story, maps and discoveries.'],
+  ['investigate', 'Investigate', 'A deeper investigation with original sources and competing accounts.']
+];
+function savedDepth(){
+  const depth = store.get('gptDepth', 'explore');
+  return GPT_DEPTHS.some(([id]) => id === depth) ? depth : 'explore';
+}
+function chooseDepth(key){
+  const box = document.createElement('dialog'), current = savedDepth();
+  box.className = 'ask-depth';
+  box.setAttribute('aria-label', 'ChatGPT depth for this question');
+  box.innerHTML = `<strong>ChatGPT depth for this question</strong>
+    ${GPT_DEPTHS.map(([id, name, description]) => `<a target="_blank" rel="noopener" data-act="ask" data-ai="gpt" data-depth="${id}">
+      <b>${name}</b>${id === current ? ' · Default' : ''}<small>${description}</small></a>`).join('')}
+    <form method="dialog"><button>Cancel</button></form>`;
+  for(const a of box.querySelectorAll('a')){
+    a.dataset.key = key;
+    askHref(a);
+  }
+  box.onclose = () => box.remove();
+  document.body.append(box);
+  box.showModal();
+}
 const askButtons = k => '<span class="ask-ai">' + Object.entries(ASK_AI).map(([ai, a]) =>
-  `<a class="ask" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</a>`).join('') + '</span>';
+  `<a class="ask" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</a>` +
+  (ai === 'gpt' ? `<button type="button" class="ask" data-act="askdepth" data-key="${k}" aria-haspopup="dialog" aria-label="Choose ChatGPT depth for this question" title="Choose ChatGPT depth"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>` : '')).join('') + '</span>';
 /* 3.43.2: the buttons are real links, their address (with the prompt) set as the finger lands and again on the tap itself.
    window.open() from a home-screen app on iPhone opened an in-app browser window that handed off to the ChatGPT or Claude
    app and was left behind blank when you came back; a tapped link (as in the AI guide sheet) goes straight to the app. */
@@ -4823,7 +4860,7 @@ const askButtons = k => '<span class="ask-ai">' + Object.entries(ASK_AI).map(([a
 function askHref(a, event){
   const it = findItem(a.dataset.key); if(!it) return;
   const ai = ASK_AI[a.dataset.ai] || ASK_AI.claude;
-  const prompt = askPrompt(it, a.dataset.ai);
+  const prompt = askPrompt(it, a.dataset.ai, a.dataset.depth);
   const url = ai.url + encodeURIComponent(prompt);
   if(ai !== ASK_AI.gpt || url.length < 6000){ a.href = url; return; }
   a.href = 'https://chatgpt.com/';
@@ -4907,7 +4944,7 @@ Close with a short linked research and image archive, a final photo and reflecti
   // 3.43.1 (the owner): Claude answers in plain text, no artifact (slow and costly for a quick look at one place)
   claude: o => `Answer in plain text, without building an artifact. Link ${o.kind === 'spring' || o.kind === 'fish' || o.kind === 'swim' ? `trip-report photos and maps (hand-drawn ones too), including those on ${o.kind === 'spring' ? 'soakers\'' : o.kind === 'swim' ? 'swimmers\' and hikers\'' : 'anglers\''} own sites, forums and blogs${o.langs ? ` in ${o.langs}` : ''},` : o.kind === 'nature' ? `photos of the species, old photographs and maps, and survey reports, including those on local naturalists' own sites, blogs and forums${o.langs ? ` in ${o.langs}` : ''},` : `archival photographs, old maps, newspaper clippings, documents and recordings, including those on local historians' and enthusiasts' own sites, blogs and forums${o.langs ? ` in ${o.langs}` : ''},`} straight to their pages. End with a few follow-up questions I could ask.`
 };
-function askPrompt(it, ai = 'claude'){
+function askPrompt(it, ai = 'claude', depth = ai === 'gpt' ? savedDepth() : undefined){
   const far = String(it.key || '').startsWith('far:'), spring = far && it.topic === 'spring', fish = far && it.topic === 'fish', swim = far && it.topic === 'swim', nat = state.mode === 'nature';
   const v = far ? null : bestVersion(it).v, name = far ? it.name : (v && v.title) || 'this place';
   const local = far ? '' : Object.entries(it.versions || {}).filter(([l, x]) => l !== state.userLang && x.title && x.title !== name).map(([l, x]) => `${x.title} (${langName(l)})`)[0] || '';
@@ -4922,6 +4959,16 @@ function askPrompt(it, ai = 'claude'){
     : nat ? 'Tell me about the natural history of this spot: what it is made of and how it formed, its water, plants and animals (native or introduced, and when to see them), how people have used and changed it, and exactly what to look for when I stand there.'
     : 'Tell me the history of this place: when and why it was made, who was involved, notable events and people tied to it, what came before it here (including Indigenous history, if any is tied to the spot), any folklore or legends (told as legend, kept apart from what is documented), and exactly what to look for when I stand there.';
   const gpt = ai === 'gpt', exhibit = gpt && !spring && !fish && !swim;
+  const quick = gpt && depth === 'quick', investigate = gpt && depth === 'investigate';
+  const research = !exhibit ? 'Compare dated field reports with current official rules and closures. Explain seasonal risks, missing data and changes over time. Put safety and legal access first.'
+    : nat ? 'Trace the landscape and ecology through time using local surveys, scientific papers and historical maps. Separate sightings here from regional possibilities.'
+    : 'Follow leads in local-language archives, maps, newspapers, oral histories and original records. Trace changes over time and include overlooked perspectives.';
+  const scope = quick ? 'Prioritize the essentials in 100–150 words'
+    : investigate ? `Investigate in as much depth as the evidence warrants. ${research} Link original records directly. Weigh conflicting accounts and explain what remains uncertain. Write clearly`
+    : exhibit ? 'Aim for 300–400 words of main narrative plus concise illustrated sections, tables and captions'
+    : gpt ? 'Keep practical advice to about 300 words. Date conditions and verify current access with official sources'
+    : 'Keep the writing to what a walker would want to read on the spot, about 300 words';
+  const brief = `${exhibit ? 'Start with a surprising detail and key facts. Point out 2–3 easy-to-miss details and a couple of connected nearby places.' : 'Lead with safety, verify current access and rules with official sources, and date conditions.'} Show photos and an interactive map in chat where supported. Skip lengthy galleries and timelines. End with three tappable follow-up questions.`;
   const context = state.remote ? 'I’m exploring remotely. Orient me with landmarks and views' :
     !state.manual && state.watchId != null && state.pos ? 'I’m out exploring. Point out visible details. Don’t assume my direction or that I’ve reached the site' :
     'I’m exploring this location on a map';
@@ -4932,8 +4979,8 @@ ${known.length ? `What I know so far: ${known.join('; ')}.
 ` : ''}${summary ? `Its summary: ${summary}
 ` : ''}${near.length ? `Nearby: ${near.join(', ')}.
 ` : ''}
-${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}. ${exhibit ? 'Aim for 300–400 words of main narrative plus concise illustrated sections, tables and captions' : gpt ? 'Keep practical advice to about 300 words. Date conditions and verify current access with official sources' : 'Keep the writing to what a walker would want to read on the spot, about 300 words'}, in ${langName(ul)}.
-${(ASK_SHOW[ai] || ASK_SHOW.claude)({focus: exhibit ? exhibitionFocus(it) : '', kind: spring ? 'spring' : fish ? 'fish' : swim ? 'swim' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
+${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}. ${scope}, in ${langName(ul)}.
+${quick ? brief : (ASK_SHOW[ai] || ASK_SHOW.claude)({focus: exhibit ? exhibitionFocus(it) : '', kind: spring ? 'spring' : fish ? 'fish' : swim ? 'swim' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
 Use authentic, sourced material first. Label any generated image clearly as a reconstruction, never invent images, media or details, link a source for every fact, and say when something is uncertain.`;
 }
 /* ---------- Tools above the list: a walking loop through the best places here, and "what stood here in…" ---------- */
@@ -5255,7 +5302,11 @@ document.addEventListener('click', e=>{
     if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
-  if(b.dataset.act==='ask') askHref(b, e);   // the link itself opens it (see askButtons)
+  if(b.dataset.act==='askdepth') chooseDepth(key);
+  if(b.dataset.act==='ask'){
+    if(b.dataset.depth) b.closest('dialog').close();
+    askHref(b, e);
+  }   // the link itself opens it (see askButtons)
   if(b.dataset.act==='guide'){ openGuide(); }
   if(b.dataset.act==='orig'){ state.showOrig.has(key)?state.showOrig.delete(key):state.showOrig.add(key); render(); }
 });
@@ -5471,6 +5522,9 @@ $('#srcWd').onchange = e=>{ state.useWd=e.target.checked; store.set('useWd',stat
 const ulSel = $('#ulang');
 ulSel.innerHTML = UI_LANGS.map(l=>`<option value="${l}">${esc(langName(l))}</option>`).join('');
 ulSel.value = state.userLang;
+for(const [id, name] of GPT_DEPTHS) $('#gptDepth').add(new Option(name, id));
+$('#gptDepth').value = savedDepth();
+$('#gptDepth').onchange = e => store.set('gptDepth', e.target.value);
 $('#appearance').value = store.get('appearance', 'auto');
 $('#appearance').onchange = e => { store.set('appearance', e.target.value); applyAppearance(e.target.value); };
 $('#uiStyle').value = styleOf(store.get('style', 'ios'));
