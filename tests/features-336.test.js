@@ -11,7 +11,7 @@ const LAT = 35.0037, LON = 135.7788;
   await ctx.exposeFunction('noteOpen', u => opened.push(u));
   // the Ask buttons are links (3.43.2): note where a tap would go, after the app has set the address, and stay on the page
   await pg.addInitScript(() => { window.open = (u) => { window.noteOpen('window.open:' + u); return null; };
-    window.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-act="ask"]'); if(a){ e.preventDefault(); window.noteOpen(a.href); } }); });
+    window.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-act="ask"], a[data-hist]'); if(a){ e.preventDefault(); window.noteOpen(a.href); } }); });
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
     if(h === 'localhost' || /cdnjs/.test(h)) return r.continue();
     if(/tile\.openstreetmap|upload\.wikimedia/.test(h)) return r.fulfill({status: 200, contentType: 'image/jpeg', headers: {'access-control-allow-origin': '*'}, body: fs.readFileSync(FIX + '/sp2.jpg')});
@@ -108,8 +108,9 @@ const LAT = 35.0037, LON = 135.7788;
   const card = 'article[data-key="Q905"] ';
   await pg.click(card + '[data-act="askdepth"]');
   ok('chooser marks Explore as default with a tick', await pg.$('.depth-pop [data-depth="explore"][aria-current] .tick svg') && !await pg.$('.depth-pop [data-depth="quick"] .tick svg'));
-  ok('…no title, no Cancel, opens beside the arrow', await pg.evaluate(() => { const p = document.querySelector('.depth-pop'), a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').getBoundingClientRect(), r = p.getBoundingClientRect();
-    return !p.querySelector('strong,button') && !/depth for this question/i.test(p.textContent) && (Math.abs(r.top - a.bottom) < 20 || Math.abs(a.top - r.bottom) < 20); }));
+  ok('…no title, no Cancel, opens beside the arrow; What was here before? last, after a divider', await pg.evaluate(() => { const p = document.querySelector('.depth-pop'), a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').getBoundingClientRect(), r = p.getBoundingClientRect();
+    return !p.querySelector('strong') && ![...p.querySelectorAll('button')].some(b => /Cancel/.test(b.textContent)) && !/depth for this question/i.test(p.textContent)
+      && p.lastElementChild.classList.contains('hist-open') && p.lastElementChild.previousElementSibling.matches('hr.depth-sep') && (Math.abs(r.top - a.bottom) < 20 || Math.abs(a.top - r.bottom) < 20); }));
   ok('…no row highlighted when it opens (the menu itself has the focus)', await pg.evaluate(() => document.activeElement === document.querySelector('.depth-pop') && !document.querySelector('.depth-pop a:focus')));
   await pg.waitForTimeout(300);
   await pg.screenshot({path: `tests/out/depth-menu${process.env.WANDER_STYLE ? '-' + process.env.WANDER_STYLE : ''}${process.env.WANDER_DARK ? '-dark' : ''}.png`, clip: await pg.evaluate(() => { const r = document.querySelector('.depth-pop').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 70), width: innerWidth, height: r.height + 100}; })});
@@ -122,8 +123,8 @@ const LAT = 35.0037, LON = 135.7788;
   const focusedDepth = () => pg.evaluate(() => document.activeElement.dataset.depth || document.activeElement.className);
   await pg.click(card + '[data-act="askdepth"]');
   const keys = [];
-  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
-  ok('↓ ↑ Home End move through the three choices, round the ends', keys.join() === 'quick,explore,investigate,quick,investigate,investigate,quick');
+  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
+  ok('↓ ↑ Home End move through the three choices and What was here before?, round the ends', keys.join() === 'quick,explore,investigate,hist-open,quick,hist-open,hist-open,quick');
   const y0 = await pg.evaluate(() => scrollY);
   await pg.keyboard.press('Tab');
   ok('Tab leaves the menu: menu and backdrop gone, focus on the arrow, the page where it was', !await pg.$('.depth-pop') && !await pg.$('.depth-bg')
@@ -180,6 +181,72 @@ const LAT = 35.0037, LON = 135.7788;
   ok('GPS context avoids assuming arrival and combines film and lost themes',
     /out exploring.*reached the site/.test(variants.lost) && /film stills/.test(variants.lost) && /original footprint/.test(variants.lost));
   ok('long encoded prompts stay complete, copy and allow manual selection on denial', variants.blocked && variants.exact && variants.selected);
+
+  // ---- Phase 3: What was here before? under the depth choices ----
+  const SUF = `${process.env.WANDER_STYLE ? '-' + process.env.WANDER_STYLE : ''}${process.env.WANDER_DARK ? '-dark' : ''}`;
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(200);
+  const n0 = opened.length;
+  await pg.click(card + '[data-act="askdepth"]'); await pg.click('.depth-pop .hist-open'); await pg.waitForTimeout(250);
+  const hm = await pg.evaluate(() => { const p = document.querySelector('.depth-pop'), r = p.getBoundingClientRect(), a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').getBoundingClientRect();
+    return {rows: [...p.querySelectorAll('[role=menuitem]')].map(x => x.dataset.hist || x.className), head: (p.querySelector('.depth-h') || {}).textContent, depths: p.querySelectorAll('[data-depth]').length,
+      inView: r.top >= 0 && r.bottom <= innerHeight, beside: Math.abs(r.top - a.bottom) < 20 || Math.abs(a.top - r.bottom) < 20, focus: document.activeElement === p,
+      links: [...p.querySelectorAll('a[data-hist]')].map(x => ({k: x.dataset.hist, t: x.target, len: x.href.length, q: decodeURIComponent(x.href.split('?q=')[1] || '')}))}; });
+  ok('What was here before? swaps the menu for Back and its three choices (no depths), still beside the arrow, nothing asked yet', hm.rows.join() === 'hist-back,land,biz,decades' && hm.head === 'What was here before?' && hm.depths === 0 && hm.inView && hm.beside && hm.focus && opened.length === n0);
+  ok('…each a ChatGPT link with this place’s name and position, the reader’s language, and only its own section', hm.links.every(x => x.t === '_blank' && x.len < 6000 && /^What was here before\? Investigate Temple 5 at 35\.00\d+, 135\.\d+/.test(x.q) && /Write in English/.test(x.q) && /Skip quizzes/.test(x.q) && !/"wander"/.test(x.q))
+    && /Buildings & Land: Work backward/.test(hm.links[0].q) && /Businesses & Occupants: Build a chronological table/.test(hm.links[1].q) && /Through the Decades: Walk the same short stretch/.test(hm.links[2].q)
+    && hm.links.every(x => (x.q.match(/^(Buildings & Land|Businesses & Occupants|Through the Decades):/gm) || []).length === 1));
+  await pg.waitForTimeout(200);
+  await pg.screenshot({path: `tests/out/depth-menu-before${SUF}.png`, clip: await pg.evaluate(() => { const r = document.querySelector('.depth-pop').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 70), width: innerWidth, height: r.height + 100}; })});
+  await pg.click('.depth-pop .hist-back'); await pg.waitForTimeout(100);
+  ok('Back returns to the depth choices (Explore still ticked) without asking anything', await pg.evaluate(() => [...document.querySelectorAll('.depth-pop [role=menuitem]')].map(x => x.dataset.depth || x.className).join() === 'quick,explore,investigate,hist-open'
+    && !!document.querySelector('.depth-pop [data-depth="explore"][aria-current] .tick svg')) && opened.length === n0);
+  await pg.click('.depth-pop .hist-open'); await pg.click('.depth-pop a[data-hist="decades"]'); await pg.waitForTimeout(150);
+  const dq = decodeURIComponent((opened[n0] || '').split('?q=')[1] || '');
+  ok('…a tap on Through the Decades opens ChatGPT with that question and closes the menu', /^https:\/\/chatgpt\.com\/\?q=/.test(opened[n0] || '') && /Through the Decades:/.test(dq) && !await pg.$('.depth-pop'));
+  await pg.click(card + '[data-ai="gpt"]'); await pg.waitForTimeout(100);
+  ok('…the saved depth is untouched: the next ChatGPT tap is the usual Explore question', await pg.evaluate(() => store.get('gptDepth', 'explore')) === 'explore' && /300–400/.test(decodeURIComponent((opened[n0 + 1] || '').split('?q=')[1] || '')) && !/What was here before/.test(opened[n0 + 1] || ''));
+  // keyboard: Enter on What was here before? lands on its first choice; Enter on Back returns to it; Escape closes, back on the arrow
+  await pg.click(card + '[data-act="askdepth"]'); await pg.keyboard.press('End'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(100);
+  const k1 = await pg.evaluate(() => document.activeElement.dataset.hist);
+  const k2 = []; for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'Home']){ await pg.keyboard.press(k); k2.push(await pg.evaluate(() => document.activeElement.dataset.hist || document.activeElement.className)); }
+  await pg.keyboard.press('Enter'); await pg.waitForTimeout(100);
+  const k3 = await pg.evaluate(() => document.activeElement.className);
+  await pg.keyboard.press('Escape');
+  ok('…by keyboard: Enter opens it on its first choice, ↓ and Home move round, Enter on Back returns to What was here before?, Escape closes on the arrow', k1 === 'land' && k2.join() === 'biz,decades,hist-back,hist-back' && k3 === 'hist-open'
+    && !await pg.$('.depth-pop') && await pg.evaluate(() => document.activeElement.dataset.act === 'askdepth'));
+  // near the bottom of the screen: the taller choices still all fit
+  await pg.setViewportSize({width: 390, height: 520}); await pg.waitForTimeout(150);   // a short screen, so the arrow can sit near its bottom
+  await pg.evaluate(() => { const a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]'); scrollBy(0, a.getBoundingClientRect().bottom - innerHeight + 12); }); await pg.waitForTimeout(150);
+  await pg.click(card + '[data-act="askdepth"]'); await pg.click('.depth-pop .hist-open'); await pg.waitForTimeout(150);
+  ok('…on a short screen, every choice stays on screen', await pg.evaluate(() => { const p = document.querySelector('.depth-pop'), r = p.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight
+    && [...p.querySelectorAll('[role=menuitem]')].every(x => { const q = x.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight; }); }));
+  await pg.mouse.click(20, 20);
+  ok('…a tap outside closes it', !await pg.$('.depth-pop'));
+  await pg.setViewportSize({width: 390, height: 844}); await pg.waitForTimeout(150);
+  // a very long non-Latin address: the whole question to copy instead, with the copy and manual selection fallbacks
+  const longH = await pg.evaluate(async () => {
+    const it = state.items.get('Q905'), was = it.ai; it.ai = Object.assign({}, was || {}, {address: '京都府京都市東山区祇園町北側'.repeat(60)});
+    document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').click(); document.querySelector('.depth-pop .hist-open').click();
+    const a = document.querySelector('.depth-pop a[data-hist="biz"]'), full = histPrompt(histTargetCard(it), 'biz'), href = a.href;
+    const blocked = !a.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+    const box = document.querySelector('dialog[open]'); it.ai = was; if(!box) return {href, blocked};
+    const field = box.querySelector('textarea'), copy = box.querySelector('button'); let copied;
+    Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async t => { copied = t; }}});
+    copy.click(); await Promise.resolve();
+    navigator.clipboard.writeText = async () => { throw Error('denied'); };
+    copy.click(); await Promise.resolve(); delete navigator.clipboard;
+    const out = {href, blocked, exact: copied === full && field.value === full && /祇園町北側/.test(full), selected: field.selectionStart === 0 && field.selectionEnd === full.length, menu: !!document.querySelector('.depth-pop')};
+    box.close(); return out; });
+  ok('a long Japanese address makes the link too long: the tap shows the whole question to copy (copied exactly; selected when copying is refused), the menu closed', longH.href === 'https://chatgpt.com/' && longH.blocked && longH.exact && longH.selected && !longH.menu);
+  // iPad (the list in a panel down the left): the menu and What was here before? work there, and scrolling the panel closes it
+  await pg.setViewportSize({width: 1180, height: 820}); await pg.waitForTimeout(600);
+  const wide = await pg.evaluate(() => document.documentElement.classList.contains('wide'));
+  await pg.evaluate(() => { const a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]'); a.scrollIntoView({block: 'center'}); }); await pg.waitForTimeout(250);
+  await pg.click(card + '[data-act="askdepth"]'); await pg.click('.depth-pop .hist-open'); await pg.waitForTimeout(150);
+  const ip = await pg.evaluate(() => { const r = document.querySelector('.depth-pop').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && document.querySelectorAll('.depth-pop a[data-hist]').length === 3; });
+  await pg.evaluate(() => { pageScroller().scrollBy(0, 150); }); await pg.waitForTimeout(150);
+  ok('iPad: from a card in the side panel, What was here before? opens on screen, and scrolling the panel closes it', wide && ip && !await pg.$('.depth-pop'));
+  await pg.setViewportSize({width: 390, height: 844}); await pg.waitForTimeout(300);
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"]').scrollIntoView({block: 'center'})); await pg.waitForTimeout(300);
   await pg.screenshot({path: require('./paths').OUT + '/ask-ai.png', clip: await pg.evaluate(() => { const r = document.querySelector('article[data-key="Q905"] .actions').getBoundingClientRect(); return {x: 0, y: r.top + scrollY - 10, width: 390, height: r.height + 20}; }), fullPage: true});
 

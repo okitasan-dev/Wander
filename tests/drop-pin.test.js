@@ -29,6 +29,18 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.click('.leaflet-popup-close-button'); await pg.waitForTimeout(200);
   ok('closing the popup removes the pin and stays put', await pg.evaluate(() => !M.drop && !document.querySelector('.drop-pin') && Math.abs(state.pos.lon + 118.31143) < 1e-6));
 
+  // Phase 3: What was here before? on a pin with no address (this answer has no street address): asks by its coordinates alone
+  await pg.mouse.click(at.x, at.y, {button: 'right'}); await pg.waitForTimeout(300);
+  const pll = await pg.evaluate(() => M.drop.getLatLng());
+  await pg.click('.spot-l'); await pg.waitForTimeout(300); await pg.click('.spot-past'); await pg.waitForTimeout(1500);
+  const hq = await pg.evaluate(() => [...document.querySelectorAll('.leaflet-popup-content .spot-hist a[data-hist]')].map(a => ({k: a.dataset.hist, q: decodeURIComponent(a.href.split('?q=')[1] || '')})));
+  const f6 = n => n.toFixed(6);
+  ok('a pin with no address: What was here before? offers the three choices, each asking by the pin’s coordinates alone', hq.map(x => x.k).join() === 'land,biz,decades'
+    && hq.every(x => x.q.startsWith(`What was here before? Investigate the spot where I dropped a map pin at ${f6(pll.lat)}, ${f6(pll.lng)}, in `) && !/local spelling/.test(x.q)));
+  await pg.click('.spot-back'); await pg.waitForTimeout(100);
+  ok('…Back returns to the pin’s own choices, Look around here still there', await pg.evaluate(() => document.querySelector('.leaflet-popup-content .spot-row').offsetParent !== null && !!document.querySelector('.lookhere')));
+  await pg.click('.leaflet-popup-close-button'); await pg.waitForTimeout(700);
+
   // drop again and look around there
   await pg.mouse.click(at.x, at.y, {button: 'right'}); await pg.waitForTimeout(300);
   const ll = await pg.evaluate(() => M.drop.getLatLng());
