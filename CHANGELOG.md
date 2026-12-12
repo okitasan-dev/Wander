@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.67.0
+
+- “What was here before?” now opens one ChatGPT request from place cards, dropped pins and the map dock. It covers past occupants, buildings and nearby changes, with shorter answers when records are scarce.
+- History requests prioritize sources in the local languages of the selected spot and translate findings into your reading language.
+
 ## 3.66.1
 
 - ChatGPT depth now offers Quick look and Explore on place cards and in Settings. Previously saved Investigate preferences use Explore.
