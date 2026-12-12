@@ -92,6 +92,14 @@ const F = (name, lon, lat, p = {}) => ({type: 'Feature', geometry: {type: 'Point
     store.set('places', list); });
   await pg.fill('#placeInput', 'a'); await pg.fill('#placeInput', ''); await pg.waitForTimeout(150);
   v = await view(); ok('a longer history: up to 15, still 3 in view', v.n === 15 && v.inView === 3 && v.scrolls);
+  // 3.67.3 (the owner: sometimes only a sliver): scrolled down, then a × or a redraw measured the rows from the scrolled spot
+  const h0 = await pg.evaluate(() => $('#goSug').getBoundingClientRect().height);
+  await pg.evaluate(() => { $('#goSug').scrollTop = 9999; });
+  await pg.click('#goSug [data-sug-x="12"]'); await pg.waitForTimeout(200);
+  let h1 = await pg.evaluate(() => $('#goSug').getBoundingClientRect().height);
+  await pg.evaluate(() => { $('#goSug').scrollTop = 9999; }); await pg.fill('#placeInput', 'a'); await pg.fill('#placeInput', ''); await pg.waitForTimeout(150);
+  const h2 = await pg.evaluate(() => $('#goSug').getBoundingClientRect().height); v = await view(); console.log(h0, h1, h2);
+  ok('…scrolled to the bottom, then a × or a redraw: still full height, 3 in view from the top', Math.abs(h1 - h0) < 3 && Math.abs(h2 - h0) < 3 && v.inView === 3);
   // × on Glendale: out of Recent and out of Places (as Places' own ×), the field keeps the focus, the list stays open
   await pg.click('#goSug [data-sug-x="1"]'); await pg.waitForTimeout(200);
   l = await list(); const after = await pg.evaluate(() => ({focus: document.activeElement === $('#placeInput'), lib: libEntries().some(r => r.name === 'Glendale' && r.tags.has('searched'))}));
