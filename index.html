@@ -3424,7 +3424,8 @@ async function spotInfo(lat, lon){
   try{
     const r = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1}); const a = (r && r.address) || {};
     out.addr = addrTxt(r); out.hood = a.neighbourhood || a.quarter || a.suburb || a.village || a.hamlet || a.town || a.city || '';
-    const local = langsFor(a)[0];
+    out.histLangs = langsFor(a); // Keep the target's languages even when the reader speaks the first one.
+    const local = out.histLangs[0];
     if(local && local !== state.userLang){ out.local = local; const r2 = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1, 'accept-language': local}); out.addrLocal = addrTxt(r2); }
   }catch(e){}
   const q = `[out:json][timeout:15];(nwr(around:${SPOT_R},${lat},${lon})[amenity~"^(place_of_worship|grave_yard|fountain|public_bath|townhall|school)$"];nwr(around:${SPOT_R},${lat},${lon})[historic];`
@@ -3480,7 +3481,7 @@ function spotWire(el, lat, lon, label = 'this spot'){
   // What was here before?: this spot's position (never your GPS when it's somewhere else) and whatever address the lookup found
   const hints = histHints({lat, lon}); // snapshot when opened, even if GPS moves during lookup
   const histT = () => { const i = S.info; return {label, lat, lon, addr: i.addr, addrLocal: i.addrLocal, area: i.hood || (i.addr ? '' : hints.area),
-    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), langs: i.local ? [i.local] : hints.langs}; };
+    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), langs: i.histLangs}; };
   const set = () => { el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false, qOf())); });
     el.querySelectorAll('a.spot-past').forEach(a => gptLink(a, histPrompt(histT()))); };
   set();
@@ -4875,7 +4876,7 @@ function histContext(lat, lon){
   if(!state.manual && state.watchId != null && state.pos && hav(state.pos, {lat, lon}) < 150) return 'I’m standing near here on foot: point out what I can see from public places, without assuming my direction.';
   return 'I’m exploring this location on a map.';
 }
-// t: {label, lat, lon, addr, addrLocal, area, near: [names], langs: [codes besides the reader's]}
+// t: {label, lat, lon, addr, addrLocal, area, near: [names], langs: [candidate language codes]}
 function histPrompt(t){
   const f = n => (+n).toFixed(6), ul = langName(state.userLang);
   const others = [...new Set((t.langs || []).filter(l => l && l !== state.userLang))].map(langName).join(' and ');
@@ -4886,7 +4887,9 @@ ${cap(t.label)} at ${f(t.lat)}, ${f(t.lon)}${addr ? `, ${addr}` : ''}${t.area ? 
 
 Find what occupied this exact address before, who its neighbours have been, what has vanished around it, and how this stretch of street changed. If the position falls between addresses, say which are plausible. Research thoroughly and follow every promising lead, but write briefly: aim for about 500–800 words, longer only for well-documented finds. If little is known, say so in a few lines. Every sentence should add a fact. No scene-setting, recaps or filler. Write in ${ul}.
 
-${others ? `Search in ${others} first: local archives, newspapers, city, ward and district histories, local historians' and enthusiasts' pages, and directories in that language lead; ${ul}-language articles come second. Keep original names, with translations. ` : ''}Research: city and reverse directories, phone books, newspapers and ads, permits, fire-insurance (Sanborn) and other old maps, aerial and street photos, library and historical-society collections, local historians' blogs, archived websites${others ? ', or their local equivalents' : ''}. Search address variants, old numbering, other units in the same building and neighbouring storefront numbers. When you find an interesting business or building, research it further on its own.
+Identify the local languages at these exact coordinates and search sources in those languages first. ${others ? `Search in ${others} first if local here. Prioritize local archives, newspapers, city, ward and district histories, local historians' and enthusiasts' pages, and directories. ${ul}-language articles come second. ` : `Use ${ul}-language summaries only as a supplement to local records. `}Translate the findings into ${ul} and preserve original names.
+
+Research: city and reverse directories, phone books, newspapers and ads, permits, fire-insurance (Sanborn) and other old maps, aerial and street photos, library and historical-society collections, local historians' blogs, archived websites, or their local equivalents. Search address variants, old numbering, other units in the same building and neighbouring storefront numbers. When you find an interesting business or building, research it further on its own.
 
 Show these in order, but only the parts you found something for:
 1. The find: one photo and a short story (under 150 words) about the most surprising documented discovery, and what's here today.
@@ -4902,7 +4905,7 @@ Use rich visuals where supported, one of each kind. Don't repeat images or stori
 Accuracy: keep the exact address, the same building, neighbouring addresses and general neighbourhood history apart. Never invent businesses, dates, photos or sources. Don't generate historical photos, and label any reconstructions. Cite claims. Respect sensitive sites and don't identify private residents. No quizzes, checklists, research method summaries or curatorial notes.`;
 }
 // Search-center hints are unreliable for a panned pin or a day trip.
-// The area's name only within 500 m; its languages (local sources first) within 30 km, as a card or day trip is usually in the same country.
+// The area's name only within 500 m; language hints for cards within 30 km apply only if local to the target.
 function histHints(target){
   const d = state.pos ? hav(state.pos, target) : Infinity;
   return {area: d <= 500 ? state.place || '' : '', langs: d <= 30000 ? [...(state.langs || [])] : []};
