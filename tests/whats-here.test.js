@@ -12,10 +12,11 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, serviceWorkers: 'block'});
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], {origin: 'http://localhost:8817'});
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
-  const asked = {nomi: [], over: []};
+  const asked = {nomi: [], over: []}; let nomiDelay = 0;
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname, sp = u.searchParams;
     if(h === 'localhost' || /cdnjs|fonts/.test(h)) return r.continue();
     if(/tile\.openstreetmap/.test(h)) return r.fulfill({status: 200, contentType: 'image/png', body: require('fs').readFileSync(require('path').join(__dirname, 'fixtures', require('fs').readdirSync(require('path').join(__dirname, 'fixtures')).find(f => /\.png$/.test(f))))});
+    if(h === 'nominatim.openstreetmap.org' && nomiDelay) return new Promise(res => setTimeout(res, nomiDelay)).then(() => J(r, {display_name: 'Slow Street 9, Elsewhere, Japan', address: {road: 'Slow Street', country_code: 'jp'}}));
     if(h === 'nominatim.openstreetmap.org'){ const ja = sp.get('accept-language') === 'ja'; asked.nomi.push(sp.get('accept-language') + (sp.get('zoom') || ''));
       return J(r, {name: '', display_name: ja ? '国道134号, 秋谷一丁目, 横須賀市, 神奈川県, 238-0242, 日本' : 'National Highway Route 134, Akiya 1-chome, Yokosuka, Kanagawa Prefecture, 238-0242, Japan',
         address: {road: 'National Highway Route 134', neighbourhood: 'Akiya 1-chome', city: 'Yokosuka', province: 'Kanagawa Prefecture', 'ISO3166-2-lvl4': 'JP-14', country: 'Japan', country_code: 'jp'}, extratags: {}}); }
@@ -145,6 +146,57 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   ok('…a tap elsewhere closes it', await pg.evaluate(() => $('#herePop').hidden && $('#hereBtn').getAttribute('aria-expanded') === 'false'));
   await pg.click('#hereBtn'); await pg.waitForTimeout(300); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
   ok('…so does Escape, and a second tap on the button', await pg.evaluate(() => $('#herePop').hidden) && (await pg.click('#hereBtn'), await pg.waitForTimeout(200), await pg.click('#hereBtn'), await pg.evaluate(() => $('#herePop').hidden)));
+
+  // ---- Phase 3: What was here before? inside What's here? (the dock's pop-up and a dropped pin) ----
+  const histOf = sel => pg.evaluate(sel => [...document.querySelectorAll(sel + ' .spot-hist a[data-hist]')].map(a => ({k: a.dataset.hist, name: a.querySelector('b').textContent, t: a.target, q: decodeURIComponent(a.href.split('?q=')[1] || '')})), sel);
+  await pg.click('#hereBtn'); await pg.waitForTimeout(3500);
+  ok('the dock’s What’s here? has What was here before? beside ChatGPT, Claude and the camera', await pg.evaluate(() => { const b = $('#herePop .spot-row .spot-past'); return !!b && /What was here before\?/.test(b.textContent) && $('#herePop .spot-hist').hidden; }));
+  await pg.click('#herePop .spot-past'); await pg.waitForTimeout(200);
+  const dh = await histOf('#herePop');
+  ok('…a tap swaps the choices for three ChatGPT links and Back (the question field, icons and camera hidden), nothing asked yet', await pg.evaluate(() => !$('#herePop .spot-hist').hidden && $('#herePop .spot-row').offsetParent === null && $('#herePop .spot-q').offsetParent === null && !!$('#herePop .spot-back'))
+    && dh.map(x => x.name).join() === 'Buildings & Land,Businesses & Occupants,Through the Decades' && dh.every(x => x.t === '_blank'));
+  console.log(dh[0].q.slice(0, 700));
+  ok('…each asks about this spot (its position and address, both spellings), in English with Japanese sources too, with only its own research section', dh.every(x => /^What was here before\? Investigate the spot I’m exploring at 35\.240402, 139\.607862, National Highway Route 134, Akiya 1-chome.*local spelling: 国道134号, 秋谷一丁目/s.test(x.q) && /Write in English\. Search local-language sources too \(Japanese\)/.test(x.q))
+    && /Buildings & Land: Work backward/.test(dh[0].q) && !/Businesses & Occupants:|Through the Decades:/.test(dh[0].q)
+    && /Businesses & Occupants: Build a chronological table by exact address and unit/.test(dh[1].q) && !/Buildings & Land:|Through the Decades:/.test(dh[1].q)
+    && /Through the Decades: Walk the same short stretch/.test(dh[2].q) && !/Buildings & Land:|Businesses & Occupants:/.test(dh[2].q));
+  ok('…shared instructions and closing, landmarks as clues, no map block, links short enough', dh.every(x => /Open with a genuine photo gallery/.test(x.q) && /up to 500 m for neighbourhood context/.test(x.q) && /Skip quizzes, flashcards/.test(x.q) && /Nearby landmarks, as orientation clues only: .*unnamed Buddhist temple, 40 m/.test(x.q) && !/```json|"wander"/.test(x.q) && x.q.length > 2000) && await pg.evaluate(() => [...document.querySelectorAll('#herePop .spot-hist a')].every(a => a.href.length < 6000)));
+  await pg.screenshot({path: OUT + '/whats-here-before.png', clip: {x: 0, y: 440, width: 390, height: 404}});
+  // GPS moving while the pop-up is open (or exploring elsewhere) never replaces the spot it was opened for
+  await pg.evaluate(() => { state.pos = {lat: 35.68, lon: 139.76}; document.querySelector('#herePop .spot-hist a').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); });
+  ok('…a later GPS position doesn’t replace the spot the pop-up was opened for', /at 35\.240402, 139\.607862/.test((await histOf('#herePop'))[0].q));
+  await pg.evaluate(a => { state.pos = {lat: a.lat, lon: a.lon}; }, AT);
+  await pg.click('#herePop .spot-back'); await pg.waitForTimeout(150);
+  ok('Back brings back the question field, ChatGPT, Claude, the camera and the pill, without asking anything', await pg.evaluate(() => $('#herePop .spot-hist').hidden && $('#herePop .spot-row').offsetParent !== null && $('#herePop .spot-q').offsetParent !== null && $('#herePop .spot-past').offsetParent !== null));
+  // keyboard: Enter on the pill lands on the first choice, Back returns to the pill
+  await pg.focus('#herePop .spot-past'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(100);
+  const kf = await pg.evaluate(() => document.activeElement.dataset.hist);
+  await pg.focus('#herePop .spot-back'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(100);
+  ok('…by keyboard, Enter on the pill moves to the first choice, and Back returns to the pill', kf === 'land' && await pg.evaluate(() => document.activeElement.classList.contains('spot-past')));
+  // a tap on a choice opens ChatGPT (the link) and leaves the pop-up's own question alone
+  await pg.click('#herePop .spot-past');
+  await pg.evaluate(() => { window.__opened = null; addEventListener('click', e => { const a = e.target.closest('a[data-hist]'); if(a){ window.__opened = a.href; e.preventDefault(); } }, {once: true}); });
+  await pg.click('#herePop .spot-hist a[data-hist="biz"]');
+  const openedUrl = await pg.evaluate(() => window.__opened || ''), opened = decodeURIComponent(openedUrl.split('?q=')[1] || '');
+  ok('…tapping Businesses & Occupants opens ChatGPT (a link, set before the tap) with that question', /^https:\/\/chatgpt\.com\/\?q=/.test(openedUrl) && /Businesses & Occupants: Build/.test(opened));
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  // a dropped pin: unnamed, coordinates only until its lookup answers; a later pin never takes an older answer
+  await pg.evaluate(() => M.drop && M.drop.closePopup()); nomiDelay = 4000;
+  const ptAt = (dl = 0) => pg.evaluate(([a, dl]) => { M.map.setView([a.lat, a.lon], 17, {animate: false}); const p = M.map.latLngToContainerPoint([a.lat + dl, a.lon + dl]), r = document.getElementById('map').getBoundingClientRect(); return {x: r.x + p.x, y: r.y + p.y}; }, [AT, dl]);
+  let pq = await ptAt(); await pg.mouse.click(pq.x, pq.y, {button: 'right'}); await pg.waitForTimeout(300); await pg.click('.leaflet-popup-content .spot-l'); await pg.waitForTimeout(200);
+  await pg.click('.leaflet-popup-content .spot-past'); await pg.waitForTimeout(200);
+  const ph = await histOf('.leaflet-popup-content');
+  ok('a dropped pin: the same three choices right away, with the pin’s coordinates only while its address is still being looked up', ph.length === 3 && ph.every(x => /^What was here before\? Investigate the spot where I dropped a map pin at 35\.2404\d\d, 139\.6078\d\d, in Akiya 1-chome, Yokosuka, Japan\. /.test(x.q) && !/National Highway|Slow Street/.test(x.q)));
+  await pg.screenshot({path: OUT + '/drop-pin-before.png', clip: await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 10), width: 390, height: r.height + 40}; })});
+  ok('…its choices fit inside the map (popup on screen)', await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup .spot-hist').getBoundingClientRect(), map = $('#map').getBoundingClientRect(); return r.top >= map.top && r.bottom <= map.bottom; }));
+  await pg.evaluate(() => M.drop && M.drop.closePopup()); await pg.waitForTimeout(100);
+  nomiDelay = 0;
+  await pg.evaluate(a => dropPin(L.latLng(a.lat + .0006, a.lon + .0006)), AT); await pg.waitForTimeout(300);   // (a second right-click this soon reads as a double tap)
+  await pg.click('.leaflet-popup-content .spot-l'); await pg.waitForTimeout(400);
+  await pg.click('.leaflet-popup-content .spot-past'); await pg.waitForTimeout(5000);   // the first pin's slow answer arrives meanwhile
+  const ph2 = await histOf('.leaflet-popup-content');
+  ok('…a second pin elsewhere asks about its own spot, and the first pin’s late answer doesn’t land on it', ph2.length === 3 && ph2.every(x => /at 35\.241002, 139\.608462/.test(x.q) && /Akiya 1-chome/.test(x.q) && !/Slow Street/.test(x.q)));
+  ok('…and its ordinary What’s here? question is unchanged (still the map block)', await pg.evaluate(() => /"wander":1/.test(decodeURIComponent(document.querySelector('.leaflet-popup-content .spot-ai').href))));
   const gen0 = await pg.evaluate(() => state.gen);
   await pg.click('#settingsBtn'); await pg.waitForTimeout(400); await pg.click('#refreshBtn'); await pg.waitForTimeout(700);
   ok('Settings’ refresh button searches again and closes Settings so you see it', await pg.evaluate(g => state.gen > g && !$('#settings').open, gen0));

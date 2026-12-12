@@ -73,6 +73,25 @@ svg{flex:none}
 .leaflet-popup-content .spot-ai svg,#herePop .spot-ai svg{width:19px;height:19px}
 :is(.leaflet-popup-content,#herePop) button.spot-send{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--on-brass);font-size:13px;font-weight:600}
 .spot-shot{display:flex;gap:8px;align-items:center;margin-top:8px}
+:is(.leaflet-popup-content,#herePop) button.spot-past{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:38px;margin:0;padding:0 10px 0 9px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1.15;text-align:left}
+.spot-past svg{flex:none;width:17px;height:17px;color:var(--brass)}
+.past :is(.spot-q,.spot-row,.spot-shot){display:none}
+.spot-hist{margin-top:6px}
+.spot-hist[hidden]{display:none}
+/* A pin has as little as 260px of map. Reserve room for the map controls above it. */
+.leaflet-popup.past :is(.pin-h,.pin-acts,.spot-st,.hist-k small){display:none}
+.leaflet-popup.past :is(.spot,.spot-hist){margin-top:0}
+.leaflet-popup.past .spot-hist a.hist-k{display:flex;align-items:center;min-height:40px}
+.here-pop{max-height:calc(100dvh - 96px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:420px){
+  .here-pop.past :is(.spot-st,.hist-k small){display:none}
+}
+:is(.leaflet-popup-content,#herePop) button.spot-back{display:inline-flex;align-items:center;gap:4px;height:30px;margin:0 0 4px;padding:0 10px 0 4px;border-radius:999px;background:none;color:var(--brass);font-size:13px;font-weight:600}
+.spot-hist a.hist-k{display:block;margin:0;padding:8px 12px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
+.spot-hist a.hist-k+a.hist-k{margin-top:6px}
+.spot-hist .hist-k b{display:block;font-size:13.5px;font-weight:600}
+.spot-hist .hist-k small{display:block;margin-top:1px;font-size:12px;line-height:1.3;color:var(--muted)}
+.spot-hist a.hist-k:focus-visible,.spot-past:focus-visible,.spot-back:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
 .spot-shot[hidden]{display:none}
 .spot-shot img{width:34px;height:34px;object-fit:cover;border-radius:7px}
 .leaflet-popup-content .spot-st,#herePop .spot-st{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
@@ -499,6 +518,17 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .depth-pop b{display:block;font-size:15px;font-weight:600}
 .depth-pop small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--muted)}
 .depth-pop .tick{flex:none;width:18px;color:var(--brass)}
+.depth-pop{overflow-y:auto;overscroll-behavior:contain}
+.depth-pop button[role=menuitem]{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent;outline:none}
+.depth-pop button[role=menuitem]:active{background:var(--fill,rgba(0,0,0,.06))}
+.depth-pop button[role=menuitem]:focus-visible{box-shadow:inset 0 0 0 2px var(--brass)}
+.depth-pop .hist-open>svg{flex:none;color:var(--brass)}
+.depth-pop .chev{flex:none;width:18px;text-align:center;font-size:20px;line-height:1;color:var(--muted)}
+.depth-pop .hist-back .chev{color:var(--brass)}
+.depth-pop .hist-back b{color:var(--brass);font-weight:600}
+.depth-sep{margin:4px 8px;border:0;border-top:1px solid var(--rule)}
+.depth-h{margin:2px 12px 2px;font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.depth-h+a::after{display:none}
 @media (prefers-reduced-motion:reduce){.depth-pop.in{animation:none}}
 .actions .ask-ai{display:inline-flex;gap:6px}
 .actions .ask-ai .ask{text-decoration:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
@@ -922,7 +952,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.65.1">
+<link rel="stylesheet" href="styles.css?v=3.66.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1214,7 +1244,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.65.1"></script>
+<script src="common.js?v=3.66.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3389,13 +3419,13 @@ function dropPin(ll){
     + `<div class="pin-acts"><button type="button" class="lookhere">Look around here</button><button type="button" class="spot-l" aria-expanded="false">What’s here?<span class="spot-chev" aria-hidden="true"></span></button></div>`
     + `<div class="spot" hidden><p class="spot-st">Checking the map here…</p>${SPOT_Q}<div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
     + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
-    + `<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
+    + `${spotPast()}<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div>${spotHist()}</div>`;
   const icon = L.divIcon({className: '', html: '<div class="drop-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 26], popupAnchor: [0, -26]});
   const m = M.drop = L.marker(ll, {icon, zIndexOffset: 1000}).addTo(M.map).bindPopup(html, {closeButton: true, minWidth: 268, maxWidth: 280, autoPanPaddingTopLeft: L.point(12, 64), autoPanPaddingBottomRight: L.point(12, 110)}).openPopup();   // clear of the map's buttons and the Exploring pill
   m.on('popupclose', () => { if(M.drop === m){ m.remove(); M.drop = null; } });   // closing the popup takes the pin away
   const btn = m.getPopup().getElement().querySelector('.lookhere');
   btn.onclick = () => { M.drop = null; m.remove(); state.libPending = {kind: 'searched', text: 'Dropped pin'}; setManual(ll.lat, ll.lng); };
-  spotWire(m.getPopup().getElement(), ll.lat, ll.lng);
+  spotWire(m.getPopup().getElement(), ll.lat, ll.lng, 'the spot where I dropped a map pin');
 }
 /* ---------- What's here? (3.46.0, the owner's request) ----------
    The owner stood by a small temple that no source and neither AI guide knew. Rather than fill dense areas with small places,
@@ -3408,6 +3438,9 @@ function dropPin(ll){
    best) and hands it with the question to the phone's share sheet, to pick ChatGPT or Claude. */
 const SPOT_R = 70;
 // 3.50.0: an optional question of your own (empty: What's here? as before)
+// Phase 3: What was here before? inside What's here?, beside the other choices: a pill that swaps them for three ChatGPT links and Back
+const spotPast = () => `<button type="button" class="spot-past" aria-label="What was here before? Ask ChatGPT about this spot’s history">${HIST_ICON}<span>What was here before?</span></button>`;
+const spotHist = () => `<div class="spot-hist" role="group" aria-label="What was here before? Ask ChatGPT" hidden><button type="button" class="spot-back"><span aria-hidden="true">‹</span> Back</button>${HIST_KINDS.map(([id, name, d]) => `<a class="hist-k" data-hist="${id}" target="_blank" rel="noopener" href="https://chatgpt.com/"><b>${name}</b><small>${d}</small></a>`).join('')}</div>`;
 const SPOT_Q = `<input class="spot-q" type="text" enterkeyhint="done" autocomplete="off" placeholder="Ask something (optional)" aria-label="Your question about here (optional)">`;
 async function spotInfo(lat, lon){
   const out = {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []};
@@ -3463,12 +3496,27 @@ ${style} About 250 words, in ${ul}; link a source for every fact and don't inven
 Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, your best coordinates for the place itself, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}):
 ${shape}`;
 }
-function spotWire(el, lat, lon){
+function spotWire(el, lat, lon, label = 'this spot'){
   if(!el) return;
+  const token = {}; el._spot = token;   // the dock's pop-up is drawn again for each opening: an older lookup's answer is ignored
   const st = el.querySelector('.spot-st'), S = {info: {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []}, photo: null};
   const qIn = el.querySelector('.spot-q'), qOf = () => qIn ? qIn.value : '';
-  const set = () => el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false, qOf())); });
+  // What was here before?: this spot's position (never your GPS when it's somewhere else) and whatever address the lookup found
+  const hints = histHints({lat, lon}); // snapshot when opened, even if GPS moves during lookup
+  const histT = () => { const i = S.info; return {label, lat, lon, addr: i.addr, addrLocal: i.addrLocal, area: i.hood || (i.addr ? '' : hints.area),
+    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), langs: i.local ? [i.local] : hints.langs}; };
+  const set = () => { el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false, qOf())); });
+    el.querySelectorAll('.spot-hist a[data-hist]').forEach(a => gptLink(a, histPrompt(histT(), a.dataset.hist))); };
   set();
+  const past = el.querySelector('.spot-past'), hist = el.querySelector('.spot-hist');
+  if(past && hist){
+    const swap = (on, kb) => { el.classList.toggle('past', on); hist.hidden = !on; fit();
+      if(on){ lookup(); set(); if(kb) hist.querySelector('a').focus({preventScroll: true}); } else if(kb) past.focus({preventScroll: true}); };
+    past.addEventListener('click', e => swap(true, e.detail === 0));
+    hist.querySelector('.spot-back').addEventListener('click', e => swap(false, e.detail === 0));
+    hist.querySelectorAll('a[data-hist]').forEach(a => { a.addEventListener('pointerdown', () => gptLink(a, histPrompt(histT(), a.dataset.hist)));
+      a.addEventListener('click', e => gptLink(a, histPrompt(histT(), a.dataset.hist), e)); });
+  }
   // the question is kept while this pop-up or pin is open (so you can ask ChatGPT, then Claude), and goes with it
   if(qIn){ qIn.addEventListener('input', () => { set(); el.classList.toggle('asking', !!qIn.value.trim()); });
     qIn.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); qIn.blur(); } }); }
@@ -3476,10 +3524,14 @@ function spotWire(el, lat, lon){
   // would redraw the popup from its HTML, closing the section and losing its wiring)
   const tg = el.querySelector('.spot-l'), det = el.querySelector('.spot'), fit = () => tg && requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
     const r = el.getBoundingClientRect(), m = M.map.getContainer().getBoundingClientRect(), over = (m.top + 60) - r.top;
-    if(over > 0) M.map.panBy([0, -over], {animate: true}); });
+    if(el.classList.contains('past')){
+      const choices = hist.getBoundingClientRect();
+      const dy = Math.max(choices.bottom - m.bottom + 8, Math.min(0, choices.top - m.top - 60));
+      if(Math.abs(dy) > 1) M.map.panBy([0, dy], {animate: false});
+    } else if(over > 0) M.map.panBy([0, -over], {animate: true}); });
   let looked = false;
   const lookup = () => { if(looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
-    spotInfo(lat, lon).then(i => { S.info = i; set(); fit();
+    spotInfo(lat, lon).then(i => { if(el._spot !== token) return; S.info = i; set(); fit();
       const named = i.near.filter(x => x.name).length, unnamed = i.near.length - named;
       if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} unnamed` : ''}.` : i.addr ? 'Nothing marked here; asks by address.' : 'Asks by position.'; }); };
   if(tg) tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
@@ -3517,10 +3569,10 @@ function hereOpen(){
   pop.innerHTML = `<div class="here-h"><b><span class="here-t1">What’s here?</span><span class="here-t2">Ask about here</span></b><span class="drop-d"> · ${where}</span><button type="button" class="here-x" aria-label="Close">×</button></div>`
     + `<div class="spot"><p class="spot-st">Checking the map here…</p>${SPOT_Q}<div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
     + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
-    + `<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
-  pop.classList.remove('asking'); pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
+    + `${spotPast()}<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div>${spotHist()}</div>`;
+  pop.classList.remove('asking','past'); pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
   pop.querySelector('.here-x').onclick = hereClose;
-  spotWire(pop, lat, lon);
+  spotWire(pop, lat, lon, state.remote || state.manual ? 'the spot I’m exploring' : 'the spot where I’m standing');
 }
 function hereClose(){ $('#herePop').hidden = true; $('#hereBtn').setAttribute('aria-expanded', 'false'); $('#hereBtn').classList.remove('on'); }
 $('#hereBtn').onclick = hereOpen;
@@ -4846,70 +4898,68 @@ function savedDepth(){
   const depth = store.get('gptDepth', 'explore');
   return GPT_DEPTHS.some(([id]) => id === depth) ? depth : 'explore';
 }
-let depthFrom = null;
-function chooseDepth(key, anchor){
-  depthClose();
-  const current = savedDepth(), bg = document.createElement('div'), pop = document.createElement('div');
-  bg.className = 'depth-bg'; pop.className = 'depth-pop';
-  pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', 'ChatGPT depth'); pop.tabIndex = -1;
-  pop.innerHTML = GPT_DEPTHS.map(([id, name, description]) => `<a role="menuitem" target="_blank" rel="noopener" data-act="ask" data-ai="gpt" data-depth="${id}"${id === current ? ' aria-current="true"' : ''}>
-      <span class="tx"><b>${name}</b><small>${description}</small></span><span class="tick">${id === current ? '<svg width="18" height="18" viewBox="0 0 18 18" aria-label="your default"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span></a>`).join('');
-  for(const a of pop.querySelectorAll('a')){ a.dataset.key = key; askHref(a); }
-  bg.addEventListener('click', depthClose);
-  bg.addEventListener('wheel', depthClose, {passive: true});
-  bg.addEventListener('touchmove', depthClose, {passive: true});
-  // keyboard (Codex's review): ↓ ↑ Home End move through the choices; Tab or Shift+Tab leaves the menu, back on its arrow
-  pop.addEventListener('keydown', e => {
-    const items = [...pop.querySelectorAll('a')], i = items.indexOf(document.activeElement);
-    const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length)
-      : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
-    if(to != null){ e.preventDefault(); items[to].focus({preventScroll: true}); return; }
-    if(e.key === 'Tab'){ e.preventDefault(); depthClose(); }
-  });
-  document.body.append(bg, pop);
-  // beside the arrow: below it, or above when there's no room
-  const vw = innerWidth, vh = innerHeight, w = pop.offsetWidth, h = pop.offsetHeight, M = 12, GAP = 10;
-  let left = (vw - w) / 2, top = (vh - h) / 3, side = '';
-  if(anchor){ const r = anchor.getBoundingClientRect(), cx = r.left + r.width / 2;
-    left = Math.max(M, Math.min(vw - w - M, cx - w / 2));
-    if(r.bottom + GAP + h <= vh - M){ top = r.bottom + GAP; side = 'below'; }
-    else if(r.top - GAP - h >= M){ top = r.top - GAP - h; side = 'above'; }
-    else top = Math.max(M, Math.min(vh - h - M, r.top));
-    pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) + 'px'); }
-  pop.style.left = left + 'px'; pop.style.top = top + 'px';
-  if(side){ pop.classList.add(side); pop.style.transformOrigin = side === 'below' ? 'var(--ax) 0' : 'var(--ax) 100%'; }
-  pop.classList.add('in');
-  depthFrom = anchor || null; depthAt = anchor ? anchor.getBoundingClientRect().top : null;
-  pop.focus({preventScroll: true});   // the menu itself, not its first row, so nothing is outlined when it opens
-  addEventListener('scroll', depthOnScroll, {capture: true, passive: true});   // the page or the iPad panel scrolled
+/* ---------- What was here before? (Phase 3, Codex's brief in PHASE3.md, the owner's request) ----------
+   One ChatGPT research question about the history of one spot, even where Wander has no named place: from a place card (under
+   the depth choices), a dropped pin and the dock's What's here?. Three kinds, each its own prompt; only a tapped link asks.
+   Kept in the chat: nothing comes back into the app (no JSON block, unlike What's here?). */
+const HIST_KINDS = [
+  ['land', 'Buildings & Land', 'See what stood here and what came before it.'],
+  ['biz', 'Businesses & Occupants', 'Trace the shops and people behind this address.'],
+  ['decades', 'Through the Decades', 'Walk the same block in different years.']
+];
+const HIST_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>';
+const HIST_SECTION = {
+  land: `Work backward through the site's successive uses. Show a dated, illustrated timeline of construction, demolition, displacement and changes in use. Compare historical surveys, fire insurance maps, permits, aerial photographs, archaeology and community histories. Trace vanished streets and former structures on a map, with approximate positions clearly marked. Explain the lives affected by each change. Where evidence permits, explore Indigenous land use, waterways, terrain and ecology before urban development. Point out surviving physical clues visible from public places.`,
+  biz: `Build a chronological table by exact address and unit with business name, trade, first and last documented appearances, evidence and confidence. Give opening and closing dates only when verified: two listings alone cannot establish continuous occupancy. Check reverse directories, phone books, licences, newspapers, ads, menus, storefront photographs and community archives. Search address variants and follow each business through name changes or moves. Illustrate even short-lived shops and tell the stories of public-facing proprietors. List other units and nearby businesses separately by address. Show clues still visible in the facade or pavement.`,
+  decades: `Walk the same short stretch of street in several well-documented periods and today. Name the intersections and direction of travel. Start with a comparison table by year and address. Try the 1920s, 1950s, 1980s and today, substituting better-documented years when needed. Use dated directories, maps, transit records, photographs and advertisements. For each stop show what was on either side, how people got around, what changed and what survived. Match images by viewpoint and flag differences. Offer a decade selector or timeline and a map of earlier storefronts. Keep the same reference points across periods. Where streets moved or vanished, explain how you matched them. Leave undocumented storefronts unknown.`
+};
+// how I'm looking at it: exploring from afar, standing there (following GPS within 150 m of it), or on a map
+function histContext(lat, lon){
+  if(state.remote) return 'I’m exploring remotely, so orient me with landmarks and views.';
+  if(!state.manual && state.watchId != null && state.pos && hav(state.pos, {lat, lon}) < 150) return 'I’m standing near here on foot: point out what I can see from public places, without assuming my direction.';
+  return 'I’m exploring this location on a map.';
 }
-// closes once the arrow has really moved (a scroll event can arrive just after the tap, from the scroll before it)
-let depthAt = null;
-function depthOnScroll(){ if(!depthFrom || !depthFrom.isConnected || Math.abs(depthFrom.getBoundingClientRect().top - depthAt) > 6) depthClose(); }
-function depthClose(){
-  removeEventListener('scroll', depthOnScroll, {capture: true});
-  document.querySelectorAll('.depth-bg,.depth-pop').forEach(x => x.remove());
-  if(depthFrom && depthFrom.isConnected) depthFrom.focus({preventScroll: true}); depthFrom = null;
+// t: {label, lat, lon, addr, addrLocal, area, near: [names], langs: [codes besides the reader's]}
+function histPrompt(t, kind){
+  const f = n => (+n).toFixed(6), ul = langName(state.userLang);
+  const others = [...new Set((t.langs || []).filter(l => l && l !== state.userLang))].map(langName).join(' and ');
+  const addr = [t.addr, t.addrLocal && t.addrLocal !== t.addr ? `local spelling: ${t.addrLocal}` : ''].filter(Boolean).join('; ');
+  const near = (t.near || []).filter(Boolean).slice(0, 5);
+  const [, kname] = HIST_KINDS.find(([id]) => id === kind) || HIST_KINDS[0];
+  return `What was here before? Investigate ${t.label} at ${f(t.lat)}, ${f(t.lon)}${addr ? `, ${addr}` : ''}${t.area ? `, in ${t.area}` : ''}. ${near.length ? `Nearby landmarks, as orientation clues only: ${near.join('; ')}. ` : ''}${histContext(t.lat, t.lon)} Write in ${ul}. Search local-language sources too${others ? ` (${others})` : ''}, keeping original names with translations. Check the location against street names, historical numbering, parcel changes and unit boundaries. If the position falls between addresses, show the plausible candidates and explain the uncertainty.
+
+Open with a genuine photo gallery and a short story about the most surprising supported discovery. Follow immediately with an At a glance table tailored to the investigation, using the chronology or comparison asked for below as that table. Start at the exact spot. If records are thin, widen to the property, then about 100 m along the block, then up to 500 m for neighbourhood context. Label each finding by location and confidence, and keep nearby discoveries separate from exact matches. Link claims to original records where possible. Explain conflicts, leave gaps visible and tell documented evidence, recollections and inference apart. Never invent details or claim to have accessed unavailable records. Respect sensitive sites and don't identify private residents.
+
+${kname}: ${HIST_SECTION[kind] || HIST_SECTION.land}
+
+Use rich visuals in the chat where supported: captioned archival images, then-and-now pairs, an interactive map and an illustrated timeline when useful. If controls aren't available, use dated panels, tables and links to the original viewers. Label diagrams and reconstructions. Highlight overlooked details, link a short archive of the best sources, and close with a photograph, a brief reflection and three illustrated follow-up choices, tappable where supported. Skip quizzes, flashcards, checklists, discovery trails and curatorial notes.`;
 }
-addEventListener('keydown', e => { if(e.key === 'Escape' && document.querySelector('.depth-pop')){ e.stopPropagation(); depthClose(); } }, true);
-addEventListener('resize', () => { if(document.querySelector('.depth-pop')) depthClose(); });
-const askButtons = k => '<span class="ask-ai">' + Object.entries(ASK_AI).map(([ai, a]) =>
-  `<a class="ask" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</a>` +
-  (ai === 'gpt' ? `<button type="button" class="ask" data-act="askdepth" data-key="${k}" aria-haspopup="menu" aria-label="Choose ChatGPT depth for this question" title="Choose ChatGPT depth"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>` : '')).join('') + '</span>';
-/* 3.43.2: the buttons are real links, their address (with the prompt) set as the finger lands and again on the tap itself.
-   window.open() from a home-screen app on iPhone opened an in-app browser window that handed off to the ChatGPT or Claude
-   app and was left behind blank when you came back; a tapped link (as in the AI guide sheet) goes straight to the app. */
-// Measure the encoded link, since local scripts can expand substantially in a URL.
-function askHref(a, event){
-  const it = findItem(a.dataset.key); if(!it) return;
-  const ai = ASK_AI[a.dataset.ai] || ASK_AI.claude;
-  const prompt = askPrompt(it, a.dataset.ai, a.dataset.depth);
-  const url = ai.url + encodeURIComponent(prompt);
-  if(ai !== ASK_AI.gpt || url.length < 6000){ a.href = url; return; }
+// Search-center hints are unreliable for a panned pin or a day trip.
+function histHints(target){
+  return state.pos && hav(state.pos, target) <= 500
+    ? {area: state.place || '', langs: [...(state.langs || [])]} : {area: '', langs: []};
+}
+// a place card's spot: its own position and names, never your GPS
+function histTargetCard(it){
+  const far = String(it.key || '').startsWith('far:'), v = far ? null : bestVersion(it).v, name = far ? it.name : (v && v.title) || it.name || '';
+  const local = far ? '' : Object.entries(it.versions || {}).filter(([l, x]) => l !== state.userLang && x.title && x.title !== name).map(([, x]) => x.title)[0] || '';
+  const addr = (it.ai && it.ai.address) || it.address || '';
+  const near = (state.nearby || []).filter(r => r.it !== it)
+    .map(r => ({it: r.it, d: hav(it, r.it)})).filter(r => r.d <= 500).sort((a,b) => a.d - b.d)
+    .map(r => (bestVersion(r.it).v || {}).title).filter(Boolean).slice(0, 5);
+  return {label: name ? `${name}${local ? ` (${local})` : ''}` : 'this place', lat: it.lat, lon: it.lon, addr, near, ...histHints(it)};
+}
+/* A ChatGPT link: its address set before the tap; at 6,000 encoded characters or more it opens a box to copy the whole question
+   instead (a longer link can be cut off), with Open ChatGPT. Shared by the cards' Ask buttons and What was here before?. */
+function gptLink(a, prompt, event){
+  const url = ASK_AI.gpt.url + encodeURIComponent(prompt);
+  if(url.length < 6000){ a.href = url; return; }
   a.href = 'https://chatgpt.com/';
-  if(!event) return; // pointerdown only prepares the link
-  event.preventDefault();
+  if(event){ event.preventDefault(); longPrompt(prompt); }   // pointerdown only prepares the link
+}
+function longPrompt(prompt){
   const box = document.createElement('dialog');
+  box.className = 'long-prompt';
   box.style.cssText = 'width:min(90vw,32rem);border-radius:16px;padding:16px;background:var(--surface);color:var(--ink)';
   box.innerHTML = `<form method="dialog"><strong>Long ChatGPT prompt</strong>
     <p>Copy this question, then open ChatGPT and paste it into a new chat.</p>
@@ -4927,6 +4977,98 @@ function askHref(a, event){
   box.onclose = ()=>box.remove();
   document.body.append(box);
   box.showModal();
+}
+const histRows = attrs => HIST_KINDS.map(([id, name, d]) => `<a role="menuitem" class="hist-k" target="_blank" rel="noopener" href="https://chatgpt.com/" data-hist="${id}"${attrs}><span class="tx"><b>${name}</b><small>${d}</small></span></a>`).join('');
+let depthFrom = null;
+function chooseDepth(key, anchor){
+  depthClose();
+  const current = savedDepth(), bg = document.createElement('div'), pop = document.createElement('div');
+  bg.className = 'depth-bg'; pop.className = 'depth-pop';
+  pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', 'ChatGPT depth'); pop.tabIndex = -1;
+  const depthRows = GPT_DEPTHS.map(([id, name, description]) => `<a role="menuitem" target="_blank" rel="noopener" data-act="ask" data-ai="gpt" data-depth="${id}"${id === current ? ' aria-current="true"' : ''}>
+      <span class="tx"><b>${name}</b><small>${description}</small></span><span class="tick">${id === current ? '<svg width="18" height="18" viewBox="0 0 18 18" aria-label="your default"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span></a>`).join('');
+  // Phase 3: What was here before? below the depths, after a divider; it swaps the menu for its three choices and Back
+  const mainRows = depthRows + `<hr class="depth-sep"><button type="button" role="menuitem" class="hist-open">${HIST_ICON}<span class="tx"><b>What was here before?</b><small>Buildings, businesses and the street through time.</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+  const histMenu = `<button type="button" role="menuitem" class="hist-back"><span class="chev" aria-hidden="true">‹</span><span class="tx"><b>Back</b></span></button><p class="depth-h">What was here before?</p>${histRows('')}`;
+  const it = findItem(key), target = () => histTargetCard(it);
+  const wire = () => {
+    for(const a of pop.querySelectorAll('a[data-act="ask"]')){ a.dataset.key = key; askHref(a); }
+    for(const a of pop.querySelectorAll('a[data-hist]')){ gptLink(a, histPrompt(target(), a.dataset.hist));
+      a.addEventListener('pointerdown', () => gptLink(a, histPrompt(target(), a.dataset.hist)));
+      a.addEventListener('click', e => { gptLink(a, histPrompt(target(), a.dataset.hist), e); if(!e.defaultPrevented) setTimeout(depthClose); else depthClose(false); }); }
+  };
+  // swap the menu's rows (Back returns to the depths without asking anything); a keyboard press lands on the first row
+  const focusRow = row => {
+    row.focus({preventScroll: true});
+    // Scroll only the menu. Scrolling the underlying panel would dismiss it.
+    if(row.offsetTop < pop.scrollTop) pop.scrollTop = row.offsetTop;
+    else if(row.offsetTop + row.offsetHeight > pop.scrollTop + pop.clientHeight)
+      pop.scrollTop = row.offsetTop + row.offsetHeight - pop.clientHeight;
+  };
+  const show = (html, kb, focusSel) => { pop.innerHTML = html; pop.scrollTop = 0; wire(); place();
+    const f = pop.querySelector(focusSel) || pop.querySelector('[role=menuitem]');
+    if(kb && f) focusRow(f); else pop.focus({preventScroll: true}); };
+  pop.addEventListener('click', e => {
+    if(e.target.closest('.hist-open')) show(histMenu, e.detail === 0, '.hist-k');
+    else if(e.target.closest('.hist-back')) show(mainRows, e.detail === 0, '.hist-open');
+  });
+  pop.innerHTML = mainRows; wire();
+  bg.addEventListener('click', depthClose);
+  bg.addEventListener('wheel', depthClose, {passive: true});
+  bg.addEventListener('touchmove', depthClose, {passive: true});
+  // keyboard (Codex's review): ↓ ↑ Home End move through the choices; Tab or Shift+Tab leaves the menu, back on its arrow
+  pop.addEventListener('keydown', e => {
+    const items = [...pop.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
+    const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length)
+      : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
+    if(to != null){ e.preventDefault(); focusRow(items[to]); return; }
+    if(e.key === 'Tab'){ e.preventDefault(); depthClose(); }
+  });
+  document.body.append(bg, pop);
+  // beside the arrow: below it, or above when there's no room (again when its rows change height); taller than the screen, it scrolls
+  function place(){
+    const vw = innerWidth, vh = innerHeight, M = 12, GAP = 10;
+    pop.classList.remove('below', 'above'); pop.style.maxHeight = (vh - 2 * M) + 'px';
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let left = (vw - w) / 2, top = (vh - h) / 3, side = '';
+    if(anchor){ const r = anchor.getBoundingClientRect(), cx = r.left + r.width / 2;
+      left = Math.max(M, Math.min(vw - w - M, cx - w / 2));
+      if(r.bottom + GAP + h <= vh - M){ top = r.bottom + GAP; side = 'below'; }
+      else if(r.top - GAP - h >= M){ top = r.top - GAP - h; side = 'above'; }
+      else top = Math.max(M, Math.min(vh - h - M, r.top));
+      pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) + 'px'); }
+    pop.style.left = left + 'px'; pop.style.top = Math.max(M, top) + 'px';
+    if(side){ pop.classList.add(side); pop.style.transformOrigin = side === 'below' ? 'var(--ax) 0' : 'var(--ax) 100%'; }
+  }
+  place();
+  pop.classList.add('in');
+  depthFrom = anchor || null; depthAt = anchor ? anchor.getBoundingClientRect().top : null;
+  pop.focus({preventScroll: true});   // the menu itself, not its first row, so nothing is outlined when it opens
+  addEventListener('scroll', depthOnScroll, {capture: true, passive: true});   // the page or the iPad panel scrolled
+}
+// closes once the arrow has really moved (a scroll event can arrive just after the tap, from the scroll before it)
+let depthAt = null;
+function depthOnScroll(){ if(!depthFrom || !depthFrom.isConnected || Math.abs(depthFrom.getBoundingClientRect().top - depthAt) > 6) depthClose(); }
+function depthClose(refocus = true){
+  removeEventListener('scroll', depthOnScroll, {capture: true});
+  document.querySelectorAll('.depth-bg,.depth-pop').forEach(x => x.remove());
+  if(refocus && depthFrom && depthFrom.isConnected) depthFrom.focus({preventScroll: true}); depthFrom = null;
+}
+addEventListener('keydown', e => { if(e.key === 'Escape' && document.querySelector('.depth-pop')){ e.stopPropagation(); depthClose(); } }, true);
+addEventListener('resize', () => { if(document.querySelector('.depth-pop')) depthClose(); });
+const askButtons = k => '<span class="ask-ai">' + Object.entries(ASK_AI).map(([ai, a]) =>
+  `<a class="ask" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</a>` +
+  (ai === 'gpt' ? `<button type="button" class="ask" data-act="askdepth" data-key="${k}" aria-haspopup="menu" aria-label="Choose ChatGPT depth for this question" title="Choose ChatGPT depth"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>` : '')).join('') + '</span>';
+/* 3.43.2: the buttons are real links, their address (with the prompt) set as the finger lands and again on the tap itself.
+   window.open() from a home-screen app on iPhone opened an in-app browser window that handed off to the ChatGPT or Claude
+   app and was left behind blank when you came back; a tapped link (as in the AI guide sheet) goes straight to the app. */
+// Measure the encoded link, since local scripts can expand substantially in a URL.
+function askHref(a, event){
+  const it = findItem(a.dataset.key); if(!it) return;
+  const ai = ASK_AI[a.dataset.ai] || ASK_AI.claude;
+  const prompt = askPrompt(it, a.dataset.ai, a.dataset.depth);
+  if(ai === ASK_AI.gpt) return gptLink(a, prompt, event);
+  a.href = ai.url + encodeURIComponent(prompt);
 }
 document.addEventListener('pointerdown', e => { const a = e.target.closest('a[data-act="ask"]'); if(a) askHref(a); }, true);
 // How each assistant is asked to present its answer: what it can show in the chat besides text (kept short: the prompt travels in a link)
