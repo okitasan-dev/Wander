@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.67.2
+
+- AI prompts avoid repeated instructions and use country-specific examples. History requests use the selected spot for local research.
+- Guide cards show local names. Google Maps keeps reliable coordinates and uses local names with an address or nearby locality when appropriate.
+
 ## 3.67.1
 
 - ChatGPT place questions no longer ask it to close with a research archive, a final photo and a reflection.
