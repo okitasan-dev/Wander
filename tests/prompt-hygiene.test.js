@@ -61,6 +61,13 @@ const shingles = (t, n = 9) => { const w = t.toLowerCase().match(/[\w'’…]+/g
   ok('Japan keeps its own: 老舗 lists, wagashi and 元祖 in the food rule, 聖地巡礼 for film, まち歩きマップ for walking tours', /老舗 and 百年企業 lists/.test(local.food) && /wagashi maker/.test(local.food) && /元祖/.test(local.food) && /聖地巡礼/.test(local.film) && /まち歩きマップ/.test(local.tours));
   ok('the US keeps its own: James Beard for food, a city legacy-business registry, PCT miles for swimming holes', /James Beard/.test(local.usFood) && /city legacy-business registry/.test(local.usFood) && /PCT mile 308/.test(local.swim));
   ok('with the food focus the rule is written once, in FOCUS, and the notes point back to it', (local.usFood.match(/food is only for shops/g) || []).length === 1 && /food follows the food rule in FOCUS above/.test(local.usFood) && local.usFood.indexOf('food is only for shops') < local.usFood.indexOf('RESEARCH'));
+  ok('history uses the target country even across borders and stays generic during lookup', await pg.evaluate(() => {
+    const history = cc => histPrompt({label:'Pin',lat:35.68,lon:139.76,cc});
+    state.cc = 'us';
+    const abroad = !history('jp').includes('Sanborn') && !history().includes('Sanborn') && history().includes('Identify the country');
+    state.cc = 'jp';
+    return abroad && history('us').includes('Sanborn');
+  }));
   console.log(`${total} prompts checked`);
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);
 })();

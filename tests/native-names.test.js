@@ -15,7 +15,7 @@ const guide = {wander: 1, by: 'Claude', mode: 'history', area: {name: 'Nishiki',
   await pg.route(/^https?:\/\//, r => /cdnjs/.test(r.request().url()) ? r.continue() : r.abort());
   await pg.goto('file://' + ROOT + '/index.html'); await pg.waitForTimeout(400);
   let fails = 0; const ok = (what, cond) => { if(!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + what); };
-  const pr = await pg.evaluate(P => { localStorage.clear(); Object.assign(state, {pos: P, manual: true, cc: 'jp', langs: ['ja'], place: 'Nishiki', userLang: 'en', mode: 'history', loading: false});
+  const pr = await pg.evaluate(P => { localStorage.clear(); Object.assign(state, {pos: P, manual: true, cc: 'jp', langs: ['ja'], place: 'Nishiki, Kyoto, Japan', city: 'Kyoto', userLang: 'en', mode: 'history', loading: false});
     const jp = {guide: guidePrompt(false, 1609), tours: tourPrompt(false, 1609), trips: tripPrompt(false, 80467)}; state.mode = 'nature'; jp.springs = farPrompt('springs', false, 80467); state.mode = 'history';
     jp.spot = spotPrompt({lat: P.lat, lon: P.lon, addr: 'Nishiki', addrLocal: '錦', near: [], local: 'ja'}, 'gpt', false, '');
     state.cc = 'us'; state.langs = ['en']; const us = guidePrompt(false, 1609); state.cc = 'jp'; state.langs = ['ja']; return {jp, us}; }, P);
@@ -30,8 +30,13 @@ const guide = {wander: 1, by: 'Claude', mode: 'history', area: {name: 'Nishiki',
     return {ari: info('Aritsugu'), uchida: info('Uchida'), pin: info('Shrine at the pin')}; }, guide);
   ok('the native name sits under the English one (有次 under Aritsugu, marked Japanese)', c.ari && c.ari.native === '有次' && c.ari.lang === 'ja');
   ok('Google Maps searches by the native name and the local address, not the AI\'s coordinates', c.ari && /maps\/search\/\?api=1&query=有次 京都市中京区錦小路通御幸町西入ル鍛冶屋町219$/.test(c.ari.maps));
-  ok('a local name that is the English name again is not shown twice; Maps searches by the name', c.uchida && !c.uchida.native && /query=Uchida Pickles$/.test(c.uchida.maps));
+  ok('a local name that is the English name again is not shown twice; Maps includes the locality', c.uchida && !c.uchida.native && /query=Uchida Pickles Nishiki, Kyoto, Japan$/.test(c.uchida.maps));
   ok('a place placed at your pin keeps its coordinates for Google Maps', c.pin && c.pin.native === '錦天満宮' && /query=35\.\d+,135\.\d+$/.test(c.pin.maps));
+  const links = await pg.evaluate(() => {
+    const query = (ai, topic) => new URL(mapsFor({src:'AI guide', lat:34, lon:135, topic, ai:{name:'Central Park', ...ai}})).searchParams.get('query');
+    return [query({}), query({address:'Main St', geocoded:'address',lat:34.1,lon:135.2}), query({address:'Access Road'},'swim'), query({view:{lat:33,lon:134}})];
+  });
+  ok('distant names, corrected addresses, swimming holes and viewpoints retain the right coordinates', links.join('|') === '34.000000,135.000000|34.100000,135.200000|34.000000,135.000000|33.000000,134.000000');
   // a Wikipedia card with a guide's local name keeps its coordinates
   const w = await pg.evaluate(() => { const it = {key: 'Q1', qid: 'Q1', lat: 35.0052, lon: 135.7661, src: '', versions: {en: {title: 'Nishiki Market', extract: 'A market.'}}, facts: []};
     state.items.set(it.key, it); importGuide(JSON.stringify({wander: 1, by: 'Claude', mode: 'history', area: {name: 'Nishiki', lat: 35.005, lon: 135.765}, places: [{id: 'Q1', name: 'Nishiki Market', localName: '錦市場', address: '京都市中京区', lat: 35.0049, lon: 135.7640, summary: 'A market.'}]}));

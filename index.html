@@ -3424,6 +3424,7 @@ async function spotInfo(lat, lon){
   try{
     const r = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1}); const a = (r && r.address) || {};
     out.addr = addrTxt(r); out.hood = a.neighbourhood || a.quarter || a.suburb || a.village || a.hamlet || a.town || a.city || '';
+    out.cc = (a.country_code || "").toLowerCase();
     out.histLangs = langsFor(a); // Keep the target's languages even when the reader speaks the first one.
     const local = out.histLangs[0];
     if(local && local !== state.userLang){ out.local = local; const r2 = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1, 'accept-language': local}); out.addrLocal = addrTxt(r2); }
@@ -3481,7 +3482,7 @@ function spotWire(el, lat, lon, label = 'this spot'){
   // What was here before?: this spot's position (never your GPS when it's somewhere else) and whatever address the lookup found
   const hints = histHints({lat, lon}); // snapshot when opened, even if GPS moves during lookup
   const histT = () => { const i = S.info; return {label, lat, lon, addr: i.addr, addrLocal: i.addrLocal, area: i.hood || (i.addr ? '' : hints.area),
-    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), langs: i.histLangs}; };
+    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), cc: i.cc, langs: i.histLangs}; };
   const set = () => { el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false, qOf())); });
     el.querySelectorAll('a.spot-past').forEach(a => gptLink(a, histPrompt(histT()))); };
   set();
@@ -4768,9 +4769,6 @@ function driveText(d){ if(d < 3000) return ''; const road = d * 1.35 / 1000, min
   return min < 55 ? `about ${Math.max(5, Math.round(min / 5) * 5)} min drive` : `about ${(Math.round(min / 30) / 2).toString().replace(/\.0$/, '')} hr drive`; }
 const farShownBase = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r) && !(r.it.topic === 'trip' && state.hiddenCat.has(catOf(r.it)));   // a day trip follows Kinds too
 const farShown = r => farShownBase(r) && onlyOK(r.it) && lensOK(r.it);   // 3.59.0: Show only and the theme lens too
-/* 3.67.2 (the owner): AI guide places often sit a little off, and their coordinates send Google Maps to the wrong spot. A place
-   only an AI guide found (no other source's position, not placed at your pin, no separate viewpoint) opens Google Maps searching
-   for its name as written locally and its address, the way you'd search by hand; every other place opens at its coordinates. */
 function localNameOf(it, shown){
   const n = it.ai && it.ai.localName; if(!n) return '';
   return normText(n) === normText(shown || it.name || (it.ai && it.ai.name) || '') ? '' : n;
@@ -4778,8 +4776,15 @@ function localNameOf(it, shown){
 function mapsFor(it){
   const g = it.ai, go = goPoint(it);
   if(!g || it.src !== 'AI guide' || go !== it || /^Placed at your pin/.test(g.located || '')) return mapsURL(go.lat, go.lon);
-  const q = [g.localName || g.name || it.name, g.address].filter(Boolean).join(' ');
-  return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : mapsURL(go.lat, go.lon);
+  // An address lookup may have moved the guide pin after the card was created.
+  if(g.geocoded === 'address' || g.geocoded === 'kept') return mapsURL(g.lat ?? it.lat, g.lon ?? it.lon);
+  // Nature addresses often describe an access road, not the feature.
+  if(state.mode === 'nature' || ['swim','fish','spring'].includes(it.topic)) return mapsURL(it.lat, it.lon);
+  const name = g.localName || g.name || it.name;
+  // Only borrow the search area's locality for very close places.
+  const area = state.pos && hav(state.pos, it) <= 500 && state.city && state.place;
+  const where = g.address || area;
+  return name && where ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name + ' ' + where) : mapsURL(it.lat, it.lon);
 }
 function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
@@ -4911,9 +4916,9 @@ ${cap(t.label)} at ${f(t.lat)}, ${f(t.lon)}${addr ? `, ${addr}` : ''}${t.area ? 
 
 Find what occupied this exact address before, who its neighbours have been, what has vanished around it, and how this stretch of street changed. If the position falls between addresses, say which are plausible. Research thoroughly and follow every promising lead, but write briefly: aim for about 500–800 words, longer only for well-documented finds. If little is known, say so in a few lines. Every sentence should add a fact. No scene-setting, recaps or filler. Write in ${ul}.
 
-Identify the local languages at these exact coordinates and search sources in those languages first. ${others ? `Search in ${others} first if local here. Prioritize local archives, newspapers, city, ward and district histories, local historians' and enthusiasts' pages, and directories. ${ul}-language articles come second. ` : `Use ${ul}-language summaries only as a supplement to local records. `}Translate the findings into ${ul} and preserve original names.
+Identify the country and local languages at these exact coordinates and search sources in those languages first. ${others ? `Search in ${others} first if local here. Prioritize local archives, newspapers, city, ward and district histories, local historians' and enthusiasts' pages, and directories. ${ul}-language articles come second. ` : `Use ${ul}-language summaries only as a supplement to local records. `}Translate the findings into ${ul} and preserve original names.
 
-Research: city and reverse directories, phone books, newspapers and ads, permits, fire-insurance${state.cc === 'us' ? ' (Sanborn)' : ''} and other old maps, aerial and street photos, library and historical-society collections, local historians' blogs, archived websites, or their local equivalents. Search address variants, old numbering, other units in the same building and neighbouring storefront numbers. When you find an interesting business or building, research it further on its own.
+Research: city and reverse directories, phone books, newspapers and ads, permits, fire-insurance${t.cc === 'us' ? ' (Sanborn)' : ''} and other old maps, aerial and street photos, library and historical-society collections, local historians' blogs, archived websites, or their local equivalents. Choose archives and map series specific to the country at this spot. Search address variants, old numbering, other units in the same building and neighbouring storefront numbers. When you find an interesting business or building, research it further on its own.
 
 Show these in order, but only the parts you found something for:
 1. The find: one photo and a short story (under 150 words) about the most surprising documented discovery, and what's here today.
