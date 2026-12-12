@@ -78,6 +78,14 @@ svg{flex:none}
 .past :is(.spot-q,.spot-row,.spot-shot){display:none}
 .spot-hist{margin-top:6px}
 .spot-hist[hidden]{display:none}
+/* A pin has as little as 260px of map. Reserve room for the map controls above it. */
+.leaflet-popup.past :is(.pin-h,.pin-acts,.spot-st,.hist-k small){display:none}
+.leaflet-popup.past :is(.spot,.spot-hist){margin-top:0}
+.leaflet-popup.past .spot-hist a.hist-k{display:flex;align-items:center;min-height:40px}
+.here-pop{max-height:calc(100dvh - 96px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:420px){
+  .here-pop.past :is(.spot-st,.hist-k small){display:none}
+}
 :is(.leaflet-popup-content,#herePop) button.spot-back{display:inline-flex;align-items:center;gap:4px;height:30px;margin:0 0 4px;padding:0 10px 0 4px;border-radius:999px;background:none;color:var(--brass);font-size:13px;font-weight:600}
 .spot-hist a.hist-k{display:block;margin:0;padding:8px 12px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-decoration:none}
 .spot-hist a.hist-k+a.hist-k{margin-top:6px}
@@ -3494,8 +3502,9 @@ function spotWire(el, lat, lon, label = 'this spot'){
   const st = el.querySelector('.spot-st'), S = {info: {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []}, photo: null};
   const qIn = el.querySelector('.spot-q'), qOf = () => qIn ? qIn.value : '';
   // What was here before?: this spot's position (never your GPS when it's somewhere else) and whatever address the lookup found
-  const histT = () => { const i = S.info; return {label, lat, lon, addr: i.addr, addrLocal: i.addrLocal, area: i.hood && !(state.place || '').includes(i.hood) ? [i.hood, state.place].filter(Boolean).join(', ') : state.place || '',
-    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), langs: [i.local, ...(state.langs || [])]}; };
+  const hints = histHints({lat, lon}); // snapshot when opened, even if GPS moves during lookup
+  const histT = () => { const i = S.info; return {label, lat, lon, addr: i.addr, addrLocal: i.addrLocal, area: i.hood || (i.addr ? '' : hints.area),
+    near: i.near.map(x => `${x.name ? x.name + ', ' : 'unnamed '}${x.kind}, ${Math.round(x.d)} m ${x.dir}`), langs: i.local ? [i.local] : hints.langs}; };
   const set = () => { el.querySelectorAll('.spot-ai').forEach(a => { a.href = ASK_AI[a.dataset.ai].url + encodeURIComponent(spotPrompt(S.info, a.dataset.ai, false, qOf())); });
     el.querySelectorAll('.spot-hist a[data-hist]').forEach(a => gptLink(a, histPrompt(histT(), a.dataset.hist))); };
   set();
@@ -3515,7 +3524,11 @@ function spotWire(el, lat, lon, label = 'this spot'){
   // would redraw the popup from its HTML, closing the section and losing its wiring)
   const tg = el.querySelector('.spot-l'), det = el.querySelector('.spot'), fit = () => tg && requestAnimationFrame(() => { if(!M.map || !el.isConnected) return;
     const r = el.getBoundingClientRect(), m = M.map.getContainer().getBoundingClientRect(), over = (m.top + 60) - r.top;
-    if(over > 0) M.map.panBy([0, -over], {animate: true}); });
+    if(el.classList.contains('past')){
+      const choices = hist.getBoundingClientRect();
+      const dy = Math.max(choices.bottom - m.bottom + 8, Math.min(0, choices.top - m.top - 60));
+      if(Math.abs(dy) > 1) M.map.panBy([0, dy], {animate: false});
+    } else if(over > 0) M.map.panBy([0, -over], {animate: true}); });
   let looked = false;
   const lookup = () => { if(looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
     spotInfo(lat, lon).then(i => { if(el._spot !== token) return; S.info = i; set(); fit();
@@ -3557,7 +3570,7 @@ function hereOpen(){
     + `<div class="spot"><p class="spot-st">Checking the map here…</p>${SPOT_Q}<div class="spot-row">${Object.entries(ASK_AI).map(([ai, a]) => `<a class="spot-ai" data-ai="${ai}" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" aria-label="Ask ${a.name} what is here" title="Ask ${a.name}">${a.icon}</a>`).join('')}`
     + `<button type="button" class="spot-photo" aria-label="Take a photo and ask what it is" title="Photo &amp; ask"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/></svg></button>`
     + `${spotPast()}<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div>${spotHist()}</div>`;
-  pop.classList.remove('asking'); pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
+  pop.classList.remove('asking','past'); pop.hidden = false; b.setAttribute('aria-expanded', 'true'); b.classList.add('on');
   pop.querySelector('.here-x').onclick = hereClose;
   spotWire(pop, lat, lon, state.remote || state.manual ? 'the spot I’m exploring' : 'the spot where I’m standing');
 }
@@ -4921,13 +4934,20 @@ ${kname}: ${HIST_SECTION[kind] || HIST_SECTION.land}
 
 Use rich visuals in the chat where supported: captioned archival images, then-and-now pairs, an interactive map and an illustrated timeline when useful. If controls aren't available, use dated panels, tables and links to the original viewers. Label diagrams and reconstructions. Highlight overlooked details, link a short archive of the best sources, and close with a photograph, a brief reflection and three illustrated follow-up choices, tappable where supported. Skip quizzes, flashcards, checklists, discovery trails and curatorial notes.`;
 }
+// Search-center hints are unreliable for a panned pin or a day trip.
+function histHints(target){
+  return state.pos && hav(state.pos, target) <= 500
+    ? {area: state.place || '', langs: [...(state.langs || [])]} : {area: '', langs: []};
+}
 // a place card's spot: its own position and names, never your GPS
 function histTargetCard(it){
   const far = String(it.key || '').startsWith('far:'), v = far ? null : bestVersion(it).v, name = far ? it.name : (v && v.title) || it.name || '';
   const local = far ? '' : Object.entries(it.versions || {}).filter(([l, x]) => l !== state.userLang && x.title && x.title !== name).map(([, x]) => x.title)[0] || '';
   const addr = (it.ai && it.ai.address) || it.address || '';
-  return {label: name ? `${name}${local ? ` (${local})` : ''}` : 'this place', lat: it.lat, lon: it.lon, addr, area: state.place || '',
-    near: (state.nearby || []).filter(r => r.it !== it).slice(0, 5).map(r => (bestVersion(r.it).v || {}).title), langs: state.langs || []};
+  const near = (state.nearby || []).filter(r => r.it !== it)
+    .map(r => ({it: r.it, d: hav(it, r.it)})).filter(r => r.d <= 500).sort((a,b) => a.d - b.d)
+    .map(r => (bestVersion(r.it).v || {}).title).filter(Boolean).slice(0, 5);
+  return {label: name ? `${name}${local ? ` (${local})` : ''}` : 'this place', lat: it.lat, lon: it.lon, addr, near, ...histHints(it)};
 }
 /* A ChatGPT link: its address set before the tap; at 6,000 encoded characters or more it opens a box to copy the whole question
    instead (a longer link can be cut off), with Open ChatGPT. Shared by the cards' Ask buttons and What was here before?. */
@@ -4978,9 +4998,16 @@ function chooseDepth(key, anchor){
       a.addEventListener('click', e => { gptLink(a, histPrompt(target(), a.dataset.hist), e); if(!e.defaultPrevented) setTimeout(depthClose); else depthClose(false); }); }
   };
   // swap the menu's rows (Back returns to the depths without asking anything); a keyboard press lands on the first row
-  const show = (html, kb, focusSel) => { pop.innerHTML = html; wire(); place();
-    const f = focusSel && pop.querySelector(focusSel);
-    if(kb && (f || pop.querySelector('[role=menuitem]'))) (f || pop.querySelector('[role=menuitem]')).focus({preventScroll: true}); else pop.focus({preventScroll: true}); };
+  const focusRow = row => {
+    row.focus({preventScroll: true});
+    // Scroll only the menu. Scrolling the underlying panel would dismiss it.
+    if(row.offsetTop < pop.scrollTop) pop.scrollTop = row.offsetTop;
+    else if(row.offsetTop + row.offsetHeight > pop.scrollTop + pop.clientHeight)
+      pop.scrollTop = row.offsetTop + row.offsetHeight - pop.clientHeight;
+  };
+  const show = (html, kb, focusSel) => { pop.innerHTML = html; pop.scrollTop = 0; wire(); place();
+    const f = pop.querySelector(focusSel) || pop.querySelector('[role=menuitem]');
+    if(kb && f) focusRow(f); else pop.focus({preventScroll: true}); };
   pop.addEventListener('click', e => {
     if(e.target.closest('.hist-open')) show(histMenu, e.detail === 0, '.hist-k');
     else if(e.target.closest('.hist-back')) show(mainRows, e.detail === 0, '.hist-open');
@@ -4994,7 +5021,7 @@ function chooseDepth(key, anchor){
     const items = [...pop.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
     const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length)
       : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
-    if(to != null){ e.preventDefault(); items[to].focus({preventScroll: true}); return; }
+    if(to != null){ e.preventDefault(); focusRow(items[to]); return; }
     if(e.key === 'Tab'){ e.preventDefault(); depthClose(); }
   });
   document.body.append(bg, pop);

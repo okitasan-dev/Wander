@@ -214,6 +214,24 @@ const LAT = 35.0037, LON = 135.7788;
   await pg.keyboard.press('Escape');
   ok('…by keyboard: Enter opens it on its first choice, ↓ and Home move round, Enter on Back returns to What was here before?, Escape closes on the arrow', k1 === 'land' && k2.join() === 'biz,decades,hist-back,hist-back' && k3 === 'hist-open'
     && !await pg.$('.depth-pop') && await pg.evaluate(() => document.activeElement.dataset.act === 'askdepth'));
+  ok('far card omits unrelated search area and landmarks', await pg.evaluate(() => {
+    const t = histTargetCard({key:'far:trip:example',name:'Day trip',lat:34.7,lon:135.5});
+    return !t.area && !t.near.length && !t.langs.length;
+  }));
+  await pg.setViewportSize({width:640,height:290}); await pg.waitForTimeout(300);
+  await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').click());
+  await pg.waitForTimeout(250);
+  const startY = await pg.evaluate(() => scrollY);
+  for(const key of ['End','Enter','End','Home','Enter']){
+    await pg.keyboard.press(key);
+    ok('short menu keeps focused row visible after ' + key, await pg.evaluate(y => {
+      const menu = document.querySelector('.depth-pop'), row = document.activeElement;
+      if(!menu || !row.matches('[role=menuitem]')) return false;
+      const m = menu.getBoundingClientRect(), r = row.getBoundingClientRect();
+      return r.top >= m.top-1 && r.bottom <= m.bottom+1 && scrollY === y;
+    }, startY));
+  }
+  await pg.keyboard.press('Escape');
   // near the bottom of the screen: the taller choices still all fit
   await pg.setViewportSize({width: 390, height: 520}); await pg.waitForTimeout(150);   // a short screen, so the arrow can sit near its bottom
   await pg.evaluate(() => { const a = document.querySelector('article[data-key="Q905"] [data-act="askdepth"]'); scrollBy(0, a.getBoundingClientRect().bottom - innerHeight + 12); }); await pg.waitForTimeout(150);

@@ -51,5 +51,37 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('searches the pin\'s spot', Math.abs(s.pos.lat - ll.lat) < 1e-6 && Math.abs(s.pos.lon - ll.lng) < 1e-6 && s.manual && /Toluca Lake/.test(s.place));
   ok('map moves there and the pin is gone', Math.abs(s.centre.lng - ll.lng) < .002 && !s.pin);
   ok('Places library records it as searched', s.lib.some(x => /Toluca Lake.*searched/.test(x)));
+  // Test before automation can scroll a clipped link into view.
+  const reachable = selector => pg.evaluate(sel => {
+    const rows = [...document.querySelectorAll(sel + ' .spot-hist > *')];
+    const bounds = sel === '#herePop' ? {top:0, bottom:innerHeight} : $('#map').getBoundingClientRect();
+    return rows.length === 4 && rows.every(row => {
+      const r = row.getBoundingClientRect();
+      return r.top >= bounds.top && r.bottom <= bounds.bottom &&
+        row.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+    });
+  }, selector);
+  for(const [width,height] of [[320,568],[375,667],[390,844]]){
+    await pg.setViewportSize({width,height}); await pg.waitForTimeout(400);
+    await pg.evaluate(() => {
+      const point = L.latLng(34.18,-118.35);
+      M.map.setView(point,17,{animate:false});
+      dropPin(point);
+    });
+    await pg.waitForTimeout(350);
+    await pg.click('.spot-l'); await pg.waitForTimeout(350);
+    await pg.click('.spot-past'); await pg.waitForTimeout(500);
+    ok('pin history rows reachable at ' + width, await reachable('.leaflet-popup-content'));
+    ok('panned pin uses its own neighbourhood', await pg.evaluate(() => {
+      const q = new URL($('.leaflet-popup-content [data-hist]').href).searchParams.get('q');
+      return q.includes('Magnolia Park') && !q.includes('Toluca Lake');
+    }));
+    await pg.evaluate(() => M.drop.closePopup());
+  }
+  await pg.setViewportSize({width:667,height:320}); await pg.waitForTimeout(400);
+  await pg.click('#hereBtn'); await pg.click('#herePop .spot-past'); await pg.waitForTimeout(300);
+  ok('landscape dock choices and Back reachable', await reachable('#herePop'));
+  await pg.keyboard.press('Escape'); await pg.click('#hereBtn');
+  ok('reopening dock restores standard actions', await pg.isVisible('#herePop .spot-past'));
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);
 })();

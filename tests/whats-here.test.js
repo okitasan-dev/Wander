@@ -188,7 +188,7 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const ph = await histOf('.leaflet-popup-content');
   ok('a dropped pin: the same three choices right away, with the pin’s coordinates only while its address is still being looked up', ph.length === 3 && ph.every(x => /^What was here before\? Investigate the spot where I dropped a map pin at 35\.2404\d\d, 139\.6078\d\d, in Akiya 1-chome, Yokosuka, Japan\. /.test(x.q) && !/National Highway|Slow Street/.test(x.q)));
   await pg.screenshot({path: OUT + '/drop-pin-before.png', clip: await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 10), width: 390, height: r.height + 40}; })});
-  ok('…its choices fit inside the map (popup on screen)', await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  ok('…its choices fit inside the map (popup on screen)', await pg.evaluate(() => { const r = document.querySelector('.leaflet-popup .spot-hist').getBoundingClientRect(), map = $('#map').getBoundingClientRect(); return r.top >= map.top && r.bottom <= map.bottom; }));
   await pg.evaluate(() => M.drop && M.drop.closePopup()); await pg.waitForTimeout(100);
   nomiDelay = 0;
   await pg.evaluate(a => dropPin(L.latLng(a.lat + .0006, a.lon + .0006)), AT); await pg.waitForTimeout(300);   // (a second right-click this soon reads as a double tap)
