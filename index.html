@@ -3450,7 +3450,7 @@ function spotPrompt(s, ai, photo, q){
   const f = n => (+n).toFixed(6), ul = langName(state.userLang), loc = s.local ? langName(s.local) : '';
   const near = s.near.map(x => `${x.name ? x.name + (x.local ? ` (${x.local})` : '') + ', ' : ''}${x.kind}${x.name ? '' : ' with no name on the map'}, ${Math.round(x.d)} m ${x.dir}`);
   const hist = state.mode === 'history';
-  const spotTypes = `"type" is one of: ${TYPE_TEXT[hist ? 'history' : 'nature'].replace(/ \([^)]*\)/g, '')}; "themes" any of: ${Object.keys(CATS[hist ? 'history' : 'nature'].themes).join(', ')}`;
+  const spotTypes = `"localName" is its name as written locally${loc ? `, in ${loc} script` : ''}, and "address" as written locally${loc ? ` in ${loc}` : ''}; "type" is one of: ${TYPE_TEXT[hist ? 'history' : 'nature'].replace(/ \([^)]*\)/g, '')}; "themes" any of: ${Object.keys(CATS[hist ? 'history' : 'nature'].themes).join(', ')}`;
   const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"atSpot":true,"lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const style = ai === 'gpt' ? 'Where you can, show photos and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.';
   const where = `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.`;
@@ -4188,7 +4188,11 @@ const here = m => m[state.cc] || m.def || '';
 const FOOD_LIST = {jp: '老舗 or 百年企業 lists', it: 'the botteghe storiche registers', gb: 'a Royal Warrant', us: 'a city legacy-business registry', fr: 'the Entreprise du patrimoine vivant label', def: 'a legacy-business register'};
 const FOOD_SHOPS = {jp: 'a wagashi maker, a knife smith, a sake brewery, an old pharmacy or bookshop', def: 'a candy maker, a knife smith, a brewery, an old pharmacy or bookshop'};
 const foodRule = () => `food is only for shops and food places with a reason a source backs: about 100 years or more in business, many generations of one family, the oldest of its kind in town, a first (where a dish or product was first made or served, or the first shop of its kind), an official list (${here(FOOD_LIST)}${FOOD_LIST[state.cc] ? '' : ' or the local equivalent'}), or widely named as the place to try the region's own dish or cuisine (by local food writers, regional guidebooks or a juried award, not one review site). Shops count as much as food (${here(FOOD_SHOPS)}). Never for praise alone ("world's best", "famous", "must-try"), rankings or chain branches, and ${state.cc === 'jp' ? 'a 元祖 or "original"' : 'an "original" or "first"'} claim on a sign only if a source backs it; when two places claim the same first, include both with their sources. For a food place, the summary's first sentence says why it is included (how old, what it was first for, which list, or which dish it is known for and who says so)`;
-const typeNote = mode => `type is one word for what the place is: ${TYPE_TEXT[mode]}. themes lists what it is about, from: ${THEME_TEXT[mode]}; as many as fit, or none.${mode === 'history' ? ' ' + foodRule() + '.' : ''}`;
+// 3.67.2 (the owner): the name and address as written locally, to find a place in a map app when its position is off
+const nameNote = () => { const l = (state.langs || []).find(x => x !== state.userLang);
+  return l ? ` localName is the name as written in ${langName(l)}, in its own script, as on its sign, website or map listing (for stops too); give it whenever it differs from name, so I can search for the place in a map app. Write address as it is written locally, in ${langName(l)}.`
+    : ' localName is its name in another local language, if it has one.'; };
+const typeNote = mode => nameNote().slice(1) + ` type is one word for what the place is: ${TYPE_TEXT[mode]}. themes lists what it is about, from: ${THEME_TEXT[mode]}; as many as fit, or none.${mode === 'history' ? ' ' + foodRule() + '.' : ''}`;
 // label, places (min, max), searches (min, max), scope. 'near' digs for small things close by; 'town' covers a wide area
 // with briefer entries, so the reply stays short enough to finish.
 const GUIDE_SIZES = {402:['¼ mi', 8, 12, 8, 12, 'near'], 805:['½ mi', 10, 15, 10, 15], 1609:['1 mi', 12, 18, 12, 18],
@@ -4633,6 +4637,7 @@ function cardHTML(it, opts={}){
   const uv = it.versions[ul];
   const head = lv || uv || Object.values(it.versions)[0]; if(!head) return '';
   const sub = lv && uv && uv.title!==lv.title ? uv.title : '';
+  const nativeSub = !sub && !lv ? localNameOf(it, head.title) : '';   // 3.67.2: an AI place's own spelling, under its English name
   const orig = state.showOrig.has(it.key);
   const useUser = uv && uv.extract && !orig;
   const bodyV = useUser ? uv : (lv || uv);
@@ -4652,7 +4657,7 @@ function cardHTML(it, opts={}){
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?'Show '+esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">${REG_SRC.test(it.src || '') ? 'Listing' : it.src === 'Wikivoyage' ? 'Wikivoyage' : 'Article'}</a>`;
   if(it.lat!=null && !opts.area && M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
-  if(it.lat!=null && !opts.area){ const go = goPoint(it); actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(go.lat, go.lon))}">Google Maps</a>`; }
+  if(it.lat!=null && !opts.area) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsFor(it))}">Google Maps</a>`;
   if(it.heLink && !REG_SRC.test(it.src || '')) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.heLink)}">Listing</a>`;
   if(!opts.area) actions += askButtons(k);
   const langNote = bodyLang!==ul ? ` <span class="lang">(${esc(langName(bodyLang))})</span>` : '';
@@ -4660,7 +4665,7 @@ function cardHTML(it, opts={}){
   return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}${opts.later?' later':''}" data-key="${k}">
     <div>
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
-      ${sub?`<div class="sub">${esc(sub)}</div>`:''}
+      ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${esc(nativeSub)}</div>` : ''}
       ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${opts.undated?'<span class="src undated">date unknown</span>':''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}${opts.gone && it._gone!=null?`<span class="src">gone ${esc(fmtYear(it._gone))}</span>`:opts.later && it._yr!=null?`<span class="src">from ${esc(fmtYear(it._yr))}</span>`:''}</div>`:''}
     </div>
     ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
@@ -4763,6 +4768,19 @@ function driveText(d){ if(d < 3000) return ''; const road = d * 1.35 / 1000, min
   return min < 55 ? `about ${Math.max(5, Math.round(min / 5) * 5)} min drive` : `about ${(Math.round(min / 30) / 2).toString().replace(/\.0$/, '')} hr drive`; }
 const farShownBase = r => !state.hiddenSrc.has(r.it.topic) && farFilterOK(r) && !(r.it.topic === 'trip' && state.hiddenCat.has(catOf(r.it)));   // a day trip follows Kinds too
 const farShown = r => farShownBase(r) && onlyOK(r.it) && lensOK(r.it);   // 3.59.0: Show only and the theme lens too
+/* 3.67.2 (the owner): AI guide places often sit a little off, and their coordinates send Google Maps to the wrong spot. A place
+   only an AI guide found (no other source's position, not placed at your pin, no separate viewpoint) opens Google Maps searching
+   for its name as written locally and its address, the way you'd search by hand; every other place opens at its coordinates. */
+function localNameOf(it, shown){
+  const n = it.ai && it.ai.localName; if(!n) return '';
+  return normText(n) === normText(shown || it.name || (it.ai && it.ai.name) || '') ? '' : n;
+}
+function mapsFor(it){
+  const g = it.ai, go = goPoint(it);
+  if(!g || it.src !== 'AI guide' || go !== it || /^Placed at your pin/.test(g.located || '')) return mapsURL(go.lat, go.lon);
+  const q = [g.localName || g.name || it.name, g.address].filter(Boolean).join(' ');
+  return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : mapsURL(go.lat, go.lon);
+}
 function farCardHTML(r){
   const it = r.it, ai = it.ai || {}, k = esc(it.key), open = state.expanded.has(it.key), dev = it.developed;
   const tag = (dev === true ? '<span class="tag dev">Developed</span>' : dev === false && it.topic === 'spring' ? '<span class="tag">Wild</span>' : '')
@@ -4776,11 +4794,11 @@ function farCardHTML(r){
   const facts = (it.facts || []).filter(f => f !== temp).map(f => `<span>${esc(f)}</span>`).join('');
   let actions = seenBtnHTML(it) + (it.ai ? `<button data-act="more" data-key="${k}" aria-expanded="${open}">${open ? 'Less' : 'More'}</button>` : '');
   if(M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
-  actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsURL(goPoint(it).lat, goPoint(it).lon))}">Google Maps</a>`;
+  actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsFor(it))}">Google Maps</a>`;
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">${/wikipedia\.org/.test(it.url) ? 'Article' : 'Source'}</a>`;
   actions += askButtons(k);
   const th = trip ? themesOf(it).map(t => `<span class="src">${esc(themeLabel(state.mode, t))}</span>`).join('') : '';
-  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>`
+  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>${localNameOf(it, it.name) ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== state.userLang) || '')}">${esc(localNameOf(it, it.name))}</div>` : ''}`
     + (trip ? `<p class="tripkind">${esc(kindLabel(state.mode, kind))}${th}</p>` : '')
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
