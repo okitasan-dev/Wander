@@ -483,11 +483,23 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .actions.top{margin-top:8px}   /* Show less, right under an open area card's heading */
 .actions button,.actions a{font-size:13.5px;font-weight:500;color:var(--brass);padding:4px 0}
 /* Ask Claude / Ask ChatGPT: two round icon buttons side by side */
-.ask-depth{width:min(90vw,22rem);border:1px solid var(--rule);border-radius:18px;padding:18px;background:var(--surface);color:var(--ink)}
-.ask-depth::backdrop{background:#0007}
-.ask-depth a{display:block;padding:14px 0;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
-.ask-depth small{display:block;margin-top:4px;line-height:1.4}
-.ask-depth button{margin-top:14px}
+/* ChatGPT depth: a small menu by the card's arrow (3.65.1), like the badge window; a tap outside or Escape closes it */
+.depth-bg{position:fixed;inset:0;z-index:1100;background:transparent;touch-action:none}
+.depth-pop{position:fixed;z-index:1101;width:min(300px,calc(100vw - 24px));padding:6px;border-radius:16px;background:var(--raise);color:var(--ink);
+  box-shadow:0 10px 34px rgba(0,0,0,.28),0 0 0 1px var(--rule);outline:none}
+.depth-pop.in{animation:bpopin .18s cubic-bezier(.2,1.2,.4,1)}
+.depth-pop::before{content:"";position:absolute;left:var(--ax,50%);width:14px;height:14px;margin-left:-7px;background:var(--raise);transform:rotate(45deg);box-shadow:-1px -1px 0 var(--rule)}
+.depth-pop.below::before{top:-7px}
+.depth-pop.above::before{bottom:-7px;box-shadow:1px 1px 0 var(--rule)}
+.depth-pop a{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;outline:none}
+.depth-pop a+a::after{content:"";position:absolute;left:12px;right:12px;top:0;border-top:1px solid var(--rule)}
+.depth-pop a:active{background:var(--fill,rgba(0,0,0,.06))}
+.depth-pop a:focus-visible{box-shadow:inset 0 0 0 2px var(--brass)}
+.depth-pop .tx{flex:1;min-width:0}
+.depth-pop b{display:block;font-size:15px;font-weight:600}
+.depth-pop small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.depth-pop .tick{flex:none;width:18px;color:var(--brass)}
+@media (prefers-reduced-motion:reduce){.depth-pop.in{animation:none}}
 .actions .ask-ai{display:inline-flex;gap:6px}
 .actions .ask-ai .ask{text-decoration:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
 .actions .ask-ai .ask[data-ai="gpt"]{border-radius:999px 0 0 999px}
@@ -910,7 +922,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.65.0">
+<link rel="stylesheet" href="styles.css?v=3.65.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1202,7 +1214,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.65.0"></script>
+<script src="common.js?v=3.65.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4834,25 +4846,56 @@ function savedDepth(){
   const depth = store.get('gptDepth', 'explore');
   return GPT_DEPTHS.some(([id]) => id === depth) ? depth : 'explore';
 }
-function chooseDepth(key){
-  const box = document.createElement('dialog'), current = savedDepth();
-  box.className = 'ask-depth';
-  box.setAttribute('aria-label', 'ChatGPT depth for this question');
-  box.innerHTML = `<strong>ChatGPT depth for this question</strong>
-    ${GPT_DEPTHS.map(([id, name, description]) => `<a target="_blank" rel="noopener" data-act="ask" data-ai="gpt" data-depth="${id}">
-      <b>${name}</b>${id === current ? ' · Default' : ''}<small>${description}</small></a>`).join('')}
-    <form method="dialog"><button>Cancel</button></form>`;
-  for(const a of box.querySelectorAll('a')){
-    a.dataset.key = key;
-    askHref(a);
-  }
-  box.onclose = () => box.remove();
-  document.body.append(box);
-  box.showModal();
+let depthFrom = null;
+function chooseDepth(key, anchor){
+  depthClose();
+  const current = savedDepth(), bg = document.createElement('div'), pop = document.createElement('div');
+  bg.className = 'depth-bg'; pop.className = 'depth-pop';
+  pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', 'ChatGPT depth'); pop.tabIndex = -1;
+  pop.innerHTML = GPT_DEPTHS.map(([id, name, description]) => `<a role="menuitem" target="_blank" rel="noopener" data-act="ask" data-ai="gpt" data-depth="${id}"${id === current ? ' aria-current="true"' : ''}>
+      <span class="tx"><b>${name}</b><small>${description}</small></span><span class="tick">${id === current ? '<svg width="18" height="18" viewBox="0 0 18 18" aria-label="your default"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span></a>`).join('');
+  for(const a of pop.querySelectorAll('a')){ a.dataset.key = key; askHref(a); }
+  bg.addEventListener('click', depthClose);
+  bg.addEventListener('wheel', depthClose, {passive: true});
+  bg.addEventListener('touchmove', depthClose, {passive: true});
+  // keyboard (Codex's review): ↓ ↑ Home End move through the choices; Tab or Shift+Tab leaves the menu, back on its arrow
+  pop.addEventListener('keydown', e => {
+    const items = [...pop.querySelectorAll('a')], i = items.indexOf(document.activeElement);
+    const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length)
+      : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
+    if(to != null){ e.preventDefault(); items[to].focus({preventScroll: true}); return; }
+    if(e.key === 'Tab'){ e.preventDefault(); depthClose(); }
+  });
+  document.body.append(bg, pop);
+  // beside the arrow: below it, or above when there's no room
+  const vw = innerWidth, vh = innerHeight, w = pop.offsetWidth, h = pop.offsetHeight, M = 12, GAP = 10;
+  let left = (vw - w) / 2, top = (vh - h) / 3, side = '';
+  if(anchor){ const r = anchor.getBoundingClientRect(), cx = r.left + r.width / 2;
+    left = Math.max(M, Math.min(vw - w - M, cx - w / 2));
+    if(r.bottom + GAP + h <= vh - M){ top = r.bottom + GAP; side = 'below'; }
+    else if(r.top - GAP - h >= M){ top = r.top - GAP - h; side = 'above'; }
+    else top = Math.max(M, Math.min(vh - h - M, r.top));
+    pop.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) + 'px'); }
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  if(side){ pop.classList.add(side); pop.style.transformOrigin = side === 'below' ? 'var(--ax) 0' : 'var(--ax) 100%'; }
+  pop.classList.add('in');
+  depthFrom = anchor || null; depthAt = anchor ? anchor.getBoundingClientRect().top : null;
+  pop.focus({preventScroll: true});   // the menu itself, not its first row, so nothing is outlined when it opens
+  addEventListener('scroll', depthOnScroll, {capture: true, passive: true});   // the page or the iPad panel scrolled
 }
+// closes once the arrow has really moved (a scroll event can arrive just after the tap, from the scroll before it)
+let depthAt = null;
+function depthOnScroll(){ if(!depthFrom || !depthFrom.isConnected || Math.abs(depthFrom.getBoundingClientRect().top - depthAt) > 6) depthClose(); }
+function depthClose(){
+  removeEventListener('scroll', depthOnScroll, {capture: true});
+  document.querySelectorAll('.depth-bg,.depth-pop').forEach(x => x.remove());
+  if(depthFrom && depthFrom.isConnected) depthFrom.focus({preventScroll: true}); depthFrom = null;
+}
+addEventListener('keydown', e => { if(e.key === 'Escape' && document.querySelector('.depth-pop')){ e.stopPropagation(); depthClose(); } }, true);
+addEventListener('resize', () => { if(document.querySelector('.depth-pop')) depthClose(); });
 const askButtons = k => '<span class="ask-ai">' + Object.entries(ASK_AI).map(([ai, a]) =>
   `<a class="ask" href="${a.url.replace(/[?#].*$/, '')}" target="_blank" rel="noopener" data-act="ask" data-ai="${ai}" data-key="${k}" aria-label="Ask ${a.name} about this place" title="Ask ${a.name}">${a.icon}</a>` +
-  (ai === 'gpt' ? `<button type="button" class="ask" data-act="askdepth" data-key="${k}" aria-haspopup="dialog" aria-label="Choose ChatGPT depth for this question" title="Choose ChatGPT depth"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>` : '')).join('') + '</span>';
+  (ai === 'gpt' ? `<button type="button" class="ask" data-act="askdepth" data-key="${k}" aria-haspopup="menu" aria-label="Choose ChatGPT depth for this question" title="Choose ChatGPT depth"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>` : '')).join('') + '</span>';
 /* 3.43.2: the buttons are real links, their address (with the prompt) set as the finger lands and again on the tap itself.
    window.open() from a home-screen app on iPhone opened an in-app browser window that handed off to the ChatGPT or Claude
    app and was left behind blank when you came back; a tapped link (as in the AI guide sheet) goes straight to the app. */
@@ -5302,9 +5345,9 @@ document.addEventListener('click', e=>{
     if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
-  if(b.dataset.act==='askdepth') chooseDepth(key);
+  if(b.dataset.act==='askdepth') chooseDepth(key, b);
   if(b.dataset.act==='ask'){
-    if(b.dataset.depth) b.closest('dialog').close();
+    if(b.dataset.depth) setTimeout(depthClose);   // after the tap has opened the link
     askHref(b, e);
   }   // the link itself opens it (see askButtons)
   if(b.dataset.act==='guide'){ openGuide(); }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.65.1
+
+- The ChatGPT depth choice opens as a small menu beside its arrow, with a tick on your default: no title, nothing highlighted, and a tap outside, a scroll or Escape closes it. Arrow keys and Tab work on a keyboard.
+
 ## 3.65.0
 
 - Choose Quick look, Explore or Investigate for ChatGPT on place cards. Save a default in Settings or use the arrow beside ChatGPT for one question.
