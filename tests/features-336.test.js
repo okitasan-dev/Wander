@@ -92,7 +92,7 @@ const LAT = 35.0037, LON = 135.7788;
   // 3.44.0: what ChatGPT is asked to show depends on the place; hot springs and fishing look for soakers' and anglers' own pages
   const kinds = await pg.evaluate(() => { const was = state.mode, langs = state.langs; state.langs = ['en', 'ja'];
     const it = state.items.get('Q905'), sp = {key: 'far:x', topic: 'spring', name: 'Test onsen', lat: 35.1, lon: 135.8, facts: []}, fi = {key: 'far:y', topic: 'fish', name: 'Test river', lat: 35.1, lon: 135.8, facts: []};
-    const o = {}; for(const [k, x, m] of [['nature', it, 'nature'], ['spring', sp, 'nature'], ['fish', fi, 'nature']]){ state.mode = m; o[k] = {gpt: askPrompt(x, 'gpt'), quick: askPrompt(x, 'gpt', 'quick'), deep: askPrompt(x, 'gpt', 'investigate'), claude: askPrompt(x, 'claude')}; }
+    const o = {}; for(const [k, x, m] of [['nature', it, 'nature'], ['spring', sp, 'nature'], ['fish', fi, 'nature']]){ state.mode = m; o[k] = {gpt: askPrompt(x, 'gpt'), quick: askPrompt(x, 'gpt', 'quick'), claude: askPrompt(x, 'claude')}; }
     state.mode = was; state.langs = langs; return o; });
   ok('Nature: ChatGPT asked for species look-alikes side by side, how the ground formed, a month-by-month chart', /look-alikes side by side/.test(kinds.nature.gpt) && /cross-section/.test(kinds.nature.gpt) && /month-by-month/.test(kinds.nature.gpt) && !/archival photographs, postcards/.test(kinds.nature.gpt));
   ok('Hot springs: a trip-planning page (map from parking to the pools, pool temperatures, dated trip reports), soakers\' own pages in Japanese too, their photos and hand-drawn maps only if it can see them, a pasted map screenshot welcome',
@@ -103,8 +103,8 @@ const LAT = 35.0037, LON = 135.7788;
   ok('Fishing: fish to tell apart, access points and ramps, stocking chart, flow gauge, rules page, anglers\' own pages', /how to tell them apart/.test(kinds.fish.gpt) && /boat ramps/.test(kinds.fish.gpt) && /stocking/.test(kinds.fish.gpt) && /flow gauge/.test(kinds.fish.gpt) && /anglers' own pages too/.test(kinds.fish.gpt));
   ok('…Claude stays plain text for all three, linking anglers\' and soakers\' own sites; every link short enough', ['nature', 'spring', 'fish'].every(k => /plain text, without building an artifact/.test(kinds[k].claude) && !/carousel|interactive map/.test(kinds[k].claude))
     && /anglers' own sites, forums and blogs in Japanese/.test(kinds.fish.claude) && Object.values(kinds).every(v => encodeURIComponent(v.gpt).length < 5900));
-  ok('depth adapts to nature and keeps safety and access for trips', /scientific papers/.test(kinds.nature.deep) &&
-    [kinds.spring, kinds.fish].every(k => /verify current access/.test(k.quick) && /dated field reports/.test(k.deep)));
+  ok('depth adapts to nature and keeps safety and access for trips', /100–150/.test(kinds.nature.quick) &&
+    [kinds.spring, kinds.fish].every(k => /verify current access/.test(k.quick) && /verify current access/.test(k.gpt)));
   const card = 'article[data-key="Q905"] ';
   await pg.click(card + '[data-act="askdepth"]');
   ok('chooser marks Explore as default with a tick', await pg.$('.depth-pop [data-depth="explore"][aria-current] .tick svg') && !await pg.$('.depth-pop [data-depth="quick"] .tick svg'));
@@ -123,8 +123,8 @@ const LAT = 35.0037, LON = 135.7788;
   const focusedDepth = () => pg.evaluate(() => document.activeElement.dataset.depth || document.activeElement.className);
   await pg.click(card + '[data-act="askdepth"]');
   const keys = [];
-  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
-  ok('↓ ↑ Home End move through the three choices and What was here before?, round the ends', keys.join() === 'quick,explore,investigate,hist-open,quick,hist-open,hist-open,quick');
+  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
+  ok('↓ ↑ Home End move through the two depths and What was here before?, round the ends', keys.join() === 'quick,explore,hist-open,quick,hist-open,hist-open,quick');
   const y0 = await pg.evaluate(() => scrollY);
   await pg.keyboard.press('Tab');
   ok('Tab leaves the menu: menu and backdrop gone, focus on the arrow, the page where it was', !await pg.$('.depth-pop') && !await pg.$('.depth-bg')
@@ -138,13 +138,12 @@ const LAT = 35.0037, LON = 135.7788;
   ok('the Filter button still opens a dialog (sheet), only the depth arrow a menu', await pg.getAttribute('.lg-filtbtn', 'aria-haspopup') === 'dialog' && await pg.getAttribute(card + '[data-act="askdepth"]', 'aria-haspopup') === 'menu');
   await pg.evaluate(() => { $('#gptDepth').value = 'quick'; $('#gptDepth').dispatchEvent(new Event('change')); });
   await pg.click(card + '[data-act="askdepth"]');
-  await pg.click('.depth-pop [data-depth="investigate"]');
+  await pg.click('.depth-pop [data-depth="explore"]');
   await pg.click(card + '[data-ai="gpt"]');
   await pg.click(card + '[data-ai="claude"]');
   await pg.waitForTimeout(150);
-  const [deep, brief, unchanged] = opened.slice(2).map(url => new URL(url).searchParams.get('q'));
-  ok('one-time investigation retains exhibition and removes word cap', /local-language archives/.test(deep) &&
-    /museum exhibition/.test(deep) && !/300–400/.test(deep) && !await pg.$('.depth-pop'));
+  const [explore, brief, unchanged] = opened.slice(2).map(url => new URL(url).searchParams.get('q'));
+  ok('one-time Explore matches the default exhibition', explore === gq && !await pg.$('.depth-pop'));
   ok('next tap uses saved Quick look and Claude stays unchanged', /100–150/.test(brief) &&
     /interactive map/.test(brief) && !/300–400|museum exhibition/.test(brief) && unchanged === q);
   await pg.evaluate(() => { $('#gptDepth').value = 'explore'; $('#gptDepth').dispatchEvent(new Event('change')); });
@@ -198,7 +197,7 @@ const LAT = 35.0037, LON = 135.7788;
   await pg.waitForTimeout(200);
   await pg.screenshot({path: `tests/out/depth-menu-before${SUF}.png`, clip: await pg.evaluate(() => { const r = document.querySelector('.depth-pop').getBoundingClientRect(); return {x: 0, y: Math.max(0, r.top - 70), width: innerWidth, height: r.height + 100}; })});
   await pg.click('.depth-pop .hist-back'); await pg.waitForTimeout(100);
-  ok('Back returns to the depth choices (Explore still ticked) without asking anything', await pg.evaluate(() => [...document.querySelectorAll('.depth-pop [role=menuitem]')].map(x => x.dataset.depth || x.className).join() === 'quick,explore,investigate,hist-open'
+  ok('Back returns to the depth choices (Explore still ticked) without asking anything', await pg.evaluate(() => [...document.querySelectorAll('.depth-pop [role=menuitem]')].map(x => x.dataset.depth || x.className).join() === 'quick,explore,hist-open'
     && !!document.querySelector('.depth-pop [data-depth="explore"][aria-current] .tick svg')) && opened.length === n0);
   await pg.click('.depth-pop .hist-open'); await pg.click('.depth-pop a[data-hist="decades"]'); await pg.waitForTimeout(150);
   const dq = decodeURIComponent((opened[n0] || '').split('?q=')[1] || '');
