@@ -30,10 +30,13 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('closing the popup removes the pin and stays put', await pg.evaluate(() => !M.drop && !document.querySelector('.drop-pin') && Math.abs(state.pos.lon + 118.31143) < 1e-6));
 
   // What was here before? on a pin with no address (this answer has no street address): one link, asking by its coordinates alone
+  const savedLangs = await pg.evaluate(() => { const prev = state.langs; state.langs = ['es','en']; return prev; });
   await pg.mouse.click(at.x, at.y, {button: 'right'}); await pg.waitForTimeout(300);
   const pll = await pg.evaluate(() => M.drop.getLatLng());
   await pg.click('.spot-l'); await pg.waitForTimeout(1500);
   const hq = await pg.evaluate(() => { const a = document.querySelector('.leaflet-popup-content a.spot-past'); return a ? {tag: a.tagName, t: a.target, q: decodeURIComponent(a.href.split('?q=')[1] || '')} : null; });
+  await pg.evaluate(prev => { state.langs = prev; }, savedLangs);
+  ok('US pin ignores Spanish from the search center and requests local records first', hq && !hq.q.includes('Spanish') && hq.q.includes('search sources in those languages first'));
   const f6 = n => n.toFixed(6);
   ok('a pin with no address: What was here before? is one ChatGPT link asking by the pin’s coordinates alone', hq && hq.tag === 'A' && hq.t === '_blank'
     && hq.q.startsWith(`WHAT WAS HERE BEFORE?\nThe spot where I dropped a map pin at ${f6(pll.lat)}, ${f6(pll.lng)}, in `) && !/local spelling/.test(hq.q) && !/Search in .* first/.test(hq.q));

@@ -207,7 +207,7 @@ const LAT = 35.0037, LON = 135.7788;
     const t = histTargetCard({key:'Qnear',name:'Temple far',versions:{en:{title:'Temple far'}},lat:state.pos.lat + .04,lon:state.pos.lon}); return t.langs.includes('ja') && !t.area && /Search in Japanese first/.test(histPrompt(t)); }));
   ok('far card omits unrelated search area and landmarks', await pg.evaluate(() => {
     const t = histTargetCard({key:'far:trip:example',name:'Day trip',lat:34.7,lon:135.5});
-    return !t.area && !t.near.length && !t.langs.length;
+    return !t.area && !t.near.length && !t.langs.length && histPrompt(t).includes('search sources in those languages first') && histPrompt(t).includes('Translate the findings into English');
   }));
   await pg.setViewportSize({width:640,height:290}); await pg.waitForTimeout(300);
   await pg.evaluate(() => document.querySelector('article[data-key="Q905"] [data-act="askdepth"]').click());
