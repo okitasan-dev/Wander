@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.66.0
+
+- Choose **What was here before?** from a place card’s ChatGPT menu or from **What’s here?** on a dropped pin or the dock. Explore earlier buildings and land use, trace businesses at an address, or walk the same block through the decades. Answers stay in ChatGPT.
+
 ## 3.65.1
 
 - The ChatGPT depth choice opens as a small menu beside its arrow, with a tick on your default: no title, nothing highlighted, and a tap outside, a scroll or Escape closes it. Arrow keys and Tab work on a keyboard.
