@@ -973,7 +973,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <button type="button" data-layer="geo" aria-pressed="false"><i class="sw-geo"></i>Geology</button>
       <button type="button" data-layer="old" aria-pressed="false"><i class="sw-old"></i>Old map</button>
     </div>
-    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="menu" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
+    <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="dialog" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
   </div>
   <section id="areaWrap"></section>
   <section id="listWrap">
@@ -4858,6 +4858,14 @@ function chooseDepth(key, anchor){
   bg.addEventListener('click', depthClose);
   bg.addEventListener('wheel', depthClose, {passive: true});
   bg.addEventListener('touchmove', depthClose, {passive: true});
+  // keyboard (Codex's review): ↓ ↑ Home End move through the choices; Tab or Shift+Tab leaves the menu, back on its arrow
+  pop.addEventListener('keydown', e => {
+    const items = [...pop.querySelectorAll('a')], i = items.indexOf(document.activeElement);
+    const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length)
+      : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
+    if(to != null){ e.preventDefault(); items[to].focus({preventScroll: true}); return; }
+    if(e.key === 'Tab'){ e.preventDefault(); depthClose(); }
+  });
   document.body.append(bg, pop);
   // beside the arrow: below it, or above when there's no room
   const vw = innerWidth, vh = innerHeight, w = pop.offsetWidth, h = pop.offsetHeight, M = 12, GAP = 10;
@@ -4871,10 +4879,15 @@ function chooseDepth(key, anchor){
   pop.style.left = left + 'px'; pop.style.top = top + 'px';
   if(side){ pop.classList.add(side); pop.style.transformOrigin = side === 'below' ? 'var(--ax) 0' : 'var(--ax) 100%'; }
   pop.classList.add('in');
-  depthFrom = anchor || null;
+  depthFrom = anchor || null; depthAt = anchor ? anchor.getBoundingClientRect().top : null;
   pop.focus({preventScroll: true});   // the menu itself, not its first row, so nothing is outlined when it opens
+  addEventListener('scroll', depthOnScroll, {capture: true, passive: true});   // the page or the iPad panel scrolled
 }
+// closes once the arrow has really moved (a scroll event can arrive just after the tap, from the scroll before it)
+let depthAt = null;
+function depthOnScroll(){ if(!depthFrom || !depthFrom.isConnected || Math.abs(depthFrom.getBoundingClientRect().top - depthAt) > 6) depthClose(); }
 function depthClose(){
+  removeEventListener('scroll', depthOnScroll, {capture: true});
   document.querySelectorAll('.depth-bg,.depth-pop').forEach(x => x.remove());
   if(depthFrom && depthFrom.isConnected) depthFrom.focus({preventScroll: true}); depthFrom = null;
 }

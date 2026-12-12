@@ -117,7 +117,24 @@ const LAT = 35.0037, LON = 135.7788;
   ok('…a tap outside closes it', !await pg.$('.depth-pop') && !await pg.$('.depth-bg'));
   await pg.click(card + '[data-act="askdepth"]');
   await pg.keyboard.press('Escape');
-  ok('…and Escape', !await pg.$('.depth-pop'));
+  ok('…and Escape, back on the arrow', !await pg.$('.depth-pop') && await pg.evaluate(() => document.activeElement.dataset.act === 'askdepth'));
+  // keyboard (Codex's review of #6)
+  const focusedDepth = () => pg.evaluate(() => document.activeElement.dataset.depth || document.activeElement.className);
+  await pg.click(card + '[data-act="askdepth"]');
+  const keys = [];
+  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
+  ok('↓ ↑ Home End move through the three choices, round the ends', keys.join() === 'quick,explore,investigate,quick,investigate,investigate,quick');
+  const y0 = await pg.evaluate(() => scrollY);
+  await pg.keyboard.press('Tab');
+  ok('Tab leaves the menu: menu and backdrop gone, focus on the arrow, the page where it was', !await pg.$('.depth-pop') && !await pg.$('.depth-bg')
+    && await pg.evaluate(() => document.activeElement.dataset.act === 'askdepth') && Math.abs(await pg.evaluate(() => scrollY) - y0) < 5);
+  await pg.click(card + '[data-act="askdepth"]');
+  await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Shift+Tab');
+  ok('…Shift+Tab too', !await pg.$('.depth-pop') && await pg.evaluate(() => document.activeElement.dataset.act === 'askdepth') && Math.abs(await pg.evaluate(() => scrollY) - y0) < 5);
+  await pg.click(card + '[data-act="askdepth"]');
+  await pg.evaluate(() => scrollBy(0, 120)); await pg.waitForTimeout(100);
+  ok('a scroll of the page closes it', !await pg.$('.depth-pop') && !await pg.$('.depth-bg'));
+  ok('the Filter button still opens a dialog (sheet), only the depth arrow a menu', await pg.getAttribute('.lg-filtbtn', 'aria-haspopup') === 'dialog' && await pg.getAttribute(card + '[data-act="askdepth"]', 'aria-haspopup') === 'menu');
   await pg.evaluate(() => { $('#gptDepth').value = 'quick'; $('#gptDepth').dispatchEvent(new Event('change')); });
   await pg.click(card + '[data-act="askdepth"]');
   await pg.click('.depth-pop [data-depth="investigate"]');
