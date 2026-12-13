@@ -929,7 +929,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.67.5">
+<link rel="stylesheet" href="styles.css?v=3.67.6">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1221,7 +1221,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.67.5"></script>
+<script src="common.js?v=3.67.6"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1651,13 +1651,17 @@ function mergeOSM(elements){
     }
     const key = t.wikidata || `osm:${el.type}/${el.id}`;
     if(state.items.has(key)) continue;
-    // skip unnamed duplicates of something already listed within 40 m with the same name
-    if(name && [...state.items.values()].some(it=>Object.values(it.versions).some(v=>v.title===name) && it.lat!=null && hav(it,{lat,lon})<40)) continue;
+    // Let the main merge preserve inscriptions and distinguish adjacent markers.
+    if(name && !inscription && [...state.items.values()].some(it=>Object.values(it.versions).some(v=>v.title===name) && it.lat!=null && hav(it,{lat,lon})<40)) continue;
     const url = `https://www.openstreetmap.org/${el.type}/${el.id}`;
     const versions = {};
     const desc = t['description:'+ul] || '';
     if(name) versions[local] = {title:name, extract: t.description || '', url};
-    if(userName || desc || !name) versions[ul] = {title: userName || name || facts[0], extract: desc, url};
+    if(userName || desc || !name){
+      const words = inscription.trim().replace(/\s+/g, ' ');
+      const label = words ? facts[0] + ' — ' + (words.length > 64 ? words.slice(0, 63) + '…' : words) : facts[0];
+      versions[ul] = {title: userName || name || label, extract: desc, url};
+    }
     state.items.set(key, {key, qid:t.wikidata, src:'OpenStreetMap', versions, lat, lon, facts, tags:t,
       inscription, inscrLang: t['inscription:'+ul] ? ul : local, isNew: state.loads>1, addedAt:Date.now(), factsLoaded: !t.wikidata});
   }
@@ -2763,11 +2767,15 @@ function mergeVoyage(list){
   for(const x of list){
     if(nat ? !VOY_NATURE.test(x.title + ' ' + x.text) : x.kind !== 'see') continue;
     if(!state.pos || hav(state.pos, x) > state.radius * 1.3) continue;
-    const dup = [...state.items.values()].find(it => it.lat != null && hav(it, x) < 250 && Object.values(it.versions || {}).some(v => nameOverlap(v.title, x.title).cont >= .5));
-    if(dup){ if(x.text && !dup.voyText){ dup.voyText = x.text; dup.voyUrl = x.pageUrl; } continue; }   // already listed: keep the travel guide's words with it
-    const key = `voy:${x.lang}:${normText(x.title)}`; if(state.items.has(key)) continue;
-    state.items.set(key, {key, src: 'Wikivoyage', lat: x.lat, lon: x.lon, versions: {[x.lang]: {title: x.title, extract: x.text, url: x.pageUrl}},
-      facts: [x.kind === 'see' ? 'Sight' : 'Outdoors'], isNew: state.loads > 1, addedAt: Date.now(), factsLoaded: true});
+    // Preserve the existing key for the first sight and distinguish namesakes.
+    const base = `voy:${x.lang}:${normText(x.title)}`;
+    const key = state.items.has(base) ? `${base}:${x.lat},${x.lon}` : base;
+    if(state.items.has(key)) continue;
+    const sight = {key, src: 'Wikivoyage', lat: x.lat, lon: x.lon, versions: {[x.lang]: {title: x.title, extract: x.text, url: x.pageUrl}},
+      facts: [x.kind === 'see' ? 'Sight' : 'Outdoors'], isNew: state.loads > 1, addedAt: Date.now(), factsLoaded: true};
+    const dup = [...state.items.values()].find(it => it.lat != null && !it.chain && !it.checking && hav(it, x) < 250 && samePlaceCard(it, sight));
+    if(dup){ if(x.text && !dup.voyText){ dup.voyText = x.text; dup.voyUrl = x.pageUrl; } continue; }
+    state.items.set(key, sight);
   }
 }
 /* ---------- Historic England: England's official heritage register (Grade I and II* listed buildings, scheduled monuments,
@@ -2940,7 +2948,7 @@ const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q152
 const NOT_PLACE_KEEP = 'wd:Q132510';
 /* 3.67.5: the check's own version, saved on each card (it.chainChecked) with the last visit. Raise it whenever the rules above change,
    so cards checked under older rules are checked again (3.67.4's events stayed on cards already checked by 3.67.3). */
-const CHAIN_V = 2;
+const CHAIN_V = 3;
 /* 3.49.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
    out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
    instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
@@ -2971,10 +2979,12 @@ async function chainCheck(items){
       const by = new Map();   // QID → {types: Map(type → not-a-place?), listed}
       for(const b of rows){ const id = b.item.value.split('/').pop(), e = by.get(id) || {types: new Map(), listed: b.listed && b.listed.value === 'true'}; by.set(id, e);
         if(b.t){ const t = b.t.value.split('/').pop(), keep = b.place && b.place.value === 'true'; e.types.set(t, !keep && (e.types.get(t) || !!b.root || direct.has(t))); }
+        // Events often mention where they were first held, or describe a historic venue.
+        if(b.root && /\/(Q15275719|Q288514)$/.test(b.root.value)) e.event = true;
         if(b.root && b.root.value.endsWith('/Q13406463')) e.list = true; }
       for(const it of part){ const e = by.get(it.qid); if(!e) continue; it.chainChecked = CHAIN_V;
         if(e.list){ it.list = it.chain = true; hid++; continue; }
-        if(e.types.size && [...e.types.values()].every(Boolean) && !e.listed && !chainKeep(it)){ it.chain = true; hid++; } }
+        if(e.types.size && [...e.types.values()].every(Boolean) && (e.event || (!e.listed && !chainKeep(it)))){ it.chain = true; hid++; } }
     }
   }));
   if(hid) renderSoon();   // in case the answer came after the list was shown
@@ -4091,7 +4101,7 @@ const DUP_ABBR = {mt: 'mount', mtn: 'mountain', ft: 'fort', pt: 'point', ste: 's
 const DUP_OTHER = new Set(['school', 'elementary', 'high', 'middle', 'academy', 'college', 'station', 'playhouse', 'theater', 'cinema', 'hotel', 'motel', 'apartments', 'library',
   'museum', 'hospital', 'park', 'village', 'district', 'street', 'avenue', 'boulevard', 'road', 'drive', 'trail', 'trailhead', 'bridge', 'tunnel', 'mall', 'plaza', 'center',
   'observatory', 'stadium', 'field', 'airport', 'dam', 'reservoir', 'creek', 'river', 'canyon', 'peak', 'falls', 'ranch', 'golf', 'club', 'zoo', 'tower', 'gate', 'statue', 'fountain',
-  'marker', 'plaque', 'shop', 'store', 'restaurant', 'cafe', 'company', 'campground', 'overlook', 'viewpoint', 'island', 'beach', 'pier', 'parking', 'lodge', 'resort', 'spring', 'springs', 'mine', 'quarry']);
+  'memorial', 'monument', 'marker', 'plaque', 'shop', 'store', 'restaurant', 'cafe', 'company', 'campground', 'overlook', 'viewpoint', 'island', 'beach', 'pier', 'parking', 'lodge', 'resort', 'spring', 'springs', 'mine', 'quarry']);
 const DUP_BIG = /\b(lakes?|reservoirs?|ponds?|parks?|cemeter(?:y|ies)|memorial park|campus|universit(?:y|ies)|forests?|reserves?|preserves?|beach(?:es)?|bays?|gardens?|zoo|district|valleys?|canyons?|ridges?|islands?|wetlands?|marsh(?:es)?|golf|airport|ranch|mountains?|range|wilderness)\b/i;
 const DUP_LONG = /\b(rivers?|creeks?|streams?|brooks?|washes|wash|canals?|aqueducts?|channels?|bayous?)\b/i;
 const DUP_NM = new WeakMap();   // names' words per card, kept off the card (cards are saved in the session)
@@ -4116,6 +4126,7 @@ const dupRank = it => it.src === 'AI guide' ? 1 : it.src === 'Wikivoyage' ? 2 : 
 function samePlaceCard(a, b){
   const ai = a.src === 'AI guide' || b.src === 'AI guide';
   if(a.qid && b.qid && !ai) return a.qid === b.qid;   // an AI guide's ID is a guess: names decide
+  if(a.inscription && b.inscription && normText(a.inscription) !== normText(b.inscription)) return false;
   const dLat = Math.abs(a.lat - b.lat) * 111000; if(dLat > 5000) return false;
   const m = dupMatch(dupNames(a), dupNames(b)); if(!m) return false;
   const text = [...Object.values(a.versions || {}), ...Object.values(b.versions || {})].map(v => v.title).join(' ') + ' ' + (a.facts || []).concat(b.facts || []).join(' ');
