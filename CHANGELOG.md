@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.68.0
+
+- Nearby searches start while Wander looks up the address and can continue using coordinates if the lookup fails.
+- Guide descriptions and historical facts can appear while slower map results load. Merged places keep their guide descriptions.
+- Wander spaces out address requests and cancels outdated searches when you switch locations or modes.
+
 ## 3.67.7
 
 - A nearby OpenStreetMap point can refine the pin for a plaque, statue or similar marker when its name and Wikidata ID match.

@@ -8,11 +8,12 @@ const wdRow = (q, label, dLat) => ({item: {value: 'http://www.wikidata.org/entit
 (async () => {
   const srv = await require('./serve.js')(8781);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
-  const errs = []; pg.on('pageerror', e => errs.push(e.message)); let osmAnswered = 0;
+  const errs = []; pg.on('pageerror', e => errs.push(e.message)); let osmAnswered = 0, earlyFacts = false;
   await pg.route(/^https?:\/\//, async r => { const u = new URL(r.request().url()), h = u.hostname;
     if(h === 'localhost' || /cdnjs/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
     if(h === 'query.wikidata.org'){ const q = u.searchParams.get('query') || '';
+      if(!osmAnswered && q.includes('wd:Q5001') && q.includes('?archLabel')) earlyFacts = true;
       if(/wdt:P1435 \?her\./.test(q)) return J(r, {results: {bindings: [wdRow('Q5001', 'Alex Theatre', .002), wdRow('Q5002', 'Glendale Main Post Office', .004)]}});
       return J(r, {results: {bindings: []}}); }
     if(/overpass/.test(h)){ await new Promise(res => setTimeout(res, 12000)); osmAnswered = Date.now();
@@ -31,6 +32,7 @@ const wdRow = (q, label, dLat) => ({item: {value: 'http://www.wikidata.org/entit
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   console.log('listed after', listedAt, 'ms', JSON.stringify(early), JSON.stringify(late));
   ok('heritage cards show before OpenStreetMap answers (under 8 s, Overpass takes 12 s)', listedAt < 8000 && early.cards.some(c => /Alex Theatre/.test(c)) && early.loading);
+  ok('facts start before the slow Overpass response', earlyFacts);
   ok('the plaque joins once OpenStreetMap answers', late.cards.some(c => /Brand Boulevard plaque/.test(c)));
   ok('the Alex Theatre from OpenStreetMap merges into the listing (one card)', late.cards.filter(c => /Alex Theatre/.test(c)).length === 1);
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
