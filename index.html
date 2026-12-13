@@ -932,7 +932,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.69.0">
+<link rel="stylesheet" href="styles.css?v=3.70.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1122,7 +1122,10 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="row bk-row">
       <span class="lbl">Backup</span>
       <span class="bk-box"><span class="bk-note" id="bkNote"></span><span class="bk-note bk-counts" id="bkCounts"></span>
-      <span class="bk-btns"><button type="button" class="mini" id="bkSave">Back up</button><button type="button" class="mini" id="bkLoad">Restore</button></span></span>
+      <span class="bk-btns"><button type="button" class="mini" id="bkSave">Back up</button><button type="button" class="mini" id="bkLoad">Restore</button></span>
+      <button type="button" class="mini" id="moveLists"></button>
+      <button type="button" class="mini" id="moveBack" hidden>Move back to standard storage</button>
+      <span class="bk-note" id="moveNote" role="status"></span></span>
       <input type="file" id="bkFile" accept=".json,application/json" hidden>
     </div>
     <div class="row">
@@ -1225,8 +1228,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.69.0"></script>
-<script>
+<script src="common.js?v=3.70.0"></script>
+<script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -3712,7 +3715,7 @@ $('#spotPaste').onclick = async () => {
   let text = ''; try{ text = await navigator.clipboard.readText(); }catch(e){ say('Wander can’t read the clipboard here: paste it under AI guide instead.'); return; }
   try{
     const all = decodeGuidePayloads(text), names = all.flatMap(g => g.places.map(p => p.name)), spot = store.get('spotAt', null);
-    importGuide(text, {spot}); store.set('spotPending', 0);
+    await importGuide(text, {spot}); store.set('spotPending', 0);
     const sp = importGuide.spotted || {};
     say(`Added ${names.slice(0, 2).join(' and ') || 'it'} ${sp.snapped ? `at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}` : sp.kept ? `where the AI placed it, ${fmtDist(sp.kept)} from your pin` : 'to your map'}.`); pop.querySelector('#spotPaste').hidden = true;
     setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
@@ -4672,25 +4675,26 @@ function importGuide(text, opts = {}){
   // 3.69.0: every part is folded in memory and saved once; if that fails nothing is changed (a StoreError says why)
   const list = guidesFresh(); let r = null, added = 0, updated = 0; const ids = [];
   for(const x of all){ r = addGuideTo(list, x); added += r.added; updated += r.updated; ids.push(r.guide.id); }
-  if(!saveGuides(list)) throw new StoreError();
-  importGuide.spotted = spotted;
-  (importGuide.got = importGuide.got || []).push(...all); (importGuide.ids = importGuide.ids || new Set()); ids.forEach(id => importGuide.ids.add(id));
-  const g = r.guide, cut = all.find(x => x.partial);
-  const switched = (incoming.mode || 'history') !== state.mode;
-  if(incoming.topic) state.hiddenSrc.delete(FAR_TOPIC[incoming.topic] || 'fish');
-  if(switched) setMode(incoming.mode || 'history'); else render();
-  geocodeGuide(g.id);
-  const head = (switched ? `Switched to ${incoming.mode === 'nature' ? 'Nature' : 'History'} mode for this guide. ` : '') + (cut ? `${cut.parts > 1 ? `Part ${cut.part} was` : 'The reply was'} cut off, so only the ${n(cut.places.length)} that arrived complete ${cut.places.length === 1 ? 'was' : 'were'} kept. ` : '');
-  // sent in parts: say which have arrived and what to do for the next
-  const total = Math.max(0, ...all.map(x => x.parts || 0)), seen = ((g.latest && g.latest.partsSeen) || []).slice().sort((a, b) => a - b);
-  if(total > 1){
-    const missing = Array.from({length: total}, (_, i) => i + 1).filter(k => !seen.includes(k)), name = g.area.name ? ' for ' + g.area.name : '';
-    return head + (missing.length
-      ? `Part${seen.length > 1 ? 's' : ''} ${seen.join(', ')} of ${total} added (${n(g.places.length)} so far${name}). Send any message in the chat (even just “.”) for part ${missing[0]}, then paste it here.`
-      : `All ${total} parts added: ${n(g.places.length)}${name}.`);
-  }
-  return head + (r.merged ? `Merged into ${g.area.name || 'your guide'}: ${n(added)} added, ${n(updated)} combined (${g.places.length} in total).`
-                          : `Added ${n(g.places.length)}${g.area.name ? ' for ' + g.area.name : ''}.`);
+  return afterGuideSave(list, () => {
+    importGuide.spotted = spotted;
+    (importGuide.got = importGuide.got || []).push(...all); (importGuide.ids = importGuide.ids || new Set()); ids.forEach(id => importGuide.ids.add(id));
+    const g = r.guide, cut = all.find(x => x.partial);
+    const switched = (incoming.mode || 'history') !== state.mode;
+    if(incoming.topic) state.hiddenSrc.delete(FAR_TOPIC[incoming.topic] || 'fish');
+    if(switched) setMode(incoming.mode || 'history'); else render();
+    geocodeGuide(g.id);
+    const head = (switched ? `Switched to ${incoming.mode === 'nature' ? 'Nature' : 'History'} mode for this guide. ` : '') + (cut ? `${cut.parts > 1 ? `Part ${cut.part} was` : 'The reply was'} cut off, so only the ${n(cut.places.length)} that arrived complete ${cut.places.length === 1 ? 'was' : 'were'} kept. ` : '');
+    // sent in parts: say which have arrived and what to do for the next
+    const total = Math.max(0, ...all.map(x => x.parts || 0)), seen = ((g.latest && g.latest.partsSeen) || []).slice().sort((a, b) => a - b);
+    if(total > 1){
+      const missing = Array.from({length: total}, (_, i) => i + 1).filter(k => !seen.includes(k)), name = g.area.name ? ' for ' + g.area.name : '';
+      return head + (missing.length
+        ? `Part${seen.length > 1 ? 's' : ''} ${seen.join(', ')} of ${total} added (${n(g.places.length)} so far${name}). Send any message in the chat (even just “.”) for part ${missing[0]}, then paste it here.`
+        : `All ${total} parts added: ${n(g.places.length)}${name}.`);
+    }
+    return head + (r.merged ? `Merged into ${g.area.name || 'your guide'}: ${n(added)} added, ${n(updated)} combined (${g.places.length} in total).`
+                            : `Added ${n(g.places.length)}${g.area.name ? ' for ' + g.area.name : ''}.`);
+  });
 }
 /* The REPLY rules shared by every guide prompt, in the form picked under "Reply as" (wander.guideReply):
    - parts: the data in code blocks of a few places each, so no single reply runs so long that the assistant's stream
@@ -4725,11 +4729,11 @@ async function geocodeGuide(id){
     const todo = g.places.filter(p => p.address && !p.geocoded); if(!todo.length) return;
     const c = guideCentre(g), city = (g.area && g.area.name) || state.city || '', updates = new Map(); let moved = 0, i = 0;
     const note = t => { if($('#guide').open) $('#gMsg').dataset.geo = t; const m = $('#gMsg'); if($('#guide').open && m) m.textContent = (m.textContent.split(' · Checking')[0]) + (t ? ' · ' + t : ''); };
-    const save = () => {   // write back onto the latest stored copy (another guide may have been added meanwhile)
+    const save = async () => {   // write back onto the latest stored copy (another guide may have been added meanwhile)
       let list; try{ list = guidesFresh(); }catch(e){ return; }
       const gi = list.findIndex(x => x.id === id); if(gi < 0) return;
       list[gi] = {...list[gi], places: list[gi].places.map(p => updates.has(p.name) && !p.geocoded ? {...p, ...updates.get(p.name)} : p)};
-      if(!saveGuides(list)){ if(!geoWarned){ geoWarned = true; storeToast('The corrected pins couldn’t be saved: ' + STORE_MSG[STORE.err || 'denied']); } return; }
+      if(!await saveGuides(list)){ if(!geoWarned){ geoWarned = true; storeToast('The corrected pins couldn’t be saved: ' + STORE_MSG[STORE.err || 'denied']); } return; }
       render();
     };
     for(const p of todo){
@@ -4747,9 +4751,9 @@ async function geocodeGuide(id){
         if(!hasPos(p) || metres(p, pt) > 60){ updates.set(p.name, {lat: pt.lat, lon: pt.lon, geocoded: 'address', located: ((p.located || '') + ' Pin placed from the address.').trim()}); moved++; }
         else updates.set(p.name, {geocoded: 'address'});
       } else updates.set(p.name, {geocoded: 'none'});
-      if(i % 5 === 0) save();
+      if(i % 5 === 0) await save();
     }
-    save();
+    await save();
     note(moved ? `Moved ${moved} pin${moved===1?'':'s'} to ${moved===1?'its address':'their addresses'}.` : '');
   })().finally(() => { geocoding = null; });
   return geocoding;
@@ -5743,7 +5747,7 @@ document.addEventListener('click', e=>{
 let guideUndo = null, guideUndoTimer = null;
 $('#ver').textContent = 'Wander ' + WANDER_VERSION;
 $('#guideDone').onclick = ()=>{ $('#guide').open = false; };
-$('#guide').addEventListener('click', e=>{
+$('#guide').addEventListener('click', async e=>{
   if(e.target===$('#guide')) $('#guide').open = false;
   const rm = e.target.closest('[data-rm]'), fresh = e.target.closest('[data-fresh]'), all = e.target.closest('#gRemoveAll'), undo = e.target.closest('#gUndo');
   const refresh = () => { for(const [k,it] of state.items) if(it.src==='AI guide') state.items.delete(k); render(); updateGuideSheet(); };
@@ -5756,11 +5760,11 @@ $('#guide').addEventListener('click', e=>{
     guideUndoTimer = setTimeout(() => { guideUndo = null; $('#gUndo')?.remove(); }, 30000);
   };
   try{
-    if(undo && guideUndo){ const u = guideUndo; if(!saveGuides(guidesRevert(guidesFresh(), u.before, u.ids, u.after))) return failed();
+    if(undo && guideUndo){ const u = guideUndo; if(!await saveGuides(guidesRevert(guidesFresh(), u.before, u.ids, u.after))) return failed();
       guideUndo = null; clearTimeout(guideUndoTimer); refresh(); $('#gMsg').textContent = 'Restored.'; return; }
-    if(rm){ const before = guidesFresh(); if(!saveGuides(before.filter(g=>g.id !== rm.dataset.rm))) return failed(); after(before, [rm.dataset.rm], 'Guide removed.'); }
-    if(fresh){ const before = guidesFresh(); if(!guideStartFresh(fresh.dataset.fresh)) return failed(); after(before, [fresh.dataset.fresh], 'Kept only the newest guide for that area.'); }
-    if(all){ const before = guidesFresh(), n = before.length; if(confirm(`Remove all ${n} AI guide${n===1?'':'s'} from this device?`)){ if(!saveGuides([])) return failed(); after(before, before.map(g => g.id), 'All guides removed.'); } }
+    if(rm){ const before = guidesFresh(); if(!await saveGuides(before.filter(g=>g.id !== rm.dataset.rm))) return failed(); after(before, [rm.dataset.rm], 'Guide removed.'); }
+    if(fresh){ const before = guidesFresh(); if(!await guideStartFresh(fresh.dataset.fresh)) return failed(); after(before, [fresh.dataset.fresh], 'Kept only the newest guide for that area.'); }
+    if(all){ const before = guidesFresh(), n = before.length; if(confirm(`Remove all ${n} AI guide${n===1?'':'s'} from this device?`)){ if(!await saveGuides([])) return failed(); after(before, before.map(g => g.id), 'All guides removed.'); } }
   }catch(err){ if(err.name !== 'StoreError') throw err; if(err.why === 'conflict'){ guideUndo = null; clearTimeout(guideUndoTimer); } $('#gMsg').textContent = err.message; }
 });
 document.querySelectorAll('input[name="gDepth"]').forEach(r=>r.onchange = ()=>{ store.set('guideDepth.' + state.mode, r.value); updateGuideSheet(); });
@@ -5782,7 +5786,7 @@ $('#gPaste').onclick = async ()=>{
   try{ text = await navigator.clipboard.readText(); }
   catch(e){ $('#gMsg').textContent = 'Wander can’t read the clipboard here — paste into the box below instead.'; $('#gImport').focus(); return; }
   const before = importStart();
-  try{ importDone(importGuide(text), before); }
+  try{ importDone(await importGuide(text), before); }
   catch(e){ $('#gMsg').textContent = e.name === 'StoreError' ? e.message + ' The guide is still on the clipboard: paste it again once there is room.' : 'The clipboard doesn’t hold a guide yet: tap Copy on the code block in Claude or ChatGPT first.'; }
 };
 $('#gFileBtn').onclick = ()=>{ $('#gFile').value = ''; $('#gFile').click(); };
@@ -5790,12 +5794,12 @@ $('#gFile').onchange = async ()=>{   // the wander.json the assistant made (or s
   const files = [...$('#gFile').files]; if(!files.length) return;
   const msgs = [], before = importStart();
   for(const f of files){
-    try{ msgs.push(importGuide(await f.text())); }
+    try{ msgs.push(await importGuide(await f.text())); }
     catch(e){ msgs.push(e.name === 'StoreError' ? `${f.name} wasn’t added. ${e.message}` : `${f.name} isn’t a Wander guide (${e.message}).`); }
   }
   importDone(msgs[msgs.length - 1] + (msgs.length > 1 ? ` (${files.length} files)` : ''), before);
 };
-$('#gImportBtn').onclick = ()=>{ const before = importStart(); try{ importDone(importGuide($('#gImport').value), before); $('#gImport').value = ''; }   // kept in the box when it couldn't be saved, to try again
+$('#gImportBtn').onclick = async ()=>{ const before = importStart(); try{ importDone(await importGuide($('#gImport').value), before); $('#gImport').value = ''; }   // kept in the box when it couldn't be saved, to try again
   catch(e){ $('#gMsg').textContent = e.name === 'StoreError' ? e.message + ' What you pasted is still in the box.' : 'Could not read that: ' + e.message; } };
 /* 3.42.0: a guide that doesn't say which assistant wrote it (older prompts didn't ask) gets a question under the message. The answer
    puts the guides back as they were before this import and imports it again under that name, so its words are kept as that writer's. */
@@ -5809,14 +5813,14 @@ function importDone(msg, before){
   $('#gAsk').innerHTML = `<span>Who wrote it?</span>${['claude', 'chatgpt', 'gemini', 'other'].map(k => `<button type="button" data-by="${k}" aria-pressed="false">${esc(writerName(k))}</button>`).join('')}`;
   $('#gAsk').hidden = false;
 }
-$('#gAsk').addEventListener('click', e => {
+$('#gAsk').addEventListener('click', async e => {
   const b = e.target.closest('[data-by]'); if(!b || !byAsk) return;
   const by = b.dataset.by, {before, got, ids, after} = byAsk; let r = null;
   // 3.69.0: the guides this import changed go back to how they were and the import is folded in again under that name, all in
   // memory and saved once (never a moment with the import missing); every other guide is left as it is now
   try{ const list = guidesRevert(guidesFresh(), before, ids, after);   // stops if the guide changed since (Codex's review)
     for(const x of got) r = addGuideTo(list, guideBy(x, by));
-    if(!saveGuides(list)) throw new StoreError(); }
+    if(!await saveGuides(list)) throw new StoreError(); }
   catch(err){ if(err.name !== 'StoreError') throw err;
     if(err.why === 'conflict'){ byAsk = null; $('#gAsk').hidden = true; $('#gMsg').textContent = err.message + ' To name the writer, paste that reply again.'; return; }
     $('#gMsg').textContent = err.message + ' The guide is kept as it was; choose again to retry.'; return; }
@@ -6156,8 +6160,8 @@ function spTick(sp, grp){
 const seenBtnHTML = it => { const e = seenOf(it);
   return `<button type="button" class="seenbtn" data-seen="${esc(it.key)}" aria-pressed="${!!e}">${seenBtnInner(e)}</button>`; };
 // 3.69.0: a tick is changed on what's stored now and shown only once saved; if it couldn't be, nothing changes and a note says why
-function seenChanged(key, op, added){
-  const ok = seenCommit(op);
+async function seenChanged(key, op, added){
+  const ok = await seenCommit(op);
   render(); renderJournal();
   if(!ok) return storeFail();
   if(added) haptic();
@@ -6299,7 +6303,7 @@ function jOpenSheet(tab, badge){
   $('#settings').open = false; $('#lib').open = true; renderLib(); renderJournal();
   if(badge){ const c = $(`#jBadgesB [data-badge="${CSS.escape(badge)}"]`); if(c) c.scrollIntoView({block: 'center'}); bPopOpen(badge, c); }   // the badge in its group, with its window open
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('[data-jtab]');
   if(t){ J.tab = t.dataset.jtab; J.open = null; store.set('journalTab', J.tab); renderLib(); renderJournal(); return; }
   const f = e.target.closest('[data-seenf]'); if(f){ J.seenF = f.dataset.seenf; renderJournal(); return; }
@@ -6308,7 +6312,7 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-seen-go]');
   if(g){ const x = SEEN.find(y => y.id === g.dataset.seenGo); if(x && x.lat != null){ $('#lib').open = false; setManual(x.lat, x.lon); } return; }
   const r = e.target.closest('[data-seen-x]');
-  if(r){ const id = r.dataset.seenX; if(!seenCommit(list => { const i = list.findIndex(y => y.id === id); if(i >= 0) list.splice(i, 1); })) storeToast(); render(); renderJournal(); }
+  if(r){ const id = r.dataset.seenX; if(!await seenCommit(list => { const i = list.findIndex(y => y.id === id); if(i >= 0) list.splice(i, 1); })) storeToast(); render(); renderJournal(); }
 });
 // A tick on the place page (another tab) shows here at once; badges it earned were recorded there
 addEventListener('storage', e => {
@@ -6346,6 +6350,8 @@ function backupData(){
   return {app: 'wander', kind: 'backup', version: WANDER_VERSION, savedAt: new Date().toISOString(), data, ...(Object.keys(unreadable).length ? {unreadable} : {})};
 }
 async function backupSave(){
+  if(largeCache.size && !await largeRefresh()) return;
+  try{ for(const k of largeKeys) collectionRaw(k); }catch(e){ storeToast(STORE_MSG.stale); return; }
   const b = backupData(), name = `wander-backup-${b.savedAt.slice(0, 10)}.json`, text = JSON.stringify(b);
   const file = new File([text], name, {type: 'application/json'});
   let done = false;
@@ -6385,31 +6391,48 @@ function backupMerge(b){
   return {out, rep};
 }
 // Write it all or nothing: on a failure, every key already written is put back as it was
-function backupWrite(out){
+async function backupWrite(out){
+  const db = {}, local = {};
+  for(const [k,v] of Object.entries(out)) (largeCache.has(k) ? db : local)[k] = v;
+  if(!Object.keys(db).length) return backupLocal(local);
+  const settings = {values:local, back:true, apply(){
+    const result = backupLocal(local);
+    if(!result.ok) throw new StoreError(result.why);
+  }};
+  const ok = await largeWrite(db, null, Object.keys(local).length ? settings : null);
+  return {ok, back:settings.back, why:STORE.err};
+}
+function backupLocal(out){
+  try{ for(const k of largeKeys) if(k in out) collectionRaw(k); }
+  catch(e){ return {ok:false, why:'stale', back:true}; }
   const prev = {}, done = [];
   try{ for(const k of Object.keys(out)) prev[k] = localStorage.getItem('wander.' + k); }catch(e){ return {ok: false, why: 'denied', back: true}; }
   for(const [k, v] of Object.entries(out)){
     try{ localStorage.setItem('wander.' + k, JSON.stringify(v)); done.push(k); }
     catch(e){
       const why = storeErrKind(e);
-      for(const d of done.reverse()){ try{ if(prev[d] == null) localStorage.removeItem('wander.' + d); else localStorage.setItem('wander.' + d, prev[d]); }catch(_){} }
-      let back = true; try{ back = Object.keys(prev).every(d => localStorage.getItem('wander.' + d) === prev[d]); }catch(_){ back = false; }
+      const back = undo();
       return {ok: false, why, back};
     }
+  }
+  function undo(){
+      for(const d of done.reverse()){ try{ if(prev[d] == null) localStorage.removeItem('wander.' + d); else localStorage.setItem('wander.' + d, prev[d]); }catch(_){} }
+      let back = true; try{ back = Object.keys(prev).every(d => localStorage.getItem('wander.' + d) === prev[d]); }catch(_){ back = false; }
+    return back;
   }
   return {ok: true};
 }
 const bkN = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function backupLoad(file){
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     let b = null; try{ b = JSON.parse(r.result); }catch(e){}
     if(!b || b.app !== 'wander' || b.kind !== 'backup' || !b.data || typeof b.data !== 'object' || Array.isArray(b.data)){ alert("That file isn't a Wander backup."); return; }
     const n = Array.isArray(b.data.seen) ? b.data.seen.length : 0, when = new Date(b.savedAt).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
     if(!confirm(`Restore the backup from ${when}? Its ${n} seen, badges, places and guides are added to what's here, and its settings replace these. The app reloads.`)) return;
-    const {out, rep} = backupMerge(b), w = backupWrite(out);
+    const {out, rep} = backupMerge(b), w = await backupWrite(out);
     if(!w.ok){
-      alert(`Nothing was restored: ${w.why === 'full' ? "this device's storage for Wander is full" : 'this browser wouldn’t let Wander save'}. `
+      alert(`Nothing was restored: ${w.why === 'stale' ? 'collections changed in another tab. Reload and retry' : w.why === 'full' ? "this device's storage for Wander is full" : 'this browser wouldn’t let Wander save'}. `
         + (w.back ? 'Everything here is as it was.' : 'Wander couldn’t put everything back as it was: make a backup now before anything else.')); return; }
     try{ localStorage.removeItem('wander.session'); }catch(e){}
     const said = [`Restored ${bkN(rep.seen, 'seen entry')}`.replace('entrys', 'entries') + ` (${rep.seenNew} new)`, bkN(rep.guides, 'guide'), bkN(rep.places, 'place'), bkN(rep.badges, 'badge'), bkN(rep.settings, 'setting')].join(', ') + '.'
@@ -6434,12 +6457,32 @@ async function bkCounts(){
   const el = $('#bkCounts'); if(!el) return;
   const n = k => { const r = wRead(k); return r.ok ? (Array.isArray(r.v) ? r.v.length : r.v ? Object.keys(r.v).length : 0) : null; };
   let bytes = 0; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith('wander.')) bytes += (k.length + (localStorage.getItem(k) || '').length) * 2; } }catch(e){}
+  for(const row of largeCache.values()) bytes += row.raw.length * 2;
   const parts = [['seen', 'seen'], ['guides', 'AI guide'], ['places', 'place'], ['badges', 'badge'], ['savedAreas', 'offline area']].map(([k, w]) => { const c = n(k);
     return c == null ? `${w}s: can’t be read` : bkN(c, w).replace('seens', 'seen'); });
   let est = '';
   try{ if(navigator.storage && navigator.storage.estimate){ const e = await navigator.storage.estimate(); if(e && e.usage != null) est = ` · Browser estimate: ${kb(e.usage)} used${e.quota ? ` of about ${kb(e.quota)}` : ''}, offline maps and photos included`; } }catch(e){}
-  el.textContent = `On this device: ${parts.join(' · ')}. Lists about ${kb(bytes)}${est}. Keep backing up: a browser can still clear what a site stores.`;
+  el.textContent = `On this device: ${parts.join(' · ')}. Lists about ${kb(bytes)}${largeCache.size ? " · IndexedDB: " + [...largeCache.keys()].join(", ") : ""}${est}. Keep backing up: a browser can still clear what a site stores.`;
 }
+function storageChoice(){
+  const btn = $('#moveLists');
+  btn.hidden = !navigator.locks || !window.isSecureContext || !('indexedDB' in window);
+  $('#moveBack').hidden = btn.hidden || largeCache.size !== 1;
+  btn.textContent = largeCache.size === 2 ? 'Move back to standard storage' : 'Move guides and Seen to larger storage';
+}
+storageChoice();
+$('#moveBack').onclick = $('#moveLists').onclick = async e => {
+  const btn = e.currentTarget, note = $('#moveNote'), toDB = btn.id === 'moveLists' && largeCache.size !== 2;
+  if(!confirm('Back up first and close other Wander tabs. Move guides and Seen ' + (toDB ? 'to IndexedDB on this device?' : 'back to standard storage if they fit?') + ' Wander will reload.')) return;
+  $('#moveBack').disabled = $('#moveLists').disabled = true;
+  try{
+    for(const k of largeKeys) await moveCollection(k, toDB);
+    location.reload();
+  }catch(err){
+    note.textContent = 'Move incomplete. Each list stays in its last verified location. ' + (storeErrKind(err) === 'full' ? 'Free space and retry.' : 'Check site storage permissions and retry.');
+    $('#moveBack').disabled = $('#moveLists').disabled = false; storageChoice(); bkCounts();
+  }
+};
 $('#bkSave').onclick = () => backupSave();
 $('#bkLoad').onclick = () => $('#bkFile').click();
 $('#bkFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) backupLoad(f); };
@@ -6639,18 +6682,19 @@ if(!state.manual && navigator.permissions && navigator.permissions.query){
   navigator.permissions.query({name: 'geolocation'}).then(p => { if(p.state === 'granted' && state.watchId == null) startGPS(); }).catch(() => {});
 }
 // Arriving from a Claude pamphlet's "Send to Wander" link: …#import=<data>
-if(location.hash.startsWith('#import=')){
+if(location.hash.startsWith('#import=')) (async () => {
   try{
-    const r = addGuide(decodeGuidePayload(location.hash)), g = r.guide; setTimeout(() => geocodeGuide(g.id), 1500);
+    const r = await addGuide(decodeGuidePayload(location.hash)), g = r.guide; setTimeout(() => geocodeGuide(g.id), 1500);
     history.replaceState(null, '', location.pathname + location.search);
     if(g.topic) state.hiddenSrc.delete(FAR_TOPIC[g.topic] || 'fish');
     if((g.mode || 'history') !== state.mode) setMode(g.mode || 'history');   // a Nature guide opens in Nature mode, as a pasted one does
     setStatus(r.merged ? `AI guide merged into ${esc(g.area.name || 'your guide')}: ${r.added} added, ${r.updated} combined` : `AI guide added: ${g.places.length} places${g.area.name ? ' for ' + esc(g.area.name) : ''}`);
     if(!state.pos && g.area.lat != null) setManual(g.area.lat, g.area.lon);   // show it where it was made; Start switches back to GPS
   }catch(e){ setStatus(e.name === 'StoreError' ? esc(e.message) + ' Open the link again to retry.' : 'Could not read that AI guide: ' + esc(e.message)); }
-}
+})();
 // Keep distances fresh even when standing still
 setInterval(()=>{ if(state.pos) renderSoon(); }, 30000);
 </script>
+<script>startWander()</script>
 </body>
 </html>

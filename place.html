@@ -153,7 +153,7 @@ body.event #guideSec{order:2} body.event #facts{order:4} body.event #trivia{orde
 .err{padding:120px 24px 40px;max-width:520px}
 .err h1{font-size:28px;margin-bottom:12px}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.69.0">
+<link rel="stylesheet" href="styles.css?v=3.70.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -210,8 +210,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 </div>
 
 
-<script src="common.js?v=3.69.0"></script>
-<script>
+<script src="common.js?v=3.70.0"></script>
+<script type="text/plain" id="wanderPage">
 "use strict";
 /* Wander place page: richer detail about one place, opened from a card title on the main page.
    URL: place.html?id=<Wikidata ID>&lang=<reader's language>&local=<local language>&t=<title>&kind=area */
@@ -494,10 +494,10 @@ function pageSeenEntry(){
     listed: m.facts.some(([l]) => l === 'Heritage') || undefined, ai: guideFor(QID) ? 1 : undefined,
     town: near ? SESSION.city || SESSION.hood || '' : '', cc: near ? SESSION.cc || '' : '', sub: near ? SESSION.sub || '' : '', region: near ? SESSION.region || '' : ''};
 }
-document.addEventListener('click', ev => {
+document.addEventListener('click', async ev => {
   if(!ev.target.closest('#seenBtn')) return;
   const e = pageSeen(), entry = e ? null : pageSeenEntry();   // 3.69.0: changed on what's stored now, shown only once saved
-  const ok = seenCommit(list => { if(e){ const i = list.findIndex(x => x.id === e.id); if(i >= 0) list.splice(i, 1); } else if(!list.some(x => x.id === entry.id)) list.push(entry); });
+  const ok = await seenCommit(list => { if(e){ const i = list.findIndex(x => x.id === e.id); if(i >= 0) list.splice(i, 1); } else if(!list.some(x => x.id === entry.id)) list.push(entry); });
   seenDraw(); if(!ok){ storeToast(); return; }
   if(!e) haptic();
   badgeCheck(); seenEnrichSoon();
@@ -638,5 +638,6 @@ function fail(msg){
 }
 main();
 </script>
+<script>startWander()</script>
 </body>
 </html>
