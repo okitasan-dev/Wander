@@ -627,14 +627,21 @@ function voiceHTML(g){
 const guideWriters = g => { const s = new Set(g.by ? [g.by] : []); for(const e of [g.area, ...(g.places || [])]) for(const k of Object.keys((e && e.voices) || {})) s.add(k); return [...s]; };
 function loadGuides(){ const r = wRead('guides'); return r.ok && r.v ? r.v : []; }   // for reading; unreadable guides read as none, but are never written over
 // For a change: what's stored now, or a StoreError when it can't be read (so nothing is written over it)
-function guidesFresh(){ const r = wRead('guides'); if(!r.ok) throw new StoreError(r.why); return (r.v || []).slice(); }
+function guidesFresh(){ const r = wRead('guides'); if(!r.ok) throw new StoreError(r.why); return guidesUniq(r.v || []).list; }   // ids made unique (guides before 3.69.0 could share one)
 const saveGuides = list => wWrite('guides', list);   // false (and STORE.err says why) when it couldn't be saved
 // Read-only uses inside loops and redraws: parsed once per stored version (don't change what it returns)
 const GUIDE_RO = {raw: undefined, v: []};
 function guidesRO(){ let raw = null; try{ raw = localStorage.getItem(GUIDE_KEY); }catch(e){}
   if(raw !== GUIDE_RO.raw){ const r = wRead('guides'); GUIDE_RO.raw = raw; GUIDE_RO.v = r.ok && r.v ? r.v : []; } return GUIDE_RO.v; }
-// Put guides back as they were (before) for the given ids, leaving every other guide as it is now (another tab's new ones too)
-function guidesRevert(list, before, ids){
+/* A guide's content apart from what the address check changes by itself (pins' positions), to tell whether it changed since */
+const guideSig = g => g ? JSON.stringify({...g, places: (g.places || []).map(({lat, lon, geocoded, located, ...p}) => p)}) : null;
+const guideSigs = (list, ids) => Object.fromEntries(ids.map(id => [id, guideSig(list.find(g => g.id === id))]));
+class GuideConflict extends Error{ constructor(){ super('That guide has changed since then (another tab, or another import into the same area), so nothing was changed back. Nothing was lost.'); this.name = 'StoreError'; this.why = 'conflict'; } }
+/* Put guides back as they were (before) for the given ids, leaving every other guide as it is now (another tab's new ones too).
+   after: each id's content right after the action (guideSigs); if any has changed since, nothing is reverted (Codex's review:
+   choosing a writer in one tab erased a place another tab had imported into the same guide) */
+function guidesRevert(list, before, ids, after){
+  if(after) for(const id of ids) if(guideSig(list.find(g => g.id === id)) !== after[id]) throw new GuideConflict();
   for(const id of ids){ const prev = before.find(g => g.id === id), i = list.findIndex(g => g.id === id);
     if(prev){ if(i >= 0) list[i] = prev; else list.push(prev); } else if(i >= 0) list.splice(i, 1); }
   return list;
@@ -757,6 +764,21 @@ function addGuide(g){   // throws a StoreError, changing nothing, when it can't 
   if(!saveGuides(list)) throw new StoreError();
   return r;
 }
+// Unique even for several guides in the same millisecond (Codex's review: five areas added in a loop shared one id)
+function newGuideId(list){ let id; do{ id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }while(list.some(g => g.id === id)); return id; }
+/* Guides saved before 3.69.0 could share an id. Each later one with the same id but another area gets a new id made from its own
+   area (the same every time, so repeated restores and both pages agree); the first keeps its id. */
+const guideKeyOf = g => { const a = g.area || {}; return [g.mode || 'history', g.topic || '', a.name || '', a.lat != null ? (+a.lat).toFixed(3) : '', a.lon != null ? (+a.lon).toFixed(3) : ''].join('|'); };
+const hash36 = t => { let h = 2166136261; for(const ch of t){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+const guideAltId = g => g.id + '~' + hash36(guideKeyOf(g));
+function guidesUniq(list){
+  const keyOf = new Map(); let changed = false;
+  const out = list.map(g => { if(!g || !g.id) return g; let x = g;
+    if(keyOf.has(x.id) && keyOf.get(x.id) !== guideKeyOf(x)){ x = {...x, id: guideAltId(x)}; changed = true; }
+    if(!keyOf.has(x.id)) keyOf.set(x.id, guideKeyOf(x)); return x; });
+  return {list: out, changed};
+}
+function guidesRepair(){ const r = wRead('guides'); if(!r.ok || !Array.isArray(r.v)) return; const u = guidesUniq(r.v); if(u.changed) saveGuides(u.list); }
 // The same, onto a list in memory (an import of several parts is saved once, at the end)
 function addGuideTo(list, g){
   const c = guideCentre(g);
@@ -765,7 +787,7 @@ function addGuideTo(list, g){
   const host = c && list.slice().reverse().find(x => { const xc = guideCentre(x); return (x.mode || 'history') === mode && (x.topic || '') === topic && xc && metres(xc, c) <= reach; });
   const first = g.part ? {...g, partsSeen: [g.part]} : g;
   if(!host){
-    const saved = {...g, id: Date.now().toString(36), savedAt: Date.now(), count: 1, latest: first};
+    const saved = {...g, id: newGuideId(list), savedAt: Date.now(), count: 1, latest: first};
     list.push(saved); return {guide: saved, merged: false, added: g.places.length, updated: 0};
   }
   const {area, places, added, updated, tours} = foldGuide(host, g);

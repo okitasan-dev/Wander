@@ -108,10 +108,13 @@ const PHOTO = fs.readFileSync(FIX + '/sp2.jpg');
   const s1 = await pg.evaluate(() => ({list: localStorage.getItem('wander.savedAreas'), id: savedList()[0] && savedList()[0].id}));
   await pg.evaluate(() => { window.__fail = {re: '^wander\\.savedAreas$', kind: 'QuotaExceededError'}; state.items.delete('Q701'); render(); });
   await pg.evaluate(() => saveArea()); await pg.waitForFunction(() => !saving, null, {timeout: 30000});
-  const s2 = await pg.evaluate(async id => ({list: localStorage.getItem('wander.savedAreas'), status: $('#status').textContent, doc: !!(await (await caches.open('wander-saved-v1')).match(savedDoc(id))),
-    next: !!(await (await caches.open('wander-saved-v1')).match(savedDoc(id + '.next')))}), s1.id);
+  // Codex's review, 1: the failure comes after the cache write; the list and the copy it points at must both be the earlier ones
+  const s2 = await pg.evaluate(async id => { const c = await caches.open('wander-saved-v1'), a = savedList().find(x => x.id === id), r = await c.match(savedDocOf(a));
+    const files = (await c.keys()).map(k => k.url).filter(u => u.includes('/__saved/' + id));
+    return {list: localStorage.getItem('wander.savedAreas'), status: $('#status').textContent, doc: !!r, items: r ? (await r.json()).items.map(it => it.key).join() : '', files: files.length}; }, s1.id);
+  console.log('offline update refused, copy kept:', s2.items, s2.files, 'file(s)');
   console.log('offline update refused:', s2.status);
-  ok('an offline update that can\'t be saved: says so, the list is as it was and the saved copy is still there', /Could not save this area/.test(s2.status) && /still there/.test(s2.status) && s2.list === s1.list && s2.doc && !s2.next);
+  ok('an offline update that can\'t be saved: says so, the list is as it was and the saved copy is still there', /Could not save this area/.test(s2.status) && /still there/.test(s2.status) && s2.list === s1.list && s2.doc && s2.items === 'Q700,Q701,Q702' && s2.files === 1);
   await pg.evaluate(() => { window.__fail = null; });
 
   // ---------- 3. Two tabs and the place page ----------
@@ -210,13 +213,56 @@ const PHOTO = fs.readFileSync(FIX + '/sp2.jpg');
   const aId = await pg.evaluate(() => savedList()[0].id);
   await pg.evaluate(id => unsaveArea(savedList().find(a => a.id === id)), aId); await pg.waitForTimeout(500);
   const del = await pg.evaluate(async ([shared, own, id]) => { const c = await caches.open('wander-saved-v1');
-    return {shared: !!(await c.match(shared)), own: !!(await c.match(own)), docA: !!(await c.match(savedDoc(id))), docB: !!(await c.match(savedDoc('aB'))),
+    return {shared: !!(await c.match(shared)), own: !!(await c.match(own)), docA: (await c.keys()).some(k => k.url.includes('/__saved/' + id)), docB: !!(await c.match(savedDoc('aB'))),
       other: !!(await c.match('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Ok1.jpg/250px-x.jpg')), list: savedList().map(a => a.id).join()}; }, [shared, own, aId]);
   console.log('after delete:', JSON.stringify(del));
   ok('deleting one of two areas: its own photos go, the photo the other area shares stays, the other area\'s copy stays', !del.docA && !del.other && del.shared && del.own && del.docB && del.list === 'aB,aGone');
   await ctx.setOffline(true);
   await pg.evaluate(() => openSaved(savedList().find(a => a.id === 'aB'))); await pg.waitForTimeout(600);
   ok('…and the other opens from its saved copy with no network', await pg.evaluate(() => state.items.has('QB') && /Area B · saved/.test($('#status').textContent)));
+
+  await ctx.setOffline(false);
+
+  // ---------- 6. Codex's review of a3820cc ----------
+  // 2: a search moving elsewhere while a save runs can't mix two places
+  await pg.evaluate(async () => { for(const k of await caches.keys()) await caches.delete(k); localStorage.setItem('wander.savedAreas', '[]'); });
+  await cards(pg);
+  const mixed = await pg.evaluate(async () => { const p = saveArea();
+    state.pos = {lat: 37.5, lon: -118.3}; state.items.clear(); state.items.set('QFAR', {key: 'QFAR', qid: 'QFAR', lat: 37.5, lon: -118.3, versions: {en: {title: 'Far Barn', extract: 'x', url: '#'}}, facts: [], factsLoaded: true, chainChecked: 2});
+    await p; const a = savedList()[0], d = await (await (await caches.open('wander-saved-v1')).match(savedDocOf(a))).json();
+    return {alat: a.lat, dlat: d.pos.lat, items: d.items.map(it => it.key).join(), places: a.places}; });
+  console.log('moved mid-save:', JSON.stringify(mixed));
+  ok('moving elsewhere during a save: the list and the saved copy are both the spot where saving started', Math.abs(mixed.alat - 34.18) < .01 && Math.abs(mixed.dlat - 34.18) < .01 && mixed.items === 'Q700,Q701,Q702' && mixed.places === 3);
+  // 4: guides added in one go get their own ids; colliding ids from older versions stay distinct, also across repeated restores
+  const ids = await pg.evaluate(() => { localStorage.setItem('wander.guides', '[]'); for(let i = 0; i < 5; i++) addGuide({mode: 'history', area: {name: 'Loop ' + i, lat: 60 + i, lon: 0}, places: [{name: 'L' + i, lat: 60 + i, lon: 0, summary: 's', sources: []}]});
+    return {ids: new Set(loadGuides().map(g => g.id)).size, merged: backupMerge(backupData()).out.guides.length}; });
+  ok('five guides added in a tight loop get five ids, and a backup of them restores five', ids.ids === 5 && ids.merged === 5);
+  await pg.evaluate(() => localStorage.setItem('wander.guides', JSON.stringify([{id: 'dup', mode: 'history', area: {name: 'Here', lat: 1, lon: 1}, places: [], savedAt: 1}, {id: 'dup', mode: 'history', area: {name: 'There', lat: 2, lon: 2}, places: [], savedAt: 2}])));
+  await pg.reload(); await pg.waitForTimeout(300);
+  ok('two guides saved by an older version under one id get their own ids on opening', await pg.evaluate(() => { const g = loadGuides(); return g.length === 2 && g[0].id === 'dup' && g[1].id !== 'dup' && g[1].area.name === 'There'; }));
+  const dupBk = {app: 'wander', kind: 'backup', version: '3.68.1', savedAt: '2026-12-01T10:00:00Z', data: {guides: ['North', 'South', 'East'].map((n, i) => ({id: 'dup', mode: 'history', area: {name: n, lat: 10 + i, lon: 10}, places: [], savedAt: 10 + i}))}};
+  fs.writeFileSync(OUT + '/c-dup.json', JSON.stringify(dupBk));
+  const rr = async () => { await Promise.all([pg.waitForEvent('load'), pg.setInputFiles('#bkFile', OUT + '/c-dup.json')]); await pg.waitForTimeout(500);
+    return pg.evaluate(() => loadGuides().map(g => g.area.name).sort().join()); };
+  const r1 = await rr(), r2 = await rr();
+  console.log('colliding restore:', r1, '|', r2);
+  ok('a backup whose guides share an id, restored onto a device with that id too: every area kept, and the same again on a second restore', r1 === 'East,Here,North,South,There' && r2 === r1);
+  // 3: one tab's writer choice (or Undo) can't erase what another tab imported into the same guide since
+  const ta = await open(), tb2 = await open();
+  await ta.evaluate(() => { localStorage.setItem('wander.guides', '[]'); openGuide(); });
+  await ta.evaluate(t => { $('#gImport').value = t; }, guideText('Schoolhouse', {lat: 45, lon: 7})); await ta.click('#gImportBtn'); await ta.waitForTimeout(200);
+  await tb2.evaluate(t => importGuide(t), JSON.stringify({wander: 1, mode: 'history', by: 'ChatGPT', area: {name: 'Schoolhouse', lat: 45, lon: 7}, places: [{name: 'River House', lat: 45.001, lon: 7, summary: 'A house.', confidence: 'high', located: 'GPS survey'}]}));
+  await ta.click('#gAsk [data-by="claude"]'); await ta.waitForTimeout(200);
+  const cf = await ta.evaluate(() => ({msg: $('#gMsg').textContent, places: loadGuides().flatMap(g => g.places.map(p => p.name)).sort().join(), asked: !$('#gAsk').hidden}));
+  console.log('writer conflict:', cf.msg);
+  ok('choosing a writer after another tab added to the same guide: stops with a note, and both places stay', /changed since then/.test(cf.msg) && cf.places === 'River House,Schoolhouse Hall' && !cf.asked);
+  await ta.evaluate(t => { localStorage.setItem('wander.guides', '[]'); importGuide(t); importGuide(t.replace('Mill Hall', 'Mill Hall Two')); updateGuideSheet(); }, guideText('Mill', {lat: 46, lon: 7}, {by: 'Claude'}).replace('"Mill Hall"', '"Mill Hall"'));
+  await ta.waitForTimeout(150); await ta.click('[data-fresh]'); await ta.waitForTimeout(150);
+  await tb2.evaluate(() => importGuide(JSON.stringify({wander: 1, mode: 'history', by: 'ChatGPT', area: {name: 'Mill', lat: 46, lon: 7}, places: [{name: 'Weir Cottage', lat: 46.001, lon: 7, summary: 'A cottage.', confidence: 'high', located: 'GPS survey'}]})));
+  await ta.click('#gUndo'); await ta.waitForTimeout(200);
+  const uf = await ta.evaluate(() => ({msg: $('#gMsg').textContent, places: loadGuides().flatMap(g => g.places.map(p => p.name)).join()}));
+  ok('…and Undo in one tab after another tab added to that guide: stops with a note, the other tab\'s place stays', /changed since then/.test(uf.msg) && /Weir Cottage/.test(uf.places));
+  await ta.close(); await tb2.close();
 
   console.log(fails ? `FAIL ${fails}` : 'PASS', 'errors', JSON.stringify(errs));
   await b.close(); srv.close();

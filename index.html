@@ -5751,17 +5751,17 @@ $('#guide').addEventListener('click', e=>{
   // guides it changed, so a guide added since (here or in another tab) stays; a change that couldn't be saved says so
   const failed = () => { $('#gMsg').textContent = STORE_MSG[STORE.err || 'denied']; };
   const after = (before, ids, msg) => {
-    refresh(); guideUndo = {before, ids}; clearTimeout(guideUndoTimer);
+    refresh(); guideUndo = {before, ids, after: guideSigs(loadGuides(), ids)}; clearTimeout(guideUndoTimer);
     $('#gMsg').innerHTML = `${esc(msg)} <button type="button" class="undo" id="gUndo">Undo</button>`;
     guideUndoTimer = setTimeout(() => { guideUndo = null; $('#gUndo')?.remove(); }, 30000);
   };
   try{
-    if(undo && guideUndo){ if(!saveGuides(guidesRevert(guidesFresh(), guideUndo.before, guideUndo.ids))) return failed();
+    if(undo && guideUndo){ const u = guideUndo; if(!saveGuides(guidesRevert(guidesFresh(), u.before, u.ids, u.after))) return failed();
       guideUndo = null; clearTimeout(guideUndoTimer); refresh(); $('#gMsg').textContent = 'Restored.'; return; }
     if(rm){ const before = guidesFresh(); if(!saveGuides(before.filter(g=>g.id !== rm.dataset.rm))) return failed(); after(before, [rm.dataset.rm], 'Guide removed.'); }
     if(fresh){ const before = guidesFresh(); if(!guideStartFresh(fresh.dataset.fresh)) return failed(); after(before, [fresh.dataset.fresh], 'Kept only the newest guide for that area.'); }
     if(all){ const before = guidesFresh(), n = before.length; if(confirm(`Remove all ${n} AI guide${n===1?'':'s'} from this device?`)){ if(!saveGuides([])) return failed(); after(before, before.map(g => g.id), 'All guides removed.'); } }
-  }catch(err){ if(err.name !== 'StoreError') throw err; $('#gMsg').textContent = err.message; }
+  }catch(err){ if(err.name !== 'StoreError') throw err; if(err.why === 'conflict'){ guideUndo = null; clearTimeout(guideUndoTimer); } $('#gMsg').textContent = err.message; }
 });
 document.querySelectorAll('input[name="gDepth"]').forEach(r=>r.onchange = ()=>{ store.set('guideDepth.' + state.mode, r.value); updateGuideSheet(); });
 { const t = store.get('guideTopic', 'land'), f = String(store.get('guideFar', state.farRadius));   // Nature guides: land & life, hot springs or fishing, and the radius for the last two
@@ -5805,19 +5805,21 @@ function importDone(msg, before){
   $('#gMsg').textContent = msg; updateGuideSheet();
   const got = importGuide.got || [];
   if(!got.length || got.some(x => x.by)) return;
-  byAsk = {before, got, ids: [...(importGuide.ids || [])]};
+  const ids = [...(importGuide.ids || [])]; byAsk = {before, got, ids, after: guideSigs(loadGuides(), ids)};
   $('#gAsk').innerHTML = `<span>Who wrote it?</span>${['claude', 'chatgpt', 'gemini', 'other'].map(k => `<button type="button" data-by="${k}" aria-pressed="false">${esc(writerName(k))}</button>`).join('')}`;
   $('#gAsk').hidden = false;
 }
 $('#gAsk').addEventListener('click', e => {
   const b = e.target.closest('[data-by]'); if(!b || !byAsk) return;
-  const by = b.dataset.by, {before, got, ids} = byAsk; let r = null;
+  const by = b.dataset.by, {before, got, ids, after} = byAsk; let r = null;
   // 3.69.0: the guides this import changed go back to how they were and the import is folded in again under that name, all in
   // memory and saved once (never a moment with the import missing); every other guide is left as it is now
-  try{ const list = guidesRevert(guidesFresh(), before, ids);
+  try{ const list = guidesRevert(guidesFresh(), before, ids, after);   // stops if the guide changed since (Codex's review)
     for(const x of got) r = addGuideTo(list, guideBy(x, by));
     if(!saveGuides(list)) throw new StoreError(); }
-  catch(err){ if(err.name !== 'StoreError') throw err; $('#gMsg').textContent = err.message + ' The guide is kept as it was; choose again to retry.'; return; }
+  catch(err){ if(err.name !== 'StoreError') throw err;
+    if(err.why === 'conflict'){ byAsk = null; $('#gAsk').hidden = true; $('#gMsg').textContent = err.message + ' To name the writer, paste that reply again.'; return; }
+    $('#gMsg').textContent = err.message + ' The guide is kept as it was; choose again to retry.'; return; }
   byAsk = null;
   store.set('guideByLast', {by, at: Date.now()});
   for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k);
@@ -5962,7 +5964,10 @@ const docPhotos = doc => doc.savedPhotos || (doc.items || []).flatMap(it => it.t
 const savedList = () => { const v = store.get(SAVED_KEY, []); return Array.isArray(v) ? v : []; };
 const savedHere = () => state.pos ? savedList().find(a => a.mode === state.mode && metres(a, state.pos) <= 300) : null;
 const canSave = () => typeof caches !== 'undefined' && window.isSecureContext;
-const savedDoc = id => location.origin + location.pathname.replace(/[^/]*$/, '') + '__saved/' + id + '.json';
+const savedDoc = (id, ver) => location.origin + location.pathname.replace(/[^/]*$/, '') + '__saved/' + id + (ver ? '.' + ver : '') + '.json';
+// 3.69.0 (Codex's review): each save is its own file (<id>.<ver>.json) and the list points at it, so a failed update leaves the list
+// and the copy it points at exactly as they were; areas saved before keep their old name (<id>.json)
+const savedDocOf = a => savedDoc(a.id, a.ver);
 let saving = null;
 // Which tile (z, x, y) a cached tile address is, for OpenStreetMap, Macrostrat, Japan's survey ({z}/{x}/{y}) and Esri ({z}/{y}/{x})
 function tileOf(u){ let m = /\/tile\/(\d+)\/(\d+)\/(\d+)/.exec(u); if(m) return {z: +m[1], y: +m[2], x: +m[3]};
@@ -5975,50 +5980,52 @@ async function saveArea(){
   if(saving || !state.pos || !state.lastLoadTime || !canSave()) return;
   const old = savedHere(), id = old ? old.id : 'a' + Date.now().toString(36), name = libName() || state.place || 'Saved area';
   const area = {id, name, lat: +state.pos.lat.toFixed(5), lon: +state.pos.lon.toFixed(5), r: Math.round(state.radius * 1.3 + 200), mode: state.mode, at: Date.now()};
+  // Everything this save keeps is taken now, before the first wait, so a search started meanwhile can't mix two places
+  // (Codex's review: an index at one latitude pointing to a snapshot of another)
+  const ver = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const text = JSON.stringify({...sessionSnapshot(), savedOffline: id, savedVer: ver});
+  const photos = [...new Set([...state.items.values()].flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []).concat(((state.photos || {}).list || []).map(x => x.thumb))
+    .filter(u => /^https:\/\/upload\.wikimedia\.org\//.test(u)))].slice(0, 160);   // the cards' photos (Wikimedia allows the app to keep them), both sizes
+  area.places = state.items.size; area.ver = ver;
   saving = {done: 0, total: 0}; render();
   let c = null, wrote = false;
   try{
     c = await caches.open(SAVED_CACHE);
-    // the cards' photos (Wikimedia allows the app to keep them), at the size the list and the featured card use
-    const photos = [...new Set([...state.items.values()].flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []).concat(((state.photos || {}).list || []).map(x => x.thumb))
-      .filter(u => /^https:\/\/upload\.wikimedia\.org\//.test(u)))].slice(0, 160);
     // map tiles of this area already seen (none fetched ahead: OpenStreetMap's tile policy)
     const seen = [];
     for(const name of ['wander-tiles-v2']){ const tc = await caches.open(name);
       for(const req of await tc.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, area)) seen.push([tc, req]); } }
     saving.total = photos.length + seen.length; render();
-    // 3.69.0: only what is really in the cache is counted
+    // only what is really in the cache is counted
     let i = 0, tiles = 0; const kept = [];
     const work = async () => { while(i < photos.length){ const u = photos[i++];
       try{ if(await c.match(u)) kept.push(u); else { const r = await fetch(u, {mode: 'cors', credentials: 'omit'}); if(r.ok){ await c.put(u, r); kept.push(u); } } }catch(e){}
       saving.done++; if(saving.done % 8 === 0) renderSoon(); } };
     await Promise.all(Array.from({length: 4}, work));
     for(const [tc, req] of seen){ try{ const r = await tc.match(req); if(r){ await c.put(req, r); tiles++; } }catch(e){} saving.done++; }
-    // The snapshot last, written beside the old one first: the copy saved before stays usable until this one is in and checked
-    const text = JSON.stringify({...sessionSnapshot(), savedOffline: id, savedPhotos: kept}), json = {headers: {'content-type': 'application/json'}};
-    const next = savedDoc(id + '.next');
-    await c.put(next, new Response(text, json));
-    const chk = await c.match(next); if(!chk || (await chk.text()) !== text) throw new Error('the saved copy couldn’t be checked');
-    await c.put(savedDoc(id), new Response(text, json)); wrote = true; await c.delete(next);
-    if(!(await c.match(savedDoc(id)))) throw new Error('the saved copy isn’t there after saving');
-    area.tiles = tiles; area.places = state.items.size; area.photos = kept.length; area.photosWanted = photos.length;
-    if(!store.set(SAVED_KEY, [...savedList().filter(a => a.id !== id), area])) throw new StoreError();   // read now, so another tab's areas stay
+    // This save's own file, checked; then the list points at it; only then is the copy saved before retired
+    const full = JSON.stringify({...JSON.parse(text), savedPhotos: kept}), doc = savedDoc(id, ver);
+    await c.put(doc, new Response(full, {headers: {'content-type': 'application/json'}})); wrote = true;
+    const chk = await c.match(doc); if(!chk || (await chk.text()) !== full) throw new Error('the saved copy couldn’t be checked');
+    area.tiles = tiles; area.photos = kept.length; area.photosWanted = photos.length;
+    const now = savedList(), prev = now.find(a => a.id === id);   // read now, so another tab's areas stay
+    if(!store.set(SAVED_KEY, [...now.filter(a => a.id !== id), area])) throw new StoreError();
+    if(prev){ try{ await c.delete(savedDocOf(prev)); }catch(_){} }
     SAVED_MISSING.delete(id);
     libRecord('offline', area, name);
     const short = photos.length - kept.length;
     setStatus(`Saved ${esc(name)} for offline: ${area.places} place${area.places === 1 ? '' : 's'}, ${kept.length} photo${kept.length === 1 ? '' : 's'}${short ? ` (${short} couldn’t be downloaded)` : ''} and ${tiles} map tile${tiles === 1 ? '' : 's'} you have looked at.`
       + (tiles < 20 ? ' Look over the map here before you lose signal, and those tiles are kept too.' : ''));
   }catch(e){
-    // a new area that didn't make it into the list leaves no file behind; an update keeps the copy saved before
-    if(c && !old && wrote){ try{ await c.delete(savedDoc(id)); }catch(_){} }
-    if(c){ try{ await c.delete(savedDoc(id + '.next')); }catch(_){} }
+    // this save's file goes; the list and the copy it points at are untouched
+    if(c && wrote){ try{ await c.delete(savedDoc(id, ver)); }catch(_){} }
     setStatus('Could not save this area: ' + esc(e.name === 'StoreError' ? e.message : e.message || 'the browser refused') + (old ? ' The copy saved before is still there.' : ''));
   }
   saving = null; render(); renderOffline();
 }
 async function openSaved(a){
   let s = null;
-  try{ const r = await (await caches.open(SAVED_CACHE)).match(savedDoc(a.id)); if(r) s = await r.json(); }catch(e){}
+  try{ const r = await (await caches.open(SAVED_CACHE)).match(savedDocOf(a)); if(r) s = await r.json(); }catch(e){}
   if(!s){   // 3.69.0: said, not silently searched (the browser may have cleared it, or it came from another device's list)
     SAVED_MISSING.add(a.id); renderOffline(); setManual(a.lat, a.lon);
     setStatus(`The saved copy of ${esc(a.name)} isn’t on this device any more${navigator.onLine === false ? '' : ': searching there instead'}. Save it again, or delete it in Settings → Offline.`); return; }
@@ -6048,7 +6055,7 @@ function renderOffline(){ const b = $('#offBox'); if(!b) return; const h = offli
 // 3.69.0: which listed areas have no saved copy here (an index can outlive its files, or arrive from another device's backup)
 async function savedCheck(){
   if(!canSave()) return; let c; try{ c = await caches.open(SAVED_CACHE); }catch(e){ return; }
-  for(const a of savedList()){ let has = false; try{ has = !!(await c.match(savedDoc(a.id))); }catch(e){}
+  for(const a of savedList()){ let has = false; try{ has = !!(await c.match(savedDocOf(a))); }catch(e){}
     if(has) SAVED_MISSING.delete(a.id); else SAVED_MISSING.add(a.id); }
   renderOffline();
 }
@@ -6066,11 +6073,11 @@ async function unsaveArea(a){
   SAVED_MISSING.delete(a.id);
   try{ const c = await caches.open(SAVED_CACHE);
     // its photos and tiles, unless another saved area keeps them (3.69.0: photos too, which used to stay behind)
-    const docOf = async id => { try{ const r = await c.match(savedDoc(id)); return r ? await r.json() : null; }catch(e){ return null; } };
-    const mine = await docOf(a.id), others = new Set();
-    for(const b of list){ const d = await docOf(b.id); for(const u of d ? docPhotos(d) : []) others.add(u); }
+    const docOf = async x => { try{ const r = await c.match(savedDocOf(x)); return r ? await r.json() : null; }catch(e){ return null; } };
+    const mine = await docOf(a), others = new Set();
+    for(const b of list){ const d = await docOf(b); for(const u of d ? docPhotos(d) : []) others.add(u); }
     for(const u of mine ? docPhotos(mine) : []) if(!others.has(u)) await c.delete(u);
-    await c.delete(savedDoc(a.id)); await c.delete(savedDoc(a.id + '.next'));
+    await c.delete(savedDocOf(a));
     for(const req of await c.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, a) && !list.some(b => tileInArea(t, b))) await c.delete(req); } }catch(e){}
   libSave(libLoad().map(x => metres(x, a) <= LIB_NEAR ? {...x, kinds: (x.kinds || []).filter(k => k !== 'offline')} : x));
   renderLib(); render(); renderOffline();
@@ -6310,7 +6317,7 @@ addEventListener('storage', e => {
   else if(e.key === 'wander.guides'){ for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k); render(); if($('#guide').open) updateGuideSheet(); }   // 3.69.0: another tab's guides show here too
   else if(e.key === 'wander.places' || e.key === 'wander.savedAreas'){ renderLib(); renderOffline(); }
 });
-badgeCheck(true); seenEnrich(true);
+badgeCheck(true); seenEnrich(true); guidesRepair();   // guides saved before 3.69.0 that share an id get their own
 $('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = []; clearTimeout(bToastT); bToastT = 0; $('#bToast').hidden = true; bPopClose(); jOpenSheet('badges', id); };
 
 /* ---------- Back up / Restore: the journal, places, guides and settings in one file ----------
@@ -6361,8 +6368,11 @@ function backupMerge(b){
       out.seen = byId(mine, t, (a, x) => ((a.at || 0) <= (x.at || 0) ? a : x)).sort((a, x) => (a.at || 0) - (x.at || 0)); }
     else if(k === 'places'){ const t = bkPlaces(good(k, v, BK_OK.places)), mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; rep.places = t.length;
       out.places = byId(mine, t, (a, x) => ({...a, kinds: [...new Set([...(a.kinds || []), ...(x.kinds || [])])], pinned: a.pinned || x.pinned, at: Math.max(a.at || 0, x.at || 0)})); }
-    else if(k === 'guides'){ const t = good(k, v, BK_OK.guides), mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; rep.guides = t.length;
-      out.guides = byId(mine, t, (a, x) => ((a.savedAt || 0) >= (x.savedAt || 0) ? a : x)); }
+    else if(k === 'guides'){ const t = guidesUniq(good(k, v, BK_OK.guides)).list, mine0 = mineOf(k); if(mine0 == null && rep.kept.includes(k)) continue; rep.guides = t.length;
+      // the same id for another area (guides before 3.69.0 could share one) is another guide: it takes its own id, the same on every restore
+      const mine = guidesUniq(Array.isArray(mine0) ? mine0 : []).list, keyById = new Map(mine.filter(g => g && g.id).map(g => [g.id, guideKeyOf(g)]));
+      const theirs = t.map(g => keyById.has(g.id) && keyById.get(g.id) !== guideKeyOf(g) ? {...g, id: guideAltId(g)} : g);
+      out.guides = byId(mine, theirs, (a, x) => ((a.savedAt || 0) >= (x.savedAt || 0) ? a : x)); }
     else if(k === 'badges'){ if(!v || typeof v !== 'object' || Array.isArray(v)){ rep.skipped++; continue; }
       const mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; const rec = {...(mine || {})};
       for(const [id, r] of Object.entries(v)){ if(!BK_OK.badge(r)){ rep.skipped++; continue; } const a = rec[id]; rep.badges++;
