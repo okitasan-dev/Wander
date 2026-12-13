@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.68.0';
+const WANDER_VERSION = '3.68.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -38,7 +38,11 @@ async function fetchJSON(url, ms=15000, signal){
   const abort = () => c.abort();
   if(signal?.aborted) abort();
   else signal?.addEventListener('abort', abort, {once:true});
-  try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
+  try{
+    const r=await fetch(url,{signal:c.signal});
+    if(!r.ok) throw Object.assign(new Error('HTTP '+r.status), {retryAfter:r.headers?.get('Retry-After')});
+    return await r.json();
+  }
   finally{ clearTimeout(t); signal?.removeEventListener('abort', abort); }
 }
 

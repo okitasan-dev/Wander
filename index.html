@@ -41,6 +41,7 @@ svg{flex:none}
 /* status notice: only shown while loading or when something goes wrong */
 #status{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:950;width:max-content;max-width:calc(100% - 24px);
   padding:9px 14px;border-radius:14px;background:var(--raise);border:1px solid var(--rule);box-shadow:var(--shadow);font-size:13.5px;line-height:1.4;color:var(--ink);cursor:pointer}
+#nearbyNotice{font-size:14px;color:var(--muted);text-align:center;padding:8px 0}
 #status[hidden]{display:none}
 #status .place{font-weight:600;margin-right:6px}
 #status .sub2{color:var(--muted)}
@@ -929,7 +930,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.68.0">
+<link rel="stylesheet" href="styles.css?v=3.68.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -982,6 +983,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="dialog" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
   </div>
+  <div id="nearbyNotice" role="status" hidden><span></span> <button type="button" class="mini">Retry</button></div>
   <section id="areaWrap"></section>
   <section id="listWrap">
     <div class="hero">
@@ -1221,7 +1223,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.68.0"></script>
+<script src="common.js?v=3.68.1"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1323,7 +1325,7 @@ function langsFor(addr){
 
 /* ---------- Wikipedia ---------- */
 async function geosearch(lang, lat, lon, radius, signal){
-  const d = await fetchJSON(wikiURL(lang, {
+  const d = await nearbyJSON('Wikipedia', wikiURL(lang, {
     action:'query', generator:'geosearch', ggscoord:`${lat}|${lon}`, ggsradius:String(Math.min(radius,10000)), ggslimit:'20',
     prop:'extracts|coordinates|pageprops|pageimages|langlinks|info',
     exintro:'1', explaintext:'1', exlimit:'20',
@@ -1591,7 +1593,8 @@ async function loadNearby(lat, lon, live = () => true, signal){
       const key = qid || `${lang}:${p.title}`;
       let it = state.items.get(key);
       if(!it){ it = {key, qid, versions:{}, lat:p.coordinates[0].lat, lon:p.coordinates[0].lon, isNew: state.loads>0, addedAt:Date.now()}; state.items.set(key,it); added++; }
-      it.versions[lang] = {title:p.title, extract:p.extract||'', url:p.fullurl};
+      const previous = it.versions[lang];
+      it.versions[lang] = {title:p.title, extract:p.extract || previous?.extract || '', url:p.fullurl || previous?.url};
       delete it.src;  // now backed by a Wikipedia article
       if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = CHAIN_V; }   // 3.49.0: a list article is not a place
       if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
@@ -1601,16 +1604,17 @@ async function loadNearby(lat, lon, live = () => true, signal){
   }
   // Fetch the user-language summary for local-language finds that have a translation article
   const need = [...state.items.values()].filter(it=>it.userTitle && !it.versions[ul] && !it.triedUser);
-  need.forEach(it=>it.triedUser=true);
   if(need.length){
-    const ex = await extractsFor(ul, need.map(it=>it.userTitle)).catch(()=>({}));
-    need.forEach(it=>{ const v=ex[it.userTitle]; if(v){ it.versions[ul]={title:v.title, extract:v.extract, url:v.url}; if(!it.thumb && v.thumb) it.thumb=v.thumb; } });
+    const ex = await extractsFor(ul, need.map(it=>it.userTitle)).catch(()=>{ missed('Wikipedia', signal); return null; });
+    if(!live()) return 0;
+    if(ex) need.forEach(it=>it.triedUser=true);
+    need.forEach(it=>{ const v=ex?.[it.userTitle]; if(v){ it.versions[ul]={title:v.title, extract:v.extract, url:v.url}; if(!it.thumb && v.thumb) it.thumb=v.thumb; } });
   }
   // Leave out chains, companies and organizations before the list shows them (at most a 4 s wait; a slow answer still hides them later)
   // (other redraws meanwhile, e.g. the area cards or photos arriving, keep the cards being checked out of sight)
   const fresh = [...state.items.values()].filter(it => !it.src && it.qid && it.chainChecked !== CHAIN_V);
   fresh.forEach(it => { it.checking = true; });
-  if(live()) await Promise.race([chainCheck(fresh), sleep(4000)]);
+  if(live()) await Promise.race([chainCheck(fresh, signal), sleep(4000)]);
   fresh.forEach(it => { delete it.checking; });
   if(live()) state.loads++;
   return added;
@@ -1632,10 +1636,19 @@ async function fetchOSM(lat, lon, signal){
     nwr(around:${r},${lat},${lon})[heritage][name];
     nwr(around:${r},${lat},${lon})[tourism~"^(museum|artwork|attraction)$"][name];
   );out center tags 120;`;
+  return nearbyOSM(q, signal);
+}
+async function nearbyOSM(q, signal){
   for(const base of OVERPASS){
-    if(signal?.aborted) break;
-    try{ const d = await fetchJSON(base+'?data='+encodeURIComponent(q), 25000, signal); return d.elements||[]; }catch(e){}
+    if(signal?.aborted) return [];
+    try{
+      const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal);
+      if(!Array.isArray(d.elements) || (d.remark && !d.elements.length)) continue;
+      if(d.remark) missed('OpenStreetMap', signal);
+      return d.elements;
+    }catch(e){ /* try the other host */ }
   }
+  missed('OpenStreetMap', signal);
   return [];
 }
 // A mapped marker can be more specific than the article coordinate. Only accept one
@@ -1713,7 +1726,7 @@ async function fetchWDAround(lat, lon, signal){
     OPTIONAL { ?item wdt:P31 ?type. }
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". }
   } LIMIT ${limit}`;
-  const run = query => fetchJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query), 25000, signal).then(d => d.results.bindings).catch(() => []);
+  const run = query => nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query), 25000, signal).then(d => d.results.bindings).catch(() => []);
   // Indigenous and ancient places that Wikidata doesn't class as archaeological sites (checked QIDs): petroglyph, rock art,
   // geoglyph, midden, earthworks, burial mound, kofun, pueblo, village site, marae, pā, heiau, ahu. Burial grounds such as urupā are left out.
   const native = 'Q42195 Q1211146 Q45791 Q1152199 Q1349587 Q5737 Q1141225 Q251749 Q65037959 Q186685 Q1234236 Q3097744 Q402996'.split(' ').map(x=>'wd:'+x).join(' ');
@@ -1783,7 +1796,7 @@ async function loadNatureNearby(lat, lon, live = () => true, signal){
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${[...langs, 'en'].join(',')}". }
   } LIMIT 400`;
   let rows = [];
-  try{ rows = (await fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000, signal)).results.bindings; }
+  try{ rows = (await nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000, signal)).results.bindings; }
   catch(e){ if(live()) state.loads++; return 0; }   // the other sources still load
   if(!live()) return 0;
   const by = new Map();
@@ -1849,11 +1862,7 @@ async function fetchOSMNature(lat, lon, signal){
     nwr${A}[landuse=quarry]; nwr${A}[man_made~"^(adit|mineshaft)$"]; nwr${A}[geological];
     node${A}[tourism=viewpoint]; node${A}[man_made=survey_point];
   );out center tags 200;`;
-  for(const base of OVERPASS){
-    if(signal?.aborted) break;
-    try{ const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal); return d.elements || []; }catch(e){}
-  }
-  return [];
+  return nearbyOSM(q, signal);
 }
 function mergeOSMNature(elements){
   const ul = state.userLang, local = state.langs.find(l => l !== ul) || ul, seen = new Set();
@@ -2784,19 +2793,24 @@ function voyParse(text){
 }
 async function fetchVoyage(lat, lon, signal){
   const langs = [...new Set([state.userLang, ...state.langs])].slice(0, 3), out = [];
+  let failures = 0;
   await Promise.all(langs.map(async l => {
     try{
       const api = `https://${l}.wikivoyage.org/w/api.php?`;
       const g = await fetchJSON(api + new URLSearchParams({action: 'query', list: 'geosearch', gscoord: `${lat}|${lon}`, gsradius: '10000', gslimit: '3', format: 'json', origin: '*'}), 12000, signal);
+      if(g.error) throw new Error('Wikivoyage search failed');
       const titles = ((g.query || {}).geosearch || []).slice(0, 2).map(p => p.title); if(!titles.length) return;
       const r = await fetchJSON(api + new URLSearchParams({action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: titles.join('|'), format: 'json', formatversion: '2', origin: '*'}), 15000, signal);
+      if(r.error) throw new Error('Wikivoyage article unavailable');
       for(const p of (r.query || {}).pages || []){
         const text = ((((p.revisions || [])[0] || {}).slots || {}).main || {}).content || '';
         const pageUrl = `https://${l}.wikivoyage.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`;
         voyParse(text).forEach(x => out.push({...x, lang: l, pageUrl}));
       }
-    }catch(e){}
+    }catch(e){ failures++; }
   }));
+  // Some languages have no Wikivoyage edition. Avoid warning for those alone.
+  if(failures === langs.length) missed('Wikivoyage', signal);
   return out;
 }
 const VOY_NATURE = /\b(park|parks|garden|gardens|trail|hike|hiking|lake|river|creek|falls|waterfall|beach|mountain|mount|hill|peak|view|viewpoint|lookout|overlook|forest|woods?|nature|reserve|wetland|cave|gorge|canyon|valley|spring|springs|onsen|island|botanic|arboretum|bird|marsh)\b|公園|庭園|滝|山|川|湖|温泉|森|渓谷/i;
@@ -2811,7 +2825,7 @@ function mergeVoyage(list){
     if(state.items.has(key)) continue;
     const sight = {key, src: 'Wikivoyage', lat: x.lat, lon: x.lon, versions: {[x.lang]: {title: x.title, extract: x.text, url: x.pageUrl}},
       facts: [x.kind === 'see' ? 'Sight' : 'Outdoors'], isNew: state.loads > 1, addedAt: Date.now(), factsLoaded: true};
-    const dup = [...state.items.values()].find(it => it.lat != null && !it.chain && !it.checking && hav(it, x) < 250 && samePlaceCard(it, sight));
+    const dup = [...state.items.values()].find(it => it.lat != null && !excludedPlace(it) && hav(it, x) < 250 && samePlaceCard(it, sight));
     if(dup){ if(x.text && !dup.voyText){ dup.voyText = x.text; dup.voyUrl = x.pageUrl; } continue; }
     state.items.set(key, sight);
   }
@@ -2820,12 +2834,12 @@ function mergeVoyage(list){
    registered parks and gardens, battlefields, protected wrecks, World Heritage Sites) ---------- */
 const HE = 'https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/';
 const HE_LAYERS = {0: 'Listed building', 6: 'Scheduled monument', 7: 'Registered park and garden', 8: 'Registered battlefield', 9: 'Protected wreck', 10: 'World Heritage Site'};
-async function fetchHE(lat, lon){
+async function fetchHE(lat, lon, signal){
   if(state.cc !== 'gb') return [];
   const R = Math.round(Math.min(state.radius * 1.3, 3000));
-  const res = await Promise.all(Object.keys(HE_LAYERS).map(Number).map(L => fetchJSON(HE + L + '/query?' + new URLSearchParams({geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+  const res = await Promise.all(Object.keys(HE_LAYERS).map(Number).map(L => nearbyJSON('Heritage register', HE + L + '/query?' + new URLSearchParams({geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
     distance: String(R), units: 'esriSRUnit_Meter', where: L === 0 ? "Grade IN ('I','II*')" : '1=1', outFields: '*', returnGeometry: L === 0 ? 'true' : 'false', returnCentroid: L === 0 ? 'false' : 'true',
-    outSR: '4326', f: 'json', resultRecordCount: '150'}), 20000)
+    outSR: '4326', f: 'json', resultRecordCount: '150'}), 20000, signal)
     .then(d => (d.features || []).map(f => { const g = f.geometry || {}, pt = L === 0 ? (g.points || [])[0] || (g.x != null ? [g.x, g.y] : null) : f.centroid && [f.centroid.x, f.centroid.y];
       return {L, a: f.attributes || {}, pt}; })).catch(() => [])));
   return res.flat().filter(x => x.pt && x.a.Name);
@@ -2841,17 +2855,17 @@ function arcPoint(g){
   if(g.rings && g.rings[0]){ const r = g.rings[0]; let x = 0, y = 0; r.forEach(p => { x += p[0]; y += p[1]; }); return [x / r.length, y / r.length]; }
   return null;
 }
-async function arcQuery(url, lat, lon, R, where = '1=1'){
-  const d = await fetchJSON(url + '/query?' + new URLSearchParams({geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326', distance: String(Math.round(R)),
-    units: 'esriSRUnit_Meter', where, outFields: '*', returnGeometry: 'true', outSR: '4326', f: 'json'}), 20000);
+async function arcQuery(signal, url, lat, lon, R, where = '1=1'){
+  const d = await nearbyJSON('Heritage register', url + '/query?' + new URLSearchParams({geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326', distance: String(Math.round(R)),
+    units: 'esriSRUnit_Meter', where, outFields: '*', returnGeometry: 'true', outSR: '4326', f: 'json'}), 20000, signal);
   return (d.features || []).map(f => ({a: f.attributes || {}, pt: arcPoint(f.geometry)})).filter(x => x.pt);
 }
 /* National heritage registers, by country (and UK nation). Each gives rows: {reg, key, src, title, fact, link, text, lat, lon} */
 const REGISTERS = {
-  'GB-ENG': async (lat, lon) => (await fetchHE(lat, lon)).map(({L, a, pt}) => ({reg: 'he' + L, key: 'he:' + a.ListEntry, src: 'Historic England', title: heTitle(a.Name),
+  'GB-ENG': async (lat, lon, R, signal) => (await fetchHE(lat, lon, signal)).map(({L, a, pt}) => ({reg: 'he' + L, key: 'he:' + a.ListEntry, src: 'Historic England', title: heTitle(a.Name),
     fact: L === 0 ? `Grade ${a.Grade} listed building` : HE_LAYERS[L] + (a.Grade ? `, Grade ${a.Grade}` : ''), link: a.hyperlink, lat: pt[1], lon: pt[0], listed: L === 0, wide: L !== 0})),
-  'GB-SCT': async (lat, lon, R) => {
-    const B = 'https://inspire.hes.scot/arcgis/rest/services/', q = (sv, where) => arcQuery(B + sv + '/MapServer/0', lat, lon, R, where).catch(() => []);
+  'GB-SCT': async (lat, lon, R, signal) => {
+    const B = 'https://inspire.hes.scot/arcgis/rest/services/', q = (sv, where) => arcQuery(signal, B + sv + '/MapServer/0', lat, lon, R, where).catch(() => []);
     const [lb, sm, pic, gdl, btl, whs, can] = await Promise.all([q('HES/Listed_Buildings', "CATEGORY='A'"), q('HES/Scheduled_Monuments'), q('HES/Properties_in_care_points'),
       q('HES/Gardens_and_Designed_Landscapes'), q('HES/Battlefields_Inventory_Boundary'), q('HES/World_Heritage_Sites'), q('CANMORE/Canmore_Points', "ARCHAEOLOG='Y'")]);
     const row = (reg, key, title, fact, link, pt, extra) => ({reg, key, src: 'Historic Environment Scotland', title, fact, link, lat: pt[1], lon: pt[0], ...extra});
@@ -2869,8 +2883,8 @@ const REGISTERS = {
         return row('canmore', 'canmore:' + x.a.CANMOREID, /^\d/.test(last) || !last ? type.split(',')[0] : last, type, x.a.URL, x.pt, {src: 'Canmore'}); })
     ];
   },
-  'GB-NIR': async (lat, lon, R) => {
-    const B = 'https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/', q = (L, where) => arcQuery(B + L, lat, lon, R, where).catch(() => []);
+  'GB-NIR': async (lat, lon, R, signal) => {
+    const B = 'https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/', q = (L, where) => arcQuery(signal, B + L, lat, lon, R, where).catch(() => []);
     const [smr, hb, bat, park] = await Promise.all([q(0), q(1, "CurrentGra IN ('A','B+')"), q(8), q(9)]);
     const row = (reg, key, title, fact, pt, extra) => ({reg, key, src: 'Historic Environment Division', title, fact, link: '', lat: pt[1], lon: pt[0], ...extra});
     return [
@@ -2883,10 +2897,10 @@ const REGISTERS = {
       ...park.map(x => row('park', 'hed:' + x.a.REF_NO, heTitle(regVal(x.a.SITE)), 'Historic park, garden or demesne' + (regVal(x.a.Grade) ? `, Grade ${regVal(x.a.Grade)}` : ''), x.pt, {wide: true}))
     ];
   },
-  ie: async (lat, lon, R) => {
+  ie: async (lat, lon, R, signal) => {
     const B = 'https://services-eu1.arcgis.com/HyjXgkV6KGMSF3jt/arcgis/rest/services/';
-    const [niah, smr] = await Promise.all([arcQuery(B + 'NIAHBuildingsOpenData/FeatureServer/0', lat, lon, R, "RATING IN ('National','International')").catch(() => []),
-      arcQuery(B + 'SMROpenData/FeatureServer/0', lat, lon, R, "MONUMENT_CLASS NOT LIKE 'Redundant%' AND MONUMENT_CLASS NOT LIKE 'Non-antiquity%'").catch(() => [])]);
+    const [niah, smr] = await Promise.all([arcQuery(signal, B + 'NIAHBuildingsOpenData/FeatureServer/0', lat, lon, R, "RATING IN ('National','International')").catch(() => []),
+      arcQuery(signal, B + 'SMROpenData/FeatureServer/0', lat, lon, R, "MONUMENT_CLASS NOT LIKE 'Redundant%' AND MONUMENT_CLASS NOT LIKE 'Non-antiquity%'").catch(() => [])]);
     return [
       ...niah.map(x => { const a = x.a, from = regVal(a.DATEFROM), to = regVal(a.DATETO);
         return {reg: 'niah', key: 'niah:' + a.REG_NO, src: 'Buildings of Ireland (NIAH)', title: regVal(a.NAME) || `${cap(regVal(a.ORIGINAL_TYPE))}, ${[regVal(a.NUMBER), regVal(a.STREET1)].filter(Boolean).join(' ')}`,
@@ -2897,9 +2911,9 @@ const REGISTERS = {
     ];
   }
 };
-async function fetchRegisters(lat, lon){
+async function fetchRegisters(lat, lon, signal){
   const fn = REGISTERS[state.cc === 'gb' ? (state.sub || 'GB-ENG') : state.cc];
-  return fn ? fn(lat, lon, Math.min(state.radius * 1.3, 3000)).catch(() => []) : [];
+  return fn ? fn(lat, lon, Math.min(state.radius * 1.3, 3000), signal).catch(() => []) : [];
 }
 // A register entry joins the place it describes (adding its designation, link and words), or becomes its own card.
 // In dense places (old city centres) only the nearest few of each kind become new cards.
@@ -3003,15 +3017,25 @@ function chainKeep(it){
 // "Restaurant", "hotel" and "school" sit under business or organization in Wikidata, so never test those classes with P279*.
 // Wikidata returns each card's types and whether each sits under a not-a-place class; the app decides. (Testing "has another
 // type" with FILTER NOT EXISTS inside the query gave wrong answers and took 12 s.)
-async function chainCheck(items){
-  items = items.filter(it => it.qid && it.chainChecked !== CHAIN_V); if(!items.length) return;
+// Use only an explicit English definition while the type is unknown. Do not
+// permanently classify the card: a subsequent Wikidata answer takes precedence.
+function excludedPlace(it){
+  if(it.chain || it.checking) return true;
+  if(it.src || it.chainChecked === CHAIN_V) return false;
+  const intro = (it.versions?.en?.extract || '').trim().slice(0,240);
+  return /^(?:[^.!?]{1,135}?\s+(?:is|was)\s+)?an?\s+(?:(?:annual|yearly|biennial|recurring|international|music|film|arts?|anime|comic|cultural|sports?|food|street|religious|seasonal)\s+){0,4}(?:festival|convention|tournament|parade|marathon|expo|fair|event)\b(?![ -]+(?:centre|center|hall|venue|grounds?|site|space|building|complex|park|theat(?:er|re)|arena|district|market|museum|pavilion)\b)/i.test(intro);
+}
+let checkedThisSearch = new WeakSet();
+async function chainCheck(items, signal){
+  items = items.filter(it => it.qid && it.chainChecked !== CHAIN_V && (!signal || !checkedThisSearch.has(it))); if(!items.length) return;
+  if(signal) items.forEach(it => checkedThisSearch.add(it));
   const chunks = []; for(let i = 0; i < items.length; i += 60) chunks.push(items.slice(i, i + 60));
   const direct = new Set(CHAIN_ONLY_TYPES.split(' ').map(x => x.slice(3))); let hid = 0;
   await Promise.all(chunks.map(async part => {
     const q = `SELECT ?item ?t ?root ?place ?listed WHERE { VALUES ?item { ${part.map(i => 'wd:' + i.qid).join(' ')} }
       OPTIONAL { ?item wdt:P31 ?t. OPTIONAL { VALUES ?root { ${NOT_PLACE_TREES} } ?t wdt:P279* ?root } BIND(EXISTS { VALUES ?keep { ${NOT_PLACE_KEEP} } ?t wdt:P279* ?keep } AS ?place) }
       BIND(EXISTS { ?item wdt:P1435 [] } AS ?listed) }`;
-    let rows; try{ rows = (await fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 15000)).results.bindings; }
+    let rows; try{ rows = (await nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 15000, signal)).results.bindings; }
     catch(e){ return; }   // no answer: checked again on the next try (only the request is guarded, so a bug here still shows up)
     {
       const by = new Map();   // QID → {types: Map(type → not-a-place?), listed}
@@ -3025,16 +3049,17 @@ async function chainCheck(items){
         if(e.types.size && [...e.types.values()].every(Boolean) && (e.event || (!e.listed && !chainKeep(it)))){ it.chain = true; hid++; } }
     }
   }));
-  if(hid) renderSoon();   // in case the answer came after the list was shown
+  if(hid || items.some(it => !it.checking && it.chainChecked === CHAIN_V && it.versions?.en)) renderSoon();   // in case the answer came after the list was shown
 }
 /* The not-a-place check for every card with a Wikidata ID (including cards restored from the last visit or added by other
    sources), then Wikidata facts for the rest, 40 to a query, the queries side by side. */
-async function loadFacts(items = [...state.items.values()].filter(it=>it.qid)){
-  await chainCheck(items);
+async function loadFacts(items = [...state.items.values()].filter(it=>it.qid), signal){
+  await chainCheck(items, signal);
+  if(signal?.aborted) return;
   const all = items.filter(it=>!it.factsLoaded && !it.chain);
-  if(!all.length){ render(); return; }
   const chunks = []; for(let i = 0; i < all.length; i += 40) chunks.push(all.slice(i, i + 40));
-  await Promise.all(chunks.map(factsFor));
+  await Promise.all(chunks.map(part => factsFor(part, signal)));
+  if(signal?.aborted) return;
   render();
   if(state.mode === 'history' && showOrig()) loadOrigNames(items.filter(it => !it.chain)).then(n => { if(n) render(); }).catch(() => {});
   loadWdThemes(items.filter(it => !it.chain)).then(n => { if(n) render(); }).catch(() => {});
@@ -3043,11 +3068,12 @@ async function loadFacts(items = [...state.items.values()].filter(it=>it.qid)){
    location, P915, is this place) → Film & TV; someone notable buried here (P119) → Notable people. One small query per 80 cards. */
 async function loadWdThemes(items){
   const need = items.filter(it => it.qid && !it._wdThAsked); if(!need.length) return 0;
-  need.forEach(it => { it._wdThAsked = true; }); let found = 0;
+  let found = 0;
   for(let i = 0; i < need.length; i += 80){ const part = need.slice(i, i + 80), by = new Map();
     part.forEach(it => { if(!by.has(it.qid)) by.set(it.qid, []); by.get(it.qid).push(it); });
     const rows = await sparql(`SELECT ?item ?k (COUNT(DISTINCT ?x) AS ?n) WHERE { VALUES ?item { ${[...by.keys()].map(q => 'wd:' + q).join(' ')} }
       { ?x wdt:P915 ?item. BIND("f" AS ?k) } UNION { ?x wdt:P119 ?item. BIND("b" AS ?k) } } GROUP BY ?item ?k`);
+    part.forEach(it => { it._wdThAsked = true; });
     for(const r of rows){ const n = +r.n.value, k = r.k.value; if(!n || !/^[fb]$/.test(k)) continue;
       for(const it of by.get(r.item.value.split('/').pop()) || []){ it.wdTh = {...(it.wdTh || {}), [k]: n}; found++; } } }
   return found;
@@ -3058,9 +3084,10 @@ async function loadWdThemes(items){
 const showOrig = () => store.get('origLabels', true);
 async function loadOrigNames(items){
   const need = items.filter(it => it.qid && !it._origAsked); if(!need.length) return 0;
-  need.forEach(it => { it._origAsked = true; }); let found = 0;
+  let found = 0;
   for(let i = 0; i < need.length; i += 80){ const part = need.slice(i, i + 80);
     const rows = await sparql(`SELECT ?item ?n WHERE { VALUES ?item { ${part.map(it => 'wd:' + it.qid).join(' ')} } { ?item wdt:P1705 ?n } UNION { ?item wdt:P1448 ?n } }`);
+    part.forEach(it => { it._origAsked = true; });
     const by = new Map(part.map(it => [it.qid, it]));
     for(const r of rows){ const it = by.get(r.item.value.split('/').pop()), lang = String(r.n['xml:lang'] || '').toLowerCase().split('-')[0], v = String(r.n.value || '').trim();
       if(!it || it.origName || !ORIG_LANGS.has(lang) || !v) continue;
@@ -3075,8 +3102,7 @@ function origNameOf(it){
   if(it.origName) return `${it.origName.v} (${langName(it.origName.lang)})`;
   return '';
 }
-async function factsFor(need){
-  need.forEach(it=>it.factsLoaded=true);
+async function factsFor(need, signal){
   const q = `SELECT ?item ?typeLabel ?t ?p ?archLabel ?styleLabel ?herLabel WHERE {
     VALUES ?item { ${need.map(i=>'wd:'+i.qid).join(' ')} }
     OPTIONAL { ?item wdt:P31 ?type. }
@@ -3087,7 +3113,7 @@ async function factsFor(need){
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${state.userLang},en". }
   }`;
   try{
-    const d = await fetchJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q), 20000);
+    const d = await nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q), 20000, signal);
     const by = {};
     for(const b of d.results.bindings){
       const id = b.item.value.split('/').pop(); const f = by[id] || (by[id]={type:new Set(), arch:new Set(), style:new Set(), her:new Set(), built:null});
@@ -3108,21 +3134,56 @@ async function factsFor(need){
       const h=[...f.her][0]; if(h) facts.push(h);
       it.facts = [...new Set([...facts, ...(it.facts||[])])];
     }
-  }catch(e){ /* factoids are optional */ }
+    need.forEach(it=>it.factsLoaded=true);
+  }catch(e){ /* a failed batch remains eligible on refresh */ }
 }
 
 /* ---------- refresh cycle ---------- */
 /* Each search has a number; starting a new one (refresh, or a settings change) makes the one in progress stale,
    and a stale search writes nothing. GPS movement never interrupts a search (see onFix). */
 let searchController;
+const missingSources = new Set(), retriedSources = new Set();
+function showNearbyNotice(){
+  const box = $('#nearbyNotice');
+  box.hidden = !missingSources.size || state.loading;
+  if(!box.hidden) box.querySelector('span').textContent = 'Incomplete results · ' + [...missingSources].join(', ') + ' unavailable';
+}
+function missed(source, signal){
+  if(!signal || signal.aborted) return;
+  missingSources.add(source);
+  showNearbyNotice();
+}
+$('#nearbyNotice button').onclick = () => refresh();
+
+// Retry a brief network or gateway failure once. Never repeat a timeout, a
+// rate-limited request or an obsolete search. Overpass has its own second host.
+async function nearbyJSON(source, url, ms, signal){
+  const start = Date.now();
+  try{
+    let d;
+    try{ d = await fetchJSON(url, ms, signal); }
+    catch(e){
+      if(!signal || signal.aborted || navigator.onLine === false || Date.now()-start > 4000 ||
+          !(e instanceof TypeError || /^HTTP 50[234]$/.test(e.message)) || e.retryAfter || retriedSources.has(source)) throw e;
+      // A register or Wikidata can have many parallel queries. Cap extra traffic per source.
+      retriedSources.add(source);
+      await sleep(850);
+      if(signal.aborted) throw e;
+      d = await fetchJSON(url, ms, signal);
+    }
+    if(d.error || (source === 'Wikidata' && !Array.isArray(d.results?.bindings)) ||
+        (source === 'Heritage register' && !Array.isArray(d.features))) throw new Error('Source error');
+    return d;
+  }catch(e){ missed(source, signal); throw e; }
+}
 async function refresh(force){
   if(!state.pos) return;
   searchController?.abort();
-  searchController = new AbortController();
+  searchController = new AbortController(); checkedThisSearch = new WeakSet();
   const {signal} = searchController;
   const gen = ++state.gen, live = () => gen === state.gen;
   const {lat, lon} = state.pos;
-  state.loading = true; setBusy(true);
+  state.loading = true; setBusy(true); retriedSources.clear(); missingSources.clear(); showNearbyNotice();
   setStatus('<span class="spin"></span>Looking around…');
   try{
     const nat = state.mode === 'nature', md = MD();
@@ -3134,6 +3195,7 @@ async function refresh(force){
     try{ await loadArea(lat, lon, live, signal); }
     catch(e){
       if(!live()) return;
+      missed('Area lookup', signal);
       // Keep context only for a retry at the same location. Never use the previous town abroad.
       if(!state.lastLoad || hav(state.lastLoad, {lat,lon}) > 1){
         Object.assign(state, {place:'', city:'', hood:'', region:'', cc:'', sub:'', areaKey:'',
@@ -3145,7 +3207,7 @@ async function refresh(force){
     if(M.map && store.get('mapLayer', 'street') === 'geo' && M.geoCC !== state.cc) setLayer('geo');
     if(M.map && store.get('mapLayer', 'street') === 'old' && M.oldCC !== state.cc) setLayer('old');
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${nat ? md.reading : `Reading ${state.langs.map(langName).join(' and ')} Wikipedia…`}</span>`);
-    const wdP = soft(!nat && state.useWd ? fetchWDAround(lat, lon, signal) : []), regP = soft(!nat && state.useWd ? fetchRegisters(lat, lon) : []);
+    const wdP = soft(!nat && state.useWd ? fetchWDAround(lat, lon, signal) : []), regP = soft(!nat && state.useWd ? fetchRegisters(lat, lon, signal) : []);
     const voyP = soft(fetchVoyage(lat, lon, signal));
     if(photos) photos.then(list => { if(!live() || !list) return; state.photos = {lat, lon, list}; matchPhotos(); renderSoon(); });
     loadTrips(lat, lon, live, signal);
@@ -3172,7 +3234,7 @@ async function refresh(force){
       const timer = !nat && state.useOsm ? setTimeout(() => {
         if(!live()) return;
         started = new Set([...state.items.values()].filter(it => it.qid));
-        if(started.size) loadFacts([...started]);
+        if(started.size) loadFacts([...started], signal);
       }, 1200) : null;
       const osmEls = await osmP;
       clearTimeout(timer);
@@ -3180,7 +3242,7 @@ async function refresh(force){
       if(state.useOsm){ nat ? mergeOSMNature(osmEls) : mergeOSM(osmEls); matchPhotos(); render(); }
       if(!nat){
         const remaining = [...state.items.values()].filter(it => it.qid && !started?.has(it));
-        if(remaining.length) loadFacts(remaining);
+        if(remaining.length) loadFacts(remaining, signal);
       }
     };
     await Promise.all([places(), travel]); if(!live()) return;
@@ -3193,10 +3255,10 @@ async function refresh(force){
   }
   if(!live()) return;
   state.loading = false; setBusy(false);
-  updateStatus(); render();
+  updateStatus(); showNearbyNotice(); render();
 }
 /* A place the user picked (Go box, Places, Back to me) cancels the search in progress, so the new spot is searched at once. */
-function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); }
+function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); missingSources.clear(); showNearbyNotice(); }
 function setBusy(on){ $('#refreshBtn').classList.toggle('busy', on); }
 function updateStatus(){ if(!state.loading) setStatus(''); }   // all loaded: clear the notice
 function onFix(lat, lon, acc){
@@ -4208,7 +4270,7 @@ function samePlaceCard(a, b){
   return hav(a, b) <= max;
 }
 function mergeDupes(){
-  const list = [...state.items.values()].filter(it => it.lat != null && !it.chain && !it.checking).sort((a, b) => dupRank(b) - dupRank(a));
+  const list = [...state.items.values()].filter(it => it.lat != null && !excludedPlace(it)).sort((a, b) => dupRank(b) - dupRank(a));
   const byWord = new Map();   // kept cards by the words of their names: only cards sharing a word are compared
   for(const it of list){
     const words = new Set(dupNames(it).flatMap(x => [...x])), cand = new Set();
@@ -4690,9 +4752,9 @@ async function geocodeGuide(id){
 /* What Wander last showed is kept on the device: reopening shows it at once, then refreshes it. */
 const SESSION_KEY = 'wander.session', SESSION_MAX_AGE = 24 * 3600e3, STALE = 30 * 60e3;
 function sessionSnapshot(){
-    const items = [...state.items.values()].filter(it => it.src !== 'AI guide').map(({ai, ...it}) => (it.more && it.more.loading ? {...it, more: undefined} : it));
+    const items = [...state.items.values()].filter(it => it.src !== 'AI guide').map(({ai, checking, ...it}) => (it.more && it.more.loading ? {...it, more: undefined} : it));
     const area = state.area.map(a => (a.details && a.details.loading ? {...a, details: undefined} : a));
-    return {v: 1, mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
+    return {v: 1, missingSources: [...missingSources], mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
       far: [...state.far.values()].filter(x => x.src !== 'AI guide').map(({ai, ...x}) => x), farAt: state.farAt, farFish: state.farFish || null, photos: state.photos || null, savedAt: Date.now(), loadedAt: state.lastLoadTime, pos: state.pos, manual: state.manual, remote: !!state.remote,
       place: state.place, cc: state.cc, sub: state.sub || '', region: state.region || '', hood: state.hood, city: state.city, langs: state.langs, areaKey: state.areaKey, area, areaGeo: state.areaGeo,
       lastLoad: state.lastLoad, items, expanded: [...state.expanded]};
@@ -4709,6 +4771,9 @@ function restoreSession(){
   return restoreFrom(s);
 }
 function restoreFrom(s){
+  missingSources.clear();
+  for(const source of s.missingSources || []) missingSources.add(source);
+  showNearbyNotice();
   Object.assign(state, {pos: s.pos, manual: !!s.manual, remote: s.remote == null ? !!s.manual : !!s.remote, place: s.place || '', cc: s.cc || '', sub: s.sub || '', region: s.region || '', hood: s.hood || '', city: s.city || '', langs: s.langs || [state.userLang],
     areaKey: s.areaKey || '', area: s.area || [], areaGeo: s.areaGeo || null, lastLoad: s.lastLoad || s.pos, lastLoadTime: s.loadedAt || s.savedAt,
     items: new Map((s.items || []).map(it => [it.key, it])), expanded: new Set(s.expanded || []), nature: s.nature || null,
@@ -5300,7 +5365,7 @@ function toursNear(){
 }
 const tourLensOK = t => { const L = lensKeys(); return !L.length || ((t.themes || []).length ? t.themes.some(x => L.includes(x)) : tourStops(t).some(x => x.it && lensOK(x.it))); };   // by the tour's own themes; a tour with none, by its stops'
 function tourStops(t){
-  const pool = [...state.items.values()].filter(it => it.lat != null && !it.chain && !it.checking);
+  const pool = [...state.items.values()].filter(it => it.lat != null && !excludedPlace(it));
   return t.stops.map(x => { const probe = {lat: x.lat, lon: x.lon, src: 'AI guide', qid: x.id, versions: {}, facts: [], ai: {name: x.name, localName: x.localName}};
     const it = (x.id && pool.find(q => q.qid === x.id && hav(q, x) < 3000)) || pool.filter(q => samePlaceCard(probe, q)).sort((a, b) => hav(x, a) - hav(x, b))[0] || null;
     return {s: x, it, at: it ? {lat: it.lat, lon: it.lon} : {lat: x.lat, lon: x.lon}}; });
@@ -5464,7 +5529,7 @@ function render(){
   const area = state.mode === 'nature' ? natureAreaHTML() : A.map((it,i)=>(A.length > 1 && i === 0 ? lvl('Right here') : A.length > 1 && i === A.length - 1 ? lvl('Wider area') : '') + areaHTML(it,i)).join('');
   morphHTML($('#areaWrap'), area ? `<h2>${MD().areaHead}</h2>${area}` : '');   // only what changed: photos stay put, rows keep their scroll
   const rows = [...state.items.values()]
-    .filter(it=>it.lat!=null && !it.chain && !it.checking).map(it=>({it, d:hav(state.pos,it), b:bearing(state.pos,it)}))
+    .filter(it=>it.lat!=null && !excludedPlace(it)).map(it=>({it, d:hav(state.pos,it), b:bearing(state.pos,it)}))
     .filter(x=>x.d <= state.radius*1.3 || (x.it.ai && x.d <= GUIDE_REACH)).sort((a,b)=>a.d-b.d);   // AI guide places show out to 6 mi, whatever the radius
   const present = new Set(rows.map(r=>srcClass(r.it))), perSrc = {}, perCat = {};
   rows.forEach(r=>{ const c = srcClass(r.it); perSrc[c] = (perSrc[c] || 0) + 1; r.cat = catOf(r.it); perCat[r.cat] = (perCat[r.cat] || 0) + 1; });
@@ -5512,7 +5577,7 @@ function render(){
   const lensShown = rows.length + far.filter(farShown).length;
   if(state.tour && !openTour()) state.tour = null;   // its guide was removed, or it's out of reach
   morphHTML($('#listWrap'), note + lensHTML(perTheme, lens, lensShown, lensBefore) + toolsHTML(allRows) + toursHTML() + (lens.length || state.tour ? '' : featuredHTML(rows)) + (rows.length ? html
-    : (state.loading ? '' : lens.length ? `<div class="empty">Nothing near here is about ${esc(lens.map(t => themeLabel(state.mode, t)).join(' or '))}.</div>` : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
+    : (state.loading || missingSources.size ? '' : lens.length ? `<div class="empty">Nothing near here is about ${esc(lens.map(t => themeLabel(state.mode, t)).join(' or '))}.</div>` : offCount ? '' : `<div class="empty">${esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
   try{ updateMap(items); updateFarPins(far.filter(farShown)); updateTourMap(); }catch(e){ console.warn('map', e); }
