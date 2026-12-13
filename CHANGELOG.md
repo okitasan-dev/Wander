@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.68.2
+
+- Timelines no longer read money amounts, counts or measures as years ("a $1500 loan" was placed at 1500). A real year later in the same sentence still counts.
+
 ## 3.68.1
 
 - Nearby searches identify unavailable sources and offer Retry. Brief network failures get a limited automatic retry, and missing facts can load on refresh.
