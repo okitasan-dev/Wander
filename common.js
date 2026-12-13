@@ -765,10 +765,17 @@ function addGuide(g){   // throws a StoreError, changing nothing, when it can't 
   return r;
 }
 // Unique even for several guides in the same millisecond (Codex's review: five areas added in a loop shared one id)
-function newGuideId(list){ let id; do{ id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }while(list.some(g => g.id === id)); return id; }
+function newGuideId(list){ let id; do{ id = 'g-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }while(list.some(g => g.id === id)); return id; }
 /* Guides saved before 3.69.0 could share an id. Each later one with the same id but another area gets a new id made from its own
    area (the same every time, so repeated restores and both pages agree); the first keeps its id. */
-const guideKeyOf = g => { const a = g.area || {}; return [g.mode || 'history', g.topic || '', a.name || '', a.lat != null ? (+a.lat).toFixed(3) : '', a.lon != null ? (+a.lon).toFixed(3) : ''].join('|'); };
+function guideKeyOf(g){
+  // New ids stay with the guide even when Keep only the newest replaces its area.
+  if(String(g.id).startsWith('g-') || /^[a-z0-9]{13}$/.test(g.id)) return g.id;  // Includes unprefixed preview ids
+  if(!Array.isArray(g.places)) return g.id;
+  const centre = guideCentre(g);
+  const location = centre ? [centre.lat, centre.lon] : (g.places || []).map(p => p && [p.id, p.name, p.address]);
+  return JSON.stringify([g.mode || 'history', g.topic || '', g.area?.name || '', location]);
+}
 const hash36 = t => { let h = 2166136261; for(const ch of t){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const guideAltId = g => g.id + '~' + hash36(guideKeyOf(g));
 function guidesUniq(list){

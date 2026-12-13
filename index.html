@@ -6368,10 +6368,12 @@ function backupMerge(b){
       out.seen = byId(mine, t, (a, x) => ((a.at || 0) <= (x.at || 0) ? a : x)).sort((a, x) => (a.at || 0) - (x.at || 0)); }
     else if(k === 'places'){ const t = bkPlaces(good(k, v, BK_OK.places)), mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; rep.places = t.length;
       out.places = byId(mine, t, (a, x) => ({...a, kinds: [...new Set([...(a.kinds || []), ...(x.kinds || [])])], pinned: a.pinned || x.pinned, at: Math.max(a.at || 0, x.at || 0)})); }
-    else if(k === 'guides'){ const t = guidesUniq(good(k, v, BK_OK.guides)).list, mine0 = mineOf(k); if(mine0 == null && rep.kept.includes(k)) continue; rep.guides = t.length;
+    else if(k === 'guides'){ const t = good(k, v, BK_OK.guides), mine0 = mineOf(k); if(mine0 == null && rep.kept.includes(k)) continue; rep.guides = t.length;
       // the same id for another area (guides before 3.69.0 could share one) is another guide: it takes its own id, the same on every restore
-      const mine = guidesUniq(Array.isArray(mine0) ? mine0 : []).list, keyById = new Map(mine.filter(g => g && g.id).map(g => [g.id, guideKeyOf(g)]));
-      const theirs = t.map(g => keyById.has(g.id) && keyById.get(g.id) !== guideKeyOf(g) ? {...g, id: guideAltId(g)} : g);
+      // Resolve against local ids first, even if the backup lists the same areas in another order.
+      const local = Array.isArray(mine0) ? mine0 : [];
+      const resolved = guidesUniq([...local, ...t]).list;
+      const mine = resolved.slice(0, local.length), theirs = resolved.slice(local.length);
       out.guides = byId(mine, theirs, (a, x) => ((a.savedAt || 0) >= (x.savedAt || 0) ? a : x)); }
     else if(k === 'badges'){ if(!v || typeof v !== 'object' || Array.isArray(v)){ rep.skipped++; continue; }
       const mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; const rec = {...(mine || {})};

@@ -247,6 +247,19 @@ const PHOTO = fs.readFileSync(FIX + '/sp2.jpg');
   const r1 = await rr(), r2 = await rr();
   console.log('colliding restore:', r1, '|', r2);
   ok('a backup whose guides share an id, restored onto a device with that id too: every area kept, and the same again on a second restore', r1 === 'East,Here,North,South,There' && r2 === r1);
+  const identity = await pg.evaluate(() => {
+    const merge = (mine, guides) => {
+      saveGuides(mine);
+      return backupMerge({data: {guides}}).out.guides;
+    };
+    const pair = [34, 35].map(lat => ({id: 'legacy', mode: 'history', area: {}, places: [{name: 'House ' + lat, lat, lon: -118, summary: 'House', sources: []}]}));
+    const first = merge([], pair), again = merge(first, [...pair].reverse());
+    const old = {...pair[0], id: newGuideId([]), area: {name: 'Town', lat: 34, lon: -118}, savedAt: 1};
+    const latest = {...old, area: {name: 'Town East', lat: 34.003, lon: -118}, savedAt: 2};
+    return [first, again, merge([old], [latest]), merge([latest], [old])].map(gs => gs.map(g => g.area.name || g.places[0].lat).join());
+  });
+  ok('missing area coordinates and reversed legacy restore preserve both guides once', identity[0] === '34,35' && identity[1] === identity[0]);
+  ok('a changed modern area keeps only the newest in either restore direction', identity[2] === 'Town East' && identity[3] === identity[2]);
   // 3: one tab's writer choice (or Undo) can't erase what another tab imported into the same guide since
   const ta = await open(), tb2 = await open();
   await ta.evaluate(() => { localStorage.setItem('wander.guides', '[]'); openGuide(); });
