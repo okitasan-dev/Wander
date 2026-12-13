@@ -929,7 +929,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.67.7">
+<link rel="stylesheet" href="styles.css?v=3.68.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1221,7 +1221,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.67.7"></script>
+<script src="common.js?v=3.68.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1298,12 +1298,22 @@ const walkMin = m => Math.max(1, Math.round(m/80));
 function setStatus(html){ const s = $('#status'); s.innerHTML = html || ''; s.hidden = !html; }
 
 /* ---------- Nominatim (OSM) — max 1 request/second ---------- */
-let lastNomi = 0;
-async function nominatim(path, params){
-  const wait = lastNomi + 1100 - Date.now(); if(wait>0) await sleep(wait);
-  lastNomi = Date.now();
-  const q = new URLSearchParams({format:'jsonv2', 'accept-language':state.userLang, ...params});
-  return fetchJSON(`https://nominatim.openstreetmap.org/${path}?${q}`);
+// Queue starts across area cards, the Go box, pins and guide lookups. A rejected
+// request must not block the next caller. Check cancellation again after sleeping.
+let lastNomi = 0, nomiQueue = Promise.resolve();
+function nominatim(path, params, signal, ms=15000){
+  const start = nomiQueue.then(async () => {
+    if(signal?.aborted) return;
+    const wait = lastNomi + 1100 - Date.now();
+    if(wait > 0) await sleep(wait);
+    if(!signal?.aborted) lastNomi = Date.now();
+  });
+  nomiQueue = start.catch(() => {});
+  return start.then(() => {
+    if(signal?.aborted) throw new DOMException('Search cancelled', 'AbortError');
+    const q = new URLSearchParams({format:'jsonv2', 'accept-language':state.userLang, ...params});
+    return fetchJSON(`https://nominatim.openstreetmap.org/${path}?${q}`, ms, signal);
+  });
 }
 function langsFor(addr){
   const cc=(addr.country_code||'').toLowerCase();
@@ -1312,14 +1322,14 @@ function langsFor(addr){
 }
 
 /* ---------- Wikipedia ---------- */
-async function geosearch(lang, lat, lon, radius){
+async function geosearch(lang, lat, lon, radius, signal){
   const d = await fetchJSON(wikiURL(lang, {
     action:'query', generator:'geosearch', ggscoord:`${lat}|${lon}`, ggsradius:String(Math.min(radius,10000)), ggslimit:'20',
     prop:'extracts|coordinates|pageprops|pageimages|langlinks|info',
     exintro:'1', explaintext:'1', exlimit:'20',
     colimit:'max', ppprop:'wikibase_item', piprop:'thumbnail', pithumbsize:'250', pilimit:'20',
     lllang:state.userLang, lllimit:'max', inprop:'url'
-  }));
+  }), 15000, signal);
   return (d.query && d.query.pages) || [];
 }
 
@@ -1328,10 +1338,11 @@ async function geosearch(lang, lat, lon, radius){
    The area cards follow in the background: zoom 14, 12 (town) and 10 (county or city), each kept if it has a Wikipedia article,
    closest first. Near Lake Arrowhead this gives Crest Park, Lake Arrowhead, San Bernardino County, instead of the county alone. */
 const WIDE_TYPES = /^(city|town|municipality|county|state_district|state|region|province|country)$/;
-async function loadArea(lat, lon, live = () => true){
-  const z14 = await nominatim('reverse', {lat, lon, zoom:'14', addressdetails:'1', extratags:'1', polygon_geojson:'1', polygon_threshold:'0.0003'});
+async function loadArea(lat, lon, live = () => true, signal){
+  const z14 = await nominatim('reverse', {lat, lon, zoom:'14', addressdetails:'1', extratags:'1', polygon_geojson:'1', polygon_threshold:'0.0003'}, signal, 7500); // allow the service worker’s 6 s cache fallback
   if(!live()) return;
-  const a = z14.address || {};
+  if(!z14?.address) throw new Error('Area unavailable');
+  const a = z14.address;
   state.areaGeo = (z14.geojson && /Polygon/.test(z14.geojson.type)) ? z14.geojson : null;
   state.langs = langsFor(a);
   const hood = a.neighbourhood || a.quarter || a.suburb || a.hamlet || a.city_district || a.borough;
@@ -1352,16 +1363,16 @@ async function loadArea(lat, lon, live = () => true){
 const OLDMAPS = new Map();
 async function loadOldMaps(){
   if(state.cc !== 'us' || !state.city || !state.region){ state.oldMaps = null; return; }
-  const k = (state.city + '|' + state.region).toLowerCase();
+  const town = state.city, k = (town + '|' + state.region).toLowerCase();
   if(!OLDMAPS.has(k)){
     const fa = `location_state:${state.region.toLowerCase()}|location_city:${state.city.toLowerCase()}`;
     const d = await fetchJSON('https://www.loc.gov/collections/sanborn-maps/?' + new URLSearchParams({fa, fo: 'json', c: '150', at: 'results'}), 15000);
     const by = new Map();
     for(const x of (d.results || [])){ const y = String(x.date || '').slice(0, 4); if(!/^\d{4}$/.test(y)) continue;
       const e = by.get(y) || {year: y, url: String(x.url || x.id || '').replace(/^http:/, 'https:'), n: 0}; e.n++; by.set(y, e); }
-    OLDMAPS.set(k, {town: state.city, all: 'https://www.loc.gov/collections/sanborn-maps/?' + new URLSearchParams({fa}), years: [...by.values()].sort((a, b) => a.year - b.year)});
+    OLDMAPS.set(k, {town, all: 'https://www.loc.gov/collections/sanborn-maps/?' + new URLSearchParams({fa}), years: [...by.values()].sort((a, b) => a.year - b.year)});
   }
-  state.oldMaps = OLDMAPS.get(k);
+  if(state.cc === 'us' && k === (state.city + '|' + state.region).toLowerCase()) state.oldMaps = OLDMAPS.get(k);
 }
 /* Wikipedia list articles found nearby (3.49.0): not places, so they're links on the first area card ("People from Glendale, California"). */
 function listsHTML(){
@@ -1566,9 +1577,9 @@ function placeDetailsHTML(it){
 }
 
 /* ---------- Nearby places ---------- */
-async function loadNearby(lat, lon, live = () => true){
+async function loadNearby(lat, lon, live = () => true, signal){
   const ul = state.userLang;
-  const results = await Promise.allSettled(state.langs.map(l=>geosearch(l, lat, lon, state.radius).then(p=>({lang:l, pages:p}))));
+  const results = await Promise.allSettled(state.langs.map(l=>geosearch(l, lat, lon, state.radius, signal).then(p=>({lang:l, pages:p}))));
   if(!live()) return 0;
   let added = 0;
   for(const r of results){
@@ -1601,7 +1612,7 @@ async function loadNearby(lat, lon, live = () => true){
   fresh.forEach(it => { it.checking = true; });
   if(live()) await Promise.race([chainCheck(fresh), sleep(4000)]);
   fresh.forEach(it => { delete it.checking; });
-  state.loads++;
+  if(live()) state.loads++;
   return added;
 }
 
@@ -1614,7 +1625,7 @@ function osmKind(t){
   if(t.heritage) return 'Heritage site';
   return 'Historic place';
 }
-async function fetchOSM(lat, lon){
+async function fetchOSM(lat, lon, signal){
   const r = Math.min(state.radius, 1500);
   const q = `[out:json][timeout:20];(
     nwr(around:${r},${lat},${lon})[historic][historic!=no];
@@ -1622,7 +1633,8 @@ async function fetchOSM(lat, lon){
     nwr(around:${r},${lat},${lon})[tourism~"^(museum|artwork|attraction)$"][name];
   );out center tags 120;`;
   for(const base of OVERPASS){
-    try{ const d = await fetchJSON(base+'?data='+encodeURIComponent(q), 25000); return d.elements||[]; }catch(e){}
+    if(signal?.aborted) break;
+    try{ const d = await fetchJSON(base+'?data='+encodeURIComponent(q), 25000, signal); return d.elements||[]; }catch(e){}
   }
   return [];
 }
@@ -1675,7 +1687,7 @@ function mergeOSM(elements){
     const key = t.wikidata || `osm:${el.type}/${el.id}`;
     if(state.items.has(key)) continue;
     // Let the main merge preserve inscriptions and distinguish adjacent markers.
-    if(name && !inscription && [...state.items.values()].some(it=>Object.values(it.versions).some(v=>v.title===name) && it.lat!=null && hav(it,{lat,lon})<40)) continue;
+    if(name && !inscription && [...state.items.values()].some(it=>it.src !== 'Wikivoyage' && Object.values(it.versions).some(v=>v.title===name) && it.lat!=null && hav(it,{lat,lon})<40)) continue;
     const url = `https://www.openstreetmap.org/${el.type}/${el.id}`;
     const versions = {};
     const desc = t['description:'+ul] || '';
@@ -1691,7 +1703,7 @@ function mergeOSM(elements){
 }
 
 /* ---------- Wikidata: heritage-listed places and archaeological sites without a Wikipedia article ---------- */
-async function fetchWDAround(lat, lon){
+async function fetchWDAround(lat, lon, signal){
   const km = (Math.min(state.radius, 3000)/1000).toFixed(2);
   const langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(',');
   // Heritage listings, and (in a query of its own, so a city full of listed buildings can't crowd them out) archaeological sites
@@ -1701,7 +1713,7 @@ async function fetchWDAround(lat, lon){
     OPTIONAL { ?item wdt:P31 ?type. }
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". }
   } LIMIT ${limit}`;
-  const run = query => fetchJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query), 25000).then(d => d.results.bindings).catch(() => []);
+  const run = query => fetchJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query), 25000, signal).then(d => d.results.bindings).catch(() => []);
   // Indigenous and ancient places that Wikidata doesn't class as archaeological sites (checked QIDs): petroglyph, rock art,
   // geoglyph, midden, earthworks, burial mound, kofun, pueblo, village site, marae, pā, heiau, ahu. Burial grounds such as urupā are left out.
   const native = 'Q42195 Q1211146 Q45791 Q1152199 Q1349587 Q5737 Q1141225 Q251749 Q65037959 Q186685 Q1234236 Q3097744 Q402996'.split(' ').map(x=>'wd:'+x).join(' ');
@@ -1759,7 +1771,7 @@ function mergeWD(rows){
 const NATURE_CLASSES = 'Q8502 Q54050 Q207326 Q4022 Q47521 Q23397 Q124714 Q35509 Q34038 Q39816 Q150784 Q40080 Q23442 Q8072 Q179049 Q473972 Q46169 Q22698 Q167346 Q4421 Q170321 Q131681 Q736917 Q10884 Q811534 Q35666 Q185113 Q39594 Q12323 Q271669 Q35145263 Q15324 Q2042028 Q107679 Q133056 Q355304 Q1437299 Q47089 Q3240715 Q6017969 Q2143825 Q820477 Q177380';
 const NOT_NATURE = /\b(tennis|court|stadium|sports?|playground|golf|zoo|aquarium|amusement|theme park|skate|swimming|pool|athletic|ball ?park|baseball|soccer|football|cemetery|parking)\b/i;
 const fmtElev = m => `${Math.round(m * FT).toLocaleString()} ft`;
-async function loadNatureNearby(lat, lon, live = () => true){
+async function loadNatureNearby(lat, lon, live = () => true, signal){
   const ul = state.userLang, langs = [...new Set([ul, ...state.langs])];
   const km = (Math.min(state.radius * 1.3, 6000) / 1000).toFixed(2);
   const q = `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?site ?title ?img ?elev WHERE {
@@ -1771,8 +1783,8 @@ async function loadNatureNearby(lat, lon, live = () => true){
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${[...langs, 'en'].join(',')}". }
   } LIMIT 400`;
   let rows = [];
-  try{ rows = (await fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000)).results.bindings; }
-  catch(e){ state.loads++; return 0; }   // the other sources still load
+  try{ rows = (await fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000, signal)).results.bindings; }
+  catch(e){ if(live()) state.loads++; return 0; }   // the other sources still load
   if(!live()) return 0;
   const by = new Map();
   for(const b of rows){
@@ -1827,7 +1839,7 @@ function natKind(t){
   if(t.tourism === 'viewpoint') return 'Viewpoint';
   return 'Natural feature';
 }
-async function fetchOSMNature(lat, lon){
+async function fetchOSMNature(lat, lon, signal){
   const r = Math.min(state.radius, 1500), A = `(around:${r},${lat},${lon})`;
   const q = `[out:json][timeout:20];(
     nwr${A}[natural~"^(peak|hill|volcano|spring|hot_spring|geyser|cave_entrance|rock|stone|cliff|arch|saddle|ridge|valley|gorge|beach|bay|cape|wetland|glacier|dune|sinkhole)$"];
@@ -1838,7 +1850,8 @@ async function fetchOSMNature(lat, lon){
     node${A}[tourism=viewpoint]; node${A}[man_made=survey_point];
   );out center tags 200;`;
   for(const base of OVERPASS){
-    try{ const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000); return d.elements || []; }catch(e){}
+    if(signal?.aborted) break;
+    try{ const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal); return d.elements || []; }catch(e){}
   }
   return [];
 }
@@ -1860,7 +1873,7 @@ function mergeOSMNature(elements){
     if(existing){ existing.facts = [...new Set([...(existing.facts || []), ...facts.slice(1)])]; continue; }
     const key = t.wikidata || `osm:${el.type}/${el.id}`;
     if(state.items.has(key)) continue;
-    if(name && [...state.items.values()].some(it => Object.values(it.versions).some(v => v.title === name) && it.lat != null && hav(it, {lat, lon}) < 300)) continue;
+    if(name && [...state.items.values()].some(it => it.src !== 'Wikivoyage' && Object.values(it.versions).some(v => v.title === name) && it.lat != null && hav(it, {lat, lon}) < 300)) continue;
     const url = `https://www.openstreetmap.org/${el.type}/${el.id}`, versions = {};
     if(name) versions[local] = {title: name, extract: t.description || '', url};
     if(userName || !name) versions[ul] = {title: userName || title, extract: t['description:' + ul] || (name ? '' : t.description || ''), url};
@@ -2378,10 +2391,11 @@ const TRIP_NATURE = 'Q8072 Q8502 Q23397 Q35509 Q35666 Q34038 Q107679 Q179049 Q17
 const TRIP_TYPES = 'Q839954 Q74047 Q23413 Q33506 Q207694 Q4895508 Q39715 Q1785071 Q57821 Q2977 Q44613 Q845945 Q5393308 Q160742 Q1081138 Q15661340 Q1564373';
 // types that aren't a day out (a stadium, an office tower, a hotel) unless the place is also something else
 const NOT_TRIP = /^(?:.*\b(?:stadium|arena|skyscraper|office building|hotel|neighbou?rhood|island|airport|universit\w*|college|school|company|organi[sz]ation|shopping|mall|sports?|hospital|apartment|residential|bank)\b.*)$/i;
-async function loadTrips(lat, lon, live = () => true){
+async function loadTrips(lat, lon, live = () => true, signal){
   const R = state.farRadius, at = state.tripAt, mode = state.mode;
-  if(at && at.r === R && at.mode === mode && hav(at, {lat, lon}) < R * .2) return;
-  state.tripAt = {lat, lon, r: R, mode}; state.tripBusy = true;
+  if(!state.tripBusy && at && at.r === R && at.mode === mode && hav(at, {lat, lon}) < R * .2) return;
+  const request = {lat, lon, r: R, mode};
+  state.tripAt = request; state.tripBusy = true;
   const minKm = Math.max(8, state.radius * 1.3 / 1000), langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(','), hist = mode !== 'nature';
   const match = hist ? `{ ?item wdt:P1435 [] } UNION { VALUES ?t { ${TRIP_TYPES.split(' ').map(q => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t. }`
     : `VALUES ?t { ${TRIP_NATURE.split(' ').map(q => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t.`;
@@ -2398,7 +2412,8 @@ async function loadTrips(lat, lon, live = () => true){
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". ?item rdfs:label ?itemLabel. ?item schema:description ?itemDescription. }
   } GROUP BY ?item ?itemLabel ?itemDescription ?coord ?links ?img ?art ?enart`;
   const rings = TRIP_RINGS.filter(([lo]) => lo < R / 1000 - 3).map(([lo, hi]) => [Math.max(lo, minKm), Math.min(hi, R / 1000)]).filter(([lo, hi]) => hi > lo);
-  const got = await Promise.all(rings.map(g => fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q(g)), 30000).then(d => d.results.bindings).catch(() => [])));
+  const got = await Promise.all(rings.map(g => fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q(g)), 30000, signal).then(d => d.results.bindings).catch(() => [])));
+  if(state.tripAt !== request) return;
   state.tripBusy = false;
   if(!live() || state.mode !== mode){ state.tripAt = null; return; }
   if(!got.some(x => x.length)){ state.tripAt = null; }   // nothing came back (a failed request): try again next time
@@ -2767,14 +2782,14 @@ function voyParse(text){
   }
   return out;
 }
-async function fetchVoyage(lat, lon){
+async function fetchVoyage(lat, lon, signal){
   const langs = [...new Set([state.userLang, ...state.langs])].slice(0, 3), out = [];
   await Promise.all(langs.map(async l => {
     try{
       const api = `https://${l}.wikivoyage.org/w/api.php?`;
-      const g = await fetchJSON(api + new URLSearchParams({action: 'query', list: 'geosearch', gscoord: `${lat}|${lon}`, gsradius: '10000', gslimit: '3', format: 'json', origin: '*'}), 12000);
+      const g = await fetchJSON(api + new URLSearchParams({action: 'query', list: 'geosearch', gscoord: `${lat}|${lon}`, gsradius: '10000', gslimit: '3', format: 'json', origin: '*'}), 12000, signal);
       const titles = ((g.query || {}).geosearch || []).slice(0, 2).map(p => p.title); if(!titles.length) return;
-      const r = await fetchJSON(api + new URLSearchParams({action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: titles.join('|'), format: 'json', formatversion: '2', origin: '*'}), 15000);
+      const r = await fetchJSON(api + new URLSearchParams({action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: titles.join('|'), format: 'json', formatversion: '2', origin: '*'}), 15000, signal);
       for(const p of (r.query || {}).pages || []){
         const text = ((((p.revisions || [])[0] || {}).slots || {}).main || {}).content || '';
         const pageUrl = `https://${l}.wikivoyage.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`;
@@ -2893,7 +2908,7 @@ function mergeRegisters(rows){
   const fresh = [];
   for(const r of rows){
     if(!r.title || !isFinite(r.lat)) continue;
-    const dup = [...state.items.values()].find(it => it.lat != null && hav(it, r) < (r.wide ? 500 : 150) && Object.values(it.versions || {}).some(v => nameOverlap(v.title, r.title).cont >= .5));
+    const dup = [...state.items.values()].find(it => it.src !== 'Wikivoyage' && it.lat != null && hav(it, r) < (r.wide ? 500 : 150) && Object.values(it.versions || {}).some(v => nameOverlap(v.title, r.title).cont >= .5));
     if(dup){
       const listed = (dup.facts || []).some(f => /listed building|importance$/i.test(f));
       if(!(r.listed && listed)) dup.facts = [...new Set([...(dup.facts || []), r.fact, ...(r.more || [])])];
@@ -2914,10 +2929,10 @@ function mergeRegisters(rows){
   });
 }
 /* ---------- Wikimedia Commons: photos taken around here, old photographs first ---------- */
-async function loadPhotos(lat, lon){
+async function loadPhotos(lat, lon, signal){
   const R = Math.round(Math.min(Math.max(state.radius, 400), 2000));
   const d = await fetchJSON('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({action: 'query', generator: 'geosearch', ggsnamespace: '6', ggscoord: `${lat}|${lon}`, ggsradius: String(R), ggslimit: '50',
-    prop: 'imageinfo|coordinates', iiprop: 'url|extmetadata', iiurlwidth: '250', iiextmetadatafilter: 'DateTimeOriginal|ObjectName|Artist|LicenseShortName', format: 'json', formatversion: '2', origin: '*'}), 15000);
+    prop: 'imageinfo|coordinates', iiprop: 'url|extmetadata', iiurlwidth: '250', iiextmetadatafilter: 'DateTimeOriginal|ObjectName|Artist|LicenseShortName', format: 'json', formatversion: '2', origin: '*'}), 15000, signal);
   const list = ((d.query || {}).pages || []).map(p => { const ii = (p.imageinfo || [])[0] || {}, m = ii.extmetadata || {}, v = k => String((m[k] && m[k].value) || '').replace(/<[^>]+>/g, '').trim();
     const year = (/\b(1[5-9]\d\d|20\d\d)\b/.exec(v('DateTimeOriginal')) || [])[1], c = (p.coordinates || [])[0] || {};
     return ii.thumburl ? {title: v('ObjectName') || p.title.replace(/^File:/, '').replace(/\.[a-z]{3,4}$/i, '').replace(/_/g, ' '), thumb: ii.thumburl, url: ii.descriptionurl || 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title),
@@ -3014,8 +3029,7 @@ async function chainCheck(items){
 }
 /* The not-a-place check for every card with a Wikidata ID (including cards restored from the last visit or added by other
    sources), then Wikidata facts for the rest, 40 to a query, the queries side by side. */
-async function loadFacts(){
-  const items = [...state.items.values()].filter(it=>it.qid);
+async function loadFacts(items = [...state.items.values()].filter(it=>it.qid)){
   await chainCheck(items);
   const all = items.filter(it=>!it.factsLoaded && !it.chain);
   if(!all.length){ render(); return; }
@@ -3100,43 +3114,78 @@ async function factsFor(need){
 /* ---------- refresh cycle ---------- */
 /* Each search has a number; starting a new one (refresh, or a settings change) makes the one in progress stale,
    and a stale search writes nothing. GPS movement never interrupts a search (see onFix). */
+let searchController;
 async function refresh(force){
   if(!state.pos) return;
+  searchController?.abort();
+  searchController = new AbortController();
+  const {signal} = searchController;
   const gen = ++state.gen, live = () => gen === state.gen;
   const {lat, lon} = state.pos;
   state.loading = true; setBusy(true);
   setStatus('<span class="spin"></span>Looking around…');
   try{
-    await loadArea(lat, lon, live); if(!live()) return;
+    const nat = state.mode === 'nature', md = MD();
+    const soft = p => Promise.resolve(p).catch(() => []);
+    // These requests need only coordinates, even when reverse geocoding is unavailable.
+    const osmP = soft(state.useOsm ? (nat ? fetchOSMNature : fetchOSM)(lat, lon, signal) : []);
+    const photos = !state.photos || hav(state.photos, {lat, lon}) > 300
+      ? loadPhotos(lat, lon, signal).catch(() => null) : null;
+    try{ await loadArea(lat, lon, live, signal); }
+    catch(e){
+      if(!live()) return;
+      // Keep context only for a retry at the same location. Never use the previous town abroad.
+      if(!state.lastLoad || hav(state.lastLoad, {lat,lon}) > 1){
+        Object.assign(state, {place:'', city:'', hood:'', region:'', cc:'', sub:'', areaKey:'',
+          areaGeo:null, oldMaps:null, area:[], langs:[...new Set([state.userLang, 'en'])]});
+      }
+    }
+    if(!live()) return;
     libAfterArea({lat, lon}); updateExplore();
     if(M.map && store.get('mapLayer', 'street') === 'geo' && M.geoCC !== state.cc) setLayer('geo');
     if(M.map && store.get('mapLayer', 'street') === 'old' && M.oldCC !== state.cc) setLayer('old');
-    const nat = state.mode === 'nature', md = MD();
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${nat ? md.reading : `Reading ${state.langs.map(langName).join(' and ')} Wikipedia…`}</span>`);
-    // The other sources start now and join as each answers (below), in a fixed order so the same place found twice still merges.
-    // Heritage listings and registers answer in a second or two; OpenStreetMap can take 25 s, or 50 s when both its servers are tried.
-    const soft = p => Promise.resolve(p).catch(() => []);
-    const wdP = soft(!nat && state.useWd ? fetchWDAround(lat, lon) : []), regP = soft(!nat && state.useWd ? fetchRegisters(lat, lon) : []);
-    const osmP = soft(state.useOsm ? (nat ? fetchOSMNature(lat, lon) : fetchOSM(lat, lon)) : []), voyP = soft(fetchVoyage(lat, lon));
-    if(!state.photos || hav(state.photos, {lat, lon}) > 300)
-      loadPhotos(lat, lon).then(list => { if(!live()) return; state.photos = {lat, lon, list}; matchPhotos(); renderSoon(); }).catch(() => {});
+    const wdP = soft(!nat && state.useWd ? fetchWDAround(lat, lon, signal) : []), regP = soft(!nat && state.useWd ? fetchRegisters(lat, lon) : []);
+    const voyP = soft(fetchVoyage(lat, lon, signal));
+    if(photos) photos.then(list => { if(!live() || !list) return; state.photos = {lat, lon, list}; matchPhotos(); renderSoon(); });
+    loadTrips(lat, lon, live, signal);
     const land = nat ? loadNature(lat, lon, live) : null;
-    const added = nat ? await loadNatureNearby(lat, lon, live) : await loadNearby(lat, lon, live); if(!live()) return;
+    const added = nat ? await loadNatureNearby(lat, lon, live, signal) : await loadNearby(lat, lon, live, signal); if(!live()) return;
     state.lastLoad = {lat, lon}; state.lastLoadTime = Date.now();
     render();
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${md.checking}</span>`);
-    if(!nat){
-      const wdRows = await wdP; if(!live()) return; if(state.useWd) mergeWD(wdRows);
-      const reg = await regP; if(!live()) return; if(reg.length) mergeRegisters(reg);
-      matchPhotos(); render();
-    }
-    const osmEls = await osmP; if(!live()) return;
-    if(state.useOsm){ nat ? mergeOSMNature(osmEls) : mergeOSM(osmEls); matchPhotos(); render(); }
-    const voy = await voyP; if(!live()) return;
-    mergeVoyage(voy); matchPhotos();
+    // Keep the order for sources that share IDs, but let travel guides appear independently.
+    const travel = voyP.then(voy => {
+      if(!live() || !voy.length) return;
+      mergeVoyage(voy); matchPhotos(); render();
+    });
+    const places = async () => {
+      if(!nat){
+        const wdRows = await wdP; if(!live()) return;
+        if(state.useWd){ mergeWD(wdRows); matchPhotos(); render(); }
+        const reg = await regP; if(!live()) return;
+        if(reg.length){ mergeRegisters(reg); matchPhotos(); render(); }
+      }
+      // Batch facts once on fast connections. If Overpass lags, start the
+      // cards already on screen, then check only new arrivals when it finishes.
+      let started;
+      const timer = !nat && state.useOsm ? setTimeout(() => {
+        if(!live()) return;
+        started = new Set([...state.items.values()].filter(it => it.qid));
+        if(started.size) loadFacts([...started]);
+      }, 1200) : null;
+      const osmEls = await osmP;
+      clearTimeout(timer);
+      if(!live()) return;
+      if(state.useOsm){ nat ? mergeOSMNature(osmEls) : mergeOSM(osmEls); matchPhotos(); render(); }
+      if(!nat){
+        const remaining = [...state.items.values()].filter(it => it.qid && !started?.has(it));
+        if(remaining.length) loadFacts(remaining);
+      }
+    };
+    await Promise.all([places(), travel]); if(!live()) return;
     if(added && state.loads>1 && navigator.vibrate) navigator.vibrate(40);
-    loadTrips(lat, lon, live);   // Day trips: worth the drive (both modes)
-    if(nat){ loadFar(lat, lon, live); loadWdThemes([...state.items.values()].filter(it => !it.chain)).then(n => { if(n && live()) render(); }).catch(() => {}); await land; } else loadFacts();
+    if(nat){ loadFar(lat, lon, live); loadWdThemes([...state.items.values()].filter(it => !it.chain)).then(n => { if(n && live()) render(); }).catch(() => {}); await land; }
   }catch(e){
     if(!live()) return;
     setStatus('Could not load: '+esc(e.message)+' — check your connection and tap ↻');
@@ -3147,7 +3196,7 @@ async function refresh(force){
   updateStatus(); render();
 }
 /* A place the user picked (Go box, Places, Back to me) cancels the search in progress, so the new spot is searched at once. */
-function cancelSearch(){ state.gen++; state.loading = false; setBusy(false); }
+function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); }
 function setBusy(on){ $('#refreshBtn').classList.toggle('busy', on); }
 function updateStatus(){ if(!state.loading) setStatus(''); }   // all loaded: clear the notice
 function onFix(lat, lon, acc){
@@ -3439,7 +3488,7 @@ function dropPin(ll){
     + `${spotPast()}<input type="file" accept="image/*" capture="environment" hidden></div><div class="spot-shot" hidden></div></div>`;
   const icon = L.divIcon({className: '', html: '<div class="drop-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 26], popupAnchor: [0, -26]});
   const m = M.drop = L.marker(ll, {icon, zIndexOffset: 1000}).addTo(M.map).bindPopup(html, {closeButton: true, minWidth: 268, maxWidth: 280, autoPanPaddingTopLeft: L.point(12, 64), autoPanPaddingBottomRight: L.point(12, 110)}).openPopup();   // clear of the map's buttons and the Exploring pill
-  m.on('popupclose', () => { if(M.drop === m){ m.remove(); M.drop = null; } });   // closing the popup takes the pin away
+  m.on('popupclose', () => { m.getPopup()?.getElement()?._spot?.abort(); if(M.drop === m){ m.remove(); M.drop = null; } });   // closing the popup takes the pin away
   const btn = m.getPopup().getElement().querySelector('.lookhere');
   btn.onclick = () => { M.drop = null; m.remove(); state.libPending = {kind: 'searched', text: 'Dropped pin'}; setManual(ll.lat, ll.lng); };
   spotWire(m.getPopup().getElement(), ll.lat, ll.lng, 'the spot where I dropped a map pin');
@@ -3458,21 +3507,21 @@ const SPOT_R = 70;
 // What was here before? inside What's here?, beside the other choices: one ChatGPT link (3.67.0: one question, the owner's prompt)
 const spotPast = () => `<a class="spot-past" target="_blank" rel="noopener" href="https://chatgpt.com/" aria-label="What was here before? Ask ChatGPT about this spot’s history">${HIST_ICON}<span>What was here before?</span></a>`;
 const SPOT_Q = `<input class="spot-q" type="text" enterkeyhint="done" autocomplete="off" placeholder="Ask something (optional)" aria-label="Your question about here (optional)">`;
-async function spotInfo(lat, lon){
+async function spotInfo(lat, lon, signal){
   const out = {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []};
   const addrTxt = r => r && r.display_name ? r.display_name.split(', ').filter(x => !/^\d{3}-?\d{4}$|^\d{5}$/.test(x)).slice(0, -1).join(', ') : '';   // no postcode or country
   try{
-    const r = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1}); const a = (r && r.address) || {};
+    const r = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1}, signal); const a = (r && r.address) || {};
     out.addr = addrTxt(r); out.hood = a.neighbourhood || a.quarter || a.suburb || a.village || a.hamlet || a.town || a.city || '';
     out.cc = (a.country_code || "").toLowerCase();
     out.histLangs = langsFor(a); // Keep the target's languages even when the reader speaks the first one.
     const local = out.histLangs[0];
-    if(local && local !== state.userLang){ out.local = local; const r2 = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1, 'accept-language': local}); out.addrLocal = addrTxt(r2); }
+    if(local && local !== state.userLang){ out.local = local; const r2 = await nominatim('reverse', {lat, lon, zoom: 18, addressdetails: 1, 'accept-language': local}, signal); out.addrLocal = addrTxt(r2); }
   }catch(e){}
   const q = `[out:json][timeout:15];(nwr(around:${SPOT_R},${lat},${lon})[amenity~"^(place_of_worship|grave_yard|fountain|public_bath|townhall|school)$"];nwr(around:${SPOT_R},${lat},${lon})[historic];`
     + `nwr(around:${SPOT_R},${lat},${lon})[tourism~"^(attraction|artwork|museum|viewpoint)$"];nwr(around:${SPOT_R},${lat},${lon})[information=board];nwr(around:${SPOT_R},${lat},${lon})[man_made~"^(well|monument|tower|bridge|torii|lighthouse|kiln|chimney)$"];`
     + `nwr(around:${SPOT_R},${lat},${lon})[natural~"^(tree|spring|cave_entrance|stone|rock)$"];nwr(around:${SPOT_R},${lat},${lon})[building~"^(temple|shrine|church|chapel|mosque|synagogue)$"];nwr(around:${SPOT_R},${lat},${lon})[landuse=cemetery];);out center tags 30;`;
-  for(const base of OVERPASS){ try{ const els = (await fetchJSON(base + '?data=' + encodeURIComponent(q), 15000)).elements || [];
+  for(const base of OVERPASS){ if(signal?.aborted) break; try{ const els = (await fetchJSON(base + '?data=' + encodeURIComponent(q), 15000, signal)).elements || [];
     out.near = els.map(e => { const t = e.tags || {}, p = {lat: e.lat ?? (e.center || {}).lat, lon: e.lon ?? (e.center || {}).lon}; if(p.lat == null) return null;
       return {name: t['name:' + state.userLang] || t.name || '', local: t.name && t['name:' + state.userLang] && t.name !== t['name:' + state.userLang] ? t.name : '', kind: spotKind(t), d: hav({lat, lon}, p), dir: compass(bearing({lat, lon}, p))}; })
       .filter(Boolean).sort((a, b) => a.d - b.d).filter((x, i, a) => a.findIndex(y => y.name === x.name && y.kind === x.kind && Math.abs(y.d - x.d) < 15) === i).slice(0, 8);
@@ -3516,7 +3565,8 @@ ${shape}`;
 }
 function spotWire(el, lat, lon, label = 'this spot'){
   if(!el) return;
-  const token = {}; el._spot = token;   // the dock's pop-up is drawn again for each opening: an older lookup's answer is ignored
+  el._spot?.abort();
+  const token = new AbortController(); el._spot = token;   // the dock's pop-up is drawn again for each opening: an older lookup's answer is ignored
   const st = el.querySelector('.spot-st'), S = {info: {lat, lon, addr: '', addrLocal: '', hood: '', local: '', near: []}, photo: null};
   const qIn = el.querySelector('.spot-q'), qOf = () => qIn ? qIn.value : '';
   // What was here before?: this spot's position (never your GPS when it's somewhere else) and whatever address the lookup found
@@ -3539,7 +3589,7 @@ function spotWire(el, lat, lon, label = 'this spot'){
     if(over > 0) M.map.panBy([0, -over], {animate: true}); });
   let looked = false;
   const lookup = () => { if(looked) return; looked = true;   // only when asked: a pin dropped to Look around here costs nothing
-    spotInfo(lat, lon).then(i => { if(el._spot !== token) return; S.info = i; set(); fit();
+    spotInfo(lat, lon, token.signal).then(i => { if(token.signal.aborted) return; S.info = i; set(); fit();
       const named = i.near.filter(x => x.name).length, unnamed = i.near.length - named;
       if(st) st.textContent = i.near.length ? `The map marks ${i.near.length} thing${i.near.length > 1 ? 's' : ''} here${unnamed ? `, ${unnamed} unnamed` : ''}.` : i.addr ? 'Nothing marked here; asks by address.' : 'Asks by position.'; }); };
   if(tg) tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
@@ -3582,7 +3632,7 @@ function hereOpen(){
   pop.querySelector('.here-x').onclick = hereClose;
   spotWire(pop, lat, lon, state.remote || state.manual ? 'the spot I’m exploring' : 'the spot where I’m standing');
 }
-function hereClose(){ $('#herePop').hidden = true; $('#hereBtn').setAttribute('aria-expanded', 'false'); $('#hereBtn').classList.remove('on'); }
+function hereClose(){ $('#herePop')._spot?.abort(); $('#herePop').hidden = true; $('#hereBtn').setAttribute('aria-expanded', 'false'); $('#hereBtn').classList.remove('on'); }
 $('#hereBtn').onclick = hereOpen;
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#herePop').hidden) hereClose(); });
 document.addEventListener('pointerdown', e => { if(!$('#herePop').hidden && !e.target.closest('#herePop, #hereBtn')) hereClose(); }, true);   // a tap elsewhere closes it
@@ -3789,11 +3839,11 @@ function applyModeUI(){
 function setMode(m){
   if(!MODES[m] || m === state.mode) return;
   state.mode = m; store.set('mode', m); haptic(); lensLoad();
-  state.gen++; state.loading = false; setBusy(false);   // a search still running for the other mode is dropped
+  cancelSearch();   // a search still running for the other mode is dropped
   state.items.clear(); state.nature = null; state.loads = 0; state.lastLoad = null; state.lastLoadTime = 0; state.expanded.clear();
   for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
   state.tour = null;
-  state.far.clear(); state.farAt = null; state.tripAt = null; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
+  state.far.clear(); state.farAt = null; state.tripAt = null; state.tripBusy = false; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
   applyModeUI(); render();
   if(state.pos) refresh(); else setStatus('');
   if($('#guide').open){ setDepthRadio(); updateGuideSheet(); }
@@ -4165,6 +4215,10 @@ function mergeDupes(){
     for(const w of words) for(const k of byWord.get(w) || []) cand.add(k);
     let into = null; for(const k of cand) if(samePlaceCard(k, it)){ into = k; break; }
     if(!into){ for(const w of words) (byWord.get(w) || byWord.set(w, []).get(w)).push(it); continue; }
+    if(it.src === 'Wikivoyage' && !into.voyText){
+      const v = Object.values(it.versions)[0];
+      if(v?.extract){ into.voyText = v.extract; into.voyUrl = v.url; }
+    }
     for(const [k, v] of Object.entries(it)){
       if(['key', 'lat', 'lon', 'src', 'versions', 'facts', 'isNew', 'addedAt', 'factsLoaded', 'checking', 'chain', 'chainChecked'].includes(k) || k.startsWith('_')) continue;
       if(k === 'qid' && it.src === 'AI guide') continue;   // an AI guide's ID is a guess: never fetch facts by it
