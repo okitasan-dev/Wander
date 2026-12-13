@@ -40,7 +40,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
     state.area = [{key: 'area:Q39561', qid: 'Q39561', versions: {en: {title: 'Burbank, California', extract: long, url: '#'}}, details: {facts: [['Founded', '1887']]}}]; render(); });
   // place cards in the list
   await pg.evaluate(long => { state.area = []; state.areaGuide = null; state.items.clear();
-    for(let i = 0; i < 8; i++){ const k = 'Q90000' + i; state.items.set(k, {key: k, qid: k, lat: 34.18172 + i * .0004, lon: -118.31143, addedAt: 0, factsLoaded: true, chainChecked: true,
+    for(let i = 0; i < 8; i++){ const k = 'Q90000' + i; state.items.set(k, {key: k, qid: k, lat: 34.18172 + i * .0004, lon: -118.31143, addedAt: 0, factsLoaded: true, chainChecked: 2,
       versions: {en: {title: 'Test place ' + i, extract: long, url: '#'}}, more: {facts: [], hist: [], events: [], factoids: []}}); }
     render(); }, long); await pg.waitForTimeout(300);
   const card = '#listWrap article[data-key="Q900003"]';

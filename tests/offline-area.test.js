@@ -19,7 +19,7 @@ const LAT = 34.1425, LON = -118.2551;
   await pg.evaluate(() => navigator.serviceWorker.ready); await pg.reload(); await pg.waitForFunction(() => navigator.serviceWorker.controller, null, {timeout: 30000});
   await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
   await pg.evaluate(([la, lo]) => { state.items.clear();
-    for(let i = 0; i < 6; i++) state.items.set('Q' + (600 + i), {key: 'Q' + (600 + i), qid: 'Q' + (600 + i), lat: la + i * .0008, lon: lo, versions: {en: {title: 'Landmark ' + i, extract: 'A landmark.', url: '#'}}, facts: ['Building'], factsLoaded: true, chainChecked: true,
+    for(let i = 0; i < 6; i++) state.items.set('Q' + (600 + i), {key: 'Q' + (600 + i), qid: 'Q' + (600 + i), lat: la + i * .0008, lon: lo, versions: {en: {title: 'Landmark ' + i, extract: 'A landmark.', url: '#'}}, facts: ['Building'], factsLoaded: true, chainChecked: 2,
       thumb: i === 0 ? 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Example.jpg/250px-Example.jpg' : undefined});
     render(); }, [LAT, LON]);
   await pg.waitForTimeout(5000);   // the map's tiles load (and the service worker keeps them, as you look)

@@ -69,6 +69,17 @@ const viaCurl = r => new Promise(res => require('child_process').execFile('curl'
   console.log('saved:', before, '| on reopening:', atOnce, '| a moment later:', JSON.stringify(after));
   ok('a card saved from an earlier visit is checked on reopening, with no new search', before.includes('Q16198409') && !after.shown.some(s => /Acapulco/.test(s)) && !after.searched);
 
+  // 3.67.5 (the owner: PMX still showed after 3.67.4): a card the older rules checked and kept is checked again under the new ones
+  await pg.evaluate(() => {
+    state.items.clear(); state.items.set('Q7122554', {key: 'Q7122554', qid: 'Q7122554', lat: 34.1571, lon: -118.2639, factsLoaded: true, chainChecked: true,
+      versions: {en: {title: 'Pacific Media Expo', extract: 'An anime convention.', url: '#'}}, facts: ['recurring event']});
+    state.lastLoad = {...state.pos}; state.lastLoadTime = Date.now(); render(); saveSession(); });
+  await pg.reload(); await pg.waitForTimeout(400);
+  await pg.waitForFunction(() => !document.querySelector('#listWrap article[data-key="Q7122554"]'), null, {timeout: 20000}).catch(() => {});
+  const pmx = await pg.evaluate(() => ({shown: !!document.querySelector('#listWrap article[data-key="Q7122554"]'), v: (state.items.get('Q7122554') || {}).chainChecked}));
+  console.log('PMX checked by an older version, on reopening:', JSON.stringify(pmx));
+  ok('a card checked under older rules is checked again on reopening (PMX hidden)', !pmx.shown && pmx.v === 2);
+
   // a busy area: the chain is the 46th card, past the first query's 40
   const busy = await pg.evaluate(async () => {
     state.items.clear();

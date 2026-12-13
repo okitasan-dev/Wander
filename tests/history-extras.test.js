@@ -49,7 +49,7 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
   await pg.waitForTimeout(800);
   ok('the heritage query asks Wikidata for each listing\'s start date and National Register number', asked.her >= 1);
   // the Alex Theatre (a Wikipedia card) and Hotel Glendale (a new card): listed year and a Listing link to the Park Service's record
-  await pg.evaluate(() => { state.items.set('Q4718966', Object.assign(state.items.get('Q4718966') || {}, {key: 'Q4718966', qid: 'Q4718966', lat: 34.14878, lon: -118.25478, versions: {en: {title: 'Alex Theatre', extract: 'A theatre.', url: '#'}}, factsLoaded: true, chainChecked: true})); });
+  await pg.evaluate(() => { state.items.set('Q4718966', Object.assign(state.items.get('Q4718966') || {}, {key: 'Q4718966', qid: 'Q4718966', lat: 34.14878, lon: -118.25478, versions: {en: {title: 'Alex Theatre', extract: 'A theatre.', url: '#'}}, factsLoaded: true, chainChecked: 2})); });
   await pg.evaluate(async c => { state.radius = 3219; mergeWD(await fetchWDAround(c.lat, c.lon)); render(); }, C); await pg.waitForTimeout(300);
   const nr = await pg.evaluate(() => { const a = state.items.get('Q4718966'), h = state.items.get('Q5568480'); const el = h && document.querySelector('article[data-key="Q5568480"]');
     return {alex: a && a.facts, alexLink: a && a.heLink, hotel: h && h.facts, hotelLink: h && h.heLink, btn: el ? [...el.querySelectorAll('.actions a')].map(x => x.textContent) : []}; });

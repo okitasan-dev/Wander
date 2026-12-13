@@ -30,7 +30,7 @@ const LAT = 35.0037, LON = 135.7788;
     state.items.clear();
     for(let i = 0; i < 40; i++) state.items.set('Q' + (900 + i), {key: 'Q' + (900 + i), qid: 'Q' + (900 + i), lat: la + (i % 7) * .00025, lon: lo + Math.floor(i / 7) * .0003,
       versions: {en: {title: i === 1 ? 'Same name' : 'Temple ' + i, extract: 'A Buddhist temple founded long ago. It has a fine gate.', url: '#'}}, facts: ['Buddhist temple', 'Important Cultural Property'],
-      thumb: i === 5 ? 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/T.jpg/250px-T.jpg' : undefined, factsLoaded: true, chainChecked: true});
+      thumb: i === 5 ? 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/T.jpg/250px-T.jpg' : undefined, factsLoaded: true, chainChecked: 2});
     render(); return document.querySelectorAll('#listWrap .arrive').length; }, [LAT, LON]).then(n => { global.arriveNow = n; });
   await pg.waitForTimeout(900);
   // softer arrivals: new cards carry .arrive until their fade has played, then lose it

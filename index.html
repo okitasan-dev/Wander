@@ -929,7 +929,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.67.4">
+<link rel="stylesheet" href="styles.css?v=3.67.5">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1221,7 +1221,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.67.4"></script>
+<script src="common.js?v=3.67.5"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1582,7 +1582,7 @@ async function loadNearby(lat, lon, live = () => true){
       if(!it){ it = {key, qid, versions:{}, lat:p.coordinates[0].lat, lon:p.coordinates[0].lon, isNew: state.loads>0, addedAt:Date.now()}; state.items.set(key,it); added++; }
       it.versions[lang] = {title:p.title, extract:p.extract||'', url:p.fullurl};
       delete it.src;  // now backed by a Wikipedia article
-      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = true; }   // 3.49.0: a list article is not a place
+      if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = CHAIN_V; }   // 3.49.0: a list article is not a place
       if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
       const ll = (p.langlinks||[]).find(x=>x.lang===ul);
       if(lang!==ul && ll) it.userTitle = ll.title || ll['*'];
@@ -1597,7 +1597,7 @@ async function loadNearby(lat, lon, live = () => true){
   }
   // Leave out chains, companies and organizations before the list shows them (at most a 4 s wait; a slow answer still hides them later)
   // (other redraws meanwhile, e.g. the area cards or photos arriving, keep the cards being checked out of sight)
-  const fresh = [...state.items.values()].filter(it => !it.src && it.qid && !it.chainChecked);
+  const fresh = [...state.items.values()].filter(it => !it.src && it.qid && it.chainChecked !== CHAIN_V);
   fresh.forEach(it => { it.checking = true; });
   if(live()) await Promise.race([chainCheck(fresh), sleep(4000)]);
   fresh.forEach(it => { delete it.checking; });
@@ -2938,6 +2938,9 @@ const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q152
    tournaments; it replaced recurring sporting event, one of its subclasses) and fairs aren't places. Wikidata files "market"
    under recurring event, so a type under market (Q132510: food, fish, farmers' markets) still counts as a place (NOT_PLACE_KEEP). */
 const NOT_PLACE_KEEP = 'wd:Q132510';
+/* 3.67.5: the check's own version, saved on each card (it.chainChecked) with the last visit. Raise it whenever the rules above change,
+   so cards checked under older rules are checked again (3.67.4's events stayed on cards already checked by 3.67.3). */
+const CHAIN_V = 2;
 /* 3.49.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
    out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
    instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
@@ -2955,7 +2958,7 @@ function chainKeep(it){
 // Wikidata returns each card's types and whether each sits under a not-a-place class; the app decides. (Testing "has another
 // type" with FILTER NOT EXISTS inside the query gave wrong answers and took 12 s.)
 async function chainCheck(items){
-  items = items.filter(it => it.qid && !it.chainChecked); if(!items.length) return;
+  items = items.filter(it => it.qid && it.chainChecked !== CHAIN_V); if(!items.length) return;
   const chunks = []; for(let i = 0; i < items.length; i += 60) chunks.push(items.slice(i, i + 60));
   const direct = new Set(CHAIN_ONLY_TYPES.split(' ').map(x => x.slice(3))); let hid = 0;
   await Promise.all(chunks.map(async part => {
@@ -2969,7 +2972,7 @@ async function chainCheck(items){
       for(const b of rows){ const id = b.item.value.split('/').pop(), e = by.get(id) || {types: new Map(), listed: b.listed && b.listed.value === 'true'}; by.set(id, e);
         if(b.t){ const t = b.t.value.split('/').pop(), keep = b.place && b.place.value === 'true'; e.types.set(t, !keep && (e.types.get(t) || !!b.root || direct.has(t))); }
         if(b.root && b.root.value.endsWith('/Q13406463')) e.list = true; }
-      for(const it of part){ const e = by.get(it.qid); if(!e) continue; it.chainChecked = true;
+      for(const it of part){ const e = by.get(it.qid); if(!e) continue; it.chainChecked = CHAIN_V;
         if(e.list){ it.list = it.chain = true; hid++; continue; }
         if(e.types.size && [...e.types.values()].every(Boolean) && !e.listed && !chainKeep(it)){ it.chain = true; hid++; } }
     }
