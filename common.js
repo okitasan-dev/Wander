@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.69.0';
+const WANDER_VERSION = '3.70.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -386,14 +386,194 @@ const STORE_MSG = {
   unreadable: 'Wander couldn’t read what it saved here before, so it won’t write over it. Nothing was changed. Back up now (the backup keeps that text) and restore an earlier backup.'};
 const storeErrKind = e => { const n = (e && e.name) || '', c = e && e.code; return /quota/i.test(n) || n === 'NS_ERROR_DOM_QUOTA_REACHED' || c === 22 || c === 1014 ? 'full' : 'denied'; };
 class StoreError extends Error{ constructor(why){ super(STORE_MSG[why || STORE.err || 'denied']); this.name = 'StoreError'; this.why = why || STORE.err || 'denied'; } }
+// Large collections. Each original key is either its complete array or a pointer to a
+// verified database generation. Older 3.69 tabs reject the pointer as a non-array.
+// Web Locks serialize switches, edits and restores across both pages.
+const largeKeys = ['guides','seen'], largeCache = new Map();
+const largeLock = fn => navigator.locks.request('wander.collections', fn);
+const largePointer = raw => raw?.startsWith('{"wanderDB":') && JSON.parse(raw)?.wanderDB;
+const largeLocal = k => localStorage.getItem('wander.' + k);
+let largeChannel;
+try{ largeChannel = new BroadcastChannel('wander.collections'); }catch(e){ /* refresh on return */ }
+STORE_MSG.stale = 'Collections changed in another tab. Reload Wander and retry. Your change was not saved.';
+function largeDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('wander.collections', 1);
+    let expired = false;
+    const timer = setTimeout(() => { expired = true; reject(new Error('Storage unavailable')); }, 8000);
+    req.onupgradeneeded = () => req.result.createObjectStore('lists');
+    req.onerror = () => { clearTimeout(timer); reject(req.error); };
+    req.onsuccess = () => { clearTimeout(timer); if(expired) req.result.close(); else resolve(req.result); };
+  });
+}
+async function largeTransaction(mode, run){
+  const db = await largeDB();
+  try{
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('lists', mode);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error('Write aborted'));
+      try{ run(tx.objectStore('lists')); }catch(e){ tx.abort(); reject(e); }
+    });
+  }finally{ db.close(); }
+}
+async function largeRead(k, token){
+  let req;
+  await largeTransaction('readonly', s => { req = s.get(k); });
+  const row = req.result;
+  if(!row || row.token !== token || !Array.isArray(JSON.parse(row.raw))) throw new StoreError('unreadable');
+  return row;
+}
+function collectionRaw(k){
+  const local = largeLocal(k);
+  if(!largeKeys.includes(k)) return local;
+  const token = largePointer(local), row = largeCache.get(k);
+  if(!token && !row) return local;
+  if(!row || row.token !== token) throw new StoreError('stale');
+  return row.raw;
+}
+async function moveCollection(k, toDB){
+  await largeLock(async () => {
+    const local = largeLocal(k), token = largePointer(local);
+    if(token) await recoverRestore();
+    if(toDB){
+      if(token) return;
+      const raw = local ?? '[]';
+      if(!Array.isArray(JSON.parse(raw))) throw new StoreError('unreadable');
+      const next = crypto.randomUUID();
+      await largeTransaction('readwrite', s => s.put({token:next, raw}, k));
+      const verified = await largeRead(k, next);
+      if(verified.raw !== raw || largeLocal(k) !== local) throw new StoreError('stale');
+      localStorage.setItem('wander.' + k, JSON.stringify({wanderDB:next}));
+      largeCache.set(k, verified);
+    }else if(token){
+      const row = await largeRead(k, token);
+      if(largeLocal(k) !== local) throw new StoreError('stale');
+      localStorage.setItem('wander.' + k, row.raw);
+      largeCache.delete(k);
+      await largeTransaction('readwrite', s => s.delete(k)).catch(() => {});
+    }
+  });
+}
+function largeUpdate(k, row){
+  if(largeCache.get(k)?.raw === row.raw) return;
+  largeCache.set(k, row);
+  dispatchEvent(new StorageEvent('storage', {key:'wander.' + k}));
+}
+async function largeRefresh(keys = largeKeys){
+  if(!largeCache.size) return;
+  try{ await largeLock(async () => {
+    for(const [k, row] of largeCache){
+      if(!keys.includes(k)) continue;
+      collectionRaw(k);
+      largeUpdate(k, await largeRead(k, row.token));
+    }
+  }); return true; }catch(e){ storeToast(STORE_MSG.stale); return false; }
+}
+if(largeChannel) largeChannel.onmessage = e => largeRefresh(e.data);
+addEventListener('pageshow', e => { if(e.persisted) largeRefresh(); });
+addEventListener('visibilitychange', () => { if(!document.hidden) largeRefresh(); });
+addEventListener('storage', e => {
+  if(e.storageArea && largeKeys.some(k => e.key === 'wander.' + k && (largeCache.has(k) || e.newValue?.startsWith('{"wanderDB":')))){
+    e.stopImmediatePropagation(); storeToast(STORE_MSG.stale);
+  }
+});
+// A restore may also change local settings. Persist their before-images first.
+// Deleting this journal in the same transaction as the lists makes interrupted
+// restores distinguishable from complete restores, even after closing the tab.
+async function recoverRestore(){
+  let request;
+  await largeTransaction('readonly', s => { request = s.get('restore'); });
+  if(!request.result) return;
+  for(const [key, before, written] of request.result.reverse()){
+    if(largeLocal(key) !== written) continue; // already undone, or edited independently
+    if(before == null) localStorage.removeItem('wander.' + key);
+    else localStorage.setItem('wander.' + key, before);
+  }
+  await largeTransaction('readwrite', s => s.delete('restore'));
+}
+// Keep the synchronous map readers on a committed snapshot. Guide edits compare
+// with the version they used. Seen operations can replay on the latest list.
+async function largeWrite(values, seenOp, settings){
+  const expected = new Map(largeCache);
+  try{
+    return await largeLock(async () => {
+      const rows = new Map();
+      for(const [k, value] of Object.entries(values)){
+        const base = expected.get(k), current = await largeRead(k, base.token);
+        collectionRaw(k);
+        let list = value;
+        if(seenOp){
+          list = JSON.parse(current.raw);
+          const valid = seenNorm(list);
+          seenOp(valid);
+          list = [...list.filter(e => !e?.id), ...valid];
+        }else if(current.raw !== base.raw){
+          largeUpdate(k, current); throw new StoreError('stale');
+        }
+        rows.set(k, {token:base.token, raw:JSON.stringify(list)});
+      }
+      let journal;
+      if(settings){
+        await recoverRestore();
+        journal = Object.entries(settings.values).map(([k,v]) => [k,largeLocal(k),JSON.stringify(v)]);
+        await largeTransaction('readwrite', s => s.put(journal, 'restore'));
+      }
+      try{
+        await largeTransaction('readwrite', s => {
+          for(const [k, row] of rows){ collectionRaw(k); s.put(row, k); }
+          if(settings){
+            if(journal.some(([k, before]) => largeLocal(k) !== before)) throw new StoreError('stale');
+            s.delete('restore');
+            settings.apply();
+          }
+        });
+      }catch(e){
+        if(settings){
+          try{ await recoverRestore(); }catch(failure){ settings.back = false; }
+        }
+        throw e;
+      }
+      for(const [k, row] of rows) largeCache.set(k, row);
+      if(rows.has('seen')){ SEEN = seenLoad(); seenFresh(); }
+      largeChannel?.postMessage([...rows.keys()]);
+      STORE.err = null; return true;
+    });
+  }catch(e){ STORE.err = e.why || storeErrKind(e); return false; }
+}
+// Defer the page's classic script until both collections are readable.
+async function startWander(){
+  try{
+    let active = false;
+    try{ active = largeKeys.some(k => largeLocal(k)?.startsWith('{"wanderDB":')); }catch(e){}
+    if(active) await largeLock(async () => {
+      await recoverRestore();
+      for(const k of largeKeys){
+        const token = largePointer(largeLocal(k));
+        if(token) largeCache.set(k, await largeRead(k, token));
+      }
+      SEEN = seenLoad(); seenFresh();
+    });
+  }catch(e){
+    const retry = document.createElement('button');
+    retry.textContent = 'Saved collections unavailable. Allow site storage, close other Wander tabs and tap to retry.';
+    retry.onclick = () => location.reload();
+    document.body.replaceChildren(retry); return;
+  }
+  const script = document.createElement('script');
+  script.textContent = document.getElementById('wanderPage').textContent;
+  document.getElementById('wanderPage').replaceWith(script);
+}
+
 // {ok, v, raw}: ok is false when storage can't be reached (why "denied") or a collection's text isn't what it should be ("unreadable")
 function wRead(key){
-  let raw; try{ raw = localStorage.getItem('wander.' + key); }catch(e){ return {ok: false, why: 'denied', raw: null}; }
+  let raw; try{ raw = collectionRaw(key); }catch(e){ return {ok: false, why: e.why || 'denied', raw: null}; }
   if(raw == null) return {ok: true, v: undefined, raw: null};
   let v; try{ v = JSON.parse(raw); }catch(e){ return {ok: false, why: 'unreadable', raw}; }
   return COLL_SHAPES[key] && !COLL_SHAPES[key](v) ? {ok: false, why: 'unreadable', raw} : {ok: true, v, raw};
 }
 function wWrite(key, v){
+  if(largeCache.has(key)) return largeWrite({[key]:v});
   if(COLL_SHAPES[key]){ const cur = wRead(key); if(!cur.ok){ STORE.err = cur.why; return false; } }   // never over a collection that can't be read
   try{ localStorage.setItem('wander.' + key, JSON.stringify(v)); STORE.err = null; return true; }catch(e){ STORE.err = storeErrKind(e); return false; }
 }
@@ -631,7 +811,7 @@ function guidesFresh(){ const r = wRead('guides'); if(!r.ok) throw new StoreErro
 const saveGuides = list => wWrite('guides', list);   // false (and STORE.err says why) when it couldn't be saved
 // Read-only uses inside loops and redraws: parsed once per stored version (don't change what it returns)
 const GUIDE_RO = {raw: undefined, v: []};
-function guidesRO(){ let raw = null; try{ raw = localStorage.getItem(GUIDE_KEY); }catch(e){}
+function guidesRO(){ let raw = null; try{ raw = collectionRaw("guides"); }catch(e){}
   if(raw !== GUIDE_RO.raw){ const r = wRead('guides'); GUIDE_RO.raw = raw; GUIDE_RO.v = r.ok && r.v ? r.v : []; } return GUIDE_RO.v; }
 /* A guide's content apart from what the address check changes by itself (pins' positions), to tell whether it changed since */
 const guideSig = g => g ? JSON.stringify({...g, places: (g.places || []).map(({lat, lon, geocoded, located, ...p}) => p)}) : null;
@@ -759,10 +939,14 @@ function mergeEntry(a, b){
 const guideCentre = g => { if(g.area && hasPos(g.area)) return g.area;
   const ps = (g.places||[]).filter(hasPos); return ps.length ? {lat: ps.reduce((s, p) => s + p.lat, 0)/ps.length, lon: ps.reduce((s, p) => s + p.lon, 0)/ps.length} : null; };
 /* Fold a newly imported guide into storage: merge with a guide for the same area, or add it. Returns what happened. */
+function afterGuideSave(list, finish){
+  const done = ok => { if(!ok) throw new StoreError(); return finish(); };
+  const result = saveGuides(list);
+  return result instanceof Promise ? result.then(done) : done(result);
+}
 function addGuide(g){   // throws a StoreError, changing nothing, when it can't be saved
   const list = guidesFresh(), r = addGuideTo(list, g);
-  if(!saveGuides(list)) throw new StoreError();
-  return r;
+  return afterGuideSave(list, () => r);
 }
 // Unique even for several guides in the same millisecond (Codex's review: five areas added in a loop shared one id)
 function newGuideId(list){ let id; do{ id = 'g-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }while(list.some(g => g.id === id)); return id; }
@@ -1801,6 +1985,7 @@ let SEEN = seenLoad(), seenVer = 0, seenIx = null;
 const seenFresh = () => { seenIx = null; seenVer++; };
 // A change to Seen: op changes the list as stored now; false (nothing changed, SEEN as stored) when it couldn't be saved
 function seenCommit(op){
+  if(largeCache.has('seen')) return largeWrite({seen:null}, op);
   const r = wRead('seen'); if(!r.ok){ STORE.err = r.why; return false; }
   const raw = Array.isArray(r.v) ? r.v : [], odd = raw.filter(e => !(e && e.id)), list = seenNorm(raw);   // entries it can't use are kept as they were
   op(list);
@@ -1834,7 +2019,7 @@ async function seenEnrich(quiet){
       by.set(b.item.value.split('/').pop(), w);
     }
     const ask = new Set(need.map(e => e.qid));
-    if(seenCommit(list => { for(const e of list) if(e.qid && ask.has(e.qid) && !e.wd) e.wd = by.get(e.qid) || {}; })) badgeCheck(quiet);
+    if(await seenCommit(list => { for(const e of list) if(e.qid && ask.has(e.qid) && !e.wd) e.wd = by.get(e.qid) || {}; })) badgeCheck(quiet);
   }catch(err){ /* offline or busy: tried again after the next tick or opening */ }
   seenEnrichBusy = false;
 }

@@ -10,6 +10,8 @@ const LAT = 34.1425, LON = -118.2551;
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   // Wikimedia photos come from a stand-in (Wikimedia often refuses the sandbox); routed on the context so the service worker's requests are caught too
   await ctx.route(/upload\.wikimedia\.org/, r => r.fulfill({status: 200, contentType: 'image/jpeg', headers: {'access-control-allow-origin': '*'}, body: require('fs').readFileSync(require('./paths').FIX + '/sp2.jpg')}));
+  // Service worker fetches can bypass page routes. Supply the same synthetic town there too.
+  await ctx.route(/nominatim\.openstreetmap\.org/, r => J(r, {name: "Glendale", addresstype: "city", address: {city: "Glendale", country_code: "us"}, extratags: {}}));
   await pg.route(/^https?:\/\//, r => { const h = new URL(r.request().url()).hostname;
     if(h === 'localhost' || /cdnjs|fonts|tile\.openstreetmap|upload\.wikimedia/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
