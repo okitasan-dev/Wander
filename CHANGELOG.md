@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.70.0
+
+- Settings → Backup now offers larger on-device storage for guides and Seen. Wander verifies each transfer and lets you move back if the lists fit.
+- Added recovery for interrupted restores and protection against conflicting edits across tabs.
+
 ## 3.69.0
 
 - Protect saved guides and journal entries when storage fills up or another tab changes a guide.
