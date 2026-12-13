@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.67.7
+
+- A nearby OpenStreetMap point can refine the pin for a plaque, statue or similar marker when its name and Wikidata ID match.
+
 ## 3.67.6
 
 - Recurring events and fairs no longer qualify as places just because their descriptions mention a historic venue or first local appearance.
