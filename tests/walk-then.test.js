@@ -20,8 +20,8 @@ const LAT = 34.1425, LON = -118.2551;
     state.items.clear();
     for(let i = 0; i < 14; i++){ const a = i / 14 * 2 * Math.PI, d = 150 + (i % 5) * 100;
       state.items.set('Q' + (700 + i), {key: 'Q' + (700 + i), qid: 'Q' + (700 + i), lat: la + d / 111320 * Math.cos(a), lon: lo + d / 92000 * Math.sin(a), src: i % 2 ? 'OpenStreetMap' : undefined,
-        versions: {en: {title: 'Place ' + i, extract: 'A place.', url: '#'}}, facts: i === 3 ? ['Building'] : ['Building', 'Est. ' + (1850 + i * 10)], factsLoaded: true, chainChecked: true}); }
-    state.items.set('Q799', {key: 'Q799', qid: 'Q799', lat: la + 2000 / 111320, lon: lo, versions: {en: {title: 'Far place', extract: '', url: '#'}}, facts: ['Est. 1800'], factsLoaded: true, chainChecked: true});
+        versions: {en: {title: 'Place ' + i, extract: 'A place.', url: '#'}}, facts: i === 3 ? ['Building'] : ['Building', 'Est. ' + (1850 + i * 10)], factsLoaded: true, chainChecked: 2}); }
+    state.items.set('Q799', {key: 'Q799', qid: 'Q799', lat: la + 2000 / 111320, lon: lo, versions: {en: {title: 'Far place', extract: '', url: '#'}}, facts: ['Est. 1800'], factsLoaded: true, chainChecked: 2});
     render();
   }, [LAT, LON]);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.67.5
+
+- Cards checked by an earlier version are checked again when the not-a-place rules change, so Pacific Media Expo disappears from saved results too.
+
 ## 3.67.4
 
 - Conventions, festivals, parades and fairs (such as Pacific Media Expo) are no longer listed as places. Markets still are.

@@ -23,7 +23,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.goto('http://localhost:8795/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
   await pg.evaluate(() => setManual(34.1425, -118.2551)); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
   await pg.evaluate(() => { state.items.clear(); state.items.set('Q1', {key: 'Q1', qid: 'Q1', lat: 34.1428, lon: -118.2551, versions: {en: {title: 'Church of St. Mark', extract: 'A church.', url: '#'}},
-    facts: ['Church building'], factsLoaded: true, chainChecked: true}); render(); }); await pg.waitForTimeout(400);
+    facts: ['Church building'], factsLoaded: true, chainChecked: 2}); render(); }); await pg.waitForTimeout(400);
   const i = await look(); console.log(JSON.stringify(i));
   ok('the Style choice in Settings offers only iOS style and Material style, set to iOS', await pg.evaluate(() => { const s = document.querySelector('#uiStyle'); return s && s.value === 'ios' && [...s.options].map(o => o.text).join() === 'iOS style,Material style'; }));
   ok('…Wander\'s fonts (Source Serif, Schibsted Grotesk) are not loaded', !fontsAsked.some(u => /Schibsted|Source\+Serif/.test(u)) && await pg.evaluate(() => !document.querySelector('link[href*="Schibsted"]')));
@@ -53,7 +53,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
     && document.querySelector('meta[name="theme-color"][data-scheme="light"]').content === '#F2F2F7'; }));
   await pg.evaluate(() => setMode('history')); await pg.waitForTimeout(400);
   const addPlace = () => pg.evaluate(() => { state.items.set('Q1', {key: 'Q1', qid: 'Q1', lat: 34.1428, lon: -118.2551, versions: {en: {title: 'Church of St. Mark', extract: 'A church.', url: '#'}},
-    facts: ['Church building'], factsLoaded: true, chainChecked: true}); render(); });
+    facts: ['Church building'], factsLoaded: true, chainChecked: 2}); render(); });
   await pg.waitForFunction(() => !state.loading, null, {timeout: 30000}); await addPlace(); await pg.waitForTimeout(300);
 
   // Material: the same colours on neutral grey, Google Sans Flex loaded only now

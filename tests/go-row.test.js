@@ -39,7 +39,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
 
   // with places: Walk a loop and What stood here… join the row as round icons, still one line, the field still usable
   await pg.evaluate(() => { for(let i = 0; i < 4; i++) state.items.set('Q' + (900 + i), {key: 'Q' + (900 + i), qid: 'Q' + (900 + i), lat: 34.18172 + i * .001, lon: -118.31143,
-    versions: {en: {title: 'Spot ' + i, extract: 'A spot.', url: '#'}}, facts: ['Building'], factsLoaded: true, chainChecked: true}); render(); }); await pg.waitForTimeout(300);
+    versions: {en: {title: 'Spot ' + i, extract: 'A spot.', url: '#'}}, facts: ['Building'], factsLoaded: true, chainChecked: 2}); render(); }); await pg.waitForTimeout(300);
   const row2 = await pg.evaluate(() => { const parts = ['#placeInput', '#lgTools [data-tool="walk"]', '#lgTools [data-tool="then"]', '.lg-filtbtn'].map(s => document.querySelector(s).getBoundingClientRect());
     return {oneLine: new Set(parts.map(p => Math.round(p.top + p.height / 2))).size === 1, inside: parts.every(p => p.left >= 0 && p.right <= innerWidth), order: parts.every((p, i) => !i || p.left >= parts[i - 1].right - 1),
       field: Math.round(parts[0].width), text: document.querySelector('#lgTools').innerText.trim()}; });
