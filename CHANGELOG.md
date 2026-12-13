@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.71.0
+
+- In History, choose All places, Still here or Vanished in Filter or beside the year slider. Dashed sepia pins mark vanished places and former uses.
+- The slider distinguishes founding, occupancy, construction, rebuilding, closure and demolition. Cards flag estimates and conflicting dates.
+- Successive places at one address stay separate when their documented dates do not overlap.
+
 ## 3.70.0
 
 - Settings → Backup now offers larger on-device storage for guides and Seen. Wander verifies each transfer and lets you move back if the lists fit.
