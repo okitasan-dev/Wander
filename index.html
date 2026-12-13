@@ -929,7 +929,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.67.6">
+<link rel="stylesheet" href="styles.css?v=3.67.7">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1221,7 +1221,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.67.6"></script>
+<script src="common.js?v=3.67.7"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1626,7 +1626,29 @@ async function fetchOSM(lat, lon){
   }
   return [];
 }
+// A mapped marker can be more specific than the article coordinate. Only accept one
+// nearby point for the same named object. A building centre or nearby plaque may refer
+// to the site instead, so neither proximity nor a shared subject alone is enough.
+function refineMarkerPosition(it, el, inscription){
+  const t = el.tags;
+  if(it.src && it.src !== 'Wikidata heritage register') return;
+  if(!it.qid || it.qid !== t.wikidata || el.type !== 'node' || !Number.isFinite(el.lat) || !Number.isFinite(el.lon)) return;
+  if(!['plaque','statue','bust','obelisk','stolperstein','stone','stele'].includes(t.memorial)
+      && !['milestone','wayside_cross','boundary_stone'].includes(t.historic)
+      && !['statue','sculpture','bust'].includes(t.artwork_type)) return;
+  if(inscription && it.inscription && normText(inscription) !== normText(it.inscription)) return;
+  const names = [t.name, t['name:'+state.userLang]].filter(Boolean).map(normText).filter(Boolean);
+  if(!Object.values(it.versions || {}).some(v => names.includes(normText(v.title)))) return;
+  if(!(hav(it, el) <= 75)) return;
+  it.lat = el.lat;
+  it.lon = el.lon;
+}
 function mergeOSM(elements){
+  const counts = new Map();
+  for(const el of elements){
+    const id = el.tags?.wikidata;
+    if(id) counts.set(id, (counts.get(id) || 0) + 1);
+  }
   const ul = state.userLang, local = state.langs.find(l=>l!==ul) || ul;
   for(const el of elements){
     const t = el.tags||{};
@@ -1643,7 +1665,8 @@ function mergeOSM(elements){
     if(t.artist_name) facts.push('Artist: '+t.artist_name);
     if(t.heritage && t['heritage:operator']) facts.push('Listed ('+t['heritage:operator']+')');
     const existing = t.wikidata && state.items.get(t.wikidata);
-    if(existing){   // already known from Wikipedia/Wikidata: just add the plaque text & facts
+    if(existing){
+      if(counts.get(t.wikidata) === 1) refineMarkerPosition(existing, el, inscription);
       if(inscription && !existing.inscription){ existing.inscription = inscription; existing.inscrLang = t['inscription:'+ul] ? ul : local; }
       existing.facts = [...new Set([...(existing.facts||[]), ...facts.slice(1)])];
       existing.tags = existing.tags || t;
