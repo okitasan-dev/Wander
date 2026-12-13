@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.71.1
+
+- The All places, Still here and Vanished buttons now use the app's accent colour instead of black.
+
 ## 3.71.0
 
 - In History, choose All places, Still here or Vanished in Filter or beside the year slider. Dashed sepia pins mark vanished places and former uses.
