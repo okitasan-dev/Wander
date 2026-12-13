@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.68.1
+
+- Nearby searches identify unavailable sources and offer Retry. Brief network failures get a limited automatic retry, and missing facts can load on refresh.
+- While Wikidata is unavailable, Wander uses clear English descriptions to keep obvious events off the map.
+
 ## 3.68.0
 
 - Nearby searches start while Wander looks up the address and can continue using coordinates if the lookup fails.
