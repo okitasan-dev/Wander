@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.68.1';
+const WANDER_VERSION = '3.68.2';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -194,7 +194,9 @@ function yearOf(s){
   if((m = /紀元前\s*(\d{1,4})\s*年/.exec(s)) || (m = /公元前\s*(\d{1,4})\s*年/.exec(s))) return {y:-m[1], label:m[1]+' BC'};
   if((m = /(?:^|[^\d])(\d{3,4})\s*年/.exec(s))) return {y:+m[1], label:m[1]};
   if((m = /\b(\d{1,4})\s*(?:BCE|BC|v\. ?Chr\.|av\. J\.-C\.|a\. ?C\.|a\.C\.|до н\. ?э\.|п\.н\.е\.|př\. n\. l\.)/.exec(s))) return {y:-m[1], label:m[1]+' BC'};
-  if((m = /(?:^|[^\d.,\/:\-–])(1[0-9]{3}|20[0-2][0-9])(s?)(?![\d])/.exec(s))) return {y:+m[1], label:m[1]+m[2]};
+  // 3.68.2 (the owner: "a $1500 loan" became the year 1500): not after a currency sign or #, and not a count or measure
+  // ("1500 acres", "a 1200-seat theatre"); the search goes on to a real year later in the sentence
+  if((m = /(?:^|[^\d.,\/:\-–$£€¥₩#])(1[0-9]{3}|20[0-2][0-9])(?![\d])(?!\s*-?\s*(?:dollars?|yen|euros?|pounds?|francs?|marks?|lire|pesos?|acres?|hectares?|ha|feet|foot|ft|met(?:re|er)s?|m|km|kilomet(?:re|er)s?|miles?|mi|yards?|sq|square|tons?|tonnes?|kg|lbs?|people|persons?|residents|inhabitants|workers|employees|members|students|pupils|soldiers|troops|men|women|children|families|seats?|rooms?|beds?|homes|houses|units|cars|copies|visitors|spectators|graves|burials|trees|signatures|votes)\b)(s?)(?![\d])/i.exec(s))) return {y:+m[1], label:m[1]+m[2]};
   if((m = /\b(?:in|In|im|Im|en|En|em|Em|nel|Nel|w|W|в|В|AD|CE|anno|Anno)\s+(\d{3})(?![\d])/.exec(s))) return {y:+m[1], label:m[1]};
   if((m = /\b(\d{1,2})(?:th|st|nd|rd)\s+century/i.exec(s))) return {y:m[1]*100-50, label:m[1]+(['th','st','nd','rd'][(m[1]%100>10&&m[1]%100<14)?0:(m[1]%10<4?m[1]%10:0)])+' c.'};
   return null;
