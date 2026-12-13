@@ -78,7 +78,7 @@ const viaCurl = r => new Promise(res => require('child_process').execFile('curl'
   await pg.waitForFunction(() => !document.querySelector('#listWrap article[data-key="Q7122554"]'), null, {timeout: 20000}).catch(() => {});
   const pmx = await pg.evaluate(() => ({shown: !!document.querySelector('#listWrap article[data-key="Q7122554"]'), v: (state.items.get('Q7122554') || {}).chainChecked}));
   console.log('PMX checked by an older version, on reopening:', JSON.stringify(pmx));
-  ok('a card checked under older rules is checked again on reopening (PMX hidden)', !pmx.shown && pmx.v === 2);
+  ok('a card checked under older rules is checked again on reopening (PMX hidden)', !pmx.shown && pmx.v === 3);
 
   // a busy area: the chain is the 46th card, past the first query's 40
   const busy = await pg.evaluate(async () => {
