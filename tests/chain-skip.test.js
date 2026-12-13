@@ -22,13 +22,24 @@ const CASES = [
   ['Q6682231', 'Los Angeles LGBT Center', 'A community center.', true],
   ['Q3328437', 'Museum of Neon Art', 'An art museum in Glendale.', true],
   ['Q1624932', 'Hollywood Forever Cemetery', 'A cemetery in Hollywood.', true],
+  // 3.67.4: recurring events and fairs are not places (Pacific Media Expo was pinned in Alhambra); markets, which Wikidata files
+  // under recurring event, stay
+  ['Q7122554', 'Pacific Media Expo', 'An anime and Asian pop culture convention.', false],
+  ['Q2584209', 'Anime Expo', 'An anime convention held in Los Angeles.', false],
+  ['Q2564288', 'Nisei Week', 'A Japanese American festival in Little Tokyo.', false],
+  ['Q6682087', 'Los Angeles County Fair', 'A county fair held in Pomona.', false],
+  ['Q11650434', 'Nishiki Market', 'A food market in Kyoto.', true],
+  ['Q1373418', 'Pike Place Market', 'A public market in Seattle.', true],
 ];
+// query.wikidata.org answers this browser with 429 (CLAUDE.md, Testing), so its questions go through curl
+const viaCurl = r => new Promise(res => require('child_process').execFile('curl', ['-s', '-H', 'Accept: application/sparql-results+json', '-H', 'User-Agent: wander-test/1.0', r.request().url()], {maxBuffer: 1 << 26},
+  (e, out) => res(r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: out || '{"results":{"bindings":[]}}'}))));
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
-    if(/cdnjs|fonts|query\.wikidata\.org/.test(h)) return /query\.wikidata/.test(h) && !/[?]listed/.test(u.searchParams.get('query') || '') ? J(r, {results: {bindings: []}}) : r.continue();
+    if(/cdnjs|fonts|query\.wikidata\.org/.test(h)) return /query\.wikidata/.test(h) ? (!/[?]listed/.test(u.searchParams.get('query') || '') ? J(r, {results: {bindings: []}}) : viaCurl(r)) : r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country: 'United States', country_code: 'us'}, extratags: {}});
     return r.abort(); });
   await pg.goto('file://' + require('path').resolve(__dirname, '..') + '/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(400);
@@ -72,7 +83,8 @@ const CASES = [
   await ctx.close();
   const ctx2 = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}); const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(e.message));
   await p2.route(/^https?:\/\//, async r => { const u = new URL(r.request().url()), h = u.hostname, sp = u.searchParams;
-    if(/cdnjs|fonts|query\.wikidata\.org/.test(h)) return r.continue();
+    if(/query\.wikidata\.org/.test(h)) return viaCurl(r);
+    if(/cdnjs|fonts/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country: 'United States', country_code: 'us'}, extratags: {}});
     if(h === 'en.wikipedia.org' && sp.get('generator') === 'geosearch') return J(r, {query: {pages: [
       {pageid: 1, title: 'Acapulco Mexican Restaurant and Cantina', extract: 'A chain founded in Pasadena in 1960.', fullurl: '#', coordinates: [{lat: 34.1571, lon: -118.26389}], pageprops: {wikibase_item: 'Q16198409'}},
