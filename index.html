@@ -429,8 +429,8 @@ svg{flex:none}
 .pin,.num{display:inline-grid;place-items:center;border-radius:50%;font:700 13px/1 var(--serif);font-variant-numeric:lining-nums}
 .history-status{display:flex;gap:4px;margin:6px 0;grid-column:1/-1}
 .flt-list .history-status [data-only]::before{display:none}
-.history-status button{display:block;text-align:center;flex:1;padding:7px 4px;border:1px solid currentColor;border-radius:18px;background:transparent;color:var(--ink);font:inherit;font-size:13px}
-.history-status button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.history-status button{display:block;text-align:center;flex:1;padding:7px 4px;border:1px solid color-mix(in srgb,var(--brass) 40%,transparent);border-radius:18px;background:transparent;color:var(--brass);font:inherit;font-size:13px;font-weight:600}
+.history-status button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#fff}
 .pin.vanished{background:#fff4df;color:#713e21;outline:2px dashed #713e21;outline-offset:-2px}
 .pin{width:28px;height:28px;box-shadow:0 2px 6px rgba(0,0,0,.35),0 0 0 2px var(--surface);transition:transform .2s}
 .num{width:26px;height:26px;margin-right:10px;flex:none;vertical-align:3px}
@@ -937,7 +937,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.71.0">
+<link rel="stylesheet" href="styles.css?v=3.71.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1233,7 +1233,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.71.0"></script>
+<script src="common.js?v=3.71.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
