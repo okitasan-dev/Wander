@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.68.2';
+const WANDER_VERSION = '3.69.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -372,11 +372,46 @@ function placeFacts(rows, m){
     .filter(e=>e.y!=null && e.label);
 }
 
+/* ---------- Personal collections on this device (3.69.0, Phase 4) ----------
+   Seen ticks, badges, AI guides, Places and saved offline areas are never trimmed to make room, and a write that fails says so:
+   jSet and saveGuides return false, and nothing is shown as saved. Each change reads what is stored now, changes that and writes
+   it back (seenCommit, addGuide…), so a tab left open with an older copy can't write over another tab's newer entries.
+   A collection whose stored text can't be read is "unreadable", not empty: it is never written over, and backups keep its text. */
+const STORE = {err: null};
+const COLL_SHAPES = {seen: Array.isArray, guides: Array.isArray, places: Array.isArray, savedAreas: Array.isArray,
+  badges: v => !!v && typeof v === 'object' && !Array.isArray(v)};
+const STORE_MSG = {
+  full: 'Wander couldn’t save that: its storage on this device is full. Nothing was changed. Back up (Settings → Backup), remove guides or saved areas you no longer need, and try again.',
+  denied: 'Wander couldn’t save that: this browser isn’t letting it store anything (private browsing, or site storage turned off). Nothing was changed.',
+  unreadable: 'Wander couldn’t read what it saved here before, so it won’t write over it. Nothing was changed. Back up now (the backup keeps that text) and restore an earlier backup.'};
+const storeErrKind = e => { const n = (e && e.name) || '', c = e && e.code; return /quota/i.test(n) || n === 'NS_ERROR_DOM_QUOTA_REACHED' || c === 22 || c === 1014 ? 'full' : 'denied'; };
+class StoreError extends Error{ constructor(why){ super(STORE_MSG[why || STORE.err || 'denied']); this.name = 'StoreError'; this.why = why || STORE.err || 'denied'; } }
+// {ok, v, raw}: ok is false when storage can't be reached (why "denied") or a collection's text isn't what it should be ("unreadable")
+function wRead(key){
+  let raw; try{ raw = localStorage.getItem('wander.' + key); }catch(e){ return {ok: false, why: 'denied', raw: null}; }
+  if(raw == null) return {ok: true, v: undefined, raw: null};
+  let v; try{ v = JSON.parse(raw); }catch(e){ return {ok: false, why: 'unreadable', raw}; }
+  return COLL_SHAPES[key] && !COLL_SHAPES[key](v) ? {ok: false, why: 'unreadable', raw} : {ok: true, v, raw};
+}
+function wWrite(key, v){
+  if(COLL_SHAPES[key]){ const cur = wRead(key); if(!cur.ok){ STORE.err = cur.why; return false; } }   // never over a collection that can't be read
+  try{ localStorage.setItem('wander.' + key, JSON.stringify(v)); STORE.err = null; return true; }catch(e){ STORE.err = storeErrKind(e); return false; }
+}
+// A short message over the page when something couldn't be saved (both pages)
+function storeToast(msg, good){
+  let el = document.getElementById('storeToast');
+  if(!el){ el = document.createElement('div'); el.id = 'storeToast'; el.className = 'stoast'; el.setAttribute('role', 'alert');
+    el.innerHTML = '<span></span><button type="button" aria-label="Close">×</button>'; el.querySelector('button').onclick = () => { el.hidden = true; }; document.body.append(el); }
+  el.querySelector('span').textContent = msg || STORE_MSG[STORE.err || 'denied']; el.classList.toggle('good', !!good); el.hidden = false;
+  clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 15000);
+}
+const storeFail = () => { storeToast(); return false; };
+
 /* ---------- AI guides: research done in Claude or ChatGPT, handed back to Wander ---------- */
 /* A guide is the data block the assistant adds to its pamphlet. It arrives as a "Send to Wander" link
    (…#import=<base64url JSON>) or as pasted JSON. Everything in it came from web pages via the assistant,
    so it is treated as untrusted text: plain strings only, http(s) links only, sizes capped. */
-const GUIDE_KEY = 'wander.guides', GUIDE_MAX = 20;
+const GUIDE_KEY = 'wander.guides';   // no limit since 3.69.0: guides are never dropped to make room
 function decodeGuidePayload(text){
   let s = String(text || '').trim();
   const hash = s.indexOf('#import=');
@@ -590,8 +625,20 @@ function voiceHTML(g){
   return `<p class="gvoice" role="group" aria-label="Whose summary to show"><span>Summary by</span>${ks.map(k => `<button type="button" data-voice="${esc(k)}" aria-pressed="${k === g._voice}">${esc(writerName(k))}</button>`).join('')}</p>`;
 }
 const guideWriters = g => { const s = new Set(g.by ? [g.by] : []); for(const e of [g.area, ...(g.places || [])]) for(const k of Object.keys((e && e.voices) || {})) s.add(k); return [...s]; };
-function loadGuides(){ try{ const v = JSON.parse(localStorage.getItem(GUIDE_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
-function saveGuides(list){ try{ localStorage.setItem(GUIDE_KEY, JSON.stringify(list.slice(-GUIDE_MAX))); return true; }catch(e){ return false; } }
+function loadGuides(){ const r = wRead('guides'); return r.ok && r.v ? r.v : []; }   // for reading; unreadable guides read as none, but are never written over
+// For a change: what's stored now, or a StoreError when it can't be read (so nothing is written over it)
+function guidesFresh(){ const r = wRead('guides'); if(!r.ok) throw new StoreError(r.why); return (r.v || []).slice(); }
+const saveGuides = list => wWrite('guides', list);   // false (and STORE.err says why) when it couldn't be saved
+// Read-only uses inside loops and redraws: parsed once per stored version (don't change what it returns)
+const GUIDE_RO = {raw: undefined, v: []};
+function guidesRO(){ let raw = null; try{ raw = localStorage.getItem(GUIDE_KEY); }catch(e){}
+  if(raw !== GUIDE_RO.raw){ const r = wRead('guides'); GUIDE_RO.raw = raw; GUIDE_RO.v = r.ok && r.v ? r.v : []; } return GUIDE_RO.v; }
+// Put guides back as they were (before) for the given ids, leaving every other guide as it is now (another tab's new ones too)
+function guidesRevert(list, before, ids){
+  for(const id of ids){ const prev = before.find(g => g.id === id), i = list.findIndex(g => g.id === id);
+    if(prev){ if(i >= 0) list[i] = prev; else list.push(prev); } else if(i >= 0) list.splice(i, 1); }
+  return list;
+}
 /* ---- merging: guides for the same area combine; the same place found twice becomes one ---- */
 const GUIDE_AREA_M = 800, GUIDE_PLACE_M = 150;   // guides centred within half a mile merge; places normally within ~500 ft to match
 const metres = (a, b) => { const r = Math.PI/180, dLat = (b.lat-a.lat)*r, dLon = (b.lon-a.lon)*r;
@@ -705,15 +752,21 @@ function mergeEntry(a, b){
 const guideCentre = g => { if(g.area && hasPos(g.area)) return g.area;
   const ps = (g.places||[]).filter(hasPos); return ps.length ? {lat: ps.reduce((s, p) => s + p.lat, 0)/ps.length, lon: ps.reduce((s, p) => s + p.lon, 0)/ps.length} : null; };
 /* Fold a newly imported guide into storage: merge with a guide for the same area, or add it. Returns what happened. */
-function addGuide(g){
-  const list = loadGuides(), c = guideCentre(g);
+function addGuide(g){   // throws a StoreError, changing nothing, when it can't be saved
+  const list = guidesFresh(), r = addGuideTo(list, g);
+  if(!saveGuides(list)) throw new StoreError();
+  return r;
+}
+// The same, onto a list in memory (an import of several parts is saved once, at the end)
+function addGuideTo(list, g){
+  const c = guideCentre(g);
   const mode = g.mode || 'history', topic = g.topic || '';   // history, nature, hot-springs and fishing guides for the same spot stay separate
   const reach = topic ? 8000 : GUIDE_AREA_M;   // regional guides merge when centred within five miles
   const host = c && list.slice().reverse().find(x => { const xc = guideCentre(x); return (x.mode || 'history') === mode && (x.topic || '') === topic && xc && metres(xc, c) <= reach; });
   const first = g.part ? {...g, partsSeen: [g.part]} : g;
   if(!host){
     const saved = {...g, id: Date.now().toString(36), savedAt: Date.now(), count: 1, latest: first};
-    list.push(saved); saveGuides(list); return {guide: saved, merged: false, added: g.places.length, updated: 0};
+    list.push(saved); return {guide: saved, merged: false, added: g.places.length, updated: 0};
   }
   const {area, places, added, updated, tours} = foldGuide(host, g);
   // the next part of the same reply: not another guide, and "keep only the newest" keeps every part of it
@@ -721,7 +774,7 @@ function addGuide(g){
   const latest = cont ? {...L, ...foldGuide(L, g), partsSeen: [...L.partsSeen, g.part]} : first;
   delete latest.added; delete latest.updated;
   const merged = {...host, area, places, ...(tours ? {tours} : {}), count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: Date.now(), latest};
-  saveGuides([...list.filter(x => x !== host), merged]);
+  list.splice(list.indexOf(host), 1); list.push(merged);
   return {guide: merged, merged: true, added, updated, cont};
 }
 /* Fold guide g's area and places into base's: the same place found twice becomes one */
@@ -741,8 +794,8 @@ function foldTours(a, b){ const out = (a || []).slice();
   for(const t of b || []){ const i = out.findIndex(x => normText(x.name) === normText(t.name)); if(i >= 0) out[i] = t; else out.push(t); }
   return out.slice(-12); }
 /* Keep only the newest guide imported for that area */
-function guideStartFresh(id){ const list = loadGuides(); const i = list.findIndex(g => g.id === id); if(i < 0 || !list[i].latest) return;
-  list[i] = {...list[i], area: list[i].latest.area, places: list[i].latest.places, tours: list[i].latest.tours, count: 1, savedAt: Date.now()}; saveGuides(list); }
+function guideStartFresh(id){ const list = guidesFresh(); const i = list.findIndex(g => g.id === id); if(i < 0 || !list[i].latest) return true;
+  list[i] = {...list[i], area: list[i].latest.area, places: list[i].latest.places, tours: list[i].latest.tours, count: 1, savedAt: Date.now()}; return saveGuides(list); }
 /* The newest guide entry for a Wikidata ID, if any */
 function guideFor(qid){ let hit = null; for(const g of loadGuides()) for(const p of g.places || []) if(p.id === qid) hit = p; return voiced(hit); }
 
@@ -1711,11 +1764,21 @@ const KIND_OLD = {indig: 'anc'};   // Seen ticks and hidden types saved before 3
    Seen (wander.seen) is ticked on the main page's cards and species tiles and on the place page; badges are worked out from it
    here, so a badge earned on either page pops up there. The main page draws the journal (index.html, after the Places library). */
 const jGet = (k, d) => { try{ const v = localStorage.getItem('wander.' + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } };
-const jSet = (k, v) => { try{ localStorage.setItem('wander.' + k, JSON.stringify(v)); }catch(e){} };
-const SEEN_MAX = 5000, SEEN_NEAR = 150;
-const seenLoad = () => { const v = jGet('seen', []); return Array.isArray(v) ? v.filter(e => e && e.id).map(e => KIND_OLD[e.cat] ? {...e, cat: KIND_OLD[e.cat]} : e) : []; };
+const jSet = (k, v) => wWrite(k, v);   // true when saved
+const SEEN_NEAR = 150;   // no limit on ticks since 3.69.0 (5,000 before, the oldest dropped)
+const seenNorm = v => Array.isArray(v) ? v.filter(e => e && e.id).map(e => KIND_OLD[e.cat] ? {...e, cat: KIND_OLD[e.cat]} : e) : [];
+const seenLoad = () => { const r = wRead('seen'); return r.ok ? seenNorm(r.v) : []; };
 let SEEN = seenLoad(), seenVer = 0, seenIx = null;
-function seenSave(){ SEEN = SEEN.slice(-SEEN_MAX); jSet('seen', SEEN); seenIx = null; seenVer++; }
+const seenFresh = () => { seenIx = null; seenVer++; };
+// A change to Seen: op changes the list as stored now; false (nothing changed, SEEN as stored) when it couldn't be saved
+function seenCommit(op){
+  const r = wRead('seen'); if(!r.ok){ STORE.err = r.why; return false; }
+  const raw = Array.isArray(r.v) ? r.v : [], odd = raw.filter(e => !(e && e.id)), list = seenNorm(raw);   // entries it can't use are kept as they were
+  op(list);
+  if(!wWrite('seen', [...odd, ...list])){ SEEN = seenNorm(raw); seenFresh(); return false; }
+  SEEN = list; seenFresh(); return true;
+}
+function seenSave(){ const ok = jSet('seen', SEEN); seenFresh(); return ok; }   // writes the list in memory as it is (tests, a restore)
 /* What a ticked place is, from Wikidata, saved with the tick so city badges can recognise it in any reading language:
    wd = {t: types (P31), h: listings (P1435), p: part of (P361), s: styles (P149), d: English description, f: a filming location,
    b: someone notable buried here}. Fetched once in the background after a tick (badges are checked again when it arrives),
@@ -1741,8 +1804,8 @@ async function seenEnrich(quiet){
       for(const k of ['t', 'h', 'p', 's', 'd']) if(!w[k].length) delete w[k];
       by.set(b.item.value.split('/').pop(), w);
     }
-    for(const e of need) e.wd = by.get(e.qid) || {};
-    seenSave(); badgeCheck(quiet);
+    const ask = new Set(need.map(e => e.qid));
+    if(seenCommit(list => { for(const e of list) if(e.qid && ask.has(e.qid) && !e.wd) e.wd = by.get(e.qid) || {}; })) badgeCheck(quiet);
   }catch(err){ /* offline or busy: tried again after the next tick or opening */ }
   seenEnrichBusy = false;
 }
@@ -2049,7 +2112,7 @@ function badgeCheck(quiet){
     if(now > (r.t || 0)){ r.at = r.at || []; for(let i = r.t || 0; i < now; i++) r.at[i] = Date.now(); r.t = now; rec[x.b.id] = r; fresh.push({...x, t: now}); }
   }
   if(!fresh.length) return;
-  jSet('badges', rec);
+  if(!jSet('badges', rec)){ if(!quiet) storeToast(); return; }   // not saved: no pop-up (checked again after the next tick)
   if(quiet) return;
   bToastQ.push(...fresh); if(!bToastT) bToastNext();
   if(typeof renderJournal === 'function') renderJournal();
@@ -2123,6 +2186,12 @@ function bToastEl(){
 .btoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:1200;transform:translateX(-50%);width:calc(100% - 28px);max-width:400px;display:flex;align-items:center;gap:14px;
   padding:12px 16px 12px 12px;border-radius:18px;background:var(--raise);color:var(--ink);box-shadow:0 12px 34px rgba(0,0,0,.25),inset 0 0 0 1px var(--rule);cursor:pointer}
 .btoast[hidden]{display:none}
+.stoast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:1250;transform:translateX(-50%);width:calc(100% - 28px);max-width:420px;display:flex;align-items:flex-start;gap:10px;
+  padding:12px 10px 12px 16px;border-radius:16px;background:var(--raise);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:4px solid #C4321F;font-size:14px;line-height:1.4}
+.stoast[hidden]{display:none}
+.stoast.good{border-left-color:#248A3D}
+.stoast span{flex:1}
+.stoast button{border:0;background:none;color:inherit;font-size:20px;line-height:1;padding:0 6px;cursor:pointer}
 .btoast.in{animation:bdrop .5s cubic-bezier(.2,1.4,.4,1)}
 .btoast.in .medal{animation:bspin .9s .15s cubic-bezier(.2,.8,.3,1) backwards}
 .btoast .tx{flex:1;min-width:0}

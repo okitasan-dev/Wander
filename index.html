@@ -768,6 +768,8 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .tiers span.on{background:var(--brass-soft);color:var(--brass);box-shadow:none;font-weight:600}
 .bk-row .bk-box{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .bk-row .bk-note{font-size:13px;line-height:1.4;color:var(--muted)}
+.bk-row .bk-counts{display:block;margin-top:4px;font-size:12px}
+.off-miss{color:#C4321F;font-weight:600}
 .bk-row .bk-btns{display:flex;gap:10px}
 @media (prefers-color-scheme:dark){:root{--sv-ink:#C9D2D8}}
 .lib-opts{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
@@ -930,7 +932,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.68.2">
+<link rel="stylesheet" href="styles.css?v=3.69.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1119,7 +1121,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <div class="row bk-row">
       <span class="lbl">Backup</span>
-      <span class="bk-box"><span class="bk-note" id="bkNote"></span>
+      <span class="bk-box"><span class="bk-note" id="bkNote"></span><span class="bk-note bk-counts" id="bkCounts"></span>
       <span class="bk-btns"><button type="button" class="mini" id="bkSave">Back up</button><button type="button" class="mini" id="bkLoad">Restore</button></span></span>
       <input type="file" id="bkFile" accept=".json,application/json" hidden>
     </div>
@@ -1223,7 +1225,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.68.2"></script>
+<script src="common.js?v=3.69.0"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1264,7 +1266,7 @@ const UI_LANGS = ['en','es','fr','de','it','pt','nl','sv','da','no','fi','pl','c
 /* ---------- state ---------- */
 const store = {
   get(k,d){ try{ const v=localStorage.getItem('wander.'+k); return v==null?d:JSON.parse(v);}catch(e){return d} },
-  set(k,v){ try{ localStorage.setItem('wander.'+k, JSON.stringify(v)); }catch(e){} }
+  set(k,v){ return wWrite(k, v); }   // true when saved (3.69.0: collections are never written over when unreadable)
 };
 const navLang = (navigator.language||'en').split('-')[0].toLowerCase();
 const state = {
@@ -2295,7 +2297,7 @@ async function loadSwimMaybe(lat, lon, R){
 // a possible pool steps aside near a known swimming hole, or where an AI guide found no swimming
 function maybeCovered(it){
   for(const x of state.far.values()) if(x.topic === 'swim' && !x.possible && hav(x, it) < 400) return true;
-  for(const g of loadGuides()) if(g.topic === 'swimming') for(const c of (g.area && g.area.checked) || []) if(c.swim === false && hav(c, it) < 300) return true;
+  for(const g of guidesRO()) if(g.topic === 'swimming') for(const c of (g.area && g.area.checked) || []) if(c.swim === false && hav(c, it) < 300) return true;
   return false;
 }
 /* Today's flow at the nearest USGS stream gauge on the same creek or river (US), against the usual flow for this day of the year
@@ -3714,7 +3716,7 @@ $('#spotPaste').onclick = async () => {
     const sp = importGuide.spotted || {};
     say(`Added ${names.slice(0, 2).join(' and ') || 'it'} ${sp.snapped ? `at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}` : sp.kept ? `where the AI placed it, ${fmtDist(sp.kept)} from your pin` : 'to your map'}.`); pop.querySelector('#spotPaste').hidden = true;
     setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
-  }catch(e){ say('Tap Copy on the code block at the end of the answer first.'); }
+  }catch(e){ say(e.name === 'StoreError' ? e.message + ' It is still on the clipboard: try again once there is room.' : 'Tap Copy on the code block at the end of the answer first.'); }
 };
 /* 3.50.1 (the owner: a temple identified from a dropped pin near Yokosuka landed a distance away): an answer to What's here?
    goes on the spot you asked about, as you put the pin on the thing itself. The AI's coordinates are often off, and the
@@ -4411,7 +4413,7 @@ Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences
    that the "already knows" list holds; a Wikidata id and the name only, to keep the prompt short. */
 function guideKnown(mode, topic, reach){
   const seen = new Set(), out = [];
-  for(const g of loadGuides()){
+  for(const g of guidesRO()){
     if((g.mode || 'history') !== mode || (g.topic || '') !== (topic || '')) continue;
     for(const p of g.places || []){
       if(p.lat == null || p.lon == null) continue;
@@ -4666,10 +4668,13 @@ async function copyText(text, btn){
 function importGuide(text, opts = {}){
   const last = store.get('guideByLast', null), recent = last && Date.now() - last.at < 3 * 3600e3;   // the writer named for part 1 a little earlier
   const all = decodeGuidePayloads(text).map(x => !x.by && x.part > 1 && recent ? guideBy(x, last.by) : x), incoming = all[0], n = x => `${x} place${x===1?'':'s'}`;   // one block, or several parts at once
-  importGuide.spotted = opts.spot ? spotSnap(all, opts.spot) : null;
-  (importGuide.got = importGuide.got || []).push(...all);
-  let r = null, added = 0, updated = 0;
-  for(const x of all){ r = addGuide(x); added += r.added; updated += r.updated; }
+  const spotted = opts.spot ? spotSnap(all, opts.spot) : null;
+  // 3.69.0: every part is folded in memory and saved once; if that fails nothing is changed (a StoreError says why)
+  const list = guidesFresh(); let r = null, added = 0, updated = 0; const ids = [];
+  for(const x of all){ r = addGuideTo(list, x); added += r.added; updated += r.updated; ids.push(r.guide.id); }
+  if(!saveGuides(list)) throw new StoreError();
+  importGuide.spotted = spotted;
+  (importGuide.got = importGuide.got || []).push(...all); (importGuide.ids = importGuide.ids || new Set()); ids.forEach(id => importGuide.ids.add(id));
   const g = r.guide, cut = all.find(x => x.partial);
   const switched = (incoming.mode || 'history') !== state.mode;
   if(incoming.topic) state.hiddenSrc.delete(FAR_TOPIC[incoming.topic] || 'fish');
@@ -4712,7 +4717,7 @@ ${shape}`;
 }
 /* Assistants' coordinates are often off; addresses are usually right. Look each address up in OpenStreetMap
    (one a second, in the background) and move the pin there, unless the guide's pin came from a precise source. */
-let geocoding = null;
+let geocoding = null, geoWarned = false;
 async function geocodeGuide(id){
   if(geocoding) return geocoding.then(() => geocodeGuide(id));
   geocoding = (async () => {
@@ -4721,9 +4726,11 @@ async function geocodeGuide(id){
     const c = guideCentre(g), city = (g.area && g.area.name) || state.city || '', updates = new Map(); let moved = 0, i = 0;
     const note = t => { if($('#guide').open) $('#gMsg').dataset.geo = t; const m = $('#gMsg'); if($('#guide').open && m) m.textContent = (m.textContent.split(' · Checking')[0]) + (t ? ' · ' + t : ''); };
     const save = () => {   // write back onto the latest stored copy (another guide may have been added meanwhile)
-      const list = loadGuides(), gi = list.findIndex(x => x.id === id); if(gi < 0) return;
+      let list; try{ list = guidesFresh(); }catch(e){ return; }
+      const gi = list.findIndex(x => x.id === id); if(gi < 0) return;
       list[gi] = {...list[gi], places: list[gi].places.map(p => updates.has(p.name) && !p.geocoded ? {...p, ...updates.get(p.name)} : p)};
-      saveGuides(list); render();
+      if(!saveGuides(list)){ if(!geoWarned){ geoWarned = true; storeToast('The corrected pins couldn’t be saved: ' + STORE_MSG[STORE.err || 'denied']); } return; }
+      render();
     };
     for(const p of todo){
       note(`Checking addresses ${++i}/${todo.length}…`);
@@ -5355,7 +5362,7 @@ const TOUR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 function toursNear(){
   if(!state.pos) return [];
   const out = [];
-  for(const g of loadGuides()){ if((g.mode || 'history') !== state.mode || g.topic) continue;
+  for(const g of guidesRO()){ if((g.mode || 'history') !== state.mode || g.topic) continue;
     for(const t of g.tours || []){ if(!(t.stops || []).length) continue;
       const d = Math.min(...t.stops.map(x => hav(state.pos, x))); if(d > GUIDE_REACH) continue;
       const key = 'tour:' + normText(t.name).slice(0, 60);
@@ -5740,16 +5747,21 @@ $('#guide').addEventListener('click', e=>{
   if(e.target===$('#guide')) $('#guide').open = false;
   const rm = e.target.closest('[data-rm]'), fresh = e.target.closest('[data-fresh]'), all = e.target.closest('#gRemoveAll'), undo = e.target.closest('#gUndo');
   const refresh = () => { for(const [k,it] of state.items) if(it.src==='AI guide') state.items.delete(k); render(); updateGuideSheet(); };
-  // Every change here can be undone: keep the guides as they were, and offer Undo for a while
-  const after = (before, msg) => {
-    refresh(); guideUndo = before; clearTimeout(guideUndoTimer);
+  // Every change here can be undone: keep the guides as they were, and offer Undo for a while. 3.69.0: Undo puts back only the
+  // guides it changed, so a guide added since (here or in another tab) stays; a change that couldn't be saved says so
+  const failed = () => { $('#gMsg').textContent = STORE_MSG[STORE.err || 'denied']; };
+  const after = (before, ids, msg) => {
+    refresh(); guideUndo = {before, ids}; clearTimeout(guideUndoTimer);
     $('#gMsg').innerHTML = `${esc(msg)} <button type="button" class="undo" id="gUndo">Undo</button>`;
     guideUndoTimer = setTimeout(() => { guideUndo = null; $('#gUndo')?.remove(); }, 30000);
   };
-  if(undo && guideUndo){ saveGuides(guideUndo); guideUndo = null; clearTimeout(guideUndoTimer); refresh(); $('#gMsg').textContent = 'Restored.'; return; }
-  if(rm){ const before = loadGuides(); saveGuides(before.filter(g=>g.id !== rm.dataset.rm)); after(before, 'Guide removed.'); }
-  if(fresh){ const before = loadGuides(); guideStartFresh(fresh.dataset.fresh); after(before, 'Kept only the newest guide for that area.'); }
-  if(all){ const before = loadGuides(), n = before.length; if(confirm(`Remove all ${n} AI guide${n===1?'':'s'} from this device?`)){ saveGuides([]); after(before, 'All guides removed.'); } }
+  try{
+    if(undo && guideUndo){ if(!saveGuides(guidesRevert(guidesFresh(), guideUndo.before, guideUndo.ids))) return failed();
+      guideUndo = null; clearTimeout(guideUndoTimer); refresh(); $('#gMsg').textContent = 'Restored.'; return; }
+    if(rm){ const before = guidesFresh(); if(!saveGuides(before.filter(g=>g.id !== rm.dataset.rm))) return failed(); after(before, [rm.dataset.rm], 'Guide removed.'); }
+    if(fresh){ const before = guidesFresh(); if(!guideStartFresh(fresh.dataset.fresh)) return failed(); after(before, [fresh.dataset.fresh], 'Kept only the newest guide for that area.'); }
+    if(all){ const before = guidesFresh(), n = before.length; if(confirm(`Remove all ${n} AI guide${n===1?'':'s'} from this device?`)){ if(!saveGuides([])) return failed(); after(before, before.map(g => g.id), 'All guides removed.'); } }
+  }catch(err){ if(err.name !== 'StoreError') throw err; $('#gMsg').textContent = err.message; }
 });
 document.querySelectorAll('input[name="gDepth"]').forEach(r=>r.onchange = ()=>{ store.set('guideDepth.' + state.mode, r.value); updateGuideSheet(); });
 { const t = store.get('guideTopic', 'land'), f = String(store.get('guideFar', state.farRadius));   // Nature guides: land & life, hot springs or fishing, and the radius for the last two
@@ -5771,7 +5783,7 @@ $('#gPaste').onclick = async ()=>{
   catch(e){ $('#gMsg').textContent = 'Wander can’t read the clipboard here — paste into the box below instead.'; $('#gImport').focus(); return; }
   const before = importStart();
   try{ importDone(importGuide(text), before); }
-  catch(e){ $('#gMsg').textContent = 'The clipboard doesn’t hold a guide yet: tap Copy on the code block in Claude or ChatGPT first.'; }
+  catch(e){ $('#gMsg').textContent = e.name === 'StoreError' ? e.message + ' The guide is still on the clipboard: paste it again once there is room.' : 'The clipboard doesn’t hold a guide yet: tap Copy on the code block in Claude or ChatGPT first.'; }
 };
 $('#gFileBtn').onclick = ()=>{ $('#gFile').value = ''; $('#gFile').click(); };
 $('#gFile').onchange = async ()=>{   // the wander.json the assistant made (or several saved parts)
@@ -5779,28 +5791,34 @@ $('#gFile').onchange = async ()=>{   // the wander.json the assistant made (or s
   const msgs = [], before = importStart();
   for(const f of files){
     try{ msgs.push(importGuide(await f.text())); }
-    catch(e){ msgs.push(`${f.name} isn’t a Wander guide (${e.message}).`); }
+    catch(e){ msgs.push(e.name === 'StoreError' ? `${f.name} wasn’t added. ${e.message}` : `${f.name} isn’t a Wander guide (${e.message}).`); }
   }
   importDone(msgs[msgs.length - 1] + (msgs.length > 1 ? ` (${files.length} files)` : ''), before);
 };
-$('#gImportBtn').onclick = ()=>{ const before = importStart(); try{ importDone(importGuide($('#gImport').value), before); $('#gImport').value = ''; }catch(e){ $('#gMsg').textContent = 'Could not read that: ' + e.message; } };
+$('#gImportBtn').onclick = ()=>{ const before = importStart(); try{ importDone(importGuide($('#gImport').value), before); $('#gImport').value = ''; }   // kept in the box when it couldn't be saved, to try again
+  catch(e){ $('#gMsg').textContent = e.name === 'StoreError' ? e.message + ' What you pasted is still in the box.' : 'Could not read that: ' + e.message; } };
 /* 3.42.0: a guide that doesn't say which assistant wrote it (older prompts didn't ask) gets a question under the message. The answer
    puts the guides back as they were before this import and imports it again under that name, so its words are kept as that writer's. */
 let byAsk = null;
-function importStart(){ importGuide.got = []; byAsk = null; $('#gAsk').hidden = true; return loadGuides(); }
+function importStart(){ importGuide.got = []; importGuide.ids = new Set(); byAsk = null; $('#gAsk').hidden = true; return loadGuides(); }
 function importDone(msg, before){
   $('#gMsg').textContent = msg; updateGuideSheet();
   const got = importGuide.got || [];
   if(!got.length || got.some(x => x.by)) return;
-  byAsk = {before, got};
+  byAsk = {before, got, ids: [...(importGuide.ids || [])]};
   $('#gAsk').innerHTML = `<span>Who wrote it?</span>${['claude', 'chatgpt', 'gemini', 'other'].map(k => `<button type="button" data-by="${k}" aria-pressed="false">${esc(writerName(k))}</button>`).join('')}`;
   $('#gAsk').hidden = false;
 }
 $('#gAsk').addEventListener('click', e => {
   const b = e.target.closest('[data-by]'); if(!b || !byAsk) return;
-  const by = b.dataset.by, {before, got} = byAsk; byAsk = null;
-  saveGuides(before); let r = null;
-  for(const x of got) r = addGuide(guideBy(x, by));
+  const by = b.dataset.by, {before, got, ids} = byAsk; let r = null;
+  // 3.69.0: the guides this import changed go back to how they were and the import is folded in again under that name, all in
+  // memory and saved once (never a moment with the import missing); every other guide is left as it is now
+  try{ const list = guidesRevert(guidesFresh(), before, ids);
+    for(const x of got) r = addGuideTo(list, guideBy(x, by));
+    if(!saveGuides(list)) throw new StoreError(); }
+  catch(err){ if(err.name !== 'StoreError') throw err; $('#gMsg').textContent = err.message + ' The guide is kept as it was; choose again to retry.'; return; }
+  byAsk = null;
   store.set('guideByLast', {by, at: Date.now()});
   for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k);
   $('#gAsk').hidden = true; $('#gMsg').textContent = `Saved as written by ${writerName(by)}.`;
@@ -5815,7 +5833,7 @@ function setSummary(){ const el = $('#setSum'); if(el) el.textContent = [optText
 $('#setMain').open = !!store.get('setOpen', false);
 $('#setMain').addEventListener('toggle', () => store.set('setOpen', $('#setMain').open));
 $('#setMain').addEventListener('change', setSummary);
-$('#settings').addEventListener('toggle', () => { if($('#settings').open){ setSummary(); renderOffline(); } });   // Offline says what to do even before a first search
+$('#settings').addEventListener('toggle', () => { if($('#settings').open){ setSummary(); renderOffline(); savedCheck(); bkCounts(); } });   // Offline says what to do even before a first search
 setSummary();
 $('#settingsDone').onclick = ()=>{ $('#settings').open = false; };
 $('#settings').addEventListener('click', e=>{ if(e.target===$('#settings')) $('#settings').open=false; });
@@ -5871,9 +5889,9 @@ const LIB_SAMPLES = [['Gion, Kyoto', 35.0037, 135.7788], ['Le Marais, Paris', 48
   ['Barri Gòtic, Barcelona', 41.3839, 2.1763], ['Old Town, Prague', 50.0875, 14.4213]].map(([name, lat, lon]) => ({id: 's:' + name, name, lat, lon}));
 const LIB_TAGS = {guide: 'Guide', searched: 'Searched', visited: 'Been to', sample: 'Sample', offline: 'Saved offline'};
 const libLoad = () => { const v = store.get(LIB_KEY, []); return Array.isArray(v) ? v : []; };
-function libSave(list){
-  const keep = list.filter(e => e.pinned || (e.kinds || []).length);
-  store.set(LIB_KEY, [...keep.filter(e => e.pinned), ...keep.filter(e => !e.pinned).sort((a, b) => b.at - a.at).slice(0, LIB_MAX)]);
+function libSave(list){   // recent searches and visits keep the newest 50; pinned places and saved offline areas are never dropped (3.69.0)
+  const keep = list.filter(e => e.pinned || (e.kinds || []).length), held = e => e.pinned || (e.kinds || []).includes('offline');
+  return store.set(LIB_KEY, [...keep.filter(held), ...keep.filter(e => !held(e)).sort((a, b) => b.at - a.at).slice(0, LIB_MAX)]);
 }
 const libName = () => [state.hood, state.city].filter(Boolean).join(', ') || state.place || '';
 // Note a place. 'opened' (picked from the list) only marks it as recently used.
@@ -5898,7 +5916,7 @@ function libEntries(){
     if(r){ r.tags.add(tag); if(!r.name) r.name = name; r.at = Math.max(r.at || 0, at || 0); }
     else rows.push({id, name, lat: pos.lat, lon: pos.lon, tags: new Set([tag]), at: at || 0});
   };
-  for(const g of loadGuides()){ const c = guideCentre(g); if(c) join(c, 'guide', (g.area && g.area.name) || 'AI guide', 'g:' + g.id, g.savedAt); }
+  for(const g of guidesRO()){ const c = guideCentre(g); if(c) join(c, 'guide', (g.area && g.area.name) || 'AI guide', 'g:' + g.id, g.savedAt); }
   for(const x of LIB_SAMPLES) join(x, 'sample', x.name, x.id, 0);
   return rows.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.at || 0) - (a.at || 0) || a.name.localeCompare(b.name));
 }
@@ -5937,7 +5955,10 @@ function libGo(r){
    tile policy forbids fetching tiles ahead for offline use, so none are downloaded; the tiles of this area already seen on the map
    (kept as you look, in "wander-tiles-v2") are copied in, so they stay. Opening a saved area (Places) shows the saved copy at once,
    then searches again if there is a connection. */
-const SAVED_CACHE = 'wander-saved-v1', SAVED_KEY = 'savedAreas', SAVED_MAX = 10;
+const SAVED_CACHE = 'wander-saved-v1', SAVED_KEY = 'savedAreas';   // no limit since 3.69.0 (ten before, the oldest dropped from the list with its files left behind)
+const SAVED_MISSING = new Set();   // areas listed here whose saved copy isn't in the cache (checked when Settings opens)
+// The photos a saved copy keeps: listed since 3.69.0, else read from its cards
+const docPhotos = doc => doc.savedPhotos || (doc.items || []).flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []);
 const savedList = () => { const v = store.get(SAVED_KEY, []); return Array.isArray(v) ? v : []; };
 const savedHere = () => state.pos ? savedList().find(a => a.mode === state.mode && metres(a, state.pos) <= 300) : null;
 const canSave = () => typeof caches !== 'undefined' && window.isSecureContext;
@@ -5955,9 +5976,9 @@ async function saveArea(){
   const old = savedHere(), id = old ? old.id : 'a' + Date.now().toString(36), name = libName() || state.place || 'Saved area';
   const area = {id, name, lat: +state.pos.lat.toFixed(5), lon: +state.pos.lon.toFixed(5), r: Math.round(state.radius * 1.3 + 200), mode: state.mode, at: Date.now()};
   saving = {done: 0, total: 0}; render();
+  let c = null, wrote = false;
   try{
-    const c = await caches.open(SAVED_CACHE);
-    await c.put(savedDoc(id), new Response(JSON.stringify({...sessionSnapshot(), savedOffline: id}), {headers: {'content-type': 'application/json'}}));
+    c = await caches.open(SAVED_CACHE);
     // the cards' photos (Wikimedia allows the app to keep them), at the size the list and the featured card use
     const photos = [...new Set([...state.items.values()].flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []).concat(((state.photos || {}).list || []).map(x => x.thumb))
       .filter(u => /^https:\/\/upload\.wikimedia\.org\//.test(u)))].slice(0, 160);
@@ -5966,24 +5987,41 @@ async function saveArea(){
     for(const name of ['wander-tiles-v2']){ const tc = await caches.open(name);
       for(const req of await tc.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, area)) seen.push([tc, req]); } }
     saving.total = photos.length + seen.length; render();
-    let i = 0, tiles = 0;
+    // 3.69.0: only what is really in the cache is counted
+    let i = 0, tiles = 0; const kept = [];
     const work = async () => { while(i < photos.length){ const u = photos[i++];
-      try{ if(!(await c.match(u))){ const r = await fetch(u, {mode: 'cors', credentials: 'omit'}); if(r.ok) await c.put(u, r); } }catch(e){}
+      try{ if(await c.match(u)) kept.push(u); else { const r = await fetch(u, {mode: 'cors', credentials: 'omit'}); if(r.ok){ await c.put(u, r); kept.push(u); } } }catch(e){}
       saving.done++; if(saving.done % 8 === 0) renderSoon(); } };
     await Promise.all(Array.from({length: 4}, work));
     for(const [tc, req] of seen){ try{ const r = await tc.match(req); if(r){ await c.put(req, r); tiles++; } }catch(e){} saving.done++; }
-    area.tiles = tiles; area.places = state.items.size;
-    store.set(SAVED_KEY, [...savedList().filter(a => a.id !== id), area].slice(-SAVED_MAX));
+    // The snapshot last, written beside the old one first: the copy saved before stays usable until this one is in and checked
+    const text = JSON.stringify({...sessionSnapshot(), savedOffline: id, savedPhotos: kept}), json = {headers: {'content-type': 'application/json'}};
+    const next = savedDoc(id + '.next');
+    await c.put(next, new Response(text, json));
+    const chk = await c.match(next); if(!chk || (await chk.text()) !== text) throw new Error('the saved copy couldn’t be checked');
+    await c.put(savedDoc(id), new Response(text, json)); wrote = true; await c.delete(next);
+    if(!(await c.match(savedDoc(id)))) throw new Error('the saved copy isn’t there after saving');
+    area.tiles = tiles; area.places = state.items.size; area.photos = kept.length; area.photosWanted = photos.length;
+    if(!store.set(SAVED_KEY, [...savedList().filter(a => a.id !== id), area])) throw new StoreError();   // read now, so another tab's areas stay
+    SAVED_MISSING.delete(id);
     libRecord('offline', area, name);
-    setStatus(`Saved ${esc(name)} for offline: ${area.places} place${area.places === 1 ? '' : 's'}, ${photos.length} photos and ${tiles} map tiles you have looked at.`
+    const short = photos.length - kept.length;
+    setStatus(`Saved ${esc(name)} for offline: ${area.places} place${area.places === 1 ? '' : 's'}, ${kept.length} photo${kept.length === 1 ? '' : 's'}${short ? ` (${short} couldn’t be downloaded)` : ''} and ${tiles} map tile${tiles === 1 ? '' : 's'} you have looked at.`
       + (tiles < 20 ? ' Look over the map here before you lose signal, and those tiles are kept too.' : ''));
-  }catch(e){ setStatus('Could not save this area: ' + esc(e.message)); }
+  }catch(e){
+    // a new area that didn't make it into the list leaves no file behind; an update keeps the copy saved before
+    if(c && !old && wrote){ try{ await c.delete(savedDoc(id)); }catch(_){} }
+    if(c){ try{ await c.delete(savedDoc(id + '.next')); }catch(_){} }
+    setStatus('Could not save this area: ' + esc(e.name === 'StoreError' ? e.message : e.message || 'the browser refused') + (old ? ' The copy saved before is still there.' : ''));
+  }
   saving = null; render(); renderOffline();
 }
 async function openSaved(a){
   let s = null;
   try{ const r = await (await caches.open(SAVED_CACHE)).match(savedDoc(a.id)); if(r) s = await r.json(); }catch(e){}
-  if(!s){ setManual(a.lat, a.lon); return; }
+  if(!s){   // 3.69.0: said, not silently searched (the browser may have cleared it, or it came from another device's list)
+    SAVED_MISSING.add(a.id); renderOffline(); setManual(a.lat, a.lon);
+    setStatus(`The saved copy of ${esc(a.name)} isn’t on this device any more${navigator.onLine === false ? '' : ': searching there instead'}. Save it again, or delete it in Settings → Offline.`); return; }
   if((s.mode || 'history') !== state.mode) setMode(s.mode || 'history');
   stopGPS(); cancelSearch(); for(const p of M.pins.values()) pinRemove(p); M.pins.clear();
   restoreFrom(s); state.manual = true; state.remote = true; state.lastLoadTime = 0;
@@ -5999,13 +6037,21 @@ function offlineHTML(){
     : state.pos && state.lastLoadTime ? `<button type="button" class="mini" data-off-save>${here ? 'Update the saved copy here' : 'Save this area'}</button>`
     : '<span class="off-note">Search somewhere first, then save it here.</span>';
   const rows = list.map(a => `<div class="off-item"><button type="button" class="off-go" data-off-open="${esc(a.id)}"><b>${esc(a.name)}</b>`
-    + `<small>${a.mode === 'nature' ? 'Nature' : 'History'} · saved ${esc(libWhen(a.at))}${a.places != null ? ` · ${a.places} place${a.places === 1 ? '' : 's'}` : ''}${a.tiles ? ` · ${a.tiles} map tiles` : ''}</small></button>`
+    + `<small>${SAVED_MISSING.has(a.id) ? '<span class="off-miss">Missing on this device: save it again or delete it</span> · ' : ''}${a.mode === 'nature' ? 'Nature' : 'History'} · saved ${esc(libWhen(a.at))}${a.places != null ? ` · ${a.places} place${a.places === 1 ? '' : 's'}` : ''}`
+    + `${a.photosWanted ? ` · ${a.photos} of ${a.photosWanted} photos` : ''}${a.tiles ? ` · ${a.tiles} map tiles` : ''}</small></button>`
     + `<button type="button" class="off-del" data-off-del="${esc(a.id)}" aria-label="Delete the saved copy of ${esc(a.name)}" title="Delete">`
     + '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>').join('');
   return `<p class="off-note">${list.length ? `${list.length} area${list.length === 1 ? '' : 's'} saved: their places, photos and the map you looked at.` : 'Keep this spot\'s places, photos and the map you looked at, for no signal.'}</p>`
     + (rows ? `<div class="off-list">${rows}</div>` : '') + `<div class="off-btns">${btn}${list.length > 1 ? '<button type="button" class="mini" data-off-delall>Delete all</button>' : ''}</div>`;
 }
 function renderOffline(){ const b = $('#offBox'); if(!b) return; const h = offlineHTML(); if(b._html !== h){ b._html = h; b.innerHTML = h; } }
+// 3.69.0: which listed areas have no saved copy here (an index can outlive its files, or arrive from another device's backup)
+async function savedCheck(){
+  if(!canSave()) return; let c; try{ c = await caches.open(SAVED_CACHE); }catch(e){ return; }
+  for(const a of savedList()){ let has = false; try{ has = !!(await c.match(savedDoc(a.id))); }catch(e){}
+    if(has) SAVED_MISSING.delete(a.id); else SAVED_MISSING.add(a.id); }
+  renderOffline();
+}
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-off-save],[data-off-open],[data-off-del],[data-off-delall]'); if(!b) return;
   if(b.hasAttribute('data-off-save')){ saveArea(); return; }
@@ -6016,9 +6062,15 @@ document.addEventListener('click', async e => {
   if(confirm(`Delete the saved copy of ${a.name}?`)) unsaveArea(a);
 });
 async function unsaveArea(a){
-  const list = savedList().filter(x => x.id !== a.id); store.set(SAVED_KEY, list);
-  try{ const c = await caches.open(SAVED_CACHE); await c.delete(savedDoc(a.id));
-    // its tiles and photos, unless another saved area keeps them
+  const list = savedList().filter(x => x.id !== a.id); if(!store.set(SAVED_KEY, list)){ storeToast(); return; }
+  SAVED_MISSING.delete(a.id);
+  try{ const c = await caches.open(SAVED_CACHE);
+    // its photos and tiles, unless another saved area keeps them (3.69.0: photos too, which used to stay behind)
+    const docOf = async id => { try{ const r = await c.match(savedDoc(id)); return r ? await r.json() : null; }catch(e){ return null; } };
+    const mine = await docOf(a.id), others = new Set();
+    for(const b of list){ const d = await docOf(b.id); for(const u of d ? docPhotos(d) : []) others.add(u); }
+    for(const u of mine ? docPhotos(mine) : []) if(!others.has(u)) await c.delete(u);
+    await c.delete(savedDoc(a.id)); await c.delete(savedDoc(a.id + '.next'));
     for(const req of await c.keys()){ const t = tileOf(req.url); if(t && tileInArea(t, a) && !list.some(b => tileInArea(t, b))) await c.delete(req); } }catch(e){}
   libSave(libLoad().map(x => metres(x, a) <= LIB_NEAR ? {...x, kinds: (x.kinds || []).filter(k => k !== 'offline')} : x));
   renderLib(); render(); renderOffline();
@@ -6027,9 +6079,9 @@ function libPin(r){
   const list = libLoad(); let e = r.saved && list.find(x => x.id === r.saved);
   if(e) e.pinned = !e.pinned;
   else list.push({id: 'p' + Date.now().toString(36), name: r.name, lat: r.lat, lon: r.lon, kinds: [], at: r.at || 0, pinned: true});
-  libSave(list); renderLib();
+  if(!libSave(list)) storeToast(); renderLib();
 }
-function libRemove(r){ libSave(libLoad().map(x => x.id === r.saved ? {...x, kinds: []} : x)); renderLib(); }   // a pinned place keeps its pin
+function libRemove(r){ if(!libSave(libLoad().map(x => x.id === r.saved ? {...x, kinds: []} : x))) storeToast(); renderLib(); }   // a pinned place keeps its pin
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-lib-go],[data-lib-pin],[data-lib-x],[data-lib-unsave]'); if(!b) return;
   const id = b.dataset.libGo || b.dataset.libPin || b.dataset.libX || b.dataset.libUnsave, r = libEntries().find(x => x.id === id); if(!r) return;
@@ -6096,22 +6148,25 @@ function spTick(sp, grp){
 }
 const seenBtnHTML = it => { const e = seenOf(it);
   return `<button type="button" class="seenbtn" data-seen="${esc(it.key)}" aria-pressed="${!!e}">${seenBtnInner(e)}</button>`; };
-function seenChanged(key){
-  seenSave(); render(); renderJournal(); badgeCheck(); seenEnrichSoon();   // a city badge may need what the place is: checked again when that arrives
+// 3.69.0: a tick is changed on what's stored now and shown only once saved; if it couldn't be, nothing changes and a note says why
+function seenChanged(key, op, added){
+  const ok = seenCommit(op);
+  render(); renderJournal();
+  if(!ok) return storeFail();
+  if(added) haptic();
+  badgeCheck(); seenEnrichSoon();   // a city badge may need what the place is: checked again when that arrives
   const b = key && document.querySelector(`[data-seen="${CSS.escape(key)}"],[data-sptick="${CSS.escape(key)}"]`);
   if(b){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
 function seenToggle(it){
-  const e = seenOf(it);
-  if(e) SEEN = SEEN.filter(x => x !== e);
-  else { SEEN.push(seenPlaceEntry(it)); haptic(); }
-  seenChanged(it.key);
+  const e = seenOf(it), entry = e ? null : seenPlaceEntry(it);
+  seenChanged(it.key, list => { if(e){ const i = list.findIndex(x => x.id === e.id); if(i >= 0) list.splice(i, 1); } else if(!list.some(x => x.id === entry.id)) list.push(entry); }, !e);
 }
 function spToggle(id){
-  if(SEEN.some(x => x.id === id)) SEEN = SEEN.filter(x => x.id !== id);
-  else { const r = SP_REF.get(id); if(!r) return; const p = state.pos || {};
-    SEEN.push({id, k: 'sp', ...r, lat: p.lat != null ? +p.lat.toFixed(4) : null, lon: p.lon != null ? +p.lon.toFixed(4) : null, at: Date.now(), mode: 'nature', ...seenWhere()}); haptic(); }
-  seenChanged(id);
+  const on = SEEN.some(x => x.id === id); let entry = null;
+  if(!on){ const r = SP_REF.get(id); if(!r) return; const p = state.pos || {};
+    entry = {id, k: 'sp', ...r, lat: p.lat != null ? +p.lat.toFixed(4) : null, lon: p.lon != null ? +p.lon.toFixed(4) : null, at: Date.now(), mode: 'nature', ...seenWhere()}; }
+  seenChanged(id, list => { const i = list.findIndex(x => x.id === id); if(on){ if(i >= 0) list.splice(i, 1); } else if(i < 0) list.push(entry); }, !on);
 }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-sptick]');
@@ -6246,25 +6301,42 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-seen-go]');
   if(g){ const x = SEEN.find(y => y.id === g.dataset.seenGo); if(x && x.lat != null){ $('#lib').open = false; setManual(x.lat, x.lon); } return; }
   const r = e.target.closest('[data-seen-x]');
-  if(r){ SEEN = SEEN.filter(y => y.id !== r.dataset.seenX); seenSave(); render(); renderJournal(); }
+  if(r){ const id = r.dataset.seenX; if(!seenCommit(list => { const i = list.findIndex(y => y.id === id); if(i >= 0) list.splice(i, 1); })) storeToast(); render(); renderJournal(); }
 });
 // A tick on the place page (another tab) shows here at once; badges it earned were recorded there
 addEventListener('storage', e => {
   if(e.key === 'wander.seen'){ SEEN = seenLoad(); seenIx = null; seenVer++; render(); renderJournal(); }
   else if(e.key === 'wander.badges') renderJournal();
+  else if(e.key === 'wander.guides'){ for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k); render(); if($('#guide').open) updateGuideSheet(); }   // 3.69.0: another tab's guides show here too
+  else if(e.key === 'wander.places' || e.key === 'wander.savedAreas'){ renderLib(); renderOffline(); }
 });
 badgeCheck(true); seenEnrich(true);
 $('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = []; clearTimeout(bToastT); bToastT = 0; $('#bToast').hidden = true; bPopClose(); jOpenSheet('badges', id); };
 
 /* ---------- Back up / Restore: the journal, places, guides and settings in one file ----------
-   Left out: the eBird key (a secret) and caches (the last search, translations, species names), which refill by themselves.
-   A restore adds the file's ticks, badges, places and guides to what's here, and takes its settings. */
-const BK_SKIP = /^wander\.(ebirdKey|npsKey|session|taxa|xl|wl|updSkip|scroll)$/;
+   Left out: the API keys (secrets), caches (the last search, translations, species names), which refill by themselves, and
+   (3.69.0) what belongs to this device only: saved offline areas and their tags in Places (the files are on this phone; another
+   device saves its own). A collection this device can't read goes in as its stored text, so a backup never loses it.
+   A restore checks every record first, adds the file's ticks, badges, places and guides to what's here (the same id once), takes
+   its settings, and writes it all or nothing: if anything can't be saved, what was here is put back and nothing reloads. */
+const BK_SKIP = /^wander\.(ebirdKey|npsKey|session|taxa|xl|wl|updSkip|scroll|savedAreas|spotPending|spotAt|backupAt)$/;
+const BK_KEY = /^[A-Za-z0-9_.\-]{1,60}$/;
+const bkNum = x => typeof x === 'number' && isFinite(x);
+const BK_OK = {   // what a usable record looks like; others are skipped and counted
+  seen: e => !!e && typeof e === 'object' && typeof e.id === 'string' && !!e.id && (e.lat == null || bkNum(e.lat)) && (e.lon == null || bkNum(e.lon)) && (e.at == null || bkNum(e.at)),
+  places: e => !!e && typeof e === 'object' && typeof e.id === 'string' && bkNum(e.lat) && bkNum(e.lon) && Math.abs(e.lat) <= 90 && Math.abs(e.lon) <= 180,
+  guides: g => !!g && typeof g === 'object' && typeof g.id === 'string' && !!g.id && Array.isArray(g.places) && !!g.area && typeof g.area === 'object',
+  badge: r => !!r && typeof r === 'object' && bkNum(r.t) && r.t >= 0 && (r.at == null || Array.isArray(r.at))
+};
+// Places travel without this device's offline tags; a row left with nothing to keep it (not pinned, no tags) stays behind
+const bkPlaces = list => list.map(e => ({...e, kinds: (Array.isArray(e.kinds) ? e.kinds : []).filter(k => k !== 'offline')})).filter(e => e.pinned || e.kinds.length);
 function backupData(){
-  const data = {};
+  const data = {}, unreadable = {};
   for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(!k || !k.startsWith('wander.') || BK_SKIP.test(k)) continue;
-    try{ data[k.slice(7)] = JSON.parse(localStorage.getItem(k)); }catch(e){} }
-  return {app: 'wander', kind: 'backup', version: WANDER_VERSION, savedAt: new Date().toISOString(), data};
+    const key = k.slice(7), r = wRead(key);
+    if(r.ok) data[key] = r.v; else if(r.raw != null) unreadable[key] = r.raw; }
+  if(Array.isArray(data.places)) data.places = bkPlaces(data.places);
+  return {app: 'wander', kind: 'backup', version: WANDER_VERSION, savedAt: new Date().toISOString(), data, ...(Object.keys(unreadable).length ? {unreadable} : {})};
 }
 async function backupSave(){
   const b = backupData(), name = `wander-backup-${b.savedAt.slice(0, 10)}.json`, text = JSON.stringify(b);
@@ -6275,39 +6347,86 @@ async function backupSave(){
   if(!done){ const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   store.set('backupAt', Date.now()); bkNote();
 }
+// What a restore would write: {out: key → value, rep: counts}; nothing is written here
 function backupMerge(b){
-  const d = b.data || {}, out = {};
+  const d = b.data || {}, out = {}, rep = {seen: 0, seenNew: 0, places: 0, guides: 0, badges: 0, settings: 0, skipped: 0, kept: [], leftOut: []};
+  const mineOf = k => { const r = wRead(k); if(!r.ok){ rep.kept.push(k); return null; } return r.v; };   // this device's copy can't be read: left as it is
   const byId = (mine, theirs, keep) => { const m = new Map((Array.isArray(mine) ? mine : []).filter(x => x && x.id).map(x => [x.id, x]));
-    for(const x of Array.isArray(theirs) ? theirs : []) if(x && x.id) m.set(x.id, m.has(x.id) ? keep(m.get(x.id), x) : x); return [...m.values()]; };
+    for(const x of theirs) m.set(x.id, m.has(x.id) ? keep(m.get(x.id), x) : x); return [...(Array.isArray(mine) ? mine.filter(x => !(x && x.id)) : []), ...m.values()]; };
+  const good = (k, v, test) => { if(!Array.isArray(v)){ rep.skipped++; return []; } const ok = v.filter(test); rep.skipped += v.length - ok.length; return ok; };
   for(const [k, v] of Object.entries(d)){
-    if(BK_SKIP.test('wander.' + k)) continue;
-    if(k === 'seen') out.seen = byId(store.get('seen', []), v, (a, x) => (a.at <= x.at ? a : x)).sort((a, x) => a.at - x.at);
-    else if(k === 'places') out.places = byId(store.get('places', []), v, (a, x) => ({...a, kinds: [...new Set([...(a.kinds || []), ...(x.kinds || [])])], pinned: a.pinned || x.pinned, at: Math.max(a.at || 0, x.at || 0)}));
-    else if(k === 'guides') out.guides = byId(loadGuides(), v, (a, x) => ((a.savedAt || 0) >= (x.savedAt || 0) ? a : x)).slice(-GUIDE_MAX);
-    else if(k === 'badges'){ const mine = badgeRec(); for(const [id, r] of Object.entries(v || {})){ const a = mine[id];
-        if(!a || (r.t || 0) > (a.t || 0)) mine[id] = {t: Math.max(r.t || 0, (a && a.t) || 0), at: (r.at || []).map((t, i) => Math.min(t || Infinity, ((a && a.at) || [])[i] || Infinity)).map(t => (isFinite(t) ? t : Date.now()))}; }
-      out.badges = mine; }
-    else out[k] = v;
+    if(!BK_KEY.test(k) || BK_SKIP.test('wander.' + k)){ if(BK_SKIP.test('wander.' + k) && k === 'savedAreas') rep.leftOut.push('saved offline areas'); continue; }
+    if(k === 'seen'){ const t = good(k, v, BK_OK.seen), mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue;
+      const have = new Set((mine || []).map(e => e && e.id)); rep.seen = t.length; rep.seenNew = t.filter(e => !have.has(e.id)).length;
+      out.seen = byId(mine, t, (a, x) => ((a.at || 0) <= (x.at || 0) ? a : x)).sort((a, x) => (a.at || 0) - (x.at || 0)); }
+    else if(k === 'places'){ const t = bkPlaces(good(k, v, BK_OK.places)), mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; rep.places = t.length;
+      out.places = byId(mine, t, (a, x) => ({...a, kinds: [...new Set([...(a.kinds || []), ...(x.kinds || [])])], pinned: a.pinned || x.pinned, at: Math.max(a.at || 0, x.at || 0)})); }
+    else if(k === 'guides'){ const t = good(k, v, BK_OK.guides), mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; rep.guides = t.length;
+      out.guides = byId(mine, t, (a, x) => ((a.savedAt || 0) >= (x.savedAt || 0) ? a : x)); }
+    else if(k === 'badges'){ if(!v || typeof v !== 'object' || Array.isArray(v)){ rep.skipped++; continue; }
+      const mine = mineOf(k); if(mine == null && rep.kept.includes(k)) continue; const rec = {...(mine || {})};
+      for(const [id, r] of Object.entries(v)){ if(!BK_OK.badge(r)){ rep.skipped++; continue; } const a = rec[id]; rep.badges++;
+        if(!a || (r.t || 0) > (a.t || 0)) rec[id] = {t: Math.max(r.t || 0, (a && a.t) || 0), at: (r.at || []).map((t, i) => Math.min(bkNum(t) ? t : Infinity, ((a && a.at) || [])[i] || Infinity)).map(t => (isFinite(t) ? t : Date.now()))}; }
+      out.badges = rec; }
+    else { out[k] = v; rep.settings++; }
   }
-  return out;
+  return {out, rep};
 }
+// Write it all or nothing: on a failure, every key already written is put back as it was
+function backupWrite(out){
+  const prev = {}, done = [];
+  try{ for(const k of Object.keys(out)) prev[k] = localStorage.getItem('wander.' + k); }catch(e){ return {ok: false, why: 'denied', back: true}; }
+  for(const [k, v] of Object.entries(out)){
+    try{ localStorage.setItem('wander.' + k, JSON.stringify(v)); done.push(k); }
+    catch(e){
+      const why = storeErrKind(e);
+      for(const d of done.reverse()){ try{ if(prev[d] == null) localStorage.removeItem('wander.' + d); else localStorage.setItem('wander.' + d, prev[d]); }catch(_){} }
+      let back = true; try{ back = Object.keys(prev).every(d => localStorage.getItem('wander.' + d) === prev[d]); }catch(_){ back = false; }
+      return {ok: false, why, back};
+    }
+  }
+  return {ok: true};
+}
+const bkN = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function backupLoad(file){
   const r = new FileReader();
   r.onload = () => {
     let b = null; try{ b = JSON.parse(r.result); }catch(e){}
-    if(!b || b.app !== 'wander' || b.kind !== 'backup' || !b.data || typeof b.data !== 'object'){ alert("That file isn't a Wander backup."); return; }
+    if(!b || b.app !== 'wander' || b.kind !== 'backup' || !b.data || typeof b.data !== 'object' || Array.isArray(b.data)){ alert("That file isn't a Wander backup."); return; }
     const n = Array.isArray(b.data.seen) ? b.data.seen.length : 0, when = new Date(b.savedAt).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
     if(!confirm(`Restore the backup from ${when}? Its ${n} seen, badges, places and guides are added to what's here, and its settings replace these. The app reloads.`)) return;
-    const out = backupMerge(b);
-    for(const [k, v] of Object.entries(out)){ try{ localStorage.setItem('wander.' + k, JSON.stringify(v)); }catch(e){} }
+    const {out, rep} = backupMerge(b), w = backupWrite(out);
+    if(!w.ok){
+      alert(`Nothing was restored: ${w.why === 'full' ? "this device's storage for Wander is full" : 'this browser wouldn’t let Wander save'}. `
+        + (w.back ? 'Everything here is as it was.' : 'Wander couldn’t put everything back as it was: make a backup now before anything else.')); return; }
     try{ localStorage.removeItem('wander.session'); }catch(e){}
+    const said = [`Restored ${bkN(rep.seen, 'seen entry')}`.replace('entrys', 'entries') + ` (${rep.seenNew} new)`, bkN(rep.guides, 'guide'), bkN(rep.places, 'place'), bkN(rep.badges, 'badge'), bkN(rep.settings, 'setting')].join(', ') + '.'
+      + (rep.skipped ? ` Skipped ${bkN(rep.skipped, 'damaged record')}.` : '')
+      + (rep.kept.length ? ` Left as they were (this device couldn’t read them): ${rep.kept.join(', ')}.` : '')
+      + (b.unreadable ? ` The file also carries ${bkN(Object.keys(b.unreadable).length, 'collection')} its device couldn’t read; those weren’t restored.` : '')
+      + ' Offline areas aren’t in backups: save them again on this device.';
+    try{ sessionStorage.setItem('wander.restored', said); }catch(e){}
     location.reload();
   };
   r.readAsText(file);
 }
+{ let m = null; try{ m = sessionStorage.getItem('wander.restored'); sessionStorage.removeItem('wander.restored'); }catch(e){}   // what the restore did, once it has reloaded
+  if(m) setTimeout(() => storeToast(m, true), 600); }
 function bkNote(){
   const t = store.get('backupAt', 0);
   $('#bkNote').textContent = t ? `Last backed up: ${libWhen(t)}` : 'Your seen list, badges, places, guides and settings, in one file';
+}
+// 3.69.0: what this device holds, and the browser's own estimate of the space Wander uses (offline areas and the map included)
+const kb = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+async function bkCounts(){
+  const el = $('#bkCounts'); if(!el) return;
+  const n = k => { const r = wRead(k); return r.ok ? (Array.isArray(r.v) ? r.v.length : r.v ? Object.keys(r.v).length : 0) : null; };
+  let bytes = 0; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith('wander.')) bytes += (k.length + (localStorage.getItem(k) || '').length) * 2; } }catch(e){}
+  const parts = [['seen', 'seen'], ['guides', 'AI guide'], ['places', 'place'], ['badges', 'badge'], ['savedAreas', 'offline area']].map(([k, w]) => { const c = n(k);
+    return c == null ? `${w}s: can’t be read` : bkN(c, w).replace('seens', 'seen'); });
+  let est = '';
+  try{ if(navigator.storage && navigator.storage.estimate){ const e = await navigator.storage.estimate(); if(e && e.usage != null) est = ` · Browser estimate: ${kb(e.usage)} used${e.quota ? ` of about ${kb(e.quota)}` : ''}, offline maps and photos included`; } }catch(e){}
+  el.textContent = `On this device: ${parts.join(' · ')}. Lists about ${kb(bytes)}${est}. Keep backing up: a browser can still clear what a site stores.`;
 }
 $('#bkSave').onclick = () => backupSave();
 $('#bkLoad').onclick = () => $('#bkFile').click();
@@ -6516,7 +6635,7 @@ if(location.hash.startsWith('#import=')){
     if((g.mode || 'history') !== state.mode) setMode(g.mode || 'history');   // a Nature guide opens in Nature mode, as a pasted one does
     setStatus(r.merged ? `AI guide merged into ${esc(g.area.name || 'your guide')}: ${r.added} added, ${r.updated} combined` : `AI guide added: ${g.places.length} places${g.area.name ? ' for ' + esc(g.area.name) : ''}`);
     if(!state.pos && g.area.lat != null) setManual(g.area.lat, g.area.lon);   // show it where it was made; Start switches back to GPS
-  }catch(e){ setStatus('Could not read that AI guide: ' + esc(e.message)); }
+  }catch(e){ setStatus(e.name === 'StoreError' ? esc(e.message) + ' Open the link again to retry.' : 'Could not read that AI guide: ' + esc(e.message)); }
 }
 // Keep distances fresh even when standing still
 setInterval(()=>{ if(state.pos) renderSoon(); }, 30000);
