@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.67.6
+
+- Recurring events and fairs no longer qualify as places just because their descriptions mention a historic venue or first local appearance.
+- Unnamed plaques show inscription excerpts. Wander now keeps distinct markers and similarly named Wikivoyage sights separate.
+
 ## 3.67.5
 
 - Cards checked by an earlier version are checked again when the not-a-place rules change, so Pacific Media Expo disappears from saved results too.
