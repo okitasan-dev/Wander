@@ -929,7 +929,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.67.3">
+<link rel="stylesheet" href="styles.css?v=3.67.4">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1221,7 +1221,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.67.3"></script>
+<script src="common.js?v=3.67.4"></script>
 <script>
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2933,7 +2933,11 @@ function matchPhotos(){
    its place type and stays), unless it is listed heritage, or its intro says this is the first, original or flagship location
    here, or a historic building or landmark (chainKeep). Checked as Wikipedia cards arrive (chainCheck), so they never show,
    and again for every other card in loadFacts. it.chain marks a skipped card. */
-const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q18608583 wd:Q157031 wd:Q13406463';   // chain, law enforcement agency, sports team, sports club, recurring sporting event, foundation, Wikimedia list article (and every subclass)
+const NOT_PLACE_TREES = 'wd:Q65553774 wd:Q732717 wd:Q12973014 wd:Q847017 wd:Q15275719 wd:Q288514 wd:Q157031 wd:Q13406463';   // chain, law enforcement agency, sports team, sports club, recurring event, fair, foundation, Wikimedia list article (and every subclass)
+/* 3.67.4 (the owner saw Pacific Media Expo, a convention, pinned in Alhambra): recurring events (conventions, festivals, parades,
+   tournaments; it replaced recurring sporting event, one of its subclasses) and fairs aren't places. Wikidata files "market"
+   under recurring event, so a type under market (Q132510: food, fish, farmers' markets) still counts as a place (NOT_PLACE_KEEP). */
+const NOT_PLACE_KEEP = 'wd:Q132510';
 /* 3.49.0: Wikipedia list articles ("List of people from Glendale, California") have coordinates but aren't places. They are left
    out of the list and map (it.list, also it.chain so every not-a-place filter applies) and offered on the first area card
    instead, under "Lists about this area". Caught by title as they arrive, else by Wikidata type (Q13406463 and subclasses). */
@@ -2955,15 +2959,15 @@ async function chainCheck(items){
   const chunks = []; for(let i = 0; i < items.length; i += 60) chunks.push(items.slice(i, i + 60));
   const direct = new Set(CHAIN_ONLY_TYPES.split(' ').map(x => x.slice(3))); let hid = 0;
   await Promise.all(chunks.map(async part => {
-    const q = `SELECT ?item ?t ?root ?listed WHERE { VALUES ?item { ${part.map(i => 'wd:' + i.qid).join(' ')} }
-      OPTIONAL { ?item wdt:P31 ?t. OPTIONAL { VALUES ?root { ${NOT_PLACE_TREES} } ?t wdt:P279* ?root } }
+    const q = `SELECT ?item ?t ?root ?place ?listed WHERE { VALUES ?item { ${part.map(i => 'wd:' + i.qid).join(' ')} }
+      OPTIONAL { ?item wdt:P31 ?t. OPTIONAL { VALUES ?root { ${NOT_PLACE_TREES} } ?t wdt:P279* ?root } BIND(EXISTS { VALUES ?keep { ${NOT_PLACE_KEEP} } ?t wdt:P279* ?keep } AS ?place) }
       BIND(EXISTS { ?item wdt:P1435 [] } AS ?listed) }`;
     let rows; try{ rows = (await fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 15000)).results.bindings; }
     catch(e){ return; }   // no answer: checked again on the next try (only the request is guarded, so a bug here still shows up)
     {
       const by = new Map();   // QID → {types: Map(type → not-a-place?), listed}
       for(const b of rows){ const id = b.item.value.split('/').pop(), e = by.get(id) || {types: new Map(), listed: b.listed && b.listed.value === 'true'}; by.set(id, e);
-        if(b.t){ const t = b.t.value.split('/').pop(); e.types.set(t, e.types.get(t) || !!b.root || direct.has(t)); }
+        if(b.t){ const t = b.t.value.split('/').pop(), keep = b.place && b.place.value === 'true'; e.types.set(t, !keep && (e.types.get(t) || !!b.root || direct.has(t))); }
         if(b.root && b.root.value.endsWith('/Q13406463')) e.list = true; }
       for(const it of part){ const e = by.get(it.qid); if(!e) continue; it.chainChecked = true;
         if(e.list){ it.list = it.chain = true; hid++; continue; }
