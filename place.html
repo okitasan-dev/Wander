@@ -612,6 +612,7 @@ function timelineEvents({hist, keys, milestones, tlRows, photos, articleURL, gui
     if(kind === 'burial') raw.push({y, date, text: `${name} laid to rest here`, src: 'wd', qid, ...img});
     if(kind === 'work') raw.push({y, date, text: `Appears in ${name}`, src: 'wd', qid});
   }
+  raw.push(...guideDateMoments(guide, cc));
   for(const t of (guide ? guide.timeline : [])){   // the reader's AI guide
     const yy = tlYearOf(t.date, cc) || tlYearOf(t.text, cc); if(!yy) continue;
     raw.push({y: yy.y, date: t.date || yy.label, text: t.text, src: 'ai', url: (guide.sources[0] || {}).url, wl: PAGE.guideKey ? `t:${PAGE.guideKey}` : ''});

@@ -324,7 +324,7 @@ function qPlace(q, ul){
       ?pid wikibase:directClaim ?wdt. wd:${q} ?wdt ?val. FILTER(isIRI(?val)) }
     UNION
     { BIND("n" AS ?kind)
-      VALUES ?pid { wd:P571 wd:P1619 wd:P576 wd:P2048 wd:P1101 wd:P1174 wd:P2049 }
+      VALUES ?pid { wd:P571 wd:P1619 wd:P3999 wd:P576 wd:P2048 wd:P1101 wd:P1174 wd:P2049 }
       ?pid wikibase:claim ?p; wikibase:statementValue ?psv.
       wd:${q} ?p ?st. ?st ?psv ?node. ?st wikibase:rank ?r. FILTER(?r != wikibase:DeprecatedRank)
       OPTIONAL { ?node wikibase:timeValue ?time; wikibase:timePrecision ?prec }
@@ -355,7 +355,7 @@ function placeFacts(rows, m){
   // Its name in an Indigenous or older language (native label first, then official name)
   const names = ['P1705', 'P1448'].flatMap(pid => (by[pid]||[]).filter(r=>r.kind.value==='o' && r.name).map(r=>({lang: r.name['xml:lang'], v: r.name.value})));
   m.facts.push(...origNameFacts(names, m.titles));
-  add('Founded', time('P571')); add('Opened', time('P1619')); add('Closed', time('P576'));
+  add('Founded or built', time('P571')); add('Opened', time('P1619')); add('Closed', time('P3999')); add('Closed or demolished', time('P576'));
   addH('Architect', linked('P84', 2)); add('Style', list('P149', 2));
   addH('Founded by', linked('P112', 2)); addH('Created by', linked('P170', 2)); addH('Commissioned by', linked('P88', 1));
   addH('Named after', linked('P138', 2)); addH('Dedicated to', linked('P417', 2)); addH('Commemorates', linked('P547', 2));
@@ -366,7 +366,7 @@ function placeFacts(rows, m){
   add('Heritage', list('P1435', 1));
   // the same dates as timeline moments (a Wikidata date joins any moment of its year)
   const tm = pid => { const r = (by[pid]||[]).find(r=>r.kind.value==='n' && r.time); return r ? {y: yearNum(r.time.value), date: fmtTime(r.time.value, r.prec && r.prec.value)} : null; };
-  m.keys = [['P571', 'Founded or built'], ['P1619', 'Officially opened'], ['P576', 'Closed or demolished']].map(([pid, text]) => { const t = tm(pid); return t && t.y != null && t.date ? {...t, text} : null; }).filter(Boolean);
+  m.keys = [['P571', 'Founded or built'], ['P1619', 'Officially opened'], ['P3999', 'Closed'], ['P576', 'Closed or demolished']].map(([pid, text]) => { const t = tm(pid); return t && t.y != null && t.date ? {...t, text} : null; }).filter(Boolean);
   m.events = (by.P793||[]).filter(r=>r.kind.value==='e' && r.time && r.valLabel && !isQ(r.valLabel.value))
     .map(r=>({y:yearNum(r.time.value), label:fmtTime(r.time.value, r.prec && r.prec.value), s:cap(r.valLabel.value)}))
     .filter(e=>e.y!=null && e.label);
@@ -2031,17 +2031,85 @@ function libWhen(t){
   const d = Math.floor((new Date().setHours(0,0,0,0) - new Date(t).setHours(0,0,0,0)) / 864e5);
   return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? d + ' days ago' : new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: d > 300 ? 'numeric' : undefined});
 }
-// The oldest year in a place's facts or first lines (for Time traveller): "Built 1887", "Est. 1650", "founded in 656", "12th century"
-function oldestYearOf(facts, keys, extract, cc){
-  const ys = [];
-  for(const f of facts || []){ const m = /^(?:built|est\.?|established|founded|opened|erected|constructed|consecrated|completed|planted|first recorded|dates? from)\b[:\s]*(.+)/i.exec(String(f));
-    if(m){ const y = tlYearOf(/^\d{3}\b/.test(m[1]) ? 'in ' + m[1] : m[1], cc); if(y) ys.push(y.y); } }   // "Est. 656": yearOf takes a 3-digit year after "in"
-  if(Array.isArray(keys)) for(const k of keys) if(k && isFinite(k.y)) ys.push(+k.y);
-  if(extract){ const re = /\b(?:built|founded|established|erected|constructed|consecrated|completed|dating from|dates from|dates back to)\s+((?:in|around|about|circa|c\.)?\s*(?:the\s+)?[^.;,]{2,40})/gi; let m;
-    while((m = re.exec(extract.slice(0, 600)))){ const y = tlYearOf(m[1], cc); if(y) ys.push(y.y); } }
-  const ok = ys.filter(y => y <= TL_NOW && y > -12000);
-  return ok.length ? Math.min(...ok) : null;
+// Keep the evidence separate from the interval used by What stood here.
+// An institution can predate both its arrival and its current building.
+const DATE_LABELS = {
+  'moved to its present location':'Moved here', 'moved to this location':'Moved here',
+  'founded or built':'Established', 'closed or demolished':'Ended', 'officially opened':'Opened',
+  'moved to its current location':'Moved here', 'moved to this site':'Moved here',
+  'established here':'Moved here', 'moved here':'Moved here', 'opened here':'Moved here',
+  'moved away':'Moved away', rebuilt:'Rebuilt', reconstructed:'Rebuilt',
+  built:'Built', erected:'Built', constructed:'Built', completed:'Built',
+  demolished:'Demolished', razed:'Demolished', closed:'Closed', opened:'Opened',
+  founded:'Founded', established:'Established', est:'Established', consecrated:'Consecrated',
+  planted:'Planted', 'first recorded':'First recorded', 'dates from':'Dates from',
+  'dating from':'Dates from', 'dates back to':'Dates from'
+};
+const DATE_WORDS = Object.keys(DATE_LABELS).join('|');
+const DATE_FACT = new RegExp('^('+DATE_WORDS+')\\b[.: ]+(.+)', 'i');
+const DATE_PROSE = new RegExp('\\b('+DATE_WORDS+')\\s+((?:in |on |by )?(?:(?:around|about|circa|the|early|late|mid) |c\\. *)*\\d{1,4}(?:st|nd|rd|th)?(?: century|s| BCE?)?)(?![a-z0-9])', 'gi');
+function placeDates(facts, keys, extract, cc, guide){
+  const events = [];
+  function add(kind, date, source, rank){
+    if(!date) return;
+    const d = String(date).trim(), parsed = tlYearOf(/^\d{3}$/.test(d) ? 'in '+d : d, cc);
+    if(!parsed || parsed.y > TL_NOW || parsed.y <= -12000) return;
+    const approximate = /\b(?:by|around|about|circa|approx\w*|century|\d{3,4}s|early|late|mid)\b|\bc\.|[~?]|\d\s*[-–]\s*\d/i.test(d) || !/\d/.test(d);
+    events.push({kind, date:d.replace(/^in /i,''), y:parsed.y, approximate, source, rank});
+  }
+  for(const f of facts || []){
+    const m = DATE_FACT.exec(f);
+    if(m) add(DATE_LABELS[m[1].toLowerCase()], m[2], 'Fact', 3);
+  }
+  for(const k of keys || []){
+    const label = String(k?.text).toLowerCase();
+    const kind = Object.hasOwn(DATE_LABELS, label) && DATE_LABELS[label];
+    if(kind) add(kind, k.date || k.y, 'Wikidata', 3);
+  }
+  add('Built', guide?.built, 'Guide', 2);
+  add('Gone', guide?.gone, 'Guide', 2);
+  // Require the date immediately after the verb. Avoid assigning the date
+  // of a later clause, a price or a dimension to this event.
+  const lead = (extract || '').slice(0,600);
+  for(const m of lead.matchAll(DATE_PROSE)){
+    const tail = lead.slice(m.index + m[0].length);
+    // Let yearOf see the unit following a number, just as it does on the timeline.
+    if(/^\d{3}$/.test(m[2]) && /^\s*[-a-z]/i.test(tail)) continue;
+    if(/\d{4}/.test(m[2]) && yearOf(m[2]+tail.slice(0,30))?.y !== yearOf(m[2])?.y) continue;
+    add(DATE_LABELS[m[1].toLowerCase()], m[2], 'Article', 1);
+  }
+  let conflict = false;
+  function choose(kind){
+    const candidates = events.filter(e => e.kind === kind).sort((a,b) => b.rank-a.rank);
+    if(new Set(candidates.map(e => e.y)).size > 1) conflict = true;
+    // Use the latest documented replacement when a building was rebuilt repeatedly.
+    if(kind === 'Rebuilt' && candidates.length) return candidates.filter(e => e.rank === candidates[0].rank).sort((a,b) => b.y-a.y)[0];
+    return candidates[0];
+  }
+  const rebuilt = choose('Rebuilt'), built = choose('Built');
+  const building = rebuilt || built;
+  const move = choose('Moved here');
+  const start = move && (!building || move.y > building.y) ? move : building || choose('Opened') ||
+    choose('Established') || choose('Consecrated') || choose('Planted') || choose('Dates from') || choose('First recorded');
+  const closure = choose('Closed') || choose('Moved away');
+  const demolition = choose('Demolished'), gone = choose('Gone'), ended = choose('Ended');
+  if(demolition && gone && demolition.y !== gone.y) conflict = true;
+  const end = demolition || gone || ended || (building ? undefined : closure);
+  if(start && end && end.y <= start.y) conflict = true;
+  return {events, start, end, conflict, vanished:!!(guide?.lost || end || closure)};
 }
+function guideDateMoments(guide, cc){
+  if(!guide?.built && !guide?.gone) return [];
+  return placeDates([], [], '', cc, guide).events.map(e => ({
+    y:e.y, date:e.date, text:e.kind, src:'ai', url:guide.sources?.[0]?.url
+  }));
+}
+// Time traveller can still count institutional history without dating a building by it.
+function oldestYearOf(facts, keys, extract, cc){
+  const years = placeDates(facts, keys, extract, cc).events.filter(e => !['Closed','Gone','Ended','Demolished','Moved away'].includes(e.kind)).map(e => e.y);
+  return years.length ? Math.min(...years) : null;
+}
+
 
 /* ---------- Badges ---------- */
 const B_IC = {
