@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.69.0
+
+- Protect saved guides and journal entries when storage fills up or another tab changes a guide.
+- Keep the previous offline copy if an update fails. Preserve distinct older guides during backup restores and keep the latest revision of newer guides.
+
 ## 3.68.2
 
 - Timelines no longer read money amounts, counts or measures as years ("a $1500 loan" was placed at 1500). A real year later in the same sentence still counts.
