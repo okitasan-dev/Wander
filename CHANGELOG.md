@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.67.4
+
+- Conventions, festivals, parades and fairs (such as Pacific Media Expo) are no longer listed as places. Markets still are.
+
 ## 3.67.3
 
 - The Go box's Recent list no longer opens as a thin sliver after it had been scrolled.
