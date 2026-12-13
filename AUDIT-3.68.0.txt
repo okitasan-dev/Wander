@@ -1,0 +1,401 @@
+I've gone through Wander 3.68.0, including its location gathering, History and Nature modes, maps, walking tours, historical timeline, AI guides, journal, offline storage, backups, and place pages.
+
+My overall impression is that Wander already has a remarkably comprehensive feature set. I wouldn't recommend a redesign or a wholesale rewrite. The biggest opportunities are making its existing discoveries more reliable, improving historical accuracy, and getting more value from the sources it already uses.
+
+I also ran controlled browser experiments to verify several of the findings below. No changes have been made.
+1. Improvements I would prioritize
+A. Prevent incomplete searches from appearing complete
+Priority — High
+
+This is probably the most important remaining issue with location gathering.
+
+Wander can receive an answer from Wikipedia while Wikidata or another source is unavailable. In that situation, it can interpret missing information as an absence of information.
+
+I reproduced three specific problems.
+- When all nearby providers failed, Wander reported that nothing existed within the search radius.
+- When Wikipedia returned a festival and Wikidata was unavailable, the festival appeared as a location.
+- When a historical facts request failed, Wander marked those facts as loaded and skipped a subsequent attempt.
+That last problem can persist across reopening the app because the information is saved in the session.
+
+My recommendation
+- Automatically retry failed requests with sensible limits.
+- Distinguish between a successful search with zero results and an incomplete search.
+- Retain previously retrieved information when a refresh fails.
+- Add a secondary check for obvious events when Wikidata is unavailable.
+- Show a small, unobtrusive Some sources unavailable · Retry message when necessary.
+This would address some of the seemingly random inconsistencies you've encountered.
+B. Improve historical accuracy in “What stood here?”
+Priority — High
+
+I found a significant issue with how Wander determines whether a place existed in a particular year.
+
+It currently looks for the earliest relevant date it can find in the available information.
+
+I tested a fictional example with the following information.
+The society was founded in 1880. Its current hall was built in 1950.
+
+Even with an explicit construction date of 1950, Wander selected 1880.
+
+That means the building could appear on the historical map in 1900, fifty years before it was constructed.
+
+This distinction is particularly important for the way you use Wander.
+
+I would distinguish between the following dates.
+Date	Meaning
+Founded	When the institution or business began
+Established here	When it occupied this particular location
+Constructed	When the physical building was built
+Rebuilt	When the current structure replaced an earlier one
+Closed	When the business or institution ceased operating
+Demolished	When the physical structure disappeared
+
+
+Wikidata already provides several useful properties for making these distinctions.
+
+I'd also introduce a distinction between confirmed, approximate, and unknown dates.
+
+This could eventually make the historical map one of Wander's strongest features.
+C. Protect your saved information
+Priority — High
+
+This is something I would address before adding substantially more features, especially as your personal collection grows.
+
+I found several limitations.
+Current behavior	Potential consequence
+Maximum of 20 saved AI guides	Older guides can disappear automatically
+Maximum of 5,000 Seen entries	Older journal entries are eventually discarded
+Maximum of 10 offline areas	Older areas disappear from the saved list
+Several storage errors are silently ignored	Information can appear saved when it wasn't
+Backups include offline area records without their actual cached contents	Restored areas can appear available offline when they aren't
+
+
+I simulated a full device storage condition. Wander reported that a guide had been added even though it hadn't been saved.
+
+I also reproduced the offline backup issue.
+
+My recommendation
+- Move larger personal collections into IndexedDB, a storage system designed for larger amounts of browser data.
+- Prevent automatic deletion of personal records without warning.
+- Verify successful saves and restores.
+- Show how much storage Wander is using.
+- Clearly distinguish downloaded offline data from records that need downloading again.
+- Preserve compatibility with existing backups.
+This is entirely achievable while keeping Wander personal, account-free and stored on your device.
+2. Improving location discovery
+A. Search more effectively in dense areas
+Priority — High
+
+Wander currently uses different search limits for different providers.
+Source	Current History search behavior
+Wikipedia	Up to 20 results per language per search
+OpenStreetMap	Up to 120 results within 1.5 km
+Wikidata heritage	Up to 3 km, with query limits
+Heritage registers	Up to 3 km
+Wikimedia Commons	Up to 50 nearby photographs within 2 km
+
+
+These limits are understandable for performance reasons. However, they can work against Wander in exceptionally dense historic neighborhoods.
+
+Imagine you're exploring central Kyoto, London, Rome or downtown Los Angeles. Wikipedia could return its 20 nearby entries before reaching a particularly interesting location just a few blocks away.
+
+Increasing the search radius won't necessarily resolve that.
+
+I would introduce adaptive searching.
+
+When a source reaches its result limit, Wander could selectively search smaller sections of the area or request another page of results.
+- Sparse rural areas continue using a single search.
+- Dense neighborhoods receive more thorough coverage.
+- Existing results appear immediately.
+- Additional discoveries arrive progressively.
+- Previously searched sections are temporarily remembered.
+This is especially attractive because you frequently explore from home, where waiting an additional few seconds for more discoveries is less problematic.
+
+I'd test this against several dense and sparse locations before deciding how aggressive it should be.
+B. Improve how Wander associates photographs with places
+Priority — Medium
+
+Wander already does a reasonable job of obtaining photographs from Wikipedia, Wikidata and Wikimedia Commons.
+
+However, one fallback matches nearby photographs using a combination of proximity and overlapping words in their titles.
+
+That can produce mistakes in areas with several similarly named buildings, temples, monuments or institutions.
+
+I would prioritize images in this order.
+1. An image explicitly assigned to the location by Wikidata.
+2. An image from its Wikipedia article.
+3. A photograph identified through its specific Commons category.
+4. A photograph whose metadata identifies the subject.
+5. A geographically and textually matched photograph.
+For weaker matches, Wander could identify the image as a Nearby view.
+
+I'd also investigate retrieving more historical photographs through Wikimedia Commons categories. A search for geographically tagged photographs alone can miss historic images that haven't been assigned coordinates.
+C. Expand the kinds of historical data being gathered
+Priority — Medium to high
+
+This is where I see the most interesting potential for new discoveries.
+
+Wander already gathers a considerable amount of information about buildings, landmarks, plaques and heritage sites. There are additional opportunities particularly suited to your interest in local history.
+Potential discovery	What it could reveal
+Former names	What a building, street or institution used to be called
+Previous occupants	Businesses and organizations once located there
+Previous structures	Buildings that occupied the site before the current one
+Demolished landmarks	Significant places that have disappeared
+Former railway infrastructure	Abandoned stations, tracks and historic transport routes
+Former waterways	Buried streams, filled canals and altered shorelines
+Historical associations	People who lived, worked or created something there
+Architectural relationships	Other nearby buildings designed by the same architect
+Historic districts	Why a collection of otherwise ordinary buildings matters
+
+
+Several of these can be investigated through existing Wikidata properties and OpenStreetMap lifecycle tags.
+
+I would start with former names, demolished structures, previous uses and architectural connections. They're particularly relevant to Wander and can be introduced without immediately requiring another external service.
+
+The challenge is verifying that a historical record actually refers to the same physical site. I would be conservative about placing these discoveries on the map.
+3. Efficiency and performance
+A. Avoid repeatedly searching the same ground
+Priority — High
+
+Wander saves previous responses and has some movement thresholds. However, its main nearby searches are still centered on changing coordinates.
+
+As you walk through a neighborhood, consecutive search areas overlap substantially. Wander can repeatedly ask for much of the same information.
+
+I would investigate dividing the area into reusable geographic sections.
+
+Wander would remember which sections had recently been searched, which sources answered, and when those results should expire.
+
+As you move, it would prioritize newly uncovered ground.
+
+Potential benefits include:
+- Fewer network requests.
+- Less mobile data consumption.
+- Faster exploration when panning around.
+- Reduced pressure on free public APIs.
+- Better continuity when walking back through an area.
+This would also complement the adaptive searching proposed above.
+
+I would measure the actual reduction before committing to a large architectural change.
+B. Improve performance during long walks
+Priority — Medium
+
+Wander accumulates discovered locations as you move. Many remain in memory even when they are well outside the current display radius.
+
+The duplicate detection process examines this collection during redraws.
+
+I ran a synthetic stress test using similarly named locations to make duplicate matching more demanding.
+Locations held	Approximate duplicate-processing time
+250	9 ms
+1,000	46 ms
+2,000	97 ms
+
+
+These are controlled desktop measurements of duplicate processing alone. Actual performance will vary considerably by device and location.
+
+I'd improve this by:
+- Processing new and changed locations incrementally.
+- Restricting geographical comparisons to nearby candidates.
+- Keeping distant discoveries in a reusable cache.
+- Avoiding repeat calculations when only the user's position or heading changes.
+This should help during extended exploring sessions, especially on a phone.
+C. Make Nature mode load progressively
+Priority — High
+
+Nature mode has an impressive number of sources. Its main overview currently waits for a group of eleven operations to settle before displaying much of their information.
+
+These include geology, elevation, local surveys, species, plants, trees, seasonal observations, earthquakes and watershed information.
+
+One slow provider can delay information that was already available.
+
+I'd extend the progressive-loading approach we recently implemented for History.
+- Display elevation when available.
+- Display geology independently.
+- Show initial species immediately.
+- Add GBIF discoveries as they arrive.
+- Fill in soil, climate and watershed information separately.
+- Cancel obsolete nature requests when moving elsewhere.
+The individual place pages have a similar opportunity. Their main photograph can be held up while unrelated historical information and trivia finish loading.
+
+Both are worthwhile improvements.
+4. Features I think would genuinely improve Wander
+These are more subjective. They reflect how you've described using the app over our conversations.
+A. Search this area
+My strongest new feature recommendation.
+
+Since you use Wander extensively from home, I'd like to make exploring a map more fluid.
+
+You could pan across a city and tap Search this area to gather discoveries within the visible map boundaries.
+
+The distinction would be useful between:
+- Nearby — exploration centered on your selected location.
+- Search this area — exploration of the visible map.
+It could preserve your original location and allow you to explore adjacent neighborhoods without continuously relocating your starting point.
+
+The geographic caching improvements would make this particularly effective.
+B. A historical layer for vanished places
+This is the feature I personally find most interesting for Wander.
+
+You could optionally display historically documented places that no longer exist.
+
+For example:
+- Demolished theaters.
+- Former hotels.
+- Lost railway stations.
+- Historic shops.
+- Former amusement parks.
+- Vanished neighborhoods.
+- Buildings replaced by parking lots.
+They could have a distinct marker treatment and work with your existing year slider.
+
+A card might look something like this hypothetical example.
+Grand Theatre
+1912–1968 · Demolished
+
+A former neighborhood cinema that seated approximately 800 people. The site is now occupied by a commercial building.
+
+Historical photograph · View original source · What was here before?
+
+The existing ChatGPT historical investigation feature would complement this beautifully.
+
+I'd keep this layer optional, since displaying everything that ever existed could quickly overwhelm a map.
+C. Save for later
+Wander already has a journal, Seen records and a Places library. I'd consider adding a lightweight way to collect individual discoveries that you want to return to.
+
+For instance:
+- Want to visit.
+- Want to investigate.
+- Favorites.
+This is particularly relevant when you're exploring somewhere from home and find twenty interesting things ahead of a trip.
+
+These could become filters on the map and eventually support creating a walking itinerary.
+
+I'd keep this extremely simple initially.
+D. Explain why a place is interesting
+Some discoveries have excellent Wikipedia descriptions, while others have a name and very little else.
+
+Where structured data is available, Wander could assemble a short factual introduction automatically.
+
+For example:
+Built in 1927, this Art Deco building was designed by an architect responsible for three other buildings nearby. It was added to the National Register in 1984.
+
+This can be assembled directly from verified structured data without requiring an AI request.
+
+I'd especially like to see useful details about:
+- What survives today.
+- What the building originally was.
+- What makes it unusual.
+- What to look for.
+- Its relationship to nearby places.
+This would make some of the less prominent discoveries considerably more rewarding.
+E. Personal research notes
+A small optional notes field attached to individual places could be useful.
+
+You could save an observation, a historical reference, a URL, or a particularly interesting finding from ChatGPT.
+
+I wouldn't turn Wander into a full note-taking application. A simple private note that travels with your backup would be sufficient.
+5. Nature-specific opportunities
+I would make a few targeted improvements here.
+Improvement	Benefit
+Distinguish recent from historical observations	A species recorded 24 years ago has different implications for a visit today
+Show observation dates where available	Helps assess how current a discovery is
+Distinguish observed species from potentially present species	Improves confidence in identification and expectations
+Improve seasonal context	Helps answer what you're likely to encounter this month
+Explain geographic precision	Some wildlife records have deliberately obscured coordinates
+Link geology to visible features	Helps users understand what they are physically looking at
+
+
+Wander already has substantial seasonal, biodiversity and geological functionality. I'd concentrate on clarity and interpretation before adding more sources.
+
+One important consideration is that GBIF incorporates observations from other providers, including iNaturalist. Wander should continue treating overlapping records carefully when presenting abundance or observation counts.
+6. Code quality and maintainability
+This is worth addressing because Claude and I are both working on the project.
+
+The current application contains approximately:
+File	Lines
+index.html	6,460
+common.js	2,130
+place.html	641
+sw.js	127
+
+
+The size itself isn't necessarily a problem. The concern is how many unrelated responsibilities live in the same files.
+
+index.html currently contains extensive logic for data gathering, maps, navigation, settings, history, nature, AI guides, rendering, filters, tours, backups and more.
+
+That makes independent changes by two coding assistants more likely to overlap.
+What I would do
+Gradually extract clearly defined parts as we work on them.
+Wander
+├── index.html
+├── place.html
+├── common.js
+├── styles.css
+├── sw.js
+└── js/
+    ├── sources/
+    │   ├── wikipedia.js
+    │   ├── wikidata.js
+    │   ├── openstreetmap.js
+    │   ├── heritage.js
+    │   └── nature.js
+    ├── discovery.js
+    ├── history.js
+    ├── maps.js
+    ├── guides.js
+    ├── journal.js
+    └── storage.js
+I'd preserve its current ability to run as a straightforward static website on GitHub Pages.
+
+There is no compelling reason to introduce React, a database server, a paid backend or a complicated build system.
+Automated testing
+Wander already has extensive automated tests, which is one of the project's strengths.
+
+I'd add coverage specifically for:
+- Temporary provider outages.
+- Failed requests followed by recovery.
+- Storage exhaustion.
+- Restoring backups onto a different device.
+- Conflicting historical dates.
+- Dense neighborhoods.
+- Long GPS exploration sessions.
+- Repeated searches in overlapping areas.
+I'd also consider automatically running a core set of tests on every GitHub pull request, giving both Claude and me the same independent feedback before publication.
+7. What I would leave alone
+I don't see a compelling reason to change these at present.
+- The overall visual design.
+- The distinction between History and Nature.
+- The existing AI enrichment workflow.
+- The ability to choose between ChatGPT and Claude.
+- The current GPT depth options.
+- The existing map provider selection.
+- The personal, account-free nature of the application.
+- The general journal and badge concept.
+- GitHub Pages hosting.
+- The basic approach of combining multiple independent data sources.
+I would also resist adding more buttons to the main screen unless they serve a clear purpose. Wander already has a substantial amount of functionality to navigate.
+8. My recommended development plan
+I'd approach this in the following order.
+Phase	Work	Priority
+3	Failed searches, retries, incomplete results and event filtering	High
+4	Storage reliability, backups and protection of personal data	High
+5	Historical dates and accuracy of the year slider	High
+6	Progressive Nature and place-page loading	High
+7	Geographic caching and adaptive discovery	High
+8	Search the visible map area	High
+9	Former buildings, lost places and historical connections	High
+10	Individual saved discoveries and research notes	Optional
+11	Additional nature interpretation and data quality	Optional
+
+
+I'd incorporate code organization and additional tests throughout these phases.
+My overall recommendation
+The direction I'd like to see Wander develop in is captured by three questions.
+- What's here?
+- What used to be here?
+- What makes this place interesting?
+Wander is already quite good at answering the first question. I think the second and third offer the greatest opportunity to make it truly distinctive.
+
+In particular, imagine exploring a seemingly ordinary street from home, moving the historical slider back to 1920, discovering a vanished theater, seeing its original photograph, learning what replaced it, and opening ChatGPT to investigate its history further.
+
+Much of the foundation for that experience already exists in your app.
+
+I'd begin with Phase 3, followed by protecting your saved data. Then I'd concentrate on the historical features and geographic discovery improvements. Those are where I think you'll notice the biggest difference in how enjoyable Wander is to use.
