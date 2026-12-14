@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.72.0
+
+- Nature shows elevation, geology, species and other sections as their sources respond. Switching locations or modes keeps late results out of the new view.
+- Place pages show the main photo as soon as it is available, without waiting for history, trivia or the rest of the gallery.
+
 ## 3.71.1
 
 - The All places, Still here and Vanished buttons now use the app's accent colour instead of black.
