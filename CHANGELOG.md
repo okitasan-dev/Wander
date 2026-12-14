@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.75.0
+
+- In History, choose Vanished to see places gone today. Move the year slider to see which stood then, or choose All places to follow successive buildings at one address.
+- Cards can show former names, previous uses, shared architects and historical photographs. Nearby views are labeled.
+- The lost-places guide asks for evidence linking each site to its exact location.
+
 ## 3.74.0
 
 - Pan the map and tap Search this area to find places in the visible part of the map. Wider views prompt you to zoom in.

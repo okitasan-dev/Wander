@@ -938,7 +938,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.74.0">
+<link rel="stylesheet" href="styles.css?v=3.75.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1234,7 +1234,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.74.0"></script>
+<script src="common.js?v=3.75.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1579,7 +1579,27 @@ async function loadAreaDetails(area){
   });
 }
 
+// A former use can survive as a building. Only whole-building lifecycle
+// tags on a named, non-current feature establish physical loss.
+function siteFacts(t){
+  const facts = [];
+  if(t.old_name) facts.push('Former name: '+t.old_name);
+  const use = t['building:use:former'] || t['was:amenity'] || t['was:shop'] || t['disused:amenity'] || t['abandoned:amenity'];
+  if(use && !['yes','no'].includes(use)) facts.push('Previous use: '+use.replace(/_/g,' '));
+  if(t.building && !['no','yes'].includes(t.building) && t['building:use'] && t['building:use'] !== t.building)
+    facts.push('Building type: '+t.building.replace(/_/g,' '));
+  if(t.ruins === 'yes' || t.historic === 'ruins') facts.push('Surviving remains: ruins');
+  return facts;
+}
+function demolishedSite(t){
+  return (!t.building || t.building === 'no') && !t.amenity && !t.shop &&
+    [t['demolished:building'],t['razed:building']].some(v => v && v !== 'no');
+}
 function osmFacts(t, m){
+  for(const fact of siteFacts(t)){
+    const i = fact.indexOf(': ');
+    m.facts.push([fact.slice(0,i),esc(fact.slice(i+2))]);
+  }
   const has = l => m.facts.some(f=>f[0]===l);
   const add = (l, v) => { if(v && !has(l)) m.facts.push([l, esc(v)]); };
   if(t.start_date && !has('Founded') && !has('Opened')) add('Built', t.start_date.replace(/^~/, 'c. ').replace(/^C(\d+)$/, '$1th century').replace(/^0+(?=\d)/, ''));
@@ -1598,6 +1618,7 @@ async function loadPlaceDetails(it){
   it.more = {loading:true}; render();
   const ul = state.userLang, m = {facts:[], hist:[], histLang:null, events:[], factoids:[], titles: Object.values(it.versions||{}).map(v=>v.title)};
   const jobs = [];
+  if(it.commonsCategory) jobs.push(categoryPhotos(it).catch(()=>{}));
   if(it.qid) jobs.push(sparql(qPlace(it.qid, ul)).then(rows=>placeFacts(rows, m)).catch(()=>{}));
   if(it.qid) jobs.push(sparql(qFactoids(it.qid, 'place', ul)).then(rows=>{ m.factoids = factoidList(rows, (bestVersion(it).v||{}).title).slice(0, 7); }).catch(()=>{}));
   if(!it.src){
@@ -1681,7 +1702,7 @@ async function mergeWikiBatch(results, live, signal){
       it.versions[lang] = {title:p.title, extract:p.extract || previous?.extract || '', url:p.fullurl || previous?.url};
       delete it.src;  // now backed by a Wikipedia article
       if(LIST_TITLE.test(p.title)){ it.list = it.chain = true; it.chainChecked = CHAIN_V; }   // 3.49.0: a list article is not a place
-      if(p.thumbnail && !it.thumb) it.thumb = p.thumbnail.source;
+      if(p.thumbnail) articlePhoto(it,p.thumbnail.source);
       const ll = (p.langlinks||[]).find(x=>x.lang===ul);
       if(lang!==ul && ll) it.userTitle = ll.title || ll['*'];
     }
@@ -1692,7 +1713,7 @@ async function mergeWikiBatch(results, live, signal){
     const ex = await extractsFor(ul, need.map(it=>it.userTitle)).catch(()=>{ missed('Wikipedia', signal); return null; });
     if(!live()) return 0;
     if(ex) need.forEach(it=>it.triedUser=true);
-    need.forEach(it=>{ const v=ex?.[it.userTitle]; if(v){ it.versions[ul]={title:v.title, extract:v.extract, url:v.url}; if(!it.thumb && v.thumb) it.thumb=v.thumb; } });
+    need.forEach(it=>{ const v=ex?.[it.userTitle]; if(v){ it.versions[ul]={title:v.title, extract:v.extract, url:v.url}; if(v.thumb) articlePhoto(it,v.thumb); } });
   }
   // Leave out chains, companies and organizations before the list shows them (at most a 4 s wait; a slow answer still hides them later)
   // (other redraws meanwhile, e.g. the area cards or photos arriving, keep the cards being checked out of sight)
@@ -1719,6 +1740,8 @@ async function fetchOSM(lat, lon, signal, followups = [], radius = state.radius)
   const q = `[out:json][timeout:20];(
     nwr(around:${r},${lat},${lon})[historic][historic!=no];
     nwr(around:${r},${lat},${lon})[heritage][name];
+    nw(around:${r},${lat},${lon})[~"^(demolished|razed):building$"~"."][name];
+    nw(around:${r},${lat},${lon})[building][name][~"^(was|disused|abandoned):amenity$"~"."];
     nwr(around:${r},${lat},${lon})[tourism~"^(museum|artwork|attraction)$"][name];
   );out center tags 120;`;
   return osmSection(q, 120, area, signal, followups);
@@ -1783,7 +1806,14 @@ function mergeOSM(elements, refine = true){
     const name = t.name || '';
     const userName = t['name:'+ul] || '';
     if(!name && !userName && !inscription) continue;
-    const facts = [osmKind(t)];
+    const lostSite = demolishedSite(t);
+    if(lostSite && (!name || !Number.isFinite(lat) || !Number.isFinite(lon) || t.fixme || t['location:accuracy'] === 'approximate')) continue;
+    const facts = [osmKind(t), ...siteFacts(t)];
+    if(lostSite){
+      const date = t['demolished:date'] || t.demolished_date || t.end_date;
+      facts.push('Demolished'+(date ? ' '+date : ''));
+    }
+    const osmSource = 'https://www.openstreetmap.org/'+el.type+'/'+el.id;
     const sd = t.start_date || t['construction_date'];
     if(sd && /^\d{3,4}/.test(sd)) facts.push('Est. '+sd.slice(0,4).replace(/^0+/,''));
     if(t.architect) facts.push('Architect: '+t.architect);
@@ -1791,6 +1821,11 @@ function mergeOSM(elements, refine = true){
     if(t.heritage && t['heritage:operator']) facts.push('Listed ('+t['heritage:operator']+')');
     const existing = t.wikidata && state.items.get(t.wikidata);
     if(existing){
+      if((lostSite || siteFacts(t).length) && (counts.get(t.wikidata) !== 1 || existing.lat == null || hav(existing,{lat,lon}) > 30)) continue;
+      if(lostSite){
+        existing.lostSite = true;
+      }
+      existing.osmSource = osmSource;
       if(refine && counts.get(t.wikidata) === 1) refineMarkerPosition(existing, el, inscription);
       if(inscription && !existing.inscription){ existing.inscription = inscription; existing.inscrLang = t['inscription:'+ul] ? ul : local; }
       existing.facts = [...new Set([...(existing.facts||[]), ...facts.slice(1)])];
@@ -1800,7 +1835,7 @@ function mergeOSM(elements, refine = true){
     const key = t.wikidata || `osm:${el.type}/${el.id}`;
     if(state.items.has(key)) continue;
     // Let the main merge preserve inscriptions and distinguish adjacent markers.
-    if(name && !inscription && [...state.items.values()].some(it=>it.src !== 'Wikivoyage' && Object.values(it.versions).some(v=>v.title===name) && it.lat!=null && hav(it,{lat,lon})<40)) continue;
+    if(!lostSite && !t.wikidata && name && !inscription && [...state.items.values()].some(it=>!historyOf(it).vanished && it.src !== 'Wikivoyage' && Object.values(it.versions).some(v=>v.title===name) && it.lat!=null && hav(it,{lat,lon})<40)) continue;
     const url = `https://www.openstreetmap.org/${el.type}/${el.id}`;
     const versions = {};
     const desc = t['description:'+ul] || '';
@@ -1810,7 +1845,7 @@ function mergeOSM(elements, refine = true){
       const label = words ? facts[0] + ' — ' + (words.length > 64 ? words.slice(0, 63) + '…' : words) : facts[0];
       versions[ul] = {title: userName || name || label, extract: desc, url};
     }
-    state.items.set(key, {key, qid:t.wikidata, src:'OpenStreetMap', versions, lat, lon, facts, tags:t,
+    state.items.set(key, {key, qid:t.wikidata, src:'OpenStreetMap', versions, lat, lon, facts, tags:t, lostSite, osmSource,
       inscription, inscrLang: t['inscription:'+ul] ? ul : local, isNew: state.loads>1, addedAt:Date.now(), factsLoaded: !t.wikidata});
   }
 }
@@ -1822,6 +1857,51 @@ async function wikidataSection(area, query, limit, signal){
   const rows = (await nearbyJSON('Wikidata', url, 25000, signal)).results.bindings;
   area.save(rows, rows.length < limit);
   return rows;
+}
+// Fetch once per search when exploring history. Moving the year thumb only
+// filters the local records. P576 alone does not prove physical demolition.
+let lostGeneration = -1;
+async function discoverLost(){
+  if(state.mode !== 'history' || !state.useWd || !state.pos || state.loading || !navigator.onLine ||
+      (state.thenYear == null && !state.only.has('vanished') && !state.lens.has('lost'))) return;
+  const gen = state.gen, signal = searchController?.signal;
+  if(signal?.aborted || lostGeneration === gen) return;
+  lostGeneration = gen;
+  const centre = discoveryPoint(), radius = Math.min(discoveryRadius(),3000);
+  const area = footprint('former-buildings',centre.lat,centre.lon,radius,3000,signal);
+  const query = `SELECT DISTINCT ?item ?itemLabel ?coord ?ended ?precision WHERE {
+    SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${centre.lon} ${centre.lat})"^^geo:wktLiteral; wikibase:radius "${area.reach/1000}". }
+    ?item wdt:P31/wdt:P279* wd:Q41176; p:P576 ?end; p:P625 ?pin.
+    ?end a wikibase:BestRank; psv:P576 [ wikibase:timeValue ?ended; wikibase:timePrecision ?precision ].
+    ?pin a wikibase:BestRank; ps:P625 ?coord; psv:P625 [ wikibase:geoPrecision ?accuracy ].
+    FILTER(?accuracy <= 0.0003 && ?ended < NOW())
+    FILTER NOT EXISTS { ?item wdt:P625 ?other. FILTER(?other != ?coord) }
+    FILTER NOT EXISTS { ?pin pq:P1480 ?uncertainty }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${state.userLang},en". }
+  } LIMIT 60`;
+  try{
+    const rows = await wikidataSection(area,query,60,signal);
+    if(gen !== state.gen || signal?.aborted) return;
+    const added = new Set();
+    for(const row of rows){
+      const qid = row.item?.value.split('/').pop(), title = row.itemLabel?.value;
+      const point = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(row.coord?.value);
+      const end = fmtTime(row.ended?.value,row.precision?.value);
+      if(!point || !end || !/^Q\d+$/.test(qid) || !title || title === qid) continue;
+      const pos = {lat:+point[2],lon:+point[1]};
+      if(hav(centre,pos) > radius) continue;
+      let it = state.items.get(qid);
+      if(it && (it.lat == null || hav(it,pos) > 30)) continue;
+      if(!it){
+        const lang = row.itemLabel['xml:lang'] || state.userLang;
+        it = {key:qid,qid,...pos,src:'Wikidata',versions:{[lang]:{title,extract:'',url:'https://www.wikidata.org/wiki/'+qid}}};
+        state.items.set(qid,it);
+      }
+      it.facts = [...new Set([...(it.facts||[]),'Closed or demolished '+end])];
+      added.add(it);
+    }
+    if(added.size){ matchPhotos(); render(); await loadFacts([...added],signal); }
+  }catch(e){ if(gen === state.gen && !signal?.aborted) showNearbyNotice(); }
 }
 async function fetchWDAround(lat, lon, signal){
   const radius = Math.min(discoveryRadius(), 3000);
@@ -3109,12 +3189,15 @@ function mergeRegisters(rows){
 /* ---------- Wikimedia Commons: photos taken around here, old photographs first ---------- */
 async function loadPhotos(lat, lon, signal){
   const R = Math.round(Math.min(Math.max(discoveryRadius(), 400), 2000));
-  const d = await fetchJSON('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({action: 'query', generator: 'geosearch', ggsnamespace: '6', ggscoord: `${lat}|${lon}`, ggsradius: String(R), ggslimit: '50',
+  return commonsViews({generator:'geosearch', ggsnamespace:'6', ggscoord:`${lat}|${lon}`, ggsradius:String(R), ggslimit:'50'}, signal);
+}
+async function commonsViews(params, signal){
+  const d = await fetchJSON('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({action:'query', ...params,
     prop: 'imageinfo|coordinates', iiprop: 'url|extmetadata', iiurlwidth: '250', iiextmetadatafilter: 'DateTimeOriginal|ObjectName|Artist|LicenseShortName', format: 'json', formatversion: '2', origin: '*'}), 15000, signal);
   const list = ((d.query || {}).pages || []).map(p => { const ii = (p.imageinfo || [])[0] || {}, m = ii.extmetadata || {}, v = k => String((m[k] && m[k].value) || '').replace(/<[^>]+>/g, '').trim();
     const year = (/\b(1[5-9]\d\d|20\d\d)\b/.exec(v('DateTimeOriginal')) || [])[1], c = (p.coordinates || [])[0] || {};
     return ii.thumburl ? {title: v('ObjectName') || p.title.replace(/^File:/, '').replace(/\.[a-z]{3,4}$/i, '').replace(/_/g, ' '), thumb: ii.thumburl, url: ii.descriptionurl || 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.title),
-      year: year ? +year : null, by: v('Artist'), lat: c.lat, lon: c.lon, d: p.index} : null; }).filter(Boolean);
+      year: year ? +year : null, by: v('Artist'), license:v('LicenseShortName'), subject:v('ObjectName'), lat: c.lat, lon: c.lon, d: p.index} : null; }).filter(Boolean);
   const old = list.filter(x => x.year && x.year < 1950).sort((a, b) => a.year - b.year);
   return [...old, ...list.filter(x => !old.includes(x))];
 }
@@ -3123,11 +3206,10 @@ async function loadPhotos(lat, lon, signal){
 const TN = {cut: new Map()};
 function thenNowFor(it){
   const ph = state.photos && state.photos.list; if(!ph || it.lat == null) return null;
-  const names = Object.values(it.versions || {}).map(v => v.title).filter(Boolean);
-  const here = x => x.lat != null && hav(x, it) < 120 && names.some(n => nameOverlap(x.title, n).cont >= .5);
+  const here = x => namedView(it,x) && ![...state.items.values()].some(other => other !== it && other.lat != null && namedView(other,x));
   const old = ph.filter(x => x.year && x.year < 1950 && here(x)).sort((a, b) => a.year - b.year)[0]; if(!old) return null;
   const recent = ph.filter(x => x.year && x.year >= 1990 && here(x)).sort((a, b) => b.year - a.year)[0];
-  const now = recent ? {src: recent.thumb, year: recent.year, url: recent.url} : it.thumb && it.thumb !== old.thumb ? {src: it.thumb, year: null, url: ''} : null;
+  const now = recent ? {src: recent.thumb, year: recent.year, url: recent.url} : !it.photo && !historyOf(it).vanished && it.thumb && it.thumb !== old.thumb ? {src: it.thumb, year: null, url: ''} : null;
   return now ? {old, now} : null;
 }
 function thenNowHTML(it){
@@ -3136,19 +3218,65 @@ function thenNowHTML(it){
   return `<div class="tn" style="--cut:${cut}%"><h4>Then and now</h4><div class="tn-frame"><img alt="Today" src="${esc(bigThumb(tn.now.src))}" loading="lazy">`
     + `<img class="tn-then" alt="${esc(String(tn.old.year))}" src="${esc(bigThumb(tn.old.thumb))}" loading="lazy"><span class="tn-y tn-y1">${tn.old.year}</span><span class="tn-y tn-y2">${tn.now.year || 'Today'}</span></div>`
     + `<input type="range" min="0" max="100" value="${cut}" data-tn="${k}" aria-label="Fade between ${tn.old.year} and today">`
-    + `<p class="tn-src"><a target="_blank" rel="noopener" href="${esc(tn.old.url)}">${tn.old.year} photo</a>${tn.now.url ? ` · <a target="_blank" rel="noopener" href="${esc(tn.now.url)}">${tn.now.year} photo</a>` : ''} · Wikimedia Commons</p></div>`;
+    + `<p class="tn-src">Nearby views · <a target="_blank" rel="noopener" href="${esc(tn.old.url)}">${tn.old.year} photo</a>${tn.now.url ? ` · <a target="_blank" rel="noopener" href="${esc(tn.now.url)}">${tn.now.year} photo</a>` : ''} · Wikimedia Commons</p></div>`;
 }
 document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-tn]'); if(!r) return;
   TN.cut.set(r.dataset.tn, +r.value); r.closest('.tn').style.setProperty('--cut', r.value + '%'); });
-// A card without a picture borrows a Commons photo taken right there that names it
+// One thumbnail in source order, even when requests finish out of order.
+function photoRank(it){ return it.photo?.rank || (it.thumb ? 4 : 0); }
+function articlePhoto(it,src){
+  if(photoRank(it) >= 4) return;
+  it.thumb = src;
+  delete it.photo;
+}
+function namedView(it,x){
+  if(x.lat == null || hav(it,x) >= 120) return false;
+  const title = ' '+normText(x.title)+' ';
+  return Object.values(it.versions || {}).some(v => {
+    const n = normText(v.title);
+    return n.length >= 4 && title.includes(' '+n+' ');
+  });
+}
 function matchPhotos(){
-  const ph = state.photos && state.photos.list; if(!ph) return;
-  for(const it of state.items.values()){
-    if(it.thumb || it.lat == null) continue;
-    const name = (Object.values(it.versions || {})[0] || {}).title || '';
-    const hit = ph.find(x => x.lat != null && hav(x, it) < 60 && nameOverlap(x.title, name).cont >= .5);
-    if(hit) it.thumb = hit.thumb;
+  const ph = state.photos?.list;
+  if(!ph) return;
+  // Recalculate when a second, similarly named site arrives.
+  const items = [...state.items.values()].filter(it=>it.lat != null);
+  for(const it of items){
+    if(photoRank(it) > 2) continue;
+    if(it.photo){ delete it.thumb; delete it.photo; }
+    let best;
+    for(const x of ph){
+      if(x.lat == null || hav(x,it) >= 60 || !namedView(it,x)) continue;
+      if(items.some(other => other !== it && namedView(other,x))) continue;
+      const exact = x.subject && Object.values(it.versions || {}).some(v => normText(v.title) === normText(x.subject));
+      const rank = exact ? 2 : 1;
+      if(!best || rank > best.rank) best = {...x,rank,label:exact ? 'Commons photo' : 'Nearby view'};
+    }
+    if(best){ it.thumb = best.thumb; it.photo = best; }
   }
+}
+// Only an opened card requests files from its own Wikidata Commons category.
+// Unlike geosearch, category members need no GPS metadata.
+async function categoryPhotos(it){
+  const list = await commonsViews({generator:'categorymembers',gcmtitle:'Category:'+it.commonsCategory,gcmtype:'file',gcmlimit:'30'});
+  const photos = list.filter(x => !/\.(svg|pdf|ogg|webm)\b/i.test(x.url) && (x.lat == null || hav(x,it) < 150));
+  if(!photos.length) return;
+  const h = historyOf(it);
+  it.archive = photos.find(x => x.year && x.year < (h.end?.y || 1950) && (!h.start || x.year >= h.start.y));
+  if(photoRank(it) < 3){
+    it.photo = {...(it.archive || photos[0]),rank:3,label:'Commons category'};
+    it.thumb = it.photo.thumb;
+  }
+}
+function photoCredit(x,label){
+  return `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc([label,x.year,x.by,x.license].filter(Boolean).join(' · '))}</a>`;
+}
+function photoCaption(it, expanded){
+  const old = it.archive, x = it.photo;
+  let html = x ? photoCredit(x,old?.thumb === x.thumb ? 'Historical photograph' : x.label) : '';
+  if(expanded && old && old.thumb !== it.thumb) html += `<div><img class="thumb" loading="lazy" alt="" src="${esc(old.thumb)}">${photoCredit(old,'Historical photograph')}</div>`;
+  return html ? '<div class="meta">'+html+'</div>' : '';
 }
 
 /* Not places: articles about a chain, company, organization, agency, sports team or tournament (Acapulco, In-N-Out, the
@@ -3267,17 +3395,27 @@ function origNameOf(it){
   return '';
 }
 async function factsFor(need, signal){
-  const q = `SELECT ?item ?typeLabel ?t ?p ?dateKind ?archLabel ?styleLabel ?herLabel WHERE {
+  // Independent branches avoid multiplying images by dates, names and architects.
+  const q = `SELECT ?item ?typeLabel ?t ?p ?dateKind ?arch ?archLabel ?styleLabel ?herLabel ?image ?category ?successorLabel ?formerName ?useLabel WHERE {
     VALUES ?item { ${need.map(i=>'wd:'+i.qid).join(' ')} }
-    OPTIONAL { ?item wdt:P31 ?type. }
-    OPTIONAL {
+    { ?item wdt:P31 ?type. }
+    UNION {
       VALUES (?claim ?value ?dateKind) { (p:P571 psv:P571 "Est.") (p:P1619 psv:P1619 "Opened") (p:P3999 psv:P3999 "Closed") (p:P576 psv:P576 "Closed or demolished") }
       ?item ?claim ?statement. ?statement wikibase:rank ?rank. FILTER(?rank != wikibase:DeprecatedRank)
       ?statement ?value [ wikibase:timeValue ?t; wikibase:timePrecision ?p ].
     }
-    OPTIONAL { ?item wdt:P84 ?arch. }
-    OPTIONAL { ?item wdt:P149 ?style. }
-    OPTIONAL { ?item wdt:P1435 ?her. }
+    UNION { ?item wdt:P84 ?arch. }
+    UNION { ?item wdt:P18 ?image. }
+    UNION { ?item wdt:P373 ?category. }
+    UNION { ?item wdt:P1366 ?successor. }
+    UNION { ?item wdt:P149 ?style. }
+    UNION { ?item wdt:P1435 ?her. }
+    UNION {
+      { ?item p:P1448 ?past. ?past ps:P1448 ?formerName. }
+      UNION { ?item p:P366 ?past. ?past ps:P366 ?use. }
+      ?past pq:P582 ?until; wikibase:rank ?pastRank.
+      FILTER(?until < NOW() && ?pastRank != wikibase:DeprecatedRank)
+    }
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${state.userLang},en". }
   }`;
   try{
@@ -3287,7 +3425,15 @@ async function factsFor(need, signal){
       const id = b.item.value.split('/').pop(); const f = by[id] || (by[id]={type:new Set(), arch:new Set(), style:new Set(), her:new Set(), dates:new Set()});
       const lab = k => b[k] && !/^Q\d+$/.test(b[k].value) ? b[k].value : null;
       if(lab('typeLabel')) f.type.add(lab('typeLabel'));
-      if(lab('archLabel')) f.arch.add(lab('archLabel'));
+      if(lab('archLabel')){
+        f.arch.add(lab('archLabel'));
+        if(b.arch) (f.architects ||= {})[b.arch.value.split('/').pop()] = lab('archLabel');
+      }
+      f.former ||= lab('formerName');
+      f.use ||= lab('useLabel');
+      f.image ||= b.image?.value;
+      f.category ||= b.category?.value;
+      f.successor ||= lab('successorLabel');
       if(lab('styleLabel')) f.style.add(lab('styleLabel'));
       if(lab('herLabel')) f.her.add(lab('herLabel'));
       if(b.t){
@@ -3300,6 +3446,20 @@ async function factsFor(need, signal){
       const facts = [];
       const type=[...f.type][0]; if(type) facts.push(type.charAt(0).toUpperCase()+type.slice(1));
       facts.push(...f.dates);
+      if(f.former) facts.push('Former name: '+f.former);
+      if(f.use) facts.push('Previous use: '+f.use);
+      if(f.successor) facts.push('Succeeded by: '+f.successor);
+      if(f.architects) it.architects = f.architects;
+      if(f.category && !it.commonsCategory){
+        it.commonsCategory = f.category;
+        if(state.expanded.has(it.key)) categoryPhotos(it).then(renderSoon).catch(()=>{});
+      }
+      if(f.image){
+        const url = f.image.replace(/^http:/,'https:');
+        it.thumb = url+'?width=250';
+        const file = url.split('/').pop();
+        it.photo = {rank:5, url:'https://commons.wikimedia.org/wiki/File:'+file, thumb:it.thumb, label:'Wikidata image'};
+      }
       const ar=[...f.arch].slice(0,2); if(ar.length) facts.push('Architect: '+ar.join(', '));
       const st=[...f.style][0]; if(st) facts.push('Style: '+st);
       const h=[...f.her][0]; if(h) facts.push(h);
@@ -3509,7 +3669,7 @@ async function refresh(force = true){
   }
   if(!live()) return;
   state.loading = false; setBusy(false);
-  updateStatus(); showNearbyNotice(); render();
+  updateStatus(); showNearbyNotice(); render(); discoverLost();
 }
 /* A place the user picked (Go box, Places, Back to me) cancels the search in progress, so the new spot is searched at once. */
 function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); missingSources.clear(); showNearbyNotice(); }
@@ -4503,6 +4663,13 @@ function applyGuides(){
     if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(discoveryPoint(), a); if(d < best){ best = d; state.areaGuide = voiced(a); } }
     (g.places || []).forEach((p0, i)=>{
       const p = voiced(p0), known = p.id && byQid.get(p.id);
+      if(p.lost || p.gone){
+        // A guessed guide ID or the first geocoder hit cannot identify a former occupant.
+        if(known){
+          if(!historyOf(known).vanished || p.confidence === 'low' || (p.lat != null && p.lon != null && hav(known,p) > 30)) return;
+        } else if(p.confidence !== 'high' || !p.sources?.some(s=>s.url) || !p.located ||
+                  /uncertain|approximate|guess|unknown/i.test(p.located) || p.geocoded === 'address') return;
+      }
       if(known){ known.ai = p; return; }
       if(p.lat == null || p.lon == null) return;
       const key = p.id || `guide:${g.id}:${normText(p.name)}:${i}`;
@@ -4555,6 +4722,8 @@ function samePlaceCard(a, b){
   const m = dupMatch(dupNames(a), dupNames(b)); if(!m) return false;
   if(state.mode === 'history'){
     const x = historyOf(a), y = historyOf(b);
+    if((a.lostSite || b.lostSite) && a.osmSource && b.osmSource && a.osmSource !== b.osmSource) return false;
+    if((x.vanished || y.vanished) && (x.vanished !== y.vanished || hav(a,b) > 25 || m !== 2)) return false;
     if(x.end?.y <= y.start?.y || y.end?.y <= x.start?.y) return false;
   }
   const text = [...Object.values(a.versions || {}), ...Object.values(b.versions || {})].map(v => v.title).join(' ') + ' ' + (a.facts || []).concat(b.facts || []).join(' ');
@@ -4614,8 +4783,12 @@ function mergeDupes(){
       const v = Object.values(it.versions)[0];
       if(v?.extract){ into.voyText = v.extract; into.voyUrl = v.url; }
     }
+    if(photoRank(it) > photoRank(into)){
+      into.thumb = it.thumb;
+      into.photo = it.photo;
+    }
     for(const [k, v] of Object.entries(it)){
-      if(['key', 'lat', 'lon', 'src', 'versions', 'facts', 'isNew', 'addedAt', 'factsLoaded', 'checking', 'chain', 'chainChecked'].includes(k) || k.startsWith('_')) continue;
+      if(['thumb', 'photo', 'key', 'lat', 'lon', 'src', 'versions', 'facts', 'isNew', 'addedAt', 'factsLoaded', 'checking', 'chain', 'chainChecked'].includes(k) || k.startsWith('_')) continue;
       if(k === 'qid' && it.src === 'AI guide') continue;   // an AI guide's ID is a guess: never fetch facts by it
       if(into[k] == null || into[k] === '') into[k] = v;
     }
@@ -4634,7 +4807,7 @@ function guideHTML(g, o = {}){   // o.summary: lead with the guide's summary (ar
   if(g.access && !('developed' in g)) h += `<p class="see"><b>Access</b>${esc(g.access)}</p>`;   // hot springs and fishing show their own access line
   if(g.notChecked) h += `<p class="see unchecked"><b>Not checked on site</b>${esc(g.notChecked)}</p>`;
   // 3.40.0 (History): a lost place and what stands there now; records that disagree; listings; people; old photos to match
-  if(g.lost) h += `<p class="see lostp"><b>Lost place${g.built || g.gone ? ` · ${[g.built, g.gone].filter(Boolean).map(esc).join('–')}` : ''}</b>${g.standsNow ? 'Stands there now: ' + esc(g.standsNow) : 'Nothing of it stands today.'}</p>`;
+  if(g.lost) h += `<p class="see lostp"><b>Lost place${g.built || g.gone ? ` · ${[g.built, g.gone].filter(Boolean).map(esc).join('–')}` : ''}</b>${g.standsNow ? 'Stands there now: ' + esc(g.standsNow) : 'Current use unknown.'}</p>`;
   if(g.conflicts && g.conflicts.length) h += `<div class="see disagree"><b>Sources disagree</b>${g.conflicts.map(c => `<p><span>${esc(c.what)}:</span> ${c.claims.map(x => `${esc(x.value)}${x.source ? ` <small>(${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.source)}</a>` : esc(x.source)})</small>` : ''}`).join(' · ')}</p>`).join('')}</div>`;
   if(g.designations && g.designations.length) h += `<p class="see"><b>Listings</b>${g.designations.map(d => (d.url ? `<a target="_blank" rel="noopener" href="${esc(d.url)}">${esc(d.name)}</a>` : esc(d.name)) + (d.year ? ` (${esc(d.year)})` : '')).join(' · ')}</p>`;
   // 3.62.0 focused searches: its architecture, when to go, the films shot here, notable graves
@@ -4839,7 +5012,7 @@ const FOCUS = {
       schema: '"inscription":"…",', note: 'inscription is the plaque\'s text as written, in its own language, when you can find it.'},
     lost: {label: 'Ghost towns & lost places', theme: 'lost', what: 'ghost towns, vanished villages, demolished landmarks, ruins, abandoned railways and mines, places under reservoirs, and what once stood where',
       where: 'ghost-town databases, old maps and gazetteers, local history societies, newspapers\' "lost" series, and abandoned-places blogs (only public, legal places)',
-      schema: '', note: 'For a place that is gone, set lost to true with built, gone and standsNow.'},
+      schema: '', note: 'For vanished sites, check dated maps, address changes and archival photographs against the exact parcel. Cite the evidence for that location. Separate closure from demolition and each replacement from its predecessor. Omit uncertain sites and never borrow a neighbour’s coordinates. Give lost, built, gone, standsNow and seeToday only as supported.'},
     roads: {label: 'Old roads & pilgrimage', theme: 'roads', what: 'old roads and trails and what is left of them: post roads, stagecoach and wagon routes, pilgrimage routes and their waymarks, milestones, old bridges, inns and post towns, and old highway sites',
       where: 'historic trail associations, national trails pages, pilgrimage route guides and old maps', here: {us: 'hmdb.org', jp: '街道, 宿場 and 道標 pages'},
       schema: '', note: 'Name the road or route each place belongs to in its kind or key points.'},
@@ -5054,7 +5227,7 @@ async function geocodeGuide(id){
   if(geocoding) return geocoding.then(() => geocodeGuide(id));
   geocoding = (async () => {
     const g = loadGuides().find(x => x.id === id); if(!g) return;
-    const todo = g.places.filter(p => p.address && !p.geocoded); if(!todo.length) return;
+    const todo = g.places.filter(p => p.address && !p.geocoded && !p.lost && !p.gone); if(!todo.length) return;
     const c = guideCentre(g), city = (g.area && g.area.name) || state.city || '', updates = new Map(); let moved = 0, i = 0;
     const note = t => { if($('#guide').open) $('#gMsg').dataset.geo = t; const m = $('#gMsg'); if($('#guide').open && m) m.textContent = (m.textContent.split(' · Checking')[0]) + (t ? ' · ' + t : ''); };
     const save = async () => {   // write back onto the latest stored copy (another guide may have been added meanwhile)
@@ -5159,6 +5332,11 @@ function cardHTML(it, opts={}){
   if(it.lat!=null && !opts.area && M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
   if(it.lat!=null && !opts.area) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsFor(it))}">Google Maps</a>`;
   if(it.heLink && !REG_SRC.test(it.src || '')) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.heLink)}">Listing</a>`;
+  if(!opts.area && state.mode === 'history' && (it._history?.vanished || it.connection || it.facts?.some(f=>/^(Former name|Previous use|Succeeded by|Surviving remains):/.test(f)))){
+    if(it.osmSource) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.osmSource)}">OpenStreetMap</a>`;
+    if(it.qid) actions += `<a class="btn" target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${esc(it.qid)}">Wikidata</a>`;
+    actions += `<a class="btn" data-act="investigate" data-key="${k}" target="_blank" rel="noopener" href="https://chatgpt.com/">What was here before?</a>`;
+  }
   if(!opts.area) actions += askButtons(k);
   const langNote = bodyLang!==ul ? ` <span class="lang">(${esc(langName(bodyLang))})</span>` : '';
   const num = opts.num ? `<span class="num ${pinClass(it)}">${opts.num}${seenOf(it) ? SEEN_DOT : ''}</span>` : '';
@@ -5171,9 +5349,12 @@ function cardHTML(it, opts={}){
     </div>
     ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
+    ${photoCaption(it,expanded)}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
     ${it.ai && it.ai.summary ? `<p class="text" lang="${esc(ul)}"${expanded && wlTerms(it.ai.terms) ? ` data-wl="t:${wlTerms(it.ai.terms)}"` : ''}>${esc(expanded ? it.ai.summary : trimText(it.ai.summary, limit))}</p>${expanded ? voiceHTML(it.ai) : ''}`
       : text || !it.src ? `<p class="text" lang="${esc(bodyLang)}"${expanded && !it.src && /wikipedia\.org/.test(bodyV.url||'') ? ` data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}"` : ''}>${esc(text||'No summary available yet.')}${text?langNote:''}</p>` + (text ? xlateHTML(full, bodyLang, {about: head.title, googleURL: !it.src && lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}) : '') : ''}
+    ${it.connection ? `<p class="text">${esc(it.connection)}</p>` : ''}
+    ${it._history?.vanished && it.ai?.standsNow && !expanded ? `<p class="text">Now · ${esc(it.ai.standsNow)}</p>` : ''}
     ${it.inscription?`<blockquote class="inscr" lang="${esc(it.inscrLang)}"><span class="cap">Inscription</span>${esc(it.inscription)}</blockquote>` + xlateHTML(it.inscription, it.inscrLang, {about: head.title}) :''}
     ${!it.inscription && expanded && it.ai && it.ai.inscription ? `<blockquote class="inscr"><span class="cap">Inscription · from your AI guide</span>${esc(it.ai.inscription)}</blockquote>` : ''}
     ${expanded && it.regText ? `<p class="text voy-note"><b>${esc(it.regSrc)}:</b> ${esc(trimText(it.regText, 600))}</p>` : ''}
@@ -5788,9 +5969,10 @@ document.addEventListener('click', e => {
 function historyOf(it){
   const v = it.versions && bestVersion(it).v, lead = v?.extract?.slice(0,600);
   const cc = tlCountry(state.cc, state.sub), keys = it.more?.keys;
-  const sig = JSON.stringify([it.facts, keys, lead, cc, it.ai?.built, it.ai?.gone, it.ai?.lost]);
+  const sig = JSON.stringify([it.lostSite, it.facts, keys, lead, cc, it.ai?.built, it.ai?.gone, it.ai?.lost]);
   if(it._dateSig !== sig){
     it._history = placeDates(it.facts, keys, lead, cc, it.ai);
+    if(it.lostSite) it._history.vanished = true;
     it._dateSig = sig;
   }
   return it._history;
@@ -5808,7 +5990,7 @@ function statusChoices(){
   if(state.mode !== 'history') return '';
   const active = state.only.has('standing') ? 'standing' : state.only.has('vanished') ? 'vanished' : 'all';
   return '<div class="history-status" role="group" aria-label="Place status today">' +
-    [['all','All places'],['standing','Still here'],['vanished','Vanished']].map(([k,label]) =>
+    [['all',state.thenYear == null ? 'Default' : 'All places'],['standing','Still here'],['vanished','Vanished']].map(([k,label]) =>
       `<button type="button" data-only="${k}" aria-pressed="${active === k}">${label}</button>`).join('') + '</div>';
 }
 /* Walk a loop and What stood here… are round icons in the row under the map, beside Types and Sources (named for screen
@@ -5839,6 +6021,7 @@ function toolsHTML(all){
     + `<span class="then-steps"><button type="button" data-then-step="-10" aria-label="10 years earlier">‹ −10</button><button type="button" data-then-step="10" aria-label="10 years later">+10 ›</button></span></div>`
     + `<input type="range" id="thenYear" min="${lo}" max="${TL_NOW}" step="1" value="${y}" aria-label="Year">`
     + statusChoices()
+    + (state.only.has('vanished') ? '<p>Gone today · slide to see which places stood in the selected year.</p>' : '')
     + `<p><b>${stood} stood here</b>${n ? ' · ' + fold('later', `${n} built later`) : ''}${g ? ' · ' + fold('gone', `${g} gone by then`) : ''}${unk ? ' · ' + fold('unk', `${unk} no known date`) : ''}`
     + `<button type="button" class="then-off" data-tool="then-off">Back to today</button></p></div>`;
   return `<div class="tools" data-key="tools">${panel}</div>`;
@@ -5848,7 +6031,7 @@ const showFeat = () => store.get('featured', true);
 const bigThumb = u => String(u || '').replace(/\/(\d+)px-/, (m, w) => +w < 960 ? '/960px-' : m).replace(/([?&]width=)\d+/, '$1960');   // Wikimedia's standard 960 px width
 function featuredHTML(rows){
   if(!showFeat() || !rows.length || (state.mode === 'history' && state.thenYear != null)) return '';   // not while What stood here… is on
-  const near = Math.max(WALK, state.sight), pool = rows.filter(r => r.it.thumb && !r.it._later && r.d <= state.radius);
+  const near = Math.max(WALK, state.sight), pool = rows.filter(r => r.it.thumb && r.it.photo?.rank !== 1 && !r.it._later && r.d <= state.radius);
   const pick = (pool.filter(r => r.d <= near).length ? pool.filter(r => r.d <= near) : pool).sort((a, b) => walkScore(b) - walkScore(a) || a.d - b.d)[0];
   if(!pick) return '';
   const it = pick.it, {v, lang} = bestVersion(it), title = (v && v.title) || '', n = rows.indexOf(pick) + 1;
@@ -5872,7 +6055,7 @@ document.addEventListener('click', e => {
 const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tool]'); if(!t) return;
-  if(t.dataset.tool === 'then'){ state.thenYear = state.thenYear == null ? 1900 : null; state.thenShow.clear(); render(); oldMapYearSoon(); }
+  if(t.dataset.tool === 'then'){ state.thenYear = state.thenYear == null ? 1900 : null; state.thenShow.clear(); render(); discoverLost(); oldMapYearSoon(); }
   if(t.dataset.tool === 'then-off'){ state.thenYear = null; state.thenShow.clear(); render(); oldMapYearSoon(); }
 });
 document.addEventListener('click', e => {
@@ -5897,7 +6080,22 @@ function render(){
   morphHTML($('#areaWrap'), area ? `<h2>${MD().areaHead}</h2>${area}` : '');   // only what changed: photos stay put, rows keep their scroll
   const rows = [...state.items.values()]
     .filter(it=>it.lat!=null && !excludedPlace(it)).map(it=>({it, d:hav(state.pos,it), b:bearing(state.pos,it)}))
+    .filter(({it}) => state.mode !== 'history' || state.thenYear != null || state.only.has('vanished') || state.lens.has('lost') || !historyOf(it).vanished)
     .filter(x=>mapScan ? inScan(x.it) : x.d <= state.radius*1.3 || (x.it.ai && x.d <= GUIDE_REACH)).sort((a,b)=>a.d-b.d);   // AI guide places show out to 6 mi, whatever the radius
+  const architects = new Map();
+  if(state.mode === 'history') for(const {it} of rows){
+    for(const id of Object.keys(it.architects || {})){
+      if(!architects.has(id)) architects.set(id,[]);
+      architects.get(id).push(it);
+    }
+  }
+  for(const {it} of rows){
+    it.connection = '';
+    for(const [id,name] of Object.entries(it.architects || {})){
+      const other = architects.get(id)?.find(x => x !== it && x.qid !== it.qid);
+      if(other){ it.connection = name+' also designed '+bestVersion(other).v.title+'.'; break; }
+    }
+  }
   const present = new Set(rows.map(r=>srcClass(r.it))), perSrc = {}, perCat = {};
   rows.forEach(r=>{ const c = srcClass(r.it); perSrc[c] = (perSrc[c] || 0) + 1; r.cat = catOf(r.it); perCat[r.cat] = (perCat[r.cat] || 0) + 1; });
   const isHidden = r => state.hiddenSrc.has(srcClass(r.it)) || state.hiddenCat.has(r.cat) || !onlyOK(r.it);
@@ -5912,7 +6110,7 @@ function render(){
     if(state.mode !== 'history'){ r.it._later = false; return; }
     const h = historyOf(r.it);
     // With no disappearance date, a lost building cannot be assumed to survive to today.
-    r.it._yr = h.start && !(r.it.ai?.lost && !h.end) ? h.start.y : null;
+    r.it._yr = h.start && !((r.it.lostSite || r.it.ai?.lost) && !h.end) ? h.start.y : null;
     r.it._gone = h.end?.y ?? null;
     r.it._later = state.thenYear != null && r.it._yr != null && r.it._yr > state.thenYear;
   });
@@ -6009,6 +6207,7 @@ document.addEventListener('click', e=>{
     if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
+  if(b.dataset.act==='investigate') gptLink(b, histPrompt(histTargetCard(it)), e);
   if(b.dataset.act==='askdepth') chooseDepth(key, b);
   if(b.dataset.act==='ask'){
     if(b.dataset.depth) setTimeout(depthClose);   // after the tap has opened the link
@@ -6065,7 +6264,7 @@ function onlyOK(it){
 const lensKeys = () => [...state.lens].filter(t => CATS[state.mode === 'nature' ? 'nature' : 'history'].themes[t]);
 const lensOK = it => { const L = lensKeys(); return !L.length || themesOf(it).some(t => L.includes(t)); };
 function lensLoad(){ state.lens = new Set(store.get('lens.' + state.mode, [])); }
-function setLens(set){ state.lens = set; store.set('lens.' + state.mode, [...set]); render(); }
+function setLens(set){ state.lens = set; store.set('lens.' + state.mode, [...set]); render(); discoverLost(); }
 function lensHTML(per, lens, shown, total){
   const C = CATS[state.mode === 'nature' ? 'nature' : 'history'], keys = Object.keys(C.themes).filter(t => per[t] || lens.includes(t));
   if(!keys.length) return '';
@@ -6081,7 +6280,7 @@ function filterSheetDraw(anyOff, offCount){
   $('#fltReset').hidden = !anyOff;
   $('#fltNote').textContent = offCount ? `${offCount} place${offCount === 1 ? '' : 's'} hidden.` : 'Everything in range is showing.';
 }
-function setHiddenOnly(set){ state.only = set; store.set('only', [...set]); render(); }
+function setHiddenOnly(set){ state.only = set; store.set('only', [...set]); render(); discoverLost(); }
 const openFilter = () => { render(); $('#filter').open = true; };
 document.querySelector('.legend').addEventListener('click', e=>{ if(e.target.closest('.lg-filtbtn')) openFilter(); });
 $('#filter').addEventListener('click', e=>{
