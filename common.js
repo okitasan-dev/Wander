@@ -631,6 +631,7 @@ function decodeGuidePayloads(text){
 /* A reply that stopped partway: keep the area and every place whose data arrived complete */
 function salvageGuide(s){
   const take = i => { const end = endOf(s, i); try{ return {o: JSON.parse(s.slice(i, end)), end}; }catch(e){ return null; } };
+  const rm = /"research"\s*:\s*\{/.exec(s), research = rm && take(rm.index + rm[0].length - 1)?.o;
   const am = /"area"\s*:\s*\{/.exec(s), area = am ? (take(am.index + am[0].length - 1) || {}).o : null;
   const pm = /"places"\s*:\s*\[/.exec(s), places = [];
   if(pm){
@@ -645,7 +646,7 @@ function salvageGuide(s){
   if(!places.length && !area) throw new Error('The guide data is incomplete — copy the whole block');
   const topic = (/"topic"\s*:\s*"(springs|fishing|swimming|trips)"/.exec(s) || [])[1];
   const part = +(/"part"\s*:\s*(\d+)/.exec(s) || [])[1] || undefined, parts = +(/"parts"\s*:\s*(\d+)/.exec(s) || [])[1] || undefined;   // which part was cut off
-  return {wander: 1, mode: /"mode"\s*:\s*"nature"/.test(s) || (topic && topic !== 'trips') ? 'nature' : undefined, topic, part, parts, by: (/"by"\s*:\s*"([^"]{1,40})"/.exec(s) || [])[1], area: area || {}, places, partial: true};
+  return {wander: 1, mode: /"mode"\s*:\s*"nature"/.test(s) || (topic && topic !== 'trips') ? 'nature' : undefined, topic, part, parts, research, by: (/"by"\s*:\s*"([^"]{1,40})"/.exec(s) || [])[1], area: area || {}, places, partial: true};
 }
 /* Index just past the {...} that starts at s[i] (the end of the text if it never closes) */
 function endOf(s, i){
@@ -739,7 +740,19 @@ function normalizeGuide(g){
       return name || sci ? {name: name || sci, sci, note: str(x.note, 220), months: str(x.months, 60)} : null; })};
   if(!places.length && !area.summary && !tours.length) throw new Error('The guide has no places');
   const parts = num(g.parts, 1, 50), part = num(g.part, 1, 50);   // "part 2 of 4" when the assistant sent the guide in parts
-  return guideBy({mode: gmode, ...(topic ? {topic} : {}), area, places, ...(tours.length ? {tours} : {}),   // which Wander mode the guide belongs to
+  // The reply may have been generated elsewhere or days ago. Never infer its
+  // settings from the current guide sheet. Older files simply omit research.
+  const r = g.research;
+  let research;
+  if(r && typeof r === 'object'){
+    const lat = num(r.lat,-90,90), lon = num(r.lon,-180,180), radius = num(r.radius,1,200000);
+    const kind = topic || (r.kind === 'tours' ? 'tours' : 'land');
+    if(lat != null && lon != null && radius && ['quick','deep'].includes(r.depth)){
+      research = {kind, lat, lon, radius, depth:r.depth, focus:str(r.focus,40),
+        locality:str(r.locality,120), region:str(r.region,100), country:str(r.country,3)};
+    }
+  }
+  return guideBy({mode: gmode, ...(research ? {research} : {}), ...(topic ? {topic} : {}), area, places, ...(tours.length ? {tours} : {}),   // which Wander mode the guide belongs to
     ...(parts > 1 && part ? {part: Math.round(part), parts: Math.round(parts)} : {})}, g.by || g.author || g.writer || g.assistant);
 }
 /* 3.42.0 (the owner's request): who wrote a guide (Claude, ChatGPT…). When two assistants write about the same place, each one's
@@ -971,22 +984,35 @@ function guidesUniq(list){
 }
 function guidesRepair(){ const r = wRead('guides'); if(!r.ok || !Array.isArray(r.v)) return; const u = guidesUniq(r.v); if(u.changed) saveGuides(u.list); }
 // The same, onto a list in memory (an import of several parts is saved once, at the end)
+// Keep only a compact record per import. The combined guide and latest
+// reply still own the text, photos and places.
+function importHistory(host, g, cont, added, updated, at){
+  const log = Array.isArray(host?.imports) ? host.imports.slice() : [];
+  const previous = cont && log.length ? log.pop() : null;
+  const row = {...(g.research || previous || {}), at:previous?.at || at,
+    by:g.by || previous?.by || '', added:(previous?.added || 0)+added,
+    updated:(previous?.updated || 0)+updated};
+  log.push(row);
+  return log;
+}
 function addGuideTo(list, g){
   const c = guideCentre(g);
   const mode = g.mode || 'history', topic = g.topic || '';   // history, nature, hot-springs and fishing guides for the same spot stay separate
   const reach = topic ? 8000 : GUIDE_AREA_M;   // regional guides merge when centred within five miles
   const host = c && list.slice().reverse().find(x => { const xc = guideCentre(x); return (x.mode || 'history') === mode && (x.topic || '') === topic && xc && metres(xc, c) <= reach; });
+  const at = Date.now();
   const first = g.part ? {...g, partsSeen: [g.part]} : g;
   if(!host){
-    const saved = {...g, id: newGuideId(list), savedAt: Date.now(), count: 1, latest: first};
+    const saved = {...g, id: newGuideId(list), savedAt: at, count: 1, latest: first, imports:importHistory(null,g,false,g.places.length,0,at)};
     list.push(saved); return {guide: saved, merged: false, added: g.places.length, updated: 0};
   }
   const {area, places, added, updated, tours} = foldGuide(host, g);
   // the next part of the same reply: not another guide, and "keep only the newest" keeps every part of it
-  const L = host.latest, cont = !!(g.parts && L && L.parts === g.parts && !(L.partsSeen || []).includes(g.part));
+  const L = host.latest, cont = !!(g.parts && L && L.parts === g.parts && !(L.partsSeen || []).includes(g.part) &&
+    (!L.research || !g.research || JSON.stringify(L.research) === JSON.stringify(g.research)));
   const latest = cont ? {...L, ...foldGuide(L, g), partsSeen: [...L.partsSeen, g.part]} : first;
   delete latest.added; delete latest.updated;
-  const merged = {...host, area, places, ...(tours ? {tours} : {}), count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: Date.now(), latest};
+  const merged = {...host, area, places, ...(tours ? {tours} : {}), count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: at, latest, imports:importHistory(host,g,cont,added,updated,at)};
   list.splice(list.indexOf(host), 1); list.push(merged);
   return {guide: merged, merged: true, added, updated, cont};
 }
@@ -1008,7 +1034,8 @@ function foldTours(a, b){ const out = (a || []).slice();
   return out.slice(-12); }
 /* Keep only the newest guide imported for that area */
 function guideStartFresh(id){ const list = guidesFresh(); const i = list.findIndex(g => g.id === id); if(i < 0 || !list[i].latest) return true;
-  list[i] = {...list[i], area: list[i].latest.area, places: list[i].latest.places, tours: list[i].latest.tours, count: 1, savedAt: Date.now()}; return saveGuides(list); }
+  const last = list[i].imports?.slice(-1) || [];
+  list[i] = {...list[i], imports:last, area: list[i].latest.area, places: list[i].latest.places, tours: list[i].latest.tours, count: 1, savedAt: Date.now()}; return saveGuides(list); }
 /* The newest guide entry for a Wikidata ID, if any */
 function guideFor(qid){ let hit = null; for(const g of loadGuides()) for(const p of g.places || []) if(p.id === qid) hit = p; return voiced(hit); }
 
