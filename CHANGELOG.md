@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.75.1
+
+- History guides now offer separate focuses for Vanished places and Ghost towns & abandoned places.
+- Around me with Everything also asks for a brief search for vanished sites.
+
 ## 3.75.0
 
 - In History, choose Vanished to see places gone today. Move the year slider to see which stood then, or choose All places to follow successive buildings at one address.

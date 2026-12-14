@@ -20,9 +20,18 @@ const guide = {wander: 1, by: 'Claude', mode: 'history', area: {name: 'Hollywood
   let fails = 0; const ok = (what, cond) => { if(!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + what); };
   await pg.evaluate(P => { localStorage.clear(); state.pos = P; state.manual = true; state.langs = ['en']; state.place = 'Hollywood'; state.loading = false; render(); openGuide(); }, P);
   const sheet = await pg.evaluate(() => ({opts: [...$('#gFocus').options].map(o => o.textContent), shown: !$('#gFocusRow').hidden, p: $('#gPrompt').value}));
-  ok('History: Focus shown for Around me, Everything plus 11 focuses', sheet.shown && sheet.opts.length === 12 && sheet.opts[0] === 'Everything' && sheet.opts.includes('Film & TV locations') && sheet.opts.includes('Old shops & local food') && sheet.opts.includes('Graves & notable burials') && sheet.opts.includes('Battlefields & war'));
-  ok('Everything: the prompt as before (no FOCUS)', !/FOCUS:/.test(sheet.p) && /"films"/.test(sheet.p) === false);
+  ok('History: Focus shown for Around me, Everything plus 12 focuses', sheet.shown && sheet.opts.length === 13 && sheet.opts[0] === 'Everything' && sheet.opts.includes('Film & TV locations') && sheet.opts.includes('Old shops & local food') && sheet.opts.includes('Graves & notable burials') && sheet.opts.includes('Battlefields & war'));
+  ok('Everything: brief vanished-site search without a focus', /brief search for vanished places/.test(sheet.p) && !/FOCUS:/.test(sheet.p) && /"films"/.test(sheet.p) === false);
   const pick = async v => pg.evaluate(v => { const s = $('#gFocus'); s.value = v; s.dispatchEvent(new Event('change')); return $('#gPrompt').value; }, v);
+  const vanished = await pick('vanished');
+  ok('Vanished places checks parcels and separate lifetimes', sheet.opts.includes('Vanished places') &&
+    ['FOCUS: Vanished places','street renumbering','realignments','successive buildings','demolition or removal','archival photographs','Omit uncertain sites'].every(t => vanished.includes(t)) &&
+    vanished.includes('"lost":true') && !vanished.includes('brief search') && vanished.split('"standsNow":').length === 2);
+  const routes = await pg.evaluate(() => [tourPrompt(false,1609),tripPrompt(false,80467)].map(applyFocus));
+  ok('tours and trips include a single set of historical fields', routes.every(p => p.split('"standsNow":').length === 2 && p.includes('"gone":') && p.includes('"photos":')));
+  const abandoned = await pick('lost');
+  ok('the existing lost focus covers surviving sites', sheet.opts.includes('Ghost towns & abandoned places') &&
+    abandoned.includes('physical traces still visible') && !abandoned.includes('street renumbering') && !abandoned.includes('brief search'));
   const film = await pick('film');
   ok('Film: a FOCUS block before RESEARCH, the film theme, film sources, the films field in the places and its note', /FOCUS: Film & TV locations\. Find only places about this: places used as filming locations[^]*\n\nRESEARCH\n/.test(film) && film.indexOf('FOCUS:') < film.indexOf('RESEARCH')
     && /Give each place the theme "film"/.test(film) && !/聖地巡礼|Japan/.test(film) && /"themes":\["…"\],"films":\[\{"title"/.test(film) && /films lists each film or show shot there/.test(film) && /Leave out places that aren't about this/.test(film));
