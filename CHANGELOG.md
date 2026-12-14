@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.77.2
+
+- While a search loads, the notice over the map is just a small spinning circle at its top left, so it no longer covers the map buttons. Messages such as errors still show in full.
+
 ## 3.77.1
 
 - The AI guide sheet matches the iOS and Material looks: Create guide / My guides as one switch, each city a rounded card with chevrons, rounded action buttons, and research history without raw coordinates or zero counts.

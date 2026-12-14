@@ -45,6 +45,15 @@ svg{flex:none}
 #status[hidden]{display:none}
 #status .place{font-weight:600;margin-right:6px}
 #status .sub2{color:var(--muted)}
+/* 3.77.2 (the owner): while loading, only a small spinning circle at the map's top left, out of the way of the map buttons;
+   the words stay for screen readers and as a tooltip. Messages (errors, saved, not found) still show in full. */
+#status.busy{top:calc(env(safe-area-inset-top) + 13px);left:12px;transform:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;
+  background:color-mix(in srgb,var(--raise) 72%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 3px 12px rgba(0,0,0,.14);border:1px solid rgba(255,255,255,.5)}
+#status.busy[hidden]{display:none}
+#status.busy .spin{width:15px;height:15px;border-width:2px;margin:0;vertical-align:0}
+@media (prefers-color-scheme:dark){#status.busy{border-color:rgba(255,255,255,.14);box-shadow:0 0 0 .5px rgba(0,0,0,.6),0 3px 12px rgba(0,0,0,.45)}}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* map */
 #mapWrap{position:relative;display:none;border-bottom:1px solid var(--rule)}
@@ -950,6 +959,8 @@ html.wide.has-map .dock{left:var(--pgap);transform:none;width:var(--col);box-siz
 html.wide.has-map :is(.here-pop,.look){left:calc(var(--pgap) + var(--col) / 2)}
 html.wide.has-map #status,html.wide.has-map #areaSearch{left:calc(var(--col) + var(--pgap) * 2 + (100% - var(--col) - var(--pgap) * 2) / 2)}
 html.wide.has-map.panel-off #status,html.wide.has-map.panel-off #areaSearch{left:50%}
+html.wide.has-map #status.busy{left:calc(var(--col) + var(--pgap) * 2 + 12px)}
+html.wide.has-map.panel-off #status.busy{left:12px}
 html.wide.has-map #areaSearch{position:fixed;top:calc(env(safe-area-inset-top) + 74px)}
 html.wide.has-map .upd-pop{top:auto;left:auto;right:16px;transform:none;bottom:calc(env(safe-area-inset-bottom) + 110px)}
 html.wide.has-map .sheet-body{margin:0 0 0 var(--pgap);width:var(--col);max-width:none;box-sizing:border-box;max-height:94vh;max-height:94dvh}   /* sheets over the panel; the map stays in view */
@@ -970,7 +981,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.77.1">
+<link rel="stylesheet" href="styles.css?v=3.77.2">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1284,7 +1295,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.77.1"></script>
+<script src="common.js?v=3.77.2"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1358,7 +1369,13 @@ const compassName = deg => ['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/
 const arrowSVG = deg => `<svg class="arw" width="13" height="13" viewBox="0 0 12 12" style="--r:${Math.round(deg)}deg" aria-hidden="true"><path d="M6 .6 10.6 6.2H7.3V11.4H4.7V6.2H1.4Z" fill="currentColor"/></svg>`;
 const WALK = 402;                       // ¼ mile, about five minutes on foot
 const walkMin = m => Math.max(1, Math.round(m/80));
-function setStatus(html){ const s = $('#status'); s.innerHTML = html || ''; s.hidden = !html; }
+function setStatus(html){   // a notice with a spinner is shown as the spinner alone (3.77.2); its words stay for screen readers
+  const s = $('#status'), busy = /class="spin"/.test(html || '');
+  s.classList.toggle('busy', busy);
+  if(busy){ const t = document.createElement('div'); t.innerHTML = html; t.querySelectorAll('.place').forEach(e => e.append(' · ')); const words = t.textContent.trim();
+    s.innerHTML = `<span class="spin" aria-hidden="true"></span><span class="sr-only">${esc(words)}</span>`; s.title = words; }
+  else { s.innerHTML = html || ''; s.removeAttribute('title'); }
+  s.hidden = !html; }
 
 /* ---------- Nominatim (OSM) — max 1 request/second ---------- */
 // Queue starts across area cards, the Go box, pins and guide lookups. A rejected
