@@ -116,11 +116,14 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   await pg.mouse.move(900, 400); await pg.mouse.down(); await pg.mouse.move(600, 420, {steps: 8}); await pg.mouse.up(); await pg.waitForTimeout(1200);
   const asb = await box('#areaSearch'), panR = (await box('main')).r;
   ok('moving the map away shows Search this area over the free part', await pg.$eval('#areaSearch', e => !e.hidden) && asb.l > panR && asb.t > 40);
+  const original = await pg.evaluate(() => state.pos);
   const c = await pg.evaluate(() => exploreLayout.visibleCentre()); geoAsks = [];
   await pg.click('#areaSearch', {timeout: 3000}).catch(() => {}); await pg.waitForTimeout(2500);
-  const s = await pg.evaluate(() => ({pos: state.pos, hidden: $('#areaSearch').hidden, lib: JSON.parse(localStorage.getItem('wander.places') || '[]').map(e => e.name + ' [' + e.kinds + ']')}));
-  ok('it searches the middle of the free part of the map', Math.abs(s.pos.lat - c.lat) < 1e-6 && Math.abs(s.pos.lon - c.lng) < 1e-6 && geoAsks.length > 0 && s.hidden);
+  const s = await pg.evaluate(() => ({centre: mapScan?.centre, pos: state.pos, hidden: $('#areaSearch').hidden, lib: JSON.parse(localStorage.getItem('wander.places') || '[]').map(e => e.name + ' [' + e.kinds + ']')}));
+  ok('it searches the middle of the free part of the map', Math.abs(s.centre?.lat - c.lat) < 1e-6 && Math.abs(s.centre?.lon - c.lng) < 1e-6 && geoAsks.length > 0 && s.hidden);
   ok('and records it in Places as searched', s.lib.some(x => /searched/.test(x)));
+  ok('the selected spot stays put', s.pos.lat === original.lat && s.pos.lon === original.lon);
+  await pg.click('#recenterBtn'); await pg.waitForFunction(() => !state.loading && !mapScan);
 
   // Settings over the panel
   await pg.click('#settingsBtn'); await pg.waitForTimeout(400);
@@ -130,7 +133,7 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
 
   // iPad turned upright: the same layout, a narrower panel
   await pg.setViewportSize({width: 820, height: 1180}); await pg.waitForTimeout(700);
-  await pg.evaluate(() => M.map.setView(exploreLayout.centreAt([state.pos.lat, state.pos.lon]), M.map.getZoom(), {animate: false}));   // Search this area moved the spot
+  await pg.evaluate(() => M.map.setView(exploreLayout.centreAt([state.pos.lat, state.pos.lon]), M.map.getZoom(), {animate: false}));
   await layout('upright');
   await pg.screenshot({path: OUT + '/explore-layout-upright.png'});
   await pg.setViewportSize({width: 1366, height: 1024}); await pg.waitForTimeout(700);
