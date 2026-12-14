@@ -881,25 +881,51 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 #gMsg{font-size:13.5px;margin:8px 0 0;color:var(--brass);min-height:1em}
 #gMsg .undo{font-size:13.5px;font-weight:600;color:var(--brass);text-decoration:underline;text-underline-offset:3px;margin-left:6px;padding:4px 2px}
 #guide [hidden]{display:none!important}
-.gbar,.gacts{display:flex;gap:8px;margin:10px 0}
-.gbar button,.gbar input,.gbar select,.gacts button{padding:10px;border:1px solid var(--rule);border-radius:12px;font-size:14px;color:inherit;background:var(--raise);min-width:0}
-.gbar button,.gbar input{flex:1}
-.gbar [aria-pressed=true]{background:var(--brass);color:white}
-.gcity,.gentry{border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
-.gcity>summary,.gentry>summary,#gNearby summary{cursor:pointer;padding:13px 0;font-weight:600}
-.gcity>summary{font:600 19px/1.25 var(--serif)}
-.gentry{margin-left:14px;font-size:14px}
-.gcity small,#gNearby,.gentry li{display:block;font:400 13px/1.5 var(--sans, sans-serif);color:var(--muted)}
-.gcity small{margin:3px 0 0 17px}
-.gentry ol{padding:0;margin:0}
-.gentry li{padding:6px 0;border-top:1px solid var(--rule)}
-.gentry li small{margin:0}
-.glabel{display:inline-block;font-size:12px;border:1px solid var(--rule);border-radius:16px;padding:4px 8px;margin:6px 4px 0 0}
-.gacts{flex-wrap:wrap}
-.gacts button{color:var(--brass)}
-.gacts [data-rm]{color:#b64936}
-#gNearby summary{color:var(--brass)}
-.gall{display:block;margin:14px 0 0;font-size:14px;color:#a33a2a;padding:6px 0}
+.gbar{display:flex;gap:8px;margin:10px 0}
+/* 3.77.1: the AI guide's two views as one segmented switch, like the journal's tiles; saved guides as grouped cards with chevrons */
+.gtabs{gap:3px;padding:3px;border-radius:12px;background:var(--fill,var(--surface));margin:12px 0 14px}
+.gtabs button{flex:1;padding:8px 6px;border:0;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);background:none;transition:background .2s,color .2s}
+.gtabs button[aria-pressed=true]{background:var(--cell,var(--raise));color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px var(--rule)}
+@media (prefers-color-scheme:dark){.gtabs button[aria-pressed=true]{background:#5A5A5F;color:#fff}}
+.gfind{align-items:center}
+.gfind input,.gfind select{height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--fill,var(--surface));color:var(--ink);font-size:16px;min-width:0}
+.gfind input{flex:1;padding-left:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center;background-size:17px}
+.gfind select{flex:0 0 auto;width:auto;font-size:15px;font-weight:600;color:var(--brass)}
+#guide details>summary{list-style:none}
+#guide details>summary::-webkit-details-marker{display:none}
+.gcity{margin:10px 0;border-radius:14px;background:var(--cell,var(--raise));padding:0 16px;overflow-wrap:anywhere}
+.gcity>summary,.gentry>summary,#gNearby>summary{position:relative;cursor:pointer;padding-right:28px}
+.gcity>summary::after,.gentry>summary::after,#gNearby>summary::after{content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.gcity[open]>summary::after,.gentry[open]>summary::after,#gNearby[open]>summary::after{transform:rotate(225deg);margin-top:-2px}
+.gcity>summary{padding:14px 28px 13px 0;font:600 18px/1.25 var(--serif);color:var(--ink)}
+.gcity>summary small{display:block;margin-top:2px;font:400 13px/1.4 var(--sans);color:var(--muted)}
+.gentry{border-top:.5px solid var(--rule)}
+.gentry>summary{padding:12px 28px 12px 0;font-size:15.5px;font-weight:600;color:var(--ink)}
+.gentry>summary small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;line-height:1.45;color:var(--muted)}
+.glabels{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.glabel{font-size:12px;font-weight:600;line-height:1;padding:5px 9px;border-radius:999px;background:var(--fill,var(--surface));color:var(--ink)}
+.gentry ol{list-style:none;padding:2px 12px;margin:0 0 10px;border-radius:10px;background:var(--fill,var(--surface))}
+.gentry li{padding:9px 0;font-size:13.5px;color:var(--ink)}
+.gentry li+li{border-top:.5px solid var(--rule)}
+.gentry li b{display:block;font-weight:600}
+.gentry li small{display:block;margin-top:1px;font-size:12.5px;color:var(--muted);line-height:1.45}
+.gentry .note{margin:0 0 10px;font-size:12.5px}
+.gacts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.gacts button{display:inline-flex;align-items:center;height:32px;padding:0 13px;border:0;border-radius:999px;background:var(--fill,var(--surface));color:var(--brass);font-size:13.5px;font-weight:600}
+.gacts [data-rm]{color:#D93A2B}
+@media (prefers-color-scheme:dark){.gacts [data-rm],.gall{color:#FF6B5E}}
+#gNearby{margin:14px 0 0;padding:0 16px;border-radius:12px;background:var(--cell,var(--raise))}
+#gNearby>summary{display:flex;align-items:center;gap:9px;padding:12px 28px 12px 0;font-size:14.5px;font-weight:600;color:var(--ink)}
+#gNearby>summary::before{content:"";flex:none;width:18px;height:18px;background:var(--brass);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center/contain no-repeat}
+#gNearby p{margin:0;padding:9px 0;border-top:.5px solid var(--rule);font-size:13.5px;color:var(--ink)}
+#gNearby p small{display:block;font-size:12.5px;color:var(--muted)}
+.gall{display:block;margin:16px auto 0;font-size:14.5px;font-weight:600;color:#D93A2B;padding:6px 0}
+.st-material .gcity{border-radius:20px}
+.st-material .gcity :is(.glabel,.gacts button,ol),.st-material #gNearby p{background:var(--sheet)}
+.st-material .gentry ol{border-radius:14px}
+.st-material #gNearby p{border:0;border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.st-material .gtabs,.st-material .gtabs button{border-radius:999px}
+.st-material .gtabs button[aria-pressed=true]{background:var(--brass);color:var(--on-brass,#fff);box-shadow:none}
 
 footer{font-size:12px;color:var(--muted);padding:28px 20px 20px;max-width:760px;margin:0 auto;border-top:1px solid var(--rule)}
 /* 3.55.0 Explore layout, after onX Backcountry on iPad (the owner's screenshots): on an iPad either way up, or a computer, the map fills
@@ -944,7 +970,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.77.0">
+<link rel="stylesheet" href="styles.css?v=3.77.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1178,7 +1204,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   <summary>AI guide</summary>
   <div class="sheet-body">
     <div class="sheet-head"><div class="grab"></div><h3>AI guide</h3></div>
-    <div class="gbar"><button aria-controls="gCreate" id="gCreateBtn" aria-pressed="true">Create guide</button><button aria-controls="gSaved" id="gSavedBtn" aria-pressed="false">My guides</button></div>
+    <div class="gbar gtabs"><button type="button" aria-controls="gCreate" id="gCreateBtn" aria-pressed="true">Create guide</button><button type="button" aria-controls="gSaved" id="gSavedBtn" aria-pressed="false">My guides</button></div>
     <div id="gCreate">
     <p class="note">Use an AI service to crawl the web and bring in a richer assortment of information to the map. Open the prompt in Claude or ChatGPT, then bring its reply back here. <b>Parts to paste:</b> the data comes in code blocks; paste each part as it arrives (send any message in the chat for the next), or all of them at once. <b>File to download:</b> the assistant makes one wander.json file; download it, then tap Import file.</p>
     <div class="row"><span class="coords"><small>You are at</small><span id="gCoords">No location yet</span></span><button type="button" class="mini" id="gCopyCoords">Copy</button></div>
@@ -1222,7 +1248,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <p id="gMsg" role="status"></p>
     <div id="gAsk" class="gvoice" role="group" aria-label="Who wrote this guide?" hidden></div>
     <div id="gSaved" hidden>
-      <div class="gbar"><input id="gSearch" type="search" placeholder="Area, place or focus" aria-label="Search guides">
+      <div class="gbar gfind"><input id="gSearch" type="search" placeholder="Area, place or focus" aria-label="Search guides">
         <select id="gOrder" aria-label="Order guides"><option value="near">Nearby</option><option value="recent">Recent</option><option value="az">A–Z</option></select></div>
       <div id="gList"></div>
       <button type="button" class="gall" id="gRemoveAll">Remove all guides</button>
@@ -1258,7 +1284,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.77.0"></script>
+<script src="common.js?v=3.77.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -5232,7 +5258,7 @@ function nearbyResearch(list, topic, radius){
   const box = $('#gNearby');
   box.hidden = !rows.length;
   box.innerHTML = rows.length ? '<summary>Previously researched nearby · '+rows.length+'</summary>'+
-    rows.map(r=>`<p>${esc(r.label)} · ${guideDate(r.at)} · ${r.full ? 'Requested area includes this one' : 'Partial overlap'}</p>`).join('') : '';
+    rows.map(r=>`<p>${esc(r.label)}<small>${guideDate(r.at)} · ${r.full ? 'Requested area includes this one' : 'Partial overlap'}</small></p>`).join('') : '';
   for(const option of $('#gFocus').options){
     const label = researchLabel({mode:state.mode},{kind:topic,focus:option.value || 'everything'});
     option.textContent = (option.dataset.name ||= option.textContent) + (found.has(label) ? ' ✓' : '');
@@ -5278,12 +5304,13 @@ function guideLibrary(list = loadGuides()){
       count>1 && 'from '+count+' guides',writers && 'by '+writers,guideDate(g.savedAt),isFinite(distance) && (distance < 5 ? 'Here' : fmtDist(distance)+' away')].filter(Boolean);
     const history = log.map(r=>{
       const settings = [guideDate(r.at),r.by && writerName(r.by),r.depth && (r.depth==='deep'?'Deep dive':'Quick'),
-        r.radius && fmtDist(r.radius),hasPos(r) && [Number(r.lat).toFixed(5),Number(r.lon).toFixed(5)].join(', ')].filter(Boolean);
-      return `<li><b>${esc(researchLabel(g,r))}</b><small>${esc(settings.join(' · '))}</small>${esc(r.added)} added · ${esc(r.updated)} updated</li>`;
+        r.radius && fmtDist(r.radius)+' around'].filter(Boolean);
+      const changed = [+r.added && r.added+' added', +r.updated && r.updated+' updated'].filter(Boolean).join(' · ') || 'Nothing new';
+      return `<li><b>${esc(researchLabel(g,r))}</b><small>${esc(settings.join(' · '))}<br>${esc(changed)}</small></li>`;
     }).join('');
     return `<details class="gentry" data-group="guide-${id}" ${open.has('guide-'+g.id)?'open':''}>
       <summary>${esc(name)}<small>${esc(details.join(' · '))}</small>
-      ${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</summary>
+      ${labels.length ? `<span class="glabels">${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</span>` : ''}</summary>
       ${history ? '<ol>'+history+'</ol>' : ''}
       ${count>log.length ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
       <div class="gacts">${centre ? `<button data-guide-map="${id}">Explore on map</button>` : ''}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.77.1
+
+- The AI guide sheet matches the iOS and Material looks: Create guide / My guides as one switch, each city a rounded card with chevrons, rounded action buttons, and research history without raw coordinates or zero counts.
+
 ## 3.77.0
 
 - Browse saved guides by locality in My guides. Search by area, place or focus and sort by distance, date or name.
