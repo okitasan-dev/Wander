@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.73.0
+
+- Wander reuses nearby searches for up to ten minutes as you walk. Refresh clears the search cache.
+- In dense areas, Wikipedia and OpenStreetMap can add a second batch of places while the first results are visible.
+- Redrawing the map skips duplicate comparisons between unchanged places.
+
 ## 3.72.0
 
 - Nature shows elevation, geology, species and other sections as their sources respond. Switching locations or modes keeps late results out of the new view.
