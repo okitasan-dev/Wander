@@ -1334,15 +1334,68 @@ function langsFor(addr){
 }
 
 /* ---------- Wikipedia ---------- */
-async function geosearch(lang, lat, lon, radius, signal){
-  const d = await nearbyJSON('Wikipedia', wikiURL(lang, {
-    action:'query', generator:'geosearch', ggscoord:`${lat}|${lon}`, ggsradius:String(Math.min(radius,10000)), ggslimit:'20',
-    prop:'extracts|coordinates|pageprops|pageimages|langlinks|info',
-    exintro:'1', explaintext:'1', exlimit:'20',
-    colimit:'max', ppprop:'wikibase_item', piprop:'thumbnail', pithumbsize:'250', pilimit:'20',
-    lllang:state.userLang, lllimit:'max', inprop:'url'
-  }), 15000, signal);
-  return (d.query && d.query.pages) || [];
+// Session-only search footprints. A short walk can reuse the margin of a
+// complete circle. Truncated lists are valid only at the original centre.
+const footprints = new Map();
+function footprint(source, lat, lon, radius, ceiling, signal){
+  const key = JSON.stringify([state.mode, state.userLang, source]);
+  const centre = {lat, lon};
+  const reach = Math.min(ceiling, Math.ceil(radius * 1.35));
+  const now = Date.now();
+  let hit;
+  for(const [entry, rows] of footprints){
+    if(now - entry.time >= 10 * 60000){ footprints.delete(entry); continue; }
+    if(entry.key !== key) continue;
+    const distance = hav(entry, centre);
+    if(entry.full ? distance + radius <= entry.reach : distance === 0 && radius === entry.radius){
+      hit = rows;
+      footprints.delete(entry);
+      footprints.set(entry, rows);
+      break;
+    }
+  }
+  function save(rows, full){
+    if(signal?.aborted) return;
+    footprints.set({key, lat, lon, radius, reach, full, time:Date.now()}, rows);
+    if(footprints.size > 64) footprints.delete(footprints.keys().next().value);
+  }
+  // Overpass tests geometry for ways and relations, whose centres can lie
+  // outside the search. Clip only point features to the requested circle.
+  const osmPoints = rows => rows.filter(el => el.type !== 'node' || hav(el, centre) <= radius);
+  return {hit, reach, save, osmPoints};
+}
+
+async function geosearch(lang, lat, lon, radius, signal, followups = []){
+  radius = Math.min(radius, 10000);
+  const area = footprint('wiki:'+lang, lat, lon, radius, 10000, signal);
+  const within = pages => pages.filter(p => p.coordinates?.length && hav(p.coordinates[0], {lat,lon}) <= radius);
+  if(area.hit) return within(area.hit);
+  async function request(params){
+    const d = await nearbyJSON('Wikipedia', wikiURL(lang, {
+      action:'query', generator:'geosearch', ggscoord:`${lat}|${lon}`, ggsradius:String(area.reach), ggslimit:'20',
+      prop:'extracts|coordinates|pageprops|pageimages|langlinks|info',
+      exintro:'1', explaintext:'1', exlimit:'20',
+      colimit:'max', ppprop:'wikibase_item', piprop:'thumbnail', pithumbsize:'250', pilimit:'max',
+      lllang:state.userLang, lllimit:'max', inprop:'url', ...params
+    }), 15000, signal);
+    if(!Array.isArray(d.query?.pages) && !('batchcomplete' in d)){
+      missed('Wikipedia', signal);
+      throw new Error('Missing Wikipedia pages');
+    }
+    return {pages:d.query?.pages || [], next:d.continue?.ggscontinue ? d.continue : null};
+  }
+  const {pages, next} = await request({});
+  if(pages.length < 20 && !next) area.save(pages, true);
+  else followups.push(async () => {
+    // Some geosearch responses have no generator cursor. Widen the result
+    // limit once in that case, keeping the first page if the second fails.
+    const extra = await request(next || {ggslimit:'40'});
+    const known = new Set(pages.map(p => p.title));
+    const more = extra.pages.filter(p => !known.has(p.title));
+    area.save([...pages, ...more], !extra.next && extra.pages.length < (next ? 20 : 40));
+    return {lang, pages:within(more)};
+  });
+  return within(pages);
 }
 
 /* ---------- Area intro: the closest named area first, then wider ones ---------- */
@@ -1590,10 +1643,29 @@ function placeDetailsHTML(it){
 }
 
 /* ---------- Nearby places ---------- */
-async function loadNearby(lat, lon, live = () => true, signal){
-  const ul = state.userLang;
-  const results = await Promise.allSettled(state.langs.map(l=>geosearch(l, lat, lon, state.radius, signal).then(p=>({lang:l, pages:p}))));
+async function loadNearby(lat, lon, live = () => true, signal, background){
+  const followups = [];
+  const first = await Promise.allSettled(state.langs.map(async lang => ({
+    lang, pages:await geosearch(lang, lat, lon, state.radius, signal, followups)
+  })));
   if(!live()) return 0;
+  let added = await mergeWikiBatch(first, live, signal);
+  if(live() && followups.length){
+    const extend = async () => {
+      const more = await Promise.allSettled(followups.map(run => run()));
+      if(!live()) return 0;
+      const count = await mergeWikiBatch(more, live, signal);
+      if(live()){ matchPhotos(); render(); }
+      return count;
+    };
+    if(background) background.push(extend);
+    else { render(); added += await extend(); }
+  }
+  if(live()) state.loads++;
+  return added;
+}
+async function mergeWikiBatch(results, live, signal){
+  const ul = state.userLang;
   let added = 0;
   for(const r of results){
     if(r.status!=='fulfilled') continue;
@@ -1627,7 +1699,6 @@ async function loadNearby(lat, lon, live = () => true, signal){
   fresh.forEach(it => { it.checking = true; });
   if(live()) await Promise.race([chainCheck(fresh, signal), sleep(4000)]);
   fresh.forEach(it => { delete it.checking; });
-  if(live()) state.loads++;
   return added;
 }
 
@@ -1640,27 +1711,44 @@ function osmKind(t){
   if(t.heritage) return 'Heritage site';
   return 'Historic place';
 }
-async function fetchOSM(lat, lon, signal){
-  const r = Math.min(state.radius, 1500);
+async function fetchOSM(lat, lon, signal, followups = []){
+  const area = footprint('osm', lat, lon, Math.min(state.radius, 1500), 1500, signal);
+  if(area.hit) return area.osmPoints(area.hit);
+  const r = area.reach;
   const q = `[out:json][timeout:20];(
     nwr(around:${r},${lat},${lon})[historic][historic!=no];
     nwr(around:${r},${lat},${lon})[heritage][name];
     nwr(around:${r},${lat},${lon})[tourism~"^(museum|artwork|attraction)$"][name];
   );out center tags 120;`;
-  return nearbyOSM(q, signal);
+  return osmSection(q, 120, area, signal, followups);
+}
+async function osmSection(q, cap, area, signal, followups){
+  const first = await nearbyOSM(q, signal);
+  if(!first) return [];
+  if(first.remark) return area.osmPoints(first.elements);
+  if(first.elements.length < cap) area.save(first.elements, true);
+  else followups.push(async () => {
+    const wider = await nearbyOSM(q.replace('tags '+cap+';', 'tags '+(cap*2)+';'), signal);
+    if(!wider) return [];
+    const ids = new Set(first.elements.map(el => el.type+'/'+el.id));
+    const more = wider.elements.filter(el => !ids.has(el.type+'/'+el.id));
+    if(!wider.remark) area.save([...first.elements, ...more], wider.elements.length < cap*2);
+    return area.osmPoints(more);
+  });
+  return area.osmPoints(first.elements);
 }
 async function nearbyOSM(q, signal){
   for(const base of OVERPASS){
-    if(signal?.aborted) return [];
+    if(signal?.aborted) return null;
     try{
       const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal);
       if(!Array.isArray(d.elements) || (d.remark && !d.elements.length)) continue;
       if(d.remark) missed('OpenStreetMap', signal);
-      return d.elements;
+      return d;
     }catch(e){ /* try the other host */ }
   }
   missed('OpenStreetMap', signal);
-  return [];
+  return null;
 }
 // A mapped marker can be more specific than the article coordinate. Only accept one
 // nearby point for the same named object. A building centre or nearby plaque may refer
@@ -1679,7 +1767,7 @@ function refineMarkerPosition(it, el, inscription){
   it.lat = el.lat;
   it.lon = el.lon;
 }
-function mergeOSM(elements){
+function mergeOSM(elements, refine = true){
   const counts = new Map();
   for(const el of elements){
     const id = el.tags?.wikidata;
@@ -1702,7 +1790,7 @@ function mergeOSM(elements){
     if(t.heritage && t['heritage:operator']) facts.push('Listed ('+t['heritage:operator']+')');
     const existing = t.wikidata && state.items.get(t.wikidata);
     if(existing){
-      if(counts.get(t.wikidata) === 1) refineMarkerPosition(existing, el, inscription);
+      if(refine && counts.get(t.wikidata) === 1) refineMarkerPosition(existing, el, inscription);
       if(inscription && !existing.inscription){ existing.inscription = inscription; existing.inscrLang = t['inscription:'+ul] ? ul : local; }
       existing.facts = [...new Set([...(existing.facts||[]), ...facts.slice(1)])];
       existing.tags = existing.tags || t;
@@ -1727,17 +1815,32 @@ function mergeOSM(elements){
 }
 
 /* ---------- Wikidata: heritage-listed places and archaeological sites without a Wikipedia article ---------- */
+async function wikidataSection(area, query, limit, signal){
+  if(area.hit) return area.hit;
+  const url = 'https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query);
+  const rows = (await nearbyJSON('Wikidata', url, 25000, signal)).results.bindings;
+  area.save(rows, rows.length < limit);
+  return rows;
+}
 async function fetchWDAround(lat, lon, signal){
-  const km = (Math.min(state.radius, 3000)/1000).toFixed(2);
+  const radius = Math.min(state.radius, 3000);
   const langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(',');
   // Heritage listings, and (in a query of its own, so a city full of listed buildings can't crowd them out) archaeological sites
-  const q = (match, limit) => `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?herLabel ?img ?since ?nrhp WHERE {
+  const run = async (match, limit) => {
+    const area = footprint('wd:'+langs+':'+match, lat, lon, radius, 3000, signal);
+    const km = area.reach / 1000;
+    const query = `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?herLabel ?img ?since ?nrhp WHERE {
     SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${km}". }
     ${match}
     OPTIONAL { ?item wdt:P31 ?type. }
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". }
   } LIMIT ${limit}`;
-  const run = query => nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query), 25000, signal).then(d => d.results.bindings).catch(() => []);
+    const rows = await wikidataSection(area, query, limit, signal).catch(() => []);
+    return rows.filter(row => {
+      const point = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(row.coord?.value);
+      return point && hav({lat,lon}, {lat:+point[2],lon:+point[1]}) <= radius;
+    });
+  };
   // Indigenous and ancient places that Wikidata doesn't class as archaeological sites (checked QIDs): petroglyph, rock art,
   // geoglyph, midden, earthworks, burial mound, kofun, pueblo, village site, marae, pā, heiau, ahu. Burial grounds such as urupā are left out.
   const native = 'Q42195 Q1211146 Q45791 Q1152199 Q1349587 Q5737 Q1141225 Q251749 Q65037959 Q186685 Q1234236 Q3097744 Q402996'.split(' ').map(x=>'wd:'+x).join(' ');
@@ -1750,8 +1853,8 @@ async function fetchWDAround(lat, lon, signal){
   // type and designation), not places, so it is set well above the number of places wanted (HERITAGE_MAX).
   const atHome = 'OPTIONAL { ?item wdt:P195 ?col. OPTIONAL { ?col wdt:P625 ?colAt. } } FILTER(!BOUND(?col) || (BOUND(?colAt) && geof:distance(?coord, ?colAt) < 0.5)) '
     + 'FILTER NOT EXISTS { ?item wdt:P195/wdt:P31/wdt:P279* wd:Q33506. }';
-  const [her, arch, first] = await Promise.all([run(q('?item wdt:P1435 ?her. OPTIONAL { ?item p:P1435 [ps:P1435 ?her; pq:P580 ?since] } OPTIONAL { ?item wdt:P649 ?nrhp } ' + atHome, 500)), run(q('?item wdt:P31/wdt:P279? wd:Q839954.', 80)),
-    run(q(`VALUES ?cls { ${native} } ?item wdt:P31/wdt:P279? ?cls.`, 60))]);
+  const [her, arch, first] = await Promise.all([run('?item wdt:P1435 ?her. OPTIONAL { ?item p:P1435 [ps:P1435 ?her; pq:P580 ?since] } OPTIONAL { ?item wdt:P649 ?nrhp } ' + atHome, 500), run('?item wdt:P31/wdt:P279? wd:Q839954.', 80),
+    run(`VALUES ?cls { ${native} } ?item wdt:P31/wdt:P279? ?cls.`, 60)]);
   her.forEach(b => { b.heritageOnly = true; });
   return [...arch, ...first, ...her];
 }
@@ -1797,7 +1900,9 @@ const NOT_NATURE = /\b(tennis|court|stadium|sports?|playground|golf|zoo|aquarium
 const fmtElev = m => `${Math.round(m * FT).toLocaleString()} ft`;
 async function loadNatureNearby(lat, lon, live = () => true, signal){
   const ul = state.userLang, langs = [...new Set([ul, ...state.langs])];
-  const km = (Math.min(state.radius * 1.3, 6000) / 1000).toFixed(2);
+  const radius = Math.min(state.radius * 1.3, 6000);
+  const area = footprint('nature:'+langs.join(','), lat, lon, radius, 6000, signal);
+  const km = area.reach / 1000;
   const q = `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?site ?title ?img ?elev WHERE {
     SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${km}". }
     ?item wdt:P31 ?type. ?type wdt:P279? ?cls. VALUES ?cls { ${NATURE_CLASSES.split(' ').map(x => 'wd:' + x).join(' ')} }
@@ -1807,12 +1912,13 @@ async function loadNatureNearby(lat, lon, live = () => true, signal){
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${[...langs, 'en'].join(',')}". }
   } LIMIT 400`;
   let rows = [];
-  try{ rows = (await nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000, signal)).results.bindings; }
+  try{ rows = await wikidataSection(area, q, 400, signal); }
   catch(e){ if(live()) state.loads++; return 0; }   // the other sources still load
   if(!live()) return 0;
   const by = new Map();
   for(const b of rows){
     const qid = b.item.value.split('/').pop(), m = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(b.coord.value); if(!m) continue;
+    if(hav({lat,lon}, {lat:+m[2], lon:+m[1]}) > radius) continue;
     let f = by.get(qid);
     if(!f){ f = {qid, lat: +m[2], lon: +m[1], label: b.itemLabel && b.itemLabel.value, labelLang: b.itemLabel && b.itemLabel['xml:lang'], desc: (b.itemDescription || {}).value || '',
       types: new Set(), titles: {}, img: b.img && b.img.value, elev: b.elev ? parseFloat(b.elev.value) : null}; by.set(qid, f); }
@@ -1863,8 +1969,10 @@ function natKind(t){
   if(t.tourism === 'viewpoint') return 'Viewpoint';
   return 'Natural feature';
 }
-async function fetchOSMNature(lat, lon, signal){
-  const r = Math.min(state.radius, 1500), A = `(around:${r},${lat},${lon})`;
+async function fetchOSMNature(lat, lon, signal, followups = []){
+  const area = footprint('osm', lat, lon, Math.min(state.radius, 1500), 1500, signal);
+  if(area.hit) return area.osmPoints(area.hit);
+  const r = area.reach, A = `(around:${r},${lat},${lon})`;
   const q = `[out:json][timeout:20];(
     nwr${A}[natural~"^(peak|hill|volcano|spring|hot_spring|geyser|cave_entrance|rock|stone|cliff|arch|saddle|ridge|valley|gorge|beach|bay|cape|wetland|glacier|dune|sinkhole)$"];
     nwr${A}[natural=tree][name]; nwr${A}[natural=tree][denotation~"^(natural_monument|landmark)$"]; nwr${A}[natural=tree][heritage];
@@ -1873,7 +1981,7 @@ async function fetchOSMNature(lat, lon, signal){
     nwr${A}[landuse=quarry]; nwr${A}[man_made~"^(adit|mineshaft)$"]; nwr${A}[geological];
     node${A}[tourism=viewpoint]; node${A}[man_made=survey_point];
   );out center tags 200;`;
-  return nearbyOSM(q, signal);
+  return osmSection(q, 200, area, signal, followups);
 }
 function mergeOSMNature(elements){
   const ul = state.userLang, local = state.langs.find(l => l !== ul) || ul, seen = new Set();
@@ -3215,7 +3323,7 @@ function missed(source, signal){
   missingSources.add(source);
   showNearbyNotice();
 }
-$('#nearbyNotice button').onclick = () => refresh();
+$('#nearbyNotice button').onclick = () => refresh(false);
 
 // Retry a brief network or gateway failure once. Never repeat a timeout, a
 // rate-limited request or an obsolete search. Overpass has its own second host.
@@ -3238,9 +3346,10 @@ async function nearbyJSON(source, url, ms, signal){
     return d;
   }catch(e){ missed(source, signal); throw e; }
 }
-async function refresh(force){
+async function refresh(force = true){
   if(!state.pos) return;
   searchController?.abort();
+  if(force) footprints.clear();
   searchController = new AbortController(); checkedThisSearch = new WeakSet();
   const {signal} = searchController;
   const gen = ++state.gen, live = () => gen === state.gen;
@@ -3251,7 +3360,8 @@ async function refresh(force){
     const nat = state.mode === 'nature', md = MD();
     const soft = p => Promise.resolve(p).catch(() => []);
     // These requests need only coordinates, even when reverse geocoding is unavailable.
-    const osmP = soft(state.useOsm ? (nat ? fetchOSMNature : fetchOSM)(lat, lon, signal) : []);
+    const osmMore = [];
+    const osmP = soft(state.useOsm ? (nat ? fetchOSMNature : fetchOSM)(lat, lon, signal, osmMore) : []);
     const photos = !state.photos || hav(state.photos, {lat, lon}) > 300
       ? loadPhotos(lat, lon, signal).catch(() => null) : null;
     try{ await loadArea(lat, lon, live, signal); }
@@ -3274,11 +3384,13 @@ async function refresh(force){
     if(photos) photos.then(list => { if(!live() || !list) return; state.photos = {lat, lon, list}; matchPhotos(); renderSoon(); });
     loadTrips(lat, lon, live, signal);
     const land = nat ? loadNature(lat, lon, live, signal) : null;
-    const added = nat ? await loadNatureNearby(lat, lon, live, signal) : await loadNearby(lat, lon, live, signal); if(!live()) return;
+    const background = [];
+    const added = nat ? await loadNatureNearby(lat, lon, live, signal) : await loadNearby(lat, lon, live, signal, background); if(!live()) return;
     state.lastLoad = {lat, lon}; state.lastLoadTime = Date.now();
     render();
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${md.checking}</span>`);
     // Keep the order for sources that share IDs, but let travel guides appear independently.
+    const extraWiki = Promise.all(background.map(run => run())).then(counts => counts.some(Boolean));
     const travel = voyP.then(voy => {
       if(!live() || !voy.length) return;
       mergeVoyage(voy); matchPhotos(); render();
@@ -3301,14 +3413,27 @@ async function refresh(force){
       const osmEls = await osmP;
       clearTimeout(timer);
       if(!live()) return;
-      if(state.useOsm){ nat ? mergeOSMNature(osmEls) : mergeOSM(osmEls); matchPhotos(); render(); }
+      if(state.useOsm){
+        const merge = nat ? mergeOSMNature : mergeOSM;
+        // A second page can reveal another marker sharing the same ID.
+        // Refine coordinates only when the full set of candidates is known.
+        merge(osmEls, !osmMore.length); matchPhotos(); render();
+        for(const run of osmMore){
+          const more = await soft(run());
+          if(!live()) return;
+          if(more.length){ merge(more, false); matchPhotos(); render(); }
+        }
+      }
+      const extraAdded = await extraWiki;
+      if(!live()) return;
       if(!nat){
         const remaining = [...state.items.values()].filter(it => it.qid && !started?.has(it));
         if(remaining.length) loadFacts(remaining, signal);
       }
+      return extraAdded;
     };
-    await Promise.all([places(), travel]); if(!live()) return;
-    if(added && state.loads>1 && navigator.vibrate) navigator.vibrate(40);
+    const [extraAdded] = await Promise.all([places(), travel]); if(!live()) return;
+    if((added || extraAdded) && state.loads>1 && navigator.vibrate) navigator.vibrate(40);
     if(nat){ loadFar(lat, lon, live); loadWdThemes([...state.items.values()].filter(it => !it.chain)).then(n => { if(n && live()) render(); }).catch(() => {}); await land; }
   }catch(e){
     if(!live()) return;
@@ -3327,7 +3452,7 @@ function onFix(lat, lon, acc){
   state.pos = {lat, lon, acc};
   const moved = state.lastLoad ? hav(state.lastLoad, state.pos) : Infinity;
   const age = Date.now() - state.lastLoadTime;
-  if(!state.loading && (moved > Math.max(120, state.radius/4) || age > STALE) && age > 15000) refresh();   // never interrupts a search
+  if(!state.loading && (moved > Math.max(120, state.radius/4) || age > STALE) && age > 15000) refresh(false);   // never interrupts a search
   else { updateStatus(); renderSoon(); }
   if($('#guide').open) updateGuideSheet();
 }
@@ -4340,14 +4465,54 @@ function samePlaceCard(a, b){
   const max = long && m === 2 ? 5000 : ai ? (m === 2 ? 1500 : 500) : big ? (m === 2 ? 2000 : 800) : (m === 2 ? 400 : 200);
   return hav(a, b) <= max;
 }
+// Keep signatures outside saved sessions. A heading or position update changes
+// no pair of cards, and adding one card only requires comparisons involving it.
+let duplicateInputs = new WeakMap();
 function mergeDupes(){
-  const list = [...state.items.values()].filter(it => it.lat != null && !excludedPlace(it)).sort((a, b) => dupRank(b) - dupRank(a));
-  const byWord = new Map();   // kept cards by the words of their names: only cards sharing a word are compared
+  const next = new WeakMap(), changed = new Set(), list = [];
+  for(const it of state.items.values()){
+    if(it.lat == null || excludedPlace(it)) continue;
+    const sig = JSON.stringify([state.mode, state.userLang, state.langs, state.cc, state.sub, it.lat, it.lon, it.src, it.qid,
+      it.inscription, it._cat, it.facts, it.ai?.name, it.ai?.localName, it.ai?.built, it.ai?.gone,
+      it.more?.keys, Object.entries(it.versions || {}).map(([lang,v]) => [lang, v.title, v.extract?.slice(0,600)])]);
+    if(duplicateInputs.get(it) !== sig) changed.add(it);
+    next.set(it, sig);
+    list.push(it);
+  }
+  duplicateInputs = next;
+  if(!changed.size) return;
+  list.sort((a,b) => dupRank(b) - dupRank(a));
+  // A latitude band is just over the longest permitted match (5 km).
+  // Search neighbouring bands too, then use the exact distance for the pair.
+  const bands = new Map();
   for(const it of list){
+    const band = Math.floor(it.lat * 22);
     const words = new Set(dupNames(it).flatMap(x => [...x])), cand = new Set();
-    for(const w of words) for(const k of byWord.get(w) || []) cand.add(k);
+    for(const w of words) for(let i = band-1; i <= band+1; i++){
+      const bucket = bands.get(i)?.get(w);
+      if(!bucket) continue;
+      for(const k of changed.has(it) ? bucket.all : bucket.fresh){
+        if(hav(k,it) <= 5000) cand.add(k);
+      }
+    }
     let into = null; for(const k of cand) if(samePlaceCard(k, it)){ into = k; break; }
-    if(!into){ for(const w of words) (byWord.get(w) || byWord.set(w, []).get(w)).push(it); continue; }
+    if(!into){
+      if(!bands.has(band)) bands.set(band,new Map());
+      const byWord = bands.get(band);
+      for(const w of words){
+        if(!byWord.has(w)) byWord.set(w,{all:[],fresh:[]});
+        const bucket = byWord.get(w);
+        bucket.all.push(it);
+        if(changed.has(it)) bucket.fresh.push(it);
+      }
+      continue;
+    }
+    if(!changed.has(into)){
+      changed.add(into);
+      const byWord = bands.get(Math.floor(into.lat * 22));
+      for(const word of new Set(dupNames(into).flatMap(x => [...x]))) byWord.get(word)?.fresh.push(into);
+    }
+    duplicateInputs.delete(into);
     if(it.src === 'Wikivoyage' && !into.voyText){
       const v = Object.values(it.versions)[0];
       if(v?.extract){ into.voyText = v.extract; into.voyUrl = v.url; }
