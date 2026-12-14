@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.74.0
+
+- Pan the map and tap Search this area to find places in the visible part of the map. Wider views prompt you to zoom in.
+- Tap Nearby to return to your selected spot or latest GPS position with your usual radius.
+
 ## 3.73.0
 
 - Wander reuses nearby searches for up to ten minutes as you walk. Refresh clears the search cache.
