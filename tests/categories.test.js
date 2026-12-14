@@ -120,8 +120,11 @@ const N = [
   ok('Show only With a photo', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 1 && /With a photo only/.test(document.querySelector('.hidden-note').innerText) && /photo/.test(localStorage.getItem('wander.only'))));
   await pg.click('#filter [data-only="photo"]'); await pg.click('#filter [data-only="ai"]'); await pg.waitForTimeout(150);
   ok('Show only Found by my AI guides', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 2));
-  await pg.click('#filter [data-only="ai"]'); await pg.click('#filter [data-only="standing"]'); await pg.waitForTimeout(150);
-  ok('Show only Still standing leaves out ruins and lost places', await pg.evaluate(([n0]) => { const t = [...document.querySelectorAll('#listWrap article[data-key] h3')].map(h => h.textContent); return t.length < n0 && !t.some(x => /Tintern|Garden of Allah/.test(x)); }, [n0]));
+  await pg.click('#filter [data-only="ai"]'); await pg.waitForTimeout(150);
+  ok('Filter no longer has Still standing (Then and now has it)', await pg.evaluate(() => !document.querySelector('#filter [data-only="standing"]')));
+  await pg.evaluate(() => setHist({status: 'standing'})); await pg.waitForTimeout(150);
+  ok('Then and now: Still here leaves out ruins and lost places', await pg.evaluate(([n0]) => { const t = [...document.querySelectorAll('#listWrap article[data-key] h3')].map(h => h.textContent); return t.length < n0 && !t.some(x => /Tintern|Garden of Allah/.test(x)); }, [n0]));
+  await pg.evaluate(() => setHist({status: 'both'}));
   await pg.click('#fltDone'); await pg.waitForTimeout(150);
   ok('Done closes the sheet', await pg.evaluate(() => !$('#filter').open));
   await pg.click('#showAllSrc'); await pg.waitForTimeout(150);

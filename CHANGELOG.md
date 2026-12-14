@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.76.0
+
+- The year slider is replaced by Then and now (the clock under the map): show places Still here, Vanished or Both, and vanished places from before 50, 75 or 100 years ago, or any time. Places count by when they first existed, so a 1960s general store shows and a recent chain shop doesn't.
+- Vanished places are grouped by when they went. Places with no known date are tagged and can be switched off. Ruins and buildings whose old use is gone count as vanished.
+- Every History search now looks for closed or demolished places of any kind in Wikidata (the earlier lookup found nothing), and for former shops in OpenStreetMap.
+- The Vanished places AI guide uses the same date rule and a smaller research budget.
+
 ## 3.75.1
 
 - History guides now offer separate focuses for Vanished places and Ghost towns & abandoned places.

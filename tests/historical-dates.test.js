@@ -46,26 +46,61 @@ const {chromium} = require('playwright');
       ]) state.items.set(key, {key, lat:34.101, lon:-118.2, facts, factsLoaded:true, chainChecked:2,
         versions:{en:{title:'Society Hall',extract,url:'#'}}});
     });
-    async function check(year, keys){
-      const result = await page.evaluate(y => {
-        state.thenYear = y; render();
-        return [[...state.cards.keys()], [...M.pins.keys()], !!M.pins.get('old')?.options.icon.options.html.includes('vanished')];
-      },year);
-      assert.deepEqual(result,[keys,keys,keys.includes('old')]);
+    // 3.76.0 Then and now: Still here · Vanished · Both, vanished places by when they first existed (50 years ago by default)
+    await page.evaluate(() => {
+      const P = (key, facts, extra = {}) => state.items.set(key, {key, lat:34.101, lon:-118.2, facts, factsLoaded:true, chainChecked:CHAIN_V,
+        versions:{en:{title:extra.title || 'Society Hall', extract:'', url:'#'}}, ...extra});
+      P('theatre', ['Built 1912','Demolished 1968'], {title:'Grand Theatre'});
+      P('theatre71', ['Built 1971'], {title:'Grand Theatre', lat:34.10102});
+      P('only37', ['Closed 1937'], {title:'Palms Club'});
+      P('chain', ['Opened 2004','Closed 2019'], {title:'Burrito Shop'});
+      P('nodate', ['Demolished'], {title:'Old Mill', lostSite:true});
+      P('bank', ['Built 1931','Previous use: bank'], {title:'First National Bank'});
+      state.hist = {status:'both', before:50, undated:true}; render();
+    });
+    const shown = () => page.evaluate(() => [[...state.cards.keys()].sort(), [...M.pins.keys()].sort()]);
+    async function check(hist, keys){
+      await page.evaluate(h => setHist(h), hist);
+      const [cards, pins] = await shown();
+      assert.deepEqual(cards, [...keys].sort(), JSON.stringify(hist)); assert.deepEqual(pins, [...keys].sort());
     }
-    await check(1900,[]);
-    await check(1949,['old']);
-    await check(1950,['new']);
-    await page.click('.then-panel [data-only="vanished"]');
-    assert.equal(await page.locator('#listWrap article').count(),0);
-    await check(1950,[]);
-    await check(null,['old']);
-    await check(1920,['old']);
-    await page.click('.then-panel [data-only="standing"]');
-    await check(1920,[]);
-    await check(1950,['new']);
-    await page.click('.then-panel [data-only="all"]');
-    await check(1949,['old']);
+    // Both, from before 1976: the 2004 burrito shop is the only one left out; the 1912 theatre and its 1971 replacement both show
+    await check({}, ['new','old','theatre','theatre71','only37','nodate','bank']);
+    assert.ok(await page.evaluate(() => M.pins.get('theatre').options.icon.options.html.includes('vanished')));
+    await check({status:'vanished'}, ['old','theatre','only37','nodate','bank']);
+    await check({status:'standing'}, ['new','theatre71']);
+    await check({status:'vanished', before:0}, ['old','theatre','only37','nodate','bank','chain']);
+    // from before 1926: the 1937-only club may be older, so it counts as undated rather than out
+    await check({status:'vanished', before:100}, ['old','theatre','only37','nodate']);
+    const tags = await page.evaluate(() => ['nodate','only37','old'].map(k => document.querySelector(`#listWrap article[data-key="${k}"] .undated`)?.textContent || ''));
+    assert.deepEqual(tags, ['date unknown','opening date unknown','']);
+    await check({status:'vanished', before:100, undated:false}, ['old','theatre']);
+    // grouped by when they went, the unknown last, and the pins numbered to match
+    await check({status:'vanished', before:0, undated:true}, ['old','theatre','only37','nodate','bank','chain']);
+    const groups = await page.evaluate(() => [[...document.querySelectorAll('#listWrap .gone-head')].map(h => h.firstChild.textContent.trim()),
+      [...document.querySelectorAll('#listWrap article.card')].map(a => a.dataset.key), [...M.pins.keys()]]);
+    assert.deepEqual(groups[0], ['Gone in the 1930s','Gone in the 1950s','Gone in the 1960s','Gone in the 2010s','When it went isn’t known']);
+    assert.deepEqual(groups[1].slice(0,2), ['only37','old']);
+    // the line over the list and the sheet
+    const line = await page.evaluate(() => document.querySelector('.hist-line')?.innerText.replace(/\s+/g,' '));
+    assert.match(line, /Vanished only.*Vanished any time.*6 places.*Reset/);
+    await page.click('[data-tool="then"]');
+    const sheet = await page.evaluate(() => [$('#histSheet').open, [...document.querySelectorAll('#histBody button[aria-pressed="true"]')].map(b => b.dataset.v), $('#histNote').textContent]);
+    assert.deepEqual(sheet.slice(0,2), [true, ['vanished','0']]);
+    await page.click('#histBody [data-hist="before"][data-v="50"]');
+    assert.equal(await page.evaluate(() => state.hist.before), 50);
+    await page.click('#histDone');
+    // zero results says so and offers a way out
+    await page.evaluate(() => { for(const k of ['old','theatre','only37','nodate','bank','chain']) state.items.delete(k); setHist({status:'vanished', before:50}); });
+    assert.match(await page.evaluate(() => document.querySelector('#listWrap .empty')?.innerText), /No vanished places from before \d{4} found here yet/);
+    await page.click('#listWrap .empty [data-tool="then"]');
+    assert.ok(await page.evaluate(() => $('#histSheet').open));
+    // remembered after a reload; an older saved Show only Still standing / Vanished carries over once
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => state.hist), {status:'vanished', before:50, undated:true});
+    await page.evaluate(() => { localStorage.removeItem('wander.hist'); localStorage.setItem('wander.only', JSON.stringify(['standing','photo'])); });
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => [state.hist.status, [...state.only], JSON.parse(localStorage.getItem('wander.only'))]), ['standing',['photo'],['photo']]);
     assert.deepEqual(errors,[]);
     console.log('PASS errors []');
   } finally { await browser.close(); server.close(); }

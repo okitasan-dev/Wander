@@ -55,11 +55,5 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('place card: closing from the bottom brings its top back on screen, near the top', r.opened > 1500 && !r.open && r.top >= 0 && r.top < 40);
   r = await lessAt('top'); console.log('place card closed with its top on screen:', JSON.stringify(r));
   ok('place card: closing with its top already on screen doesn\'t scroll', !r.open && r.moved === 0 && r.top === 120);
-  // with the year panel pinned at the top, the card comes back just under it
-  await pg.evaluate(() => { state.thenYear = 2020; state.thenShow.add('unk'); render(); }); await pg.waitForTimeout(300);   // the stand-in places have no year: open that fold
-  r = await lessAt('bottom');
-  const panel = await pg.evaluate(() => Math.round(document.querySelector('.then-panel').getBoundingClientRect().bottom)); console.log('with the year panel:', JSON.stringify(r), 'panel bottom', panel);
-  ok('…with What stood here on, it stops just under the pinned year panel', r.top >= panel && r.top < panel + 40);
-  await pg.evaluate(() => { state.thenYear = null; render(); });
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);
 })();

@@ -32,16 +32,17 @@ const {chromium} = require('playwright');
       render();
       return [[...M.pins.keys()],it.thumb,document.querySelector('#listWrap').innerText];
     });
-    assert.deepEqual(today[0],['Q2','Q3']);
+    // 3.76.0: vanished places from before 1976 show by default; the 1972 theatre keeps its old use as a cinema, so it counts as vanished too
+    assert.deepEqual(today[0].sort(),['Q2','Q3','osm:node/1']);
     assert.match(today[1],/Grand.jpg/);
     for(const text of ['Former name: Regent','Previous use: cinema','A. Smith also designed Grand Theatre Annex']) assert.ok(today[2].includes(text),text);
-    for(const [year,keys] of [[1911,[]],[1912,['osm:node/1']],[1968,[]],[1972,['Q2']]]){
-      assert.deepEqual(await page.evaluate(y=>{
-        state.thenYear=y; render(); return [[...state.cards.keys()],[...M.pins.keys()]];
-      },year),[keys,keys]);
+    for(const [hist,keys] of [[{status:'standing'},['Q3']],[{status:'vanished'},['Q2','osm:node/1']],[{status:'vanished',before:100},['osm:node/1']]]){
+      assert.deepEqual(await page.evaluate(h=>{
+        setHist(h); return [[...state.cards.keys()].sort(),[...M.pins.keys()].sort()];
+      },hist),[keys,keys]);
     }
     const photos = await page.evaluate(async ()=>{
-      state.thenYear=null; state.only.add('vanished'); render();
+      setHist({status:'vanished',before:100});
       const old = state.items.get('osm:node/1');
       const annex = state.items.get('Q3');
       const view = {...state.pos,title:'Grand Theatre Annex exterior',thumb:'weak',url:'https://commons.wikimedia.org/wiki/File:View.jpg'};
@@ -79,16 +80,16 @@ const {chromium} = require('playwright');
         }))}};
       };
       loadFacts = async () => {};
+      setHist({status:'both',before:0});
       await discoverLost();
       const initial = requests;
-      state.only.add('vanished');
-      await discoverLost();
       const pinned = M.pins.has('Q10');
-      state.thenYear=1910;
+      setHist({status:'vanished',before:50});
       await discoverLost();
-      return [initial,requests,pinned,state.items.has('Q11')];
+      return [initial,requests,pinned,state.items.has('Q11'),state.items.get('Q10').facts];
     });
-    assert.deepEqual(discovery,[0,1,true,false]);
+    // 3.76.0: asked on every History search, once; changing the sheet only filters
+    assert.deepEqual(discovery,[1,1,true,false,['Closed or demolished 1955']]);
     assert.deepEqual(errors,[]);
     console.log('PASS errors []');
   } finally { await browser.close(); }
