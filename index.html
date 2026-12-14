@@ -937,7 +937,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.71.1">
+<link rel="stylesheet" href="styles.css?v=3.72.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1233,7 +1233,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.71.1"></script>
+<script src="common.js?v=3.72.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1930,8 +1930,8 @@ function wmsInfoURL(base, layers, lat, lon, fmt){
     BBOX: [lat - d, lon - d, lat + d, lon + d].map(x => x.toFixed(6)).join(','), WIDTH: '101', HEIGHT: '101', I: '50', J: '50', INFO_FORMAT: fmt, FEATURE_COUNT: '5'});
 }
 const GEO_LOOKUP = {
-  gb: async (lat, lon) => {
-    const d = await fetchJSON(wmsInfoURL(GEO_TILES.gb.wms[0], 'BGS.50k.Bedrock,BGS.50k.Superficial.deposits', lat, lon, 'application/geo+json'), 15000);
+  gb: async (lat, lon, signal) => {
+    const d = await fetchJSON(wmsInfoURL(GEO_TILES.gb.wms[0], 'BGS.50k.Bedrock,BGS.50k.Superficial.deposits', lat, lon, 'application/geo+json'), 15000, signal);
     const def = v => v && !/^(Not Defined|Not Applicable|No Parent)$/i.test(v) ? v : '';
     const unit = p => { if(!p) return null; const ep = def(p.MAX_EPOCH), stage = (p.MAX_TIME_D || '').replace(/\s+(Age|Stage)$/, '');
       return {name: p.LEX_D, rock: (p.RCS_D || '').toLowerCase(), interval: ep ? ep + (stage && stage !== ep ? ` (${stage})` : '') : def(p.MAX_PERIOD) || p.MAX_TIME_D,
@@ -1940,15 +1940,15 @@ const GEO_LOOKUP = {
     const bed = fs.find(p => /bedrock/i.test(p.TYPE_D || '')), sup = fs.find(p => /superficial/i.test(p.TYPE_D || ''));
     return bed || sup ? {src: 'British Geological Survey 1:50,000 map', scale: 'large', ...(unit(bed) || {}), surface: unit(sup)} : null;
   },
-  jp: async (lat, lon) => {
-    const d = await fetchJSON(`https://gbank.gsj.jp/seamless/v2/api/1.2.1/legend.json?point=${lat.toFixed(5)},${lon.toFixed(5)}`, 15000);
+  jp: async (lat, lon, signal) => {
+    const d = await fetchJSON(`https://gbank.gsj.jp/seamless/v2/api/1.2.1/legend.json?point=${lat.toFixed(5)},${lon.toFixed(5)}`, 15000, signal);
     if(!d || !d.lithology_en) return null;
     const a = icsAge(d.formationAge_en);
     return {src: 'Seamless Geological Map of Japan (GSJ)', scale: 'medium', name: cap(d.lithology_en.replace(/\s+&\s+/g, ' & ').replace(/\s+/g, ' ')), rock: (d.group_en || '').toLowerCase(),
       interval: d.formationAge_en, age: a ? ageText(a[1], a[0]) : '', localName: d.lithology_ja};
   },
-  au: async (lat, lon) => {
-    const r = await fetch(wmsInfoURL(GEO_TILES.au.wms[0], 'AUS_GA_1M_GUPoly_Lithostratigraphy', lat, lon, 'application/vnd.esri.wms_featureinfo_xml'));
+  au: async (lat, lon, signal) => {
+    const r = await fetch(wmsInfoURL(GEO_TILES.au.wms[0], 'AUS_GA_1M_GUPoly_Lithostratigraphy', lat, lon, 'application/vnd.esri.wms_featureinfo_xml'), {signal});
     if(!r.ok) return null;
     const x = new DOMParser().parseFromString(await r.text(), 'text/xml'), f = {};
     x.querySelectorAll('Field').forEach(el => { const k = el.querySelector('FieldName')?.textContent; if(k && !(k in f)) f[k] = el.querySelector('FieldValue')?.textContent || ''; });
@@ -1971,30 +1971,30 @@ function pickUnit(d){
 }
 // Native and introduced plants: iNaturalist marks each species as native or introduced for a region (county, state…),
 // so find the most local region it knows here, then count plant sightings within the walking radius.
-async function loadPlants(lat, lon, rad, group, placeId){
+async function loadPlants(lat, lon, rad, group, placeId, signal){
   const f = x => x.toFixed(4), d = .01;
-  if(placeId) return plantsFor(lat, lon, rad, {id: placeId, display_name: group.region}, group.taxon);
-  const near = await inatJSON('https://api.inaturalist.org/v1/places/nearby?' + new URLSearchParams({nelat: f(lat + d), nelng: f(lon + d), swlat: f(lat - d), swlng: f(lon - d), per_page: '30'}), 15000);
+  if(placeId) return plantsFor(lat, lon, rad, {id: placeId, display_name: group.region}, group.taxon, signal);
+  const near = await inatJSON('https://api.inaturalist.org/v1/places/nearby?' + new URLSearchParams({nelat: f(lat + d), nelng: f(lon + d), swlat: f(lat - d), swlng: f(lon - d), per_page: '30'}), 15000, signal);
   const place = ((near.results && near.results.standard) || []).filter(p => p.admin_level != null && p.admin_level >= 0).sort((a, b) => b.admin_level - a.admin_level)[0];
   if(!place) return null;
-  return plantsFor(lat, lon, rad, place);
+  return plantsFor(lat, lon, rad, place, undefined, signal);
 }
-async function plantsFor(lat, lon, rad, place, taxon){
+async function plantsFor(lat, lon, rad, place, taxon, signal){
   const f = x => x.toFixed(4);
   const q = extra => inatJSON('https://api.inaturalist.org/v1/observations/species_counts?' + new URLSearchParams({lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2),
-    verifiable: 'true', ...(taxon ? {taxon_id: taxon} : {iconic_taxa: 'Plantae'}), place_id: String(place.id), locale: state.userLang, hrank: 'species', ...extra}), 15000);   // species only: a genus such as Taraxacum counts as "native" when any of its species is, though most dandelions here are not
+    verifiable: 'true', ...(taxon ? {taxon_id: taxon} : {iconic_taxa: 'Plantae'}), place_id: String(place.id), locale: state.userLang, hrank: 'species', ...extra}), 15000, signal);   // species only: a genus such as Taraxacum counts as "native" when any of its species is, though most dandelions here are not
   const [nat, intro] = await Promise.all([q({native: 'true', per_page: '36'}), q({introduced: 'true', per_page: '6'})]);
   const sp = r => { const t = r.taxon; return {id: t.id, common: cap(t.preferred_common_name || t.name), sci: t.name, photo: t.default_photo && (t.default_photo.square_url || t.default_photo.url), count: r.count || 0, url: `https://www.inaturalist.org/taxa/${t.id}`}; };
   return {region: place.display_name, placeId: place.id, native: (nat.results || []).filter(r => r.taxon).map(sp), nativeTotal: nat.total_results || 0,
     introduced: (intro.results || []).filter(r => r.taxon).map(sp), introducedTotal: intro.total_results || 0};
 }
 // Street trees: many cities' tree inventories are in OpenStreetMap, each tree with its species
-async function fetchStreetTrees(lat, lon){
+async function fetchStreetTrees(lat, lon, signal){
   const r = Math.min(state.radius, 800);
   const q = `[out:json][timeout:25];node(around:${r},${lat},${lon})[natural=tree][~"^(species|genus|taxon|species:en|taxon:en|genus:en)$"~"."];out tags 5000;`;
   for(const base of OVERPASS){
     try{
-      const els = (await fetchJSON(base + '?data=' + encodeURIComponent(q), 30000)).elements || [];
+      const els = (await fetchJSON(base + '?data=' + encodeURIComponent(q), 30000, signal)).elements || [];
       const ul = state.userLang, by = new Map();
       for(const e of els){ const t = e.tags || {};
         const sci = t.species || t.taxon || t.genus || '', common = t['species:' + ul] || t['taxon:' + ul] || t['species:en'] || t['taxon:en'] || t['genus:' + ul] || t['genus:en'] || '';
@@ -2018,18 +2018,18 @@ function seasonVerdict(e){   // e: [{now, opp, effNow, effOpp}] per source (iNat
   if(expected < SEASON_MIN_EXPECTED) return {seasonal: false, allYear: false, opp};   // too few records to tell either way
   return {seasonal: opp <= SEASON_ABSENT * expected, allYear: opp >= SEASON_PRESENT * expected, opp};   // in between: no claim
 }
-async function loadSeason(lat, lon, rad, group){
+async function loadSeason(lat, lon, rad, group, signal){
   const month = new Date().getMonth() + 1, f = x => x.toFixed(4), around = m => [(m + 10) % 12 + 1, m, m % 12 + 1];
   const ms = around(month), opp = around((month + 5) % 12 + 1), win = ms.join(',');   // this month and its neighbours (steadier than one month alone), and the same six months on
   const q = extra => inatJSON('https://api.inaturalist.org/v1/observations/species_counts?' + new URLSearchParams({lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2),
-    verifiable: 'true', locale: state.userLang, ...(group ? {iconic_taxa: group} : {}), ...extra}), 15000);
+    verifiable: 'true', locale: state.userLang, ...(group ? {iconic_taxa: group} : {}), ...extra}), 15000, signal);
   // how busy each season is for all sightings here: people post more in some months (spring bioblitzes, winter bird counts), which says nothing about a species
-  const obs = extra => inatJSON('https://api.inaturalist.org/v1/observations?' + new URLSearchParams({lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2), verifiable: 'true', per_page: '0', ...(group ? {iconic_taxa: group} : {}), ...extra}), 15000).then(d => d.total_results || 0).catch(() => 0);
+  const obs = extra => inatJSON('https://api.inaturalist.org/v1/observations?' + new URLSearchParams({lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2), verifiable: 'true', per_page: '0', ...(group ? {iconic_taxa: group} : {}), ...extra}), 15000, signal).then(d => d.total_results || 0).catch(() => 0);
   const wantFlowers = !group || group === 'Plantae';
   const [mon, flower, obsNow, obsOpp, groups, gNow, gOpp] = await Promise.all([q({month: win, per_page: '36'}),
     wantFlowers ? q({month: win, iconic_taxa: 'Plantae', term_id: '12', term_value_id: '13', per_page: '18'}) : Promise.resolve({}),
-    obs({month: win}), obs({month: opp.join(',')}), group ? Promise.resolve(null) : groupCounts(lat, lon, rad, {month: win}),
-    gbifSpecies(lat, lon, rad, group, ms).catch(() => null), gbifSpecies(lat, lon, rad, group, opp).catch(() => null)]);
+    obs({month: win}), obs({month: opp.join(',')}), group ? Promise.resolve(null) : groupCounts(lat, lon, rad, {month: win}, signal),
+    gbifSpecies(lat, lon, rad, group, ms, signal).catch(() => null), gbifSpecies(lat, lon, rad, group, opp, signal).catch(() => null)]);
   const rows = (mon.results || []).filter(r => r.taxon);
   const ids = rows.map(r => r.taxon.id);
   const then = ids.length ? await q({taxon_id: ids.join(','), month: opp.join(','), per_page: '36'}).catch(() => null) : null;
@@ -2060,8 +2060,8 @@ const SOIL_WORDS = {Acrisols: 'weathered, acidic, clay-rich soils of warm, wet r
   Planosols: 'soils with a bleached layer over dense, waterlogging clay', Plinthosols: 'tropical soils with iron-rich layers that harden in the air', Podzols: 'acidic, leached soils of conifer forest and heath',
   Regosols: 'weakly developed soils in loose material', Solonchaks: 'salty soils', Solonetz: 'sodium-rich soils, hard and dense when dry', Stagnosols: 'soils where water sits above a dense layer',
   Technosols: 'soils made by people: rubble, fill and other materials', Umbrisols: 'acidic soils with a thick dark topsoil, in cool, wet uplands', Vertisols: 'heavy clays that crack deeply when dry'};
-async function loadSoil(lat, lon){
-  const d = await fetchJSON(`https://rest.isric.org/soilgrids/v2.0/classification/query?lon=${lon.toFixed(4)}&lat=${lat.toFixed(4)}&number_classes=3`, 30000);
+async function loadSoil(lat, lon, signal){
+  const d = await fetchJSON(`https://rest.isric.org/soilgrids/v2.0/classification/query?lon=${lon.toFixed(4)}&lat=${lat.toFixed(4)}&number_classes=3`, 30000, signal);
   return d && d.wrb_class_name ? {name: d.wrb_class_name, words: SOIL_WORDS[d.wrb_class_name] || '', alt: (d.wrb_class_probability || []).slice(1, 3).map(x => x[0])} : null;
 }
 // Climate: ten years of daily weather (Open-Meteo's ERA5 archive) turned into monthly averages and a Köppen climate type
@@ -2083,10 +2083,10 @@ function koppen(T, P, south){
   const warm = T.filter(t => t >= 10).length, s3 = Thot >= 22 ? 'a' : warm >= 4 ? 'b' : g === 'D' && Tcold < -38 ? 'd' : 'c';
   return g + s2 + s3;
 }
-async function loadClimate(lat, lon){
+async function loadClimate(lat, lon, signal){
   const y = new Date().getFullYear() - 1;
   const d = await fetchJSON('https://archive-api.open-meteo.com/v1/archive?' + new URLSearchParams({latitude: lat.toFixed(3), longitude: lon.toFixed(3), start_date: `${y - 9}-01-01`, end_date: `${y}-12-31`,
-    daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum', timezone: 'auto'}), 20000);
+    daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum', timezone: 'auto'}), 20000, signal);
   const t = d.daily && d.daily.time; if(!t || !t.length) return null;
   const hi = Array(12).fill(0), lo = Array(12).fill(0), n = Array(12).fill(0), rain = Array(12).fill(0), years = new Set();
   t.forEach((day, i) => { const m = +day.slice(5, 7) - 1, a = d.daily.temperature_2m_max[i], b = d.daily.temperature_2m_min[i], r = d.daily.precipitation_sum[i];
@@ -2097,23 +2097,23 @@ async function loadClimate(lat, lon){
   return {code, name: KOPPEN[code] || '', hot, hotHigh: H[hot], cold, coldLow: L[cold], wet, wetP: P[wet], dry, dryP: P[dry], rainYear: P.reduce((a, b) => a + b, 0), from: y - 9, to: y};
 }
 // Water: the watershed you are in (US: the national Watershed Boundary Dataset)
-async function loadWatershed(lat, lon){
+async function loadWatershed(lat, lon, signal){
   if(state.cc !== 'us') return null;
   const q = layer => fetchJSON(`https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/${layer}/query?` + new URLSearchParams({geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
-    spatialRel: 'esriSpatialRelIntersects', outFields: 'name', returnGeometry: 'false', f: 'json'}), 15000).then(d => ((d.features || [])[0] || {}).attributes || {}).catch(() => ({}));
+    spatialRel: 'esriSpatialRelIntersects', outFields: 'name', returnGeometry: 'false', f: 'json'}), 15000, signal).then(d => ((d.features || [])[0] || {}).attributes || {}).catch(() => ({}));
   const [w10, w12] = await Promise.all([q(5), q(6)]);
   return w10.name || w12.name ? {watershed: w10.name || '', sub: w12.name || ''} : null;
 }
 // Earthquakes: the strongest recorded within about 50 miles (USGS catalogue, worldwide, since 1900)
-async function loadQuakes(lat, lon){
+async function loadQuakes(lat, lon, signal){
   const d = await fetchJSON('https://earthquake.usgs.gov/fdsnws/event/1/query?' + new URLSearchParams({format: 'geojson', latitude: lat.toFixed(4), longitude: lon.toFixed(4), maxradiuskm: '80',
-    minmagnitude: '5', starttime: '1900-01-01', orderby: 'magnitude', limit: '5'}), 20000);
+    minmagnitude: '5', starttime: '1900-01-01', orderby: 'magnitude', limit: '5'}), 20000, signal);
   return (d.features || []).map(f => { const p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
     return {mag: p.mag, place: p.place || '', year: new Date(p.time).getFullYear(), url: p.url, d: c.length ? hav({lat, lon}, {lat: c[1], lon: c[0]}) : null}; });
 }
 // Skyline: named peaks within ~15 miles with their heights (Wikidata, and OpenStreetMap, whose heights win when both have a peak)
 const SKY_KM = 25;
-async function loadSkyline(lat, lon){
+async function loadSkyline(lat, lon, signal){
   const langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(',');
   const q = `SELECT ?item ?itemLabel ?coord ?amt ?unit WHERE {
     SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${SKY_KM}". }
@@ -2122,8 +2122,8 @@ async function loadSkyline(lat, lon){
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". } } LIMIT 400`;
   const osmQ = `[out:json][timeout:25];node(around:${SKY_KM * 1000},${lat},${lon})[natural~"^(peak|volcano|hill)$"][name][ele];out 400;`;
   const [wd, osm] = await Promise.all([
-    fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000).then(d => d.results.bindings).catch(() => []),
-    (async () => { for(const base of OVERPASS){ try{ return (await fetchJSON(base + '?data=' + encodeURIComponent(osmQ), 30000)).elements || []; }catch(e){} } return []; })()
+    fetchJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 25000, signal).then(d => d.results.bindings).catch(() => []),
+    (async () => { for(const base of OVERPASS){ try{ return (await fetchJSON(base + '?data=' + encodeURIComponent(osmQ), 30000, signal)).elements || []; }catch(e){} } return []; })()
   ]);
   const peaks = [];
   for(const e of osm){ const t = e.tags || {}, ele = parseFloat(t.ele); if(isFinite(ele) && e.lat != null) peaks.push({name: t['name:' + state.userLang] || t.name, lat: e.lat, lon: e.lon, ele, qid: t.wikidata}); }
@@ -2456,23 +2456,32 @@ async function loadTrips(lat, lon, live = () => true, signal){
 }
 // iNaturalist asks apps to go gently: at most three requests at a time, a little apart
 const inatQ = {running: 0, waiting: []};
-function inatJSON(url, ms){
+function inatJSON(url, ms, signal){
   return new Promise((resolve, reject) => {
-    const go = () => { inatQ.running++;
-      fetchJSON(url, ms).then(resolve, reject).finally(() => setTimeout(() => { inatQ.running--; const next = inatQ.waiting.shift(); if(next) next(); }, 250)); };
-    inatQ.running < 3 ? go() : inatQ.waiting.push(go);
+    const cancel = () => {
+      const i = inatQ.waiting.indexOf(go);
+      if(i >= 0) inatQ.waiting.splice(i, 1);
+      reject(signal.reason);
+    };
+    const go = () => {
+      signal?.removeEventListener('abort', cancel);
+      inatQ.running++;
+      fetchJSON(url, ms, signal).then(resolve, reject).finally(() => setTimeout(() => { inatQ.running--; const next = inatQ.waiting.shift(); if(next) next(); }, 250)); };
+    if(signal?.aborted) cancel();
+    else if(inatQ.running < 3) go();
+    else { inatQ.waiting.push(go); signal?.addEventListener('abort', cancel, {once:true}); }
   });
 }
 // GBIF: the world's pooled biodiversity records (museum and herbarium collections, national surveys, eBird, iNaturalist…).
 // It fills in where iNaturalist is thin. Species are counted by name from the last 25 years of records.
 const GBIF_TAXA = {Aves: '212', Mammalia: '359', Reptilia: '358', Amphibia: '131', Actinopterygii: '204', Insecta: '216', Arachnida: '367', Mollusca: '52', Plantae: '6', Fungi: '5',
   '47124': '220', '47163': '196', '136329': '194', '121943': '7228684', '311249': '35'};   // and iNaturalist's plant groups → GBIF's
-async function gbifSpecies(lat, lon, rad, group, months){
+async function gbifSpecies(lat, lon, rad, group, months, signal){
   const y = new Date().getFullYear(), p = new URLSearchParams({geo_distance: `${lat.toFixed(4)},${lon.toFixed(4)},${(rad / 1000).toFixed(2)}km`, year: `${y - 25},${y}`,
     occurrenceStatus: 'PRESENT', limit: '0', facet: 'scientificName', facetLimit: '600'});
   if(group) group.split(',').forEach(g => GBIF_TAXA[g] && p.append('taxonKey', GBIF_TAXA[g]));
   (months || []).forEach(m => p.append('month', String(m)));
-  const d = await fetchJSON('https://api.gbif.org/v1/occurrence/search?' + p, 20000), by = new Map();
+  const d = await fetchJSON('https://api.gbif.org/v1/occurrence/search?' + p, 20000, signal), by = new Map();
   for(const c of ((d.facets || [])[0] || {}).counts || []){ const w = c.name.split(' '); if(w.length < 2 || !/^[a-z]/.test(w[1])) continue; const n = w[0] + ' ' + w[1]; by.set(n, (by.get(n) || 0) + c.count); }
   return {records: d.count || 0, species: by, capped: (((d.facets || [])[0] || {}).counts || []).length >= 600};
 }
@@ -2538,9 +2547,9 @@ const PLANT_GROUPS = [['', 'All', 'plant species'], ['47124', 'Broadleaf plants'
 // Photo tiles: up to six sit in a plain grid; more go in two rows that scroll sideways
 const speciesRow = tiles => `<div class="species${tiles.length <= 6 ? ' short' : ''}">${tiles.join('')}</div>`;
 const groupNoun = (groups, g) => (groups.find(x => x[0] === g) || groups[0])[2];
-async function groupCounts(lat, lon, rad, extra = {}){   // species per group: {Aves: 171, Insecta: 643, …}
+async function groupCounts(lat, lon, rad, extra = {}, signal){   // species per group: {Aves: 171, Insecta: 643, …}
   const d = await inatJSON('https://api.inaturalist.org/v1/observations/iconic_taxa_species_counts?' + new URLSearchParams({lat: lat.toFixed(4), lng: lon.toFixed(4),
-    radius: (rad / 1000).toFixed(2), verifiable: 'true', ...extra}), 15000).catch(() => null);
+    radius: (rad / 1000).toFixed(2), verifiable: 'true', ...extra}), 15000, signal).catch(() => null);
   return d ? Object.fromEntries((d.results || []).filter(r => r.taxon).map(r => [r.taxon.name, r.count])) : null;
 }
 const groupN = (counts, g) => counts ? g.split(',').reduce((a, k) => a + (counts[k] || 0), 0) : null;
@@ -2705,62 +2714,97 @@ async function keyCheck(which){
 Object.keys(KEY_CHECK).forEach(w => { $(KEY_CHECK[w].input).addEventListener('input', () => { clearTimeout(keyTimers[w]); keyTimers[w] = setTimeout(() => { keyCommit(w); keyCheck(w); }, 800); }); });
 $('#settings').addEventListener('toggle', () => { if($('#settings').open){ keysShow(); } if($('#settings').open) Object.keys(KEY_CHECK).forEach(w => { if(String($(KEY_CHECK[w].input).value || '').trim()) keyCheck(w); }); });
 
-async function loadNature(lat, lon, live = () => true){
+async function loadNature(lat, lon, live = () => true, signal){
   const n = {key: 'nature', loading: true, lat, lon}, keep = state.nature;
   if(keep && hav(keep, {lat, lon}) < 150 && !keep.loading) Object.assign(n, {geo: keep.geo, local: keep.local, plants: keep.plants, plantsAny: keep.plantsAny, gbif: keep.gbif, ebird: keep.ebird, trees: keep.trees, season: keep.season, soil: keep.soil, climate: keep.climate, quakes: keep.quakes, water: keep.water, elev: keep.elev, species: keep.species, speciesTotal: keep.speciesTotal, speciesRadius: keep.speciesRadius});
   state.nature = n; renderSoon();
   const rad = Math.max(state.radius, 800), f = x => x.toFixed(5);
   const lookup = GEO_LOOKUP[state.cc];
-  // soil and climate are slower: they fill in when they answer
-  const later = (p, k) => p.then(v => { if(state.nature === n){ n[k] = v; renderSoon(); } }).catch(() => {});
-  later(loadSoil(lat, lon), 'soil'); later(loadClimate(lat, lon), 'climate');
-  if(npsKey() && state.cc === 'us') loadNPS(lat, lon).then(r => { if(state.nature !== n || !r) return; n.nps = r; mergeNPS(r); renderSoon(); })
-    .catch(e => { if(state.nature === n){ n.npsError = e.message; renderSoon(); } });
-  if(ebirdKey()) loadEbird(lat, lon, Math.max(state.radius, 800)).then(eb => { if(state.nature !== n || !eb) return; n.ebird = eb; mergeHotspots(eb.spots); renderSoon();
-    enrichTaxa(eb.list).then(() => { if(state.nature === n) renderSoon(); }); }).catch(e => { if(state.nature === n){ n.ebirdError = e.message; renderSoon(); } });
-  if(!state.skyline || hav(state.skyline, {lat, lon}) > 3000) loadSkyline(lat, lon).then(sk => { state.skyline = sk; if(look.on) lookApply(true); }).catch(() => {});
-  const [geo, elev, life, local, plants, trees, season, quakes, water, counts, gbif] = await Promise.allSettled([
-    fetchJSON(`https://macrostrat.org/api/v2/geologic_units/map?lat=${f(lat)}&lng=${f(lon)}`, 15000).then(async d => {
-      const u = pickUnit(d);   // and the published map it comes from, which the AI guide can read
-      if(u && u.sourceId != null){ try{ const s = ((await fetchJSON(`https://macrostrat.org/api/v2/defs/sources?source_id=${u.sourceId}`, 10000)).success.data || [])[0];
-        if(s) u.map = {title: s.ref_title || s.name, by: [s.authors, s.ref_year].filter(Boolean).join(', '), pub: s.ref_source || '', url: /^https?:/.test(s.url || '') ? s.url : ''}; }catch(e){} }
-      return u; }),
-    fetchJSON(`https://api.open-meteo.com/v1/elevation?latitude=${f(lat)}&longitude=${f(lon)}`, 10000),
-    inatJSON('https://api.inaturalist.org/v1/observations/species_counts?' + new URLSearchParams({lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2),
-      verifiable: 'true', per_page: '36', locale: state.userLang}), 15000),
-    lookup ? lookup(lat, lon) : Promise.resolve(null),
-    loadPlants(lat, lon, rad),
-    state.useOsm ? fetchStreetTrees(lat, lon) : Promise.resolve(null),
-    loadSeason(lat, lon, rad),
-    loadQuakes(lat, lon),
-    loadWatershed(lat, lon),
-    groupCounts(lat, lon, rad),
-    gbifSpecies(lat, lon, rad)
-  ]);
-  if(!live() || state.nature !== n) return;
-  if(geo.status === 'fulfilled') n.geo = geo.value;
-  n.quakes = quakes.status === 'fulfilled' ? quakes.value : null;
-  n.water = water.status === 'fulfilled' ? water.value : null;
-  n.local = local.status === 'fulfilled' ? local.value : null;   // the national survey's map, when there is one
-  n.plants = plants.status === 'fulfilled' ? plants.value : null;
-  n.trees = trees.status === 'fulfilled' && trees.value && trees.value.total ? trees.value : null;
-  n.season = season.status === 'fulfilled' && season.value && season.value.total ? season.value : null;
-  n.groups = counts.status === 'fulfilled' ? counts.value : null;
-  if(elev.status === 'fulfilled'){ const e = (elev.value.elevation || [])[0]; if(isFinite(e)) n.elev = e; }
+  const current = () => live() && !signal?.aborted && state.nature === n && state.mode === 'nature';
   n.speciesRadius = rad;
-  if(life.status === 'fulfilled'){
-    n.speciesTotal = life.value.total_results || 0;
-    n.species = (life.value.results || []).filter(r => r.taxon).map(r => { const t = r.taxon;
-      return {id: t.id, common: cap(t.preferred_common_name || t.name), sci: t.name, group: INAT_GROUPS[t.iconic_taxon_name] || '',
-        photo: t.default_photo && (t.default_photo.square_url || t.default_photo.url), count: r.count || 0, url: `https://www.inaturalist.org/taxa/${t.id}`}; });
+  // Each provider publishes its own result. Only the loading indicator waits for the whole batch.
+  async function publish(request, apply){
+    const value = await request;
+    if(!current()) return;
+    apply(value);
+    renderSoon();
   }
-  if(gbif.status === 'fulfilled' && gbif.value){ n.gbif = {species: gbif.value.species.size, capped: gbif.value.capped}; n.species = mergeGbif(n.species || [], gbif.value); n.speciesTotal = n.speciesTotal || 0;
-    enrichTaxa(n.species).then(() => { if(state.nature === n) renderSoon(); }); }
-  // where iNaturalist knows nothing of native and introduced plants here, GBIF's plant records stand in
-  if(!(plants.status === 'fulfilled' && plants.value && plants.value.native.length >= 9)) gbifSpecies(lat, lon, rad, 'Plantae').then(g => { if(state.nature !== n || !g.species.size) return;
-    n.plantsAny = {total: g.species.size, capped: g.capped, list: mergeGbif([], g)}; enrichTaxa(n.plantsAny.list).then(() => { if(state.nature === n) renderSoon(); }); renderSoon(); }).catch(() => {});
+  const field = (key, request) => publish(request, value => { n[key] = value; });
+  field('soil', loadSoil(lat, lon, signal)).catch(() => {});
+  field('climate', loadClimate(lat, lon, signal)).catch(() => {});
+  if(npsKey() && state.cc === 'us') loadNPS(lat, lon).then(r => { if(!current() || !r) return; n.nps = r; mergeNPS(r); renderSoon(); })
+    .catch(e => { if(current()){ n.npsError = e.message; renderSoon(); } });
+  if(ebirdKey()) loadEbird(lat, lon, Math.max(state.radius, 800)).then(eb => { if(!current() || !eb) return; n.ebird = eb; mergeHotspots(eb.spots); renderSoon();
+    enrichTaxa(eb.list).then(() => { if(current()) renderSoon(); }); }).catch(e => { if(current()){ n.ebirdError = e.message; renderSoon(); } });
+  if(!state.skyline || hav(state.skyline, {lat, lon}) > 3000) loadSkyline(lat, lon, signal).then(sk => { if(!current()) return; state.skyline = sk; if(look.on) lookApply(true); }).catch(() => {});
+  function restoreGroup(section){
+    const group = natGroup[section];
+    if(group && !n.byGroup?.[section + '|' + group]) pickGroup(section, group);
+  }
+  // Keep the two fresh lists separate from last search's cached preview.
+  let observations = [], records, total;
+  function showSpecies(){
+    n.speciesTotal = total;
+    n.gbif = records && {species: records.species.size, capped: records.capped};
+    n.species = mergeGbif(observations, records);
+    if(records) enrichTaxa(n.species);
+    if(n.species.length) restoreGroup('life');
+  }
+  const life = inatJSON('https://api.inaturalist.org/v1/observations/species_counts?' + new URLSearchParams({
+    lat: f(lat), lng: f(lon), radius: (rad / 1000).toFixed(2), verifiable: 'true', per_page: '36', locale: state.userLang
+  }), 15000, signal);
+  const geology = fetchJSON(`https://macrostrat.org/api/v2/geologic_units/map?lat=${f(lat)}&lng=${f(lon)}`, 15000, signal);
+  const plants = loadPlants(lat, lon, rad, undefined, undefined, signal).catch(() => null);
+  await Promise.allSettled([
+    publish(geology, d => {
+      const u = n.geo = pickUnit(d);
+      if(u?.sourceId == null) return;
+      // Don't hold the rock description back for the map citation.
+      publish(fetchJSON(`https://macrostrat.org/api/v2/defs/sources?source_id=${u.sourceId}`, 10000, signal), result => {
+        const source = result.success.data?.[0];
+        if(source) u.map = {title: source.ref_title || source.name, by: [source.authors, source.ref_year].filter(Boolean).join(', '),
+          pub: source.ref_source || '', url: /^https?:/.test(source.url || '') ? source.url : ''};
+      }).catch(() => {});
+    }),
+    publish(fetchJSON(`https://api.open-meteo.com/v1/elevation?latitude=${f(lat)}&longitude=${f(lon)}`, 10000, signal), d => {
+      const e = d.elevation?.[0]; if(Number.isFinite(e)) n.elev = e;
+    }),
+    publish(life, d => {
+      total = d.total_results || 0;
+      observations = (d.results || []).filter(r => r.taxon).map(r => {
+        const t = r.taxon;
+        return {id: t.id, common: cap(t.preferred_common_name || t.name), sci: t.name, group: INAT_GROUPS[t.iconic_taxon_name] || '',
+          photo: t.default_photo && (t.default_photo.square_url || t.default_photo.url), count: r.count || 0, url: `https://www.inaturalist.org/taxa/${t.id}`};
+      });
+      showSpecies();
+    }),
+    publish(gbifSpecies(lat, lon, rad, undefined, undefined, signal), g => {
+      records = g;
+      if(observations.length || g.species.size) showSpecies();
+    }),
+    field('local', lookup ? lookup(lat, lon, signal) : null),
+    publish(plants, value => {
+      n.plants = value;
+      n.plantsAny = null;
+      if(value?.placeId) restoreGroup('plants');
+      if(value?.native.length >= 9) return;
+      publish(gbifSpecies(lat, lon, rad, 'Plantae', undefined, signal), g => {
+        if(!g.species.size) return;
+        n.plantsAny = {total: g.species.size, capped: g.capped, list: mergeGbif([], g)};
+        enrichTaxa(n.plantsAny.list);
+      }).catch(() => {});
+    }),
+    publish(state.useOsm ? fetchStreetTrees(lat, lon, signal) : null, trees => { n.trees = trees?.total ? trees : null; }),
+    publish(loadSeason(lat, lon, rad, undefined, signal), season => {
+      n.season = season?.total ? season : null;
+      if(n.season) restoreGroup('season');
+    }),
+    field('quakes', loadQuakes(lat, lon, signal)),
+    field('water', loadWatershed(lat, lon, signal)),
+    field('groups', groupCounts(lat, lon, rad, {}, signal))
+  ]);
+  if(!current()) return;
   n.loading = false; render();
-  for(const sec of ['life', 'season', 'plants']) if(natGroup[sec] && !(n.byGroup && n.byGroup[sec + '|' + natGroup[sec]])) pickGroup(sec, natGroup[sec]);
 }
 
 /* ---------- Wikivoyage: the travel guide's listings (sights; in Nature mode, parks, trails and the outdoors) ----------
@@ -3229,7 +3273,7 @@ async function refresh(force){
     const voyP = soft(fetchVoyage(lat, lon, signal));
     if(photos) photos.then(list => { if(!live() || !list) return; state.photos = {lat, lon, list}; matchPhotos(); renderSoon(); });
     loadTrips(lat, lon, live, signal);
-    const land = nat ? loadNature(lat, lon, live) : null;
+    const land = nat ? loadNature(lat, lon, live, signal) : null;
     const added = nat ? await loadNatureNearby(lat, lon, live, signal) : await loadNearby(lat, lon, live, signal); if(!live()) return;
     state.lastLoad = {lat, lon}; state.lastLoadTime = Date.now();
     render();
@@ -3953,7 +3997,7 @@ function natureAreaHTML(){
   const [svc, alt] = geoPair(n), ai = gd.bedrock;
   const label = u => u.name && u.name.length <= 40 ? u.name : first(u.name).length <= 40 && first(u.name) || first(u.rock);
   const teaser = [svc ? [label(svc), svc.age].filter(Boolean).join(', ') : ai ? [ai.name || first(ai.rock), ai.age].filter(Boolean).join(', ') : '',
-    n.elev != null ? `${fmtElev(n.elev)} above sea level` : '', n.speciesTotal ? `${n.speciesTotal.toLocaleString()} species seen nearby` : ''].filter(Boolean).join(' · ');
+    n.elev != null ? `${fmtElev(n.elev)} above sea level` : '', n.speciesTotal ? `${n.speciesTotal.toLocaleString()} species seen nearby` : n.gbif?.species ? `${gbifCount(n.gbif)} species in GBIF` : ''].filter(Boolean).join(' · ');
   const toggle = `<button data-act="areatoggle" data-key="nature">${open ? 'Show less' : 'More about the land here'}</button>`;
   const head = `<div><h3>${esc(state.hood || state.city || ag && ag.name || 'The land here')}</h3>${teaser ? `<div class="sub">${esc(teaser)}</div>` : n.loading ? `<div class="sub"><span class="spin"></span>Reading the ground…</div>` : ''}</div>`;
   if(!open) return `<article class="card area nat closed" data-key="nature">${head}${areaMore('nature', 'More about the land here', false)}</article>`;
@@ -4064,9 +4108,14 @@ function natureAreaHTML(){
   }
   if((gd.inventories || []).length) layers += `<section class="layer"><h4>Local inventories</h4><div class="aibox">${AI}`
     + gd.inventories.map(x => `<p class="lname inv">${x.url ? `<a target="_blank" rel="noopener" href="${esc(x.url)}">${esc(x.title)}</a>` : esc(x.title)}</p><p class="ldesc">${esc(x.text)}</p>`).join('') + `</div></section>`;
-  const liP = pickedG('life'), li = liP && !liP.loading ? liP : {total: n.speciesTotal || 0, list: n.species || []};
+  const liP = pickedG('life'), li = liP && !liP.loading ? liP : {total: n.speciesTotal, list: n.species || [], gbif: n.gbif};
+  const radius = esc(fmtDist(n.speciesRadius));
+  const lifeSummary = li.total == null
+    ? `${gbifCount(li.gbif)} species recorded within ${radius} in GBIF`
+    : `${li.total.toLocaleString()} ${esc(groupNoun(LIFE_GROUPS, liP ? natGroup.life : ''))} recorded within ${radius} on iNaturalist`
+      + (li.gbif?.species ? `, and ${gbifCount(li.gbif)} in GBIF's records from museums, surveys, eBird and more` : '');
   if(n.species && n.species.length) layers += `<section class="layer"><h4>Life</h4>${groupChips('life', LIFE_GROUPS, n.groups, !!(n.gbif && n.gbif.species))}`
-    + (liP && liP.loading ? gload : `<p class="ldesc">${li.total.toLocaleString()} ${esc(groupNoun(LIFE_GROUPS, liP ? natGroup.life : ''))} recorded within ${esc(fmtDist(n.speciesRadius))} on iNaturalist${(liP ? li.gbif : n.gbif) && (liP ? li.gbif : n.gbif).species ? `, and ${gbifCount(liP ? li.gbif : n.gbif)} in GBIF's records from museums, surveys, eBird and more` : ''}. Seen most often:</p>`
+    + (liP && liP.loading ? gload : `<p class="ldesc">${lifeSummary}. Seen most often:</p>`
     + speciesRow(li.list.map(sp => `<a class="sp" target="_blank" rel="noopener" href="${esc(sp.url)}">${spTick(sp)}${sp.photo ? `<img loading="lazy" alt="" src="${esc(sp.photo)}" onerror="this.outerHTML='<span class=ph></span>'">` : '<span class="ph"></span>'}`
       + `<b>${esc(sp.common)}</b><i>${esc(sp.sci)}</i><small>${sp.group ? esc(sp.group) + ' · ' : ''}${sp.count.toLocaleString()} ${sp.src === 'gbif' ? 'records · GBIF' : 'sightings'}</small></a>`))) + `</section>`;
   if(n.loading) layers += skelHTML('Reading the ground…', 4);
