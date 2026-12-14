@@ -67,6 +67,8 @@ const {chromium} = require('playwright');
     // Both, from before 1976: the 2004 burrito shop is the only one left out; the 1912 theatre and its 1971 replacement both show
     await check({}, ['new','old','theatre','theatre71','only37','nodate','bank']);
     assert.ok(await page.evaluate(() => M.pins.get('theatre').options.icon.options.html.includes('vanished')));
+    assert.deepEqual(await page.evaluate(() => ['bank','theatre71'].map(k =>
+      M.pins.get(k).options.icon.options.html.includes('vanished'))), [true,false]);
     await check({status:'vanished'}, ['old','theatre','only37','nodate','bank']);
     await check({status:'standing'}, ['new','theatre71']);
     await check({status:'vanished', before:0}, ['old','theatre','only37','nodate','bank','chain']);
@@ -87,6 +89,13 @@ const {chromium} = require('playwright');
     await page.click('[data-tool="then"]');
     const sheet = await page.evaluate(() => [$('#histSheet').open, [...document.querySelectorAll('#histBody button[aria-pressed="true"]')].map(b => b.dataset.v), $('#histNote').textContent]);
     assert.deepEqual(sheet.slice(0,2), [true, ['vanished','0']]);
+    const undated = page.locator('#histBody [data-hist="undated"]');
+    await undated.uncheck();
+    const dated = ['bank','chain','old','only37','theatre'];
+    assert.deepEqual(await shown(), [dated,dated]);
+    assert.match(await page.textContent('#histNote'), /5 of 6 vanished/);
+    await undated.check();
+    assert.match(await page.textContent('#histNote'), /6 of 6 vanished/);
     await page.click('#histBody [data-hist="before"][data-v="50"]');
     assert.equal(await page.evaluate(() => state.hist.before), 50);
     await page.click('#histDone');

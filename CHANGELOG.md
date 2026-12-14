@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.76.1
+
+- Any time now respects the checkbox for vanished places with no known date.
+- Map markers use the same vanished-place rules as the list, including former uses and ruins.
+
 ## 3.76.0
 
 - The year slider is replaced by Then and now (the clock under the map): show places Still here, Vanished or Both, and vanished places from before 50, 75 or 100 years ago, or any time. Places count by when they first existed, so a 1960s general store shows and a recent chain shop doesn't.
