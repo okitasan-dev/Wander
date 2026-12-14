@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.77.0
+
+- Browse saved guides by locality in My guides. Search by area, place or focus and sort by distance, date or name.
+- Check nearby research before creating a guide, review search details for new imports and export individual guide backups.
+
 ## 3.76.1
 
 - Any time now respects the checkbox for vanished places with no known date.
