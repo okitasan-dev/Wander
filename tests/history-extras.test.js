@@ -12,6 +12,7 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
   oldMaps: [{title: 'Bird\'s-eye view of Glendale', year: '1910', url: 'https://www.loc.gov/item/glendale-birdseye/'}]},
   places: [
     {id: null, name: 'First Glendale City Hall', kind: 'Lost civic building', lat: 34.1468, lon: -118.2523, built: '1912', gone: '1942', standsNow: 'A bank building on the northeast corner',
+      confidence: 'high', located: 'Sanborn map 1921, sheet 4', sources: [{title: 'Sanborn 1921', url: 'https://example.org/sanborn1921'}],   // a lost place needs evidence for its spot
       summary: 'Glendale\'s first city hall.', people: [{name: 'Leslie C. Brand', role: 'donated the lot', years: '1912', url: 'https://example.org/brand'}]},
     {id: null, name: 'Hotel Glendale', kind: 'Hotel', lat: 34.14655, lon: -118.24695, built: '1924', summary: 'A 1920s hotel.',
       conflicts: [{what: 'Built', claims: [{value: '1924', source: 'Glendale Register', url: 'https://example.org/register'}, {value: '1925', source: 'the plaque'}]},
@@ -59,7 +60,8 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
 
   // the AI guide: its places on cards
   await pg.evaluate(j => importGuide(JSON.stringify(j)), GUIDE); await pg.waitForTimeout(500);
-  const cards = await pg.evaluate(() => { const v = [...state.items.values()].filter(i => i.ai); v.forEach(i => state.expanded.add(i.key)); render();
+  await pg.waitForFunction(() => { render(); return [...state.items.values()].some(i => i.ai && i.ai.name === 'First Glendale City Hall'); }, null, {timeout: 15000}).catch(() => console.log('city hall never appeared'));
+  const cards = await pg.evaluate(() => { render(); const v = [...state.items.values()].filter(i => i.ai); v.forEach(i => state.expanded.add(i.key)); render();
     const txt = n => { const it = v.find(i => i.ai.name === n); const el = it && document.querySelector(`article[data-key="${CSS.escape(it.key)}"]`); return el ? el.innerText : ''; };
     return {lost: txt('First Glendale City Hall'), hotel: txt('Hotel Glendale')}; });
   console.log(cards.hotel.slice(0, 600));
@@ -70,18 +72,17 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
   await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Hotel Glendale'); document.querySelector(`article[data-key="${CSS.escape(it.key)}"] .disagree`).scrollIntoView({block: 'center'}); });
   await pg.waitForTimeout(200); await pg.screenshot({path: require('./paths').OUT + '/history-extras-card.png'});
 
-  // What stood here…: the lost city hall stood in 1920, was gone by 1950
-  const at = async y => { await pg.evaluate(y => { state.thenYear = y; state.thenShow.clear(); render(); }, y); await pg.waitForTimeout(200);
-    return pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'First Glendale City Hall');
-      return {shown: !!document.querySelector(`#listWrap article[data-key="${CSS.escape(it.key)}"]`), panel: document.querySelector('.then-panel p').textContent, groups: [...document.querySelectorAll('.then-gh')].map(x => x.textContent.trim())}; }); };
-  let t = await at(1920); console.log(JSON.stringify(t));
-  ok('In 1920 the lost city hall is in the list (it stood 1912–1942)', t.shown && !/gone by then/.test(t.panel));
-  t = await at(1950); console.log(JSON.stringify(t));
-  ok('In 1950 it has folded into "Gone by 1950", and the summary says "1 gone by then"', !t.shown && /1 gone by then/.test(t.panel) && t.groups.some(x => /^Gone by 1950\s*1/.test(x)));
-  await pg.click('.then-panel [data-then-show="gone"]'); await pg.waitForTimeout(300);
-  ok('…tapping it shows the card faded, "gone 1942"', await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'First Glendale City Hall');
-    const el = document.querySelector(`#listWrap article[data-key="${CSS.escape(it.key)}"]`); return !!el && el.classList.contains('later') && /gone 1942/.test(el.innerText); }));
-  await pg.evaluate(() => { state.thenYear = null; render(); });
+  // Then and now (3.76.0): the lost city hall (1912–1942) is a vanished place, grouped by when it went
+  await pg.evaluate(() => setHist({status: 'vanished', before: 50})); await pg.waitForTimeout(200);
+  const gone = await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'First Glendale City Hall');
+    const el = document.querySelector(`#listWrap article[data-key="${CSS.escape(it.key)}"]`); let h = el && el.previousElementSibling;
+    while(h && !h.classList.contains('gone-head')) h = h.previousElementSibling;
+    return {shown: !!el, head: h ? h.firstChild.textContent.trim() : null}; });
+  console.log(JSON.stringify(gone));
+  ok('Vanished: the lost city hall is listed under "Gone in the 1940s"', gone.shown && gone.head === 'Gone in the 1940s');
+  await pg.evaluate(() => setHist({status: 'standing'})); await pg.waitForTimeout(200);
+  ok('…and not under Still here', await pg.evaluate(() => ![...document.querySelectorAll('#listWrap article h3')].some(h => /First Glendale City Hall/.test(h.textContent))));
+  await pg.evaluate(() => setHist({status: 'both'}));
 
   // old maps of Glendale on the area card: the Library of Congress's by year, and the AI guide's
   await pg.evaluate(async () => { state.area = [{key: 'A1', qid: 'Q485716', versions: {en: {title: 'Glendale, California', extract: 'Glendale is a city.', url: '#'}}, details: {}}];
