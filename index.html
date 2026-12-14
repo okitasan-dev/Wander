@@ -931,7 +931,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.76.0">
+<link rel="stylesheet" href="styles.css?v=3.76.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1236,7 +1236,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.76.0"></script>
+<script src="common.js?v=3.76.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4231,7 +4231,7 @@ function updateMap(ordered){
   const keep = new Set();
   ordered.forEach((it, i)=>{
     keep.add(it.key);
-    const n = i+1, cls = pinClass(it) + (state.mode === 'history' && historyOf(it).vanished ? ' vanished' : '') + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');
+    const n = i+1, cls = pinClass(it) + (state.mode === 'history' && isVanished(it) ? ' vanished' : '') + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');
     const seen = !!seenOf(it), sig = n+'|'+cls+(seen?'|s':'');
     let p = M.pins.get(it.key);
     const icon = () => L.divIcon({className:'', html:`<div class="pin ${cls}">${n}${seen ? SEEN_DOT : ''}</div>`, iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-12]});
@@ -6040,10 +6040,9 @@ function firstYear(it){
 }
 // for a vanished place: 'in' (existed before the cut-off), 'out' (only since), 'undated' (can't tell)
 function histAge(it, cut = histCut()){
-  if(cut == null) return 'in';
   const f = firstYear(it);
   if(!f) return 'undated';
-  if(f.y < cut) return 'in';
+  if(cut == null || f.y < cut) return 'in';
   return f.endOnly ? 'undated' : 'out';   // closed since the cut-off with no known start: it may be old
 }
 // the tag on a vanished place that the date rule can't place: shown, and marked (3.76.0, the owner's choice)
