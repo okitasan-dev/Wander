@@ -880,12 +880,25 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .btnrow .ghost{border:1px solid var(--rule);color:var(--ink);background:var(--surface)}
 #gMsg{font-size:13.5px;margin:8px 0 0;color:var(--brass);min-height:1em}
 #gMsg .undo{font-size:13.5px;font-weight:600;color:var(--brass);text-decoration:underline;text-underline-offset:3px;margin-left:6px;padding:4px 2px}
-.gitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.gitem span{min-width:0}
-.gitem small{display:block;color:var(--muted);font-size:12px}
-.gitem button{color:var(--muted);font-size:13px;flex:none;padding:6px 0}
-.gacts{display:flex;gap:14px;flex:none}
-.gitem button[data-fresh]{color:var(--brass)}
+#guide [hidden]{display:none!important}
+.gbar,.gacts{display:flex;gap:8px;margin:10px 0}
+.gbar button,.gbar input,.gbar select,.gacts button{padding:10px;border:1px solid var(--rule);border-radius:12px;font-size:14px;color:inherit;background:var(--raise);min-width:0}
+.gbar button,.gbar input{flex:1}
+.gbar [aria-pressed=true]{background:var(--brass);color:white}
+.gcity,.gentry{border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.gcity>summary,.gentry>summary,#gNearby summary{cursor:pointer;padding:13px 0;font-weight:600}
+.gcity>summary{font:600 19px/1.25 var(--serif)}
+.gentry{margin-left:14px;font-size:14px}
+.gcity small,#gNearby,.gentry li{display:block;font:400 13px/1.5 var(--sans, sans-serif);color:var(--muted)}
+.gcity small{margin:3px 0 0 17px}
+.gentry ol{padding:0;margin:0}
+.gentry li{padding:6px 0;border-top:1px solid var(--rule)}
+.gentry li small{margin:0}
+.glabel{display:inline-block;font-size:12px;border:1px solid var(--rule);border-radius:16px;padding:4px 8px;margin:6px 4px 0 0}
+.gacts{flex-wrap:wrap}
+.gacts button{color:var(--brass)}
+.gacts [data-rm]{color:#b64936}
+#gNearby summary{color:var(--brass)}
 .gall{display:block;margin:14px 0 0;font-size:14px;color:#a33a2a;padding:6px 0}
 
 footer{font-size:12px;color:var(--muted);padding:28px 20px 20px;max-width:760px;margin:0 auto;border-top:1px solid var(--rule)}
@@ -931,7 +944,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.76.1">
+<link rel="stylesheet" href="styles.css?v=3.77.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1165,6 +1178,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   <summary>AI guide</summary>
   <div class="sheet-body">
     <div class="sheet-head"><div class="grab"></div><h3>AI guide</h3></div>
+    <div class="gbar"><button aria-controls="gCreate" id="gCreateBtn" aria-pressed="true">Create guide</button><button aria-controls="gSaved" id="gSavedBtn" aria-pressed="false">My guides</button></div>
+    <div id="gCreate">
     <p class="note">Use an AI service to crawl the web and bring in a richer assortment of information to the map. Open the prompt in Claude or ChatGPT, then bring its reply back here. <b>Parts to paste:</b> the data comes in code blocks; paste each part as it arrives (send any message in the chat for the next), or all of them at once. <b>File to download:</b> the assistant makes one wander.json file; download it, then tap Import file.</p>
     <div class="row"><span class="coords"><small>You are at</small><span id="gCoords">No location yet</span></span><button type="button" class="mini" id="gCopyCoords">Copy</button></div>
     <div class="row"><span class="lbl">Guide</span><div class="seg">
@@ -1194,6 +1209,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="row"><span class="lbl">Reply as</span><div class="seg">
       <label><input type="radio" name="gReply" value="parts" checked> Parts to paste</label>
       <label><input type="radio" name="gReply" value="file"> File to download</label></div></div>
+    <details id="gNearby" hidden></details>
     <textarea id="gPrompt" rows="7" readonly aria-label="Prompt for Claude"></textarea>
     <div class="btnrow"><button type="button" class="primary" id="gCopy">Copy prompt</button></div>
     <div class="btnrow"><a class="ghost" id="gOpenGpt" target="_blank" rel="noopener">Open in ChatGPT</a><a class="ghost" id="gOpen" target="_blank" rel="noopener">Open in Claude</a></div>
@@ -1202,9 +1218,15 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <input type="file" id="gFile" accept=".json,.txt,application/json,text/plain" multiple hidden>
     <textarea id="gImport" rows="3" placeholder="Or paste the data block here by hand (one part at a time, or all of them at once)" aria-label="Guide data from the assistant"></textarea>
     <div class="btnrow"><button type="button" class="ghost" id="gImportBtn">Add guide</button></div>
+    </div>
     <p id="gMsg" role="status"></p>
     <div id="gAsk" class="gvoice" role="group" aria-label="Who wrote this guide?" hidden></div>
-    <div id="gList"></div>
+    <div id="gSaved" hidden>
+      <div class="gbar"><input id="gSearch" type="search" placeholder="Area, place or focus" aria-label="Search guides">
+        <select id="gOrder" aria-label="Order guides"><option value="near">Nearby</option><option value="recent">Recent</option><option value="az">A–Z</option></select></div>
+      <div id="gList"></div>
+      <button type="button" class="gall" id="gRemoveAll">Remove all guides</button>
+    </div>
     <button type="button" id="guideDone">Done</button>
   </div>
 </details>
@@ -1236,7 +1258,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.76.1"></script>
+<script src="common.js?v=3.77.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4350,7 +4372,7 @@ function applyModeUI(){
     if(M.area) M.area.setStyle({color: cssv('--patina')});
   }
 }
-function setMode(m){
+function setMode(m, {search = true} = {}){
   if(!MODES[m] || m === state.mode) return;
   leaveScan();
   state.mode = m; store.set('mode', m); haptic(); lensLoad();
@@ -4360,7 +4382,7 @@ function setMode(m){
   state.tour = null;
   state.far.clear(); state.farAt = null; state.tripAt = null; state.tripBusy = false; state.farFish = null; if(M.far){ for(const p of M.far.values()) p.remove(); M.far.clear(); }
   applyModeUI(); render();
-  if(state.pos) refresh(); else setStatus('');
+  if(search && state.pos) refresh(); else setStatus('');
   if($('#guide').open){ setDepthRadio(); updateGuideSheet(); }
 }
 $('#modeBtn').onclick = () => setMode(state.mode === 'nature' ? 'history' : 'nature');
@@ -4917,7 +4939,7 @@ Places (id | name | lat, lon) — enrich these where you find more, and add plac
 ${near.join('\n') || '(none yet)'}
 ${guideKnown('nature', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
-${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
+${replyRules(schema, ul, deep, radius, 'land', size[5] === 'town' ? 12 : 8)}
 Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences on what the land is made of and how it came to look the way it does. Give the area 3–5 key points (landform, rocks, water, soil, climate, plant community) and, as its timeline, the deep history oldest first: when the rocks formed, major geological events, ice ages and old sea levels, the first people and how they used the land, what grew here before modern development, and the big changes since (drainage, channelling, fires, plantings). Write dates like "c. 15 million years ago", "c. 12,000 years ago" or "1938". In ground, describe this area in a sentence or two each: bedrock (the formation's name, its rock types, its age in years, notes on how it formed and where a walker can see it, and the map sheet that shows it), surface deposits (what lies on top of the bedrock: river gravels, landslide debris, fill), soil (type and what it means for what grows), water (watershed, creeks and springs, including buried ones, and groundwater) climate (zone, typical seasons, anything local such as fog or wind), plants (the native plant community, what grew here before development, where remnants survive, and any rare or protected plants) hazards (the natural forces that shaped and still shape the place: faults and earthquakes, landslides, floods, fires, liquefaction or subsidence, told as history and as what a walker can see, not as alarm) and trees (the commonest street and park trees, which are native, and any notable ones, from the city's tree inventory or urban forest plan where there is one); cite these in the area's sources. Also in ground, from official records only: official lists measured figures, each with what it is ("Elevation", "Soil map unit", "Rainfall, 30-year normal", "Mean temperature", "Bedrock age", "Groundwater depth"…), its value with units, and its source in a few words with the dataset, station or sheet, resolution or period and year (${state.cc === 'us' ? '"USGS 3DEP 1 m elevation", "NOAA normals 1991–2020, Miramar NAS station", "USDA soil survey CA638, map unit ReE"' : '"the national 1 m or 5 m elevation model", "climate normals 1991–2020 for the nearest official station", "the national soil map\'s unit name"'}), plus its link; give the local soil map unit by name where a soil survey has one, and the climate normals of the nearest official station. flow names where the water from this spot goes, upstream first, as named streams and water bodies down to the river, lake or sea it reaches (for example a creek, the larger creek it joins, the river and the lagoon or sea${state.cc === 'us' ? ': "Beeler Creek", "Poway Creek", "Los Peñasquitos Creek", "Los Peñasquitos Lagoon"' : ''}); only names a map or report confirms. changes lists how people have changed this land, each dated and short: fires, grading and fill, dams and reservoirs, channelled or buried creeks, drained wetlands, quarries, plantings, a change to reclaimed water, with a link where you have one. inventories gives up to 3 local counts or lists a walker would find interesting, each with a title, a sentence or two and its link: the city's street-tree inventory (how many public trees within my radius and the commonest kinds, with counts), a park's species list, a bird count. In species, list up to 12 plants and animals typical of or special to this area (native ones especially, including native plants a walker can find; say if one is rare, protected or introduced), each with its common name, scientific name, a short note and, if it matters, the months it is most easily seen. For each place: summary at most ${size[5] === 'town' ? '40 words, at most 3 key points, 3 timeline items and 2 trivia' : '60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Sandstone outcrop", "Spring", "Fault scarp", "Heritage oak", "Buried creek", "Fossil site", "Viewpoint" or "Building stone". ${typeNote('nature')} seeToday says in one sentence what to look at now (or that nothing visible remains); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can. view is a public spot to see the place from when it is not where a walker stands (a lake's shore path or landing, a creek from its bridge, a reserve from a neighbouring trail, a cliff from across the valley), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "managed by the university, visits by arrangement", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site, for example "whether fossils still show in the cut is unconfirmed"; leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable rock units, species, events or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 /* Places already in the AI guides of this kind (mode and topic) near enough to matter, listed in their own prompt section
@@ -4968,7 +4990,7 @@ WHAT I ALREADY HAVE (id | name | lat, lon | notes) — enrich and correct these,
 ${known.join('\n') || '(none yet)'}${fish}
 ${guideKnown('nature', topic, radius * 1.15)}
 REPLY
-${replyRules(schema, ul)}
+${replyRules(schema, ul, deep, radius, topic)}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's ${sp ? 'geothermal setting and soaking culture' : 'waters and fishing'}, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${sp ? `"Wild hot spring", "River-edge seep", "Hot pool", ${state.cc === 'jp' ? '"Onsen" ' : ''}or "Developed hot springs resort"` : '"Trout stream", "Alpine lake", "Reservoir", "Urban pond", "River access" or "Spring creek"'}. ${typeNote('nature')} ${sp ? 'temperature like "104°F (40°C)"' : 'species lists the main fish'}; located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can. view is a public spot to see or reach it from when that differs from the place itself (a pull-out above a river pool, a lakeshore landing), with coordinates and a short note. notChecked says what has not been confirmed recently (for example "pool may be buried by the 2023 floods") and what comes only from old reports. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 // 3.60.0 Day trips (both modes): the places worth a drive within the Day trip range, the lesser-known ones above all
@@ -4992,7 +5014,7 @@ WHAT I ALREADY HAVE (id | name | lat, lon) — enrich and correct these, and add
 ${known.join('\n') || '(none yet)'}
 ${guideKnown(mode, 'trips', radius * 1.15)}
 REPLY
-${replyRules(schema, ul)}
+${replyRules(schema, ul, deep, radius, 'trips')}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on what the region around me offers for day trips, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as ${hist ? '"Ghost town", "Mission", "Castle", "Old main street", "Battlefield" or "Railway museum"' : '"Waterfall", "Summit", "Slot canyon", "Wildflower meadow", "Sequoia grove" or "Tide pools"'}. ${typeNote(mode)} why says in one sentence why it is worth the drive; time is how long to allow there (for example "2 hours" or "half a day"); season is the best time to go and when it is closed or unsafe; access is how to get there and in (road, parking, trail, opening hours, fees, permits); located says how precisely the spot is known and from what source; address is the street address or nearest road or trailhead. notChecked says what has not been confirmed recently. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 /* ---------- Focused searches (3.62.0, step 5 of the redesign in design/tags-mockup.html) ----------
@@ -5101,7 +5123,7 @@ WHAT I ALREADY HAVE (id | name | lat, lon) — use these ids for stops that are 
 ${near.join('\n') || '(none yet)'}
 ${have.length ? `TOURS I ALREADY HAVE — don't repeat these unless correcting them:\n${have.join('\n')}\n` : ''}${guideKnown(mode, "", Math.max(reach, radius * 1.5 + 800))}
 REPLY
-${replyRules(schema, ul)}
+${replyRules(schema, ul, deep, radius, 'tours')}
 Put every tour in part 1; the places continue in later parts. Notes: plain text only, no HTML or markdown. For each tour: source is who published it and the walk's own name (for example the city or society and "heritage walk (PDF)", or the guidebook and its walk); length and time as the source gives them (for example "1.4 mi", "1 h 30 min"), else your estimate marked "about"; loop is true when it ends where it starts; themes from the same list as the places' themes (below); summary in 1–3 sentences: what the walk is about, where it starts, and anything to know (steps, opening hours, a cemetery's gates). Each stop's note is one short line on what to see there. Every stop that is not in my list also goes in places, with a short entry (summary at most 40 words). ${typeNote(mode)} Use the id from my list when a stop is one of mine; use null for new places, with your best coordinates.`;
 }
 // 3.57.0 swimming holes: only running water, a specific pool or a short stretch, never a lake or a whole river
@@ -5126,7 +5148,7 @@ WHAT I ALREADY HAVE (id | name | lat, lon | notes) — enrich and correct these,
 ${known.join('\n') || '(none yet)'}
 ${maybe.length ? `POSSIBLE POOLS — my map's guesses (waterfalls on creeks, where plunge pools form), not known swimming spots (name | lat, lon | why). Check each: if people do swim there, add it as a place (with what you found, at the pool's position); if not, or it can't be reached or isn't allowed, add it to the area's "checked" with swim false and why. Don't count a guess as confirmed without a source.\n${maybe.join('\n')}\n` : ''}${guideKnown('nature', 'swimming', radius * 1.15)}
 REPLY
-${replyRules(schema, ul)}
+${replyRules(schema, ul, deep, radius, 'swimming')}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's creeks and rivers and where people swim, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as "Plunge pool", "Swimming hole", "River bend", "Potholes", "Slickrock pool" or "Creek stretch". ${typeNote('nature')} water is the creek or river's name as maps give it (for example "Deep Creek"); located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can. view is the trailhead or parking spot to start from, with coordinates and a short note. to is the other end of a stretch (leave it out for a single pool), with a short note such as "the footbridge". notChecked says what has not been confirmed recently (for example "pool may have filled with sand after the 2023 floods") and what comes only from old reports. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function guidePrompt(deep, radius){
@@ -5158,7 +5180,7 @@ PLACES I ALREADY HAVE (id | name | lat, lon) — enrich these where you find mor
 ${[...areas, ...near].join('\n') || '(none yet)'}
 ${guideKnown('history', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
-${replyRules(schema, ul, size[5] === 'town' ? 12 : 8)}
+${replyRules(schema, ul, deep, radius, 'land', size[5] === 'town' ? 12 : 8)}
 Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination". ${typeNote('history')} seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can. view is a public spot to see the place from when it is not where a walker stands (a garden from its gate, a ruin from the road, a site across the river), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "temple grounds, 9–5", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site, for example "whether the plaque is still on the wall is unconfirmed"; leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. ${focusKey() === 'vanished' ? '' : 'built is when the place was built or founded ("1925", "c. 1870"). For a place that has disappeared, set lost to true, gone to the date of removal if known and standsNow to what occupies the site today. '}designations lists its listings by their official names and numbers (national, regional and local registers and landmark lists${state.cc === 'us' ? ', such as "Glendale Register of Historic Resources, No. 31" or "Los Angeles Historic-Cultural Monument No. 910"' : ''}), with the year and a link. people lists people tied to this exact address or spot, from directories, censuses, nominations or obituaries (who built, owned, designed, lived or worked there), with their role and years. photos lists up to 2 old photographs of the spot whose viewpoint can be matched today: the photo's page (not the image file), its year, the spot to stand on (coordinates) and the direction it faces. conflicts lists facts on which good sources disagree (a date, an architect, an original use), each claim with its source and link, rather than quietly picking one. For the area, oldMaps lists the old maps that show this area (fire-insurance maps, plat maps, old city atlases and bird's-eye views), each with its year and a link to its page. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function updateGuideSheet(){
@@ -5179,16 +5201,140 @@ function updateGuideSheet(){
     + `<p><b>Deep dive</b> — asks the assistant to use its deep research mode if your plan has one (Research in Claude, Deep research in ChatGPT): up to about 40 searches and ${sz[1]+7}–${sz[2]+8} places, digging further into local and obscure sources. It often takes 10 minutes or more, uses more of your plan's limits, and the longer reply is likelier to be cut off. Worth it for somewhere you'll spend a day.</p>`;
   $('#gOpen').href = has ? 'https://claude.ai/new?q=' + encodeURIComponent(prompt) : '#';
   $('#gOpenGpt').href = has ? 'https://chatgpt.com/?q=' + encodeURIComponent(prompt) : '#';
-  const list = loadGuides().slice().reverse();
-  $('#gList').innerHTML = list.length ? '<h4>Your guides</h4>' + list.map(g=>`<div class="gitem"><span>${esc((g.area && g.area.name) || 'Guide')}<small>${g.topic === 'springs' ? 'Hot springs · ' : g.topic === 'fishing' ? 'Fishing · ' : g.topic === 'swimming' ? 'Swimming holes · ' : g.topic === 'trips' ? (g.mode === 'nature' ? 'Nature day trips · ' : 'Day trips · ') : g.mode === 'nature' ? 'Nature · ' : ''}${g.places.length} places${(g.tours || []).length ? ` · ${g.tours.length} walking tour${g.tours.length > 1 ? 's' : ''}` : ''}${(g.count||1) > 1 ? ` · from ${g.count} guides` : ''}${guideWriters(g).length ? ' · by ' + guideWriters(g).map(writerName).join(' & ') : ''} · ${new Date(g.savedAt).toLocaleDateString()}</small></span>
-      <span class="gacts">${(g.count||1) > 1 && g.latest ? `<button type="button" data-fresh="${esc(g.id)}">Start fresh</button>` : ''}<button type="button" data-rm="${esc(g.id)}">Remove</button></span></div>`).join('')
-    + `<button type="button" class="gall" id="gRemoveAll">Remove all guides</button>` : '';
+  const list = loadGuides();
+  nearbyResearch(list,topic,radius);
+  guideLibrary(list);
 }
+const guideKindName = {land:'Around me', tours:'Walking tours', trips:'Day trips', springs:'Hot springs', fishing:'Fishing', swimming:'Swimming holes'};
+const guideDate = at => at ? new Date(at).toLocaleDateString() : '';
+const guideLog = g => Array.isArray(g.imports) ? g.imports.filter(r => r && typeof r === 'object') : [];
+function researchLabel(g,r){
+  const focus = r.focus === 'everything' ? 'Everything' : FOCUS[g.mode || 'history']?.[r.focus]?.label;
+  return [r.kind !== 'land' && guideKindName[r.kind], focus].filter(Boolean).join(' · ') || 'Focus unknown';
+}
+// Overlap describes the requested circles, never completeness of the research.
+function nearbyResearch(list, topic, radius){
+  const point = discoveryPoint(), found = new Map();
+  if(point) for(const g of list){
+    if((g.mode || 'history') !== state.mode) continue;
+    for(const r of guideLog(g)){
+      if(r.kind !== topic || !hasPos(r) || !(r.radius > 0)) continue;
+      const d = hav(point,r);
+      if(d >= radius + r.radius) continue;
+      const label = researchLabel(g,r);
+      const full = d + radius <= r.radius + 1;
+      const prev = found.get(label);
+      if(!prev || (full && !prev.full) || (full === prev.full && r.at > prev.at))
+        found.set(label,{at:r.at, label, full});
+    }
+  }
+  const rows = [...found.values()].sort((a,b)=>b.at-a.at);
+  const box = $('#gNearby');
+  box.hidden = !rows.length;
+  box.innerHTML = rows.length ? '<summary>Previously researched nearby · '+rows.length+'</summary>'+
+    rows.map(r=>`<p>${esc(r.label)} · ${guideDate(r.at)} · ${r.full ? 'Requested area includes this one' : 'Partial overlap'}</p>`).join('') : '';
+  for(const option of $('#gFocus').options){
+    const label = researchLabel({mode:state.mode},{kind:topic,focus:option.value || 'everything'});
+    option.textContent = (option.dataset.name ||= option.textContent) + (found.has(label) ? ' ✓' : '');
+  }
+}
+function guideLibrary(list = loadGuides()){
+  const root = $('#gList'), point = discoveryPoint(), query = normText($('#gSearch').value), order = $('#gOrder').value;
+  const open = new Set([...root.querySelectorAll('details[open]')].map(el=>el.dataset.group));
+  const reset = root.dataset.order !== order || (!query && root.dataset.query);
+  root.dataset.query = query;
+  root.dataset.order = order;
+  const groups = new Map();
+  for(const g of list){
+    const centre = guideCentre(g), distance = point && centre ? hav(point,centre) : Infinity;
+    const log = guideLog(g).slice().reverse(), place = log.find(r => r.locality || r.region);
+    const name = g.area?.name || 'Unnamed guide';
+    const city = place ? [...new Set([place.locality,place.region,String(place.country || '').toUpperCase()].filter(Boolean))].join(', ') : name;
+    const mode = g.mode === 'nature' ? 'Nature' : 'History';
+    const kind = g.topic === 'trips' && g.mode === 'nature' ? 'Nature day trips' : guideKindName[g.topic] || mode;
+    const labels = [...new Set(log.filter(r=>r.kind).map(r=>researchLabel(g,r)))];
+    // Legacy place themes describe content, never proof of a research request.
+    if(!labels.length){
+      const themes = new Set(g.places.flatMap(p=>Array.isArray(p?.themes) ? p.themes : [])
+        .map(t=>themeLabel(g.mode,t)).filter(t=>typeof t==='string' && t));
+      if(themes.size) labels.push('Includes '+[...themes].slice(0,3).join(' · '));
+    }
+    const writers = guideWriters(g).map(writerName).join(' & ');
+    const tours = g.tours?.length || 0;
+    if(query){
+      const text = [city,name,mode,kind,writers,...labels,tours && 'walking tours',...g.places.map(p=>p?.name)].join(' ');
+      if(!normText(text).includes(query)) continue;
+    }
+    const row = {g,centre,distance,name,kind,labels,writers,log,tours};
+    if(!groups.has(city)) groups.set(city,[]);
+    groups.get(city).push(row);
+  }
+  const compare = (a,b) => (order === 'near' ? a.distance-b.distance : 0) || (b.g.savedAt || 0)-(a.g.savedAt || 0);
+  const sorted = [...groups].map(([city,rows])=>[city,rows.sort(compare)]).sort(([a,x],[b,y])=>
+    order === 'az' ? a.localeCompare(b) : compare(x[0],y[0]));
+  function item({g,centre,distance,name,kind,labels,writers,log,tours}){
+    const id = esc(g.id), count = g.count || 1;
+    const details = [kind,g.places.length+' places',tours && tours+' walking tour'+(tours===1?'':'s'),
+      count>1 && 'from '+count+' guides',writers && 'by '+writers,guideDate(g.savedAt),isFinite(distance) && (distance < 5 ? 'Here' : fmtDist(distance)+' away')].filter(Boolean);
+    const history = log.map(r=>{
+      const settings = [guideDate(r.at),r.by && writerName(r.by),r.depth && (r.depth==='deep'?'Deep dive':'Quick'),
+        r.radius && fmtDist(r.radius),hasPos(r) && [Number(r.lat).toFixed(5),Number(r.lon).toFixed(5)].join(', ')].filter(Boolean);
+      return `<li><b>${esc(researchLabel(g,r))}</b><small>${esc(settings.join(' · '))}</small>${esc(r.added)} added · ${esc(r.updated)} updated</li>`;
+    }).join('');
+    return `<details class="gentry" data-group="guide-${id}" ${open.has('guide-'+g.id)?'open':''}>
+      <summary>${esc(name)}<small>${esc(details.join(' · '))}</small>
+      ${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</summary>
+      ${history ? '<ol>'+history+'</ol>' : ''}
+      ${count>log.length ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
+      <div class="gacts">${centre ? `<button data-guide-map="${id}">Explore on map</button>` : ''}
+      <button data-guide-export="${id}">Export backup</button>
+      ${count>1 && g.latest ? `<button data-fresh="${id}">Start fresh</button>` : ''}
+      <button data-rm="${id}">Remove</button></div></details>`;
+  }
+  root.innerHTML = sorted.map(([city,rows],i)=>{
+    const key = 'city-'+city, expand = query || (reset ? i === 0 : open.has(key));
+    return `<details class="gcity" data-group="${esc(key)}" ${expand?'open':''}><summary>${esc(city)}
+      <small>${rows.length} guide${rows.length===1?'':'s'} · ${rows.reduce((n,r)=>n+r.g.places.length,0)} places</small></summary>
+      ${rows.map(item).join('')}</details>`;
+  }).join('') || `<p class="note">${list.length?'No matching guides.':'Import a guide to start your library.'}</p>`;
+  $('#gRemoveAll').hidden = !list.length || !!query;
+  $('#gSavedBtn').textContent = 'My guides'+(list.length ? ' · '+list.length : '');
+}
+function guidePanel(saved){
+  $('#gCreate').hidden = saved;
+  $('#gSaved').hidden = !saved;
+  $('#gCreateBtn').setAttribute('aria-pressed', String(!saved));
+  $('#gSavedBtn').setAttribute('aria-pressed', String(saved));
+  $('#guide .sheet-body').scrollTop = 0;
+}
+$('#gCreateBtn').onclick = () => guidePanel(false);
+$('#gSavedBtn').onclick = () => guidePanel(true);
+$('#gSearch').oninput = $('#gOrder').onchange = () => guideLibrary();
+$('#gList').onclick = e => {
+  const id = e.target.dataset.guideMap || e.target.dataset.guideExport;
+  if(!id) return;
+  const g = loadGuides().find(x=>x.id===id);
+  if(!g) return guideLibrary();
+  if(e.target.dataset.guideExport){
+    const data = {app:'wander',kind:'backup',version:WANDER_VERSION,savedAt:new Date().toISOString(),data:{guides:[g]}};
+    const a = document.createElement('a');
+    a.download = 'wander-guide-backup.json';
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+    document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    return;
+  }
+  const c = guideCentre(g);
+  if(c){
+    $('#guide').open = false;
+    setMode(g.mode || 'history',{search:false});
+    setManual(c.lat,c.lon);
+  }
+};
 function setDepthRadio(){   // each mode remembers its own depth; Nature starts on Deep dive, where survey reports turn up
   const v = store.get('guideDepth.' + state.mode, state.mode === 'nature' ? 'deep' : 'quick');
   document.querySelectorAll('input[name="gDepth"]').forEach(r => { r.checked = r.value === v; });
 }
-function openGuide(){ $('#settings').open = false; setDepthRadio(); updateGuideSheet(); $('#gMsg').textContent = ''; byAsk = null; $('#gAsk').hidden = true; $('#guide').open = true; }
+function openGuide(){ guidePanel(false); $('#settings').open = false; setDepthRadio(); updateGuideSheet(); $('#gMsg').textContent = ''; byAsk = null; $('#gAsk').hidden = true; $('#guide').open = true; }
 async function copyText(text, btn){
   try{ await navigator.clipboard.writeText(text); }
   catch(e){ const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); try{ document.execCommand('copy'); }catch(_){} t.remove(); }
@@ -5227,9 +5373,13 @@ function importGuide(text, opts = {}){
      times out (ChatGPT does this on long code blocks). Wander folds the parts back together.
    - file: one wander.json written with the assistant's code tool and downloaded, then opened with Import file
      (the code tool writes it in steps, so no single step is long; falls back to parts where files can't be made). */
-function replyRules(schema, ul, per = 8){   // 8 places a part; town-wide guides, whose entries are short, 12 (12/16 in 3.26.1 timed out in ChatGPT)
-  const shape = schema.replace('{"wander":1', '{"wander":1,"by":"…","part":1,"parts":1');
-  const by = `"by" is your own name as an assistant (for example "Claude", "ChatGPT" or "Gemini").`;
+function replyRules(schema, ul, deep, radius, kind, per = 8){   // 8 places a part; town-wide guides, whose entries are short, 12 (12/16 in 3.26.1 timed out in ChatGPT)
+  const point = discoveryPoint();
+  const research = {kind, focus:['land','trips','tours'].includes(kind) ? focusKey() || 'everything' : '',
+    depth:deep ? 'deep' : 'quick', radius, lat:+point.lat.toFixed(5), lon:+point.lon.toFixed(5),
+    locality:state.city || state.hood || '', region:state.region || '', country:state.cc || ''};
+  const shape = schema.replace('{"wander":1', () => '{"wander":1,"by":"…","part":1,"parts":1,"research":'+JSON.stringify(research));
+  const by = `Copy the "research" object unchanged in every part. "by" is your own name as an assistant (for example "Claude", "ChatGPT" or "Gemini").`;
   if(store.get('guideReply', 'parts') === 'file') return `Don't build an artifact, canvas or web page: just the data, in ${langName(ul)}, as one file to download:
 - Do all the research first. Then use your code tool (Python) to write everything into one UTF-8 file named wander.json, and give me its download link. Do not paste the JSON into the chat.
 - Build the file in several steps if it is long (the area first, then a few places per step). Before giving me the link, load the finished file with json.load to check it is valid and holds every place.
