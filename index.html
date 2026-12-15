@@ -41,7 +41,8 @@ svg{flex:none}
 /* status notice: only shown while loading or when something goes wrong */
 #status{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:950;width:max-content;max-width:calc(100% - 24px);
   padding:9px 14px;border-radius:14px;background:var(--raise);border:1px solid var(--rule);box-shadow:var(--shadow);font-size:13.5px;line-height:1.4;color:var(--ink);cursor:pointer}
-#nearbyNotice{font-size:14px;color:var(--muted);text-align:center;padding:8px 0}
+#nearbyNotice,#listWrap>.note{font-size:14px;color:var(--muted);text-align:center;padding:8px 0}
+#listWrap>.note{margin:8px 20px 0;padding:0}
 #status[hidden]{display:none}
 #status .place{font-weight:600;margin-right:6px}
 #status .sub2{color:var(--muted)}
@@ -433,8 +434,8 @@ svg{flex:none}
 .flt-list .history-status [data-only]::before{display:none}
 .history-status button{display:block;text-align:center;flex:1;padding:7px 4px;border:1px solid color-mix(in srgb,var(--brass) 40%,transparent);border-radius:18px;background:transparent;color:var(--brass);font:inherit;font-size:13px;font-weight:600}
 .history-status button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#fff}
-.pin.vanished.estimated{outline-style:dotted;background:#fff;color:#744729}
-.pin.vanished{background:#fff4df;color:#713e21;outline:2px dashed #713e21;outline-offset:-2px}
+.pin.vanished{color:#fff;outline:1.5px dashed rgba(255,255,255,.95);outline-offset:-5px}   /* 3.78.1: keeps its kind's colour, a dashed ring inside; the number stays readable */
+.pin.vanished.estimated{outline-style:dotted}
 .pin{width:28px;height:28px;box-shadow:0 2px 6px rgba(0,0,0,.35),0 0 0 2px var(--surface);transition:transform .2s}
 .num{width:26px;height:26px;margin-right:10px;flex:none;vertical-align:3px}
 .wiki{background:var(--brass);color:var(--on-brass)}
@@ -989,7 +990,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.78.0">
+<link rel="stylesheet" href="styles.css?v=3.78.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1308,7 +1309,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.78.0"></script>
+<script src="common.js?v=3.78.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4324,7 +4325,7 @@ function updateMap(ordered){
   const keep = new Set();
   ordered.forEach((it, i)=>{
     keep.add(it.key);
-    const n = i+1, cls = pinClass(it) + (it.pinQuality ? ' estimated' : '') + (state.mode === 'history' && isVanished(it) ? ' vanished' : '') + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');
+    const n = i+1, cls = pinClass(it) + (it.pinQuality ? ' estimated' : '') + (state.mode === 'history' && isVanished(it) ? ' vanished' : '') + (!mapScan && hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');   // a map-area search: every pin is the search, none faded
     const seen = !!seenOf(it), sig = n+'|'+cls+(seen?'|s':'');
     let p = M.pins.get(it.key);
     const icon = () => L.divIcon({className:'', html:`<div class="pin ${cls}">${n}${seen ? SEEN_DOT : ''}</div>`, iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-12]});
@@ -5595,7 +5596,7 @@ function cardHTML(it, opts={}){
   const text = expanded ? full : trimText(full, limit);
   const d = state.pos && it.lat!=null ? hav(state.pos, it) : null;
   const b = d!=null ? bearing(state.pos, it) : 0;
-  const walk = d!=null && d > state.sight ? ` · ${walkMin(d)} min walk` : '';
+  const walk = d!=null && d > state.sight && walkMin(d) <= 60 ? ` · ${walkMin(d)} min walk` : '';   // past an hour on foot, the distance says enough
   const meta = d!=null ? `${fmtDist(d)}<span class="walk">${walk}</span><span class="dir">${arrowSVG(b)}<span class="dl">${compassName(b)}</span></span>` : '';
   const isNew = it.isNew && Date.now()-it.addedAt < 180000;
   const facts = (it.facts||[]).map(f=>`<span>${esc(f)}</span>`).join('');
@@ -5619,7 +5620,7 @@ function cardHTML(it, opts={}){
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${esc(nativeSub)}</div>` : ''}
       ${state.mode === 'history' && it._history ? historyLabel(it._history) : ''}
-      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
+      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
     </div>
     ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}

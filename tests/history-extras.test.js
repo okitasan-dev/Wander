@@ -65,7 +65,8 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
     const txt = n => { const it = v.find(i => i.ai.name === n); const el = it && document.querySelector(`article[data-key="${CSS.escape(it.key)}"]`); return el ? el.innerText : ''; };
     return {lost: txt('First Glendale City Hall'), hotel: txt('Hotel Glendale')}; });
   console.log(cards.hotel.slice(0, 600));
-  ok('the lost place\'s card: "Lost place · gone 1942" up top, then "Lost place · 1912–1942" with what stands there now', /Lost place · gone 1942/.test(cards.lost) && /Lost place · 1912–1942\s*Stands there now: A bank building/.test(cards.lost));
+  console.log(cards.lost.slice(0, 300));
+  ok('the lost place\'s card: "Lost place" and when it went up top (once), then "Lost place · 1912–1942" with what stands there now', /Lost place/.test(cards.lost) && /Gone 1942|1912–1942/.test(cards.lost.split('Stands there now')[0]) && !/gone 1942/.test(cards.lost) && /Lost place · 1912–1942\s*Stands there now: A bank building/.test(cards.lost));
   ok('…and "Who was here"', /Who was here\s*Leslie C\. Brand, donated the lot/.test(cards.lost));
   ok('Hotel Glendale (one card, the listing\'s and the guide\'s): Sources disagree, Built: 1924 (Glendale Register) · 1925 (the plaque)', /Sources disagree\s*Built: 1924 \(Glendale Register\) · 1925 \(the plaque\)/.test(cards.hotel));
   ok('…its listing by name, and an old photo to match with where to stand', /Listings\s*Glendale Register of Historic Resources, No\. 17 \(1997\)/.test(cards.hotel) && /Match an old photo\s*1926 · Broadway looking east/.test(cards.hotel) && /Where to stand/.test(cards.hotel));
