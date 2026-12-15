@@ -58,7 +58,7 @@ const assert = require('node:assert/strict');
         requests++;
         signal.addEventListener('abort',()=>{aborted++; reject(new DOMException('aborted','AbortError'));});
       });
-      const pending = refresh();
+      const pending = refresh(true, true);   // explicitly request live OSM despite the complete cached circle
       await sleep(40); cancelSearch(); await pending;
       return requests>0 && requests===aborted && !state.loading;
     });

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.78.3
+
+- Nearby reuses complete OpenStreetMap searches for 24 hours, including after a radius change. If a live search fails, Wander can show saved results up to seven days old.
+- Separate notices identify partial results, saved copies and unavailable sources. Simplified History and Nature searches.
+
 ## 3.78.2
 
 - Tap the place count above Nearby results to change the search radius. The choice stays in sync with Settings.

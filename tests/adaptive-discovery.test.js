@@ -76,6 +76,8 @@ const assert = require('node:assert/strict');
       result.osm = [calls,first.length,extra.length,cached.length];
 
       // A response with an Overpass warning is usable but cannot prove coverage.
+      await osmWrites;
+      await caches.delete(OSM_CACHE);
       footprints.clear(); calls=0;
       fetchJSON = async () => ++calls===1 ? {remark:'timeout',elements:first.slice(0,1)} : {elements:[]};
       for(let i=0;i<3;i++) await fetchOSM(34,-118);
