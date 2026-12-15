@@ -59,7 +59,7 @@ const LAT = 34.1425, LON = -118.2551;
     line: document.querySelector('.hist-line')?.innerText.replace(/\s+/g, ' '), on: document.querySelector('[data-tool="then"]').classList.contains('hist-on'),
     walk: new URL(document.querySelector('#lgTools a[data-tool="walk"]').href).searchParams.get('waypoints')?.split('|').length || 0}));
   let t = await look(); console.log(JSON.stringify(t));
-  ok('Vanished: the 2 places that are gone, under "Gone in the …" headings', t.cards.length === 2 && await pg.evaluate(() => document.querySelectorAll('#listWrap .gone-head').length === 2));
+  ok('Vanished: the 2 places that are gone, without decade headings', t.cards.length === 2 && await pg.evaluate(() => document.querySelectorAll('#listWrap .gone-head').length === 0));
   ok('…the featured card steps aside, the clock is lit and a line says what is on', !t.feat && t.on && /^Vanished only 2 places Reset$/.test(t.line.trim()));
   ok('…and Walk a loop walks them', t.walk === 2);
   await pg.screenshot({path: require('./paths').OUT + '/then-vanished.png'});

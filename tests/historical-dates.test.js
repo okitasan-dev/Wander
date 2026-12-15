@@ -52,7 +52,7 @@ const {chromium} = require('playwright');
         versions:{en:{title:extra.title || 'Society Hall', extract:'', url:'#'}}, ...extra});
       P('theatre', ['Built 1912','Demolished 1968'], {title:'Grand Theatre'});
       P('theatre71', ['Built 1971'], {title:'Grand Theatre', lat:34.10102});
-      P('only37', ['Closed 1937'], {title:'Palms Club'});
+      P('only37', ['Closed 1937'], {title:'Palms Club',lat:34.102});
       P('chain', ['Opened 2004','Closed 2019'], {title:'Burrito Shop'});
       P('nodate', ['Demolished'], {title:'Old Mill', lostSite:true});
       P('bank', ['Built 1931','Previous use: bank'], {title:'First National Bank'});
@@ -77,12 +77,12 @@ const {chromium} = require('playwright');
     const tags = await page.evaluate(() => ['nodate','only37','old'].map(k => document.querySelector(`#listWrap article[data-key="${k}"] .undated`)?.textContent || ''));
     assert.deepEqual(tags, ['date unknown','opening date unknown','']);
     await check({status:'vanished', before:100, undated:false}, ['old','theatre']);
-    // grouped by when they went, the unknown last, and the pins numbered to match
+    // distance order also applies to vanished places
     await check({status:'vanished', before:0, undated:true}, ['old','theatre','only37','nodate','bank','chain']);
     const groups = await page.evaluate(() => [[...document.querySelectorAll('#listWrap .gone-head')].map(h => h.firstChild.textContent.trim()),
       [...document.querySelectorAll('#listWrap article.card')].map(a => a.dataset.key), [...M.pins.keys()]]);
-    assert.deepEqual(groups[0], ['Gone in the 1930s','Gone in the 1950s','Gone in the 1960s','Gone in the 2010s','When it went isn’t known']);
-    assert.deepEqual(groups[1].slice(0,2), ['only37','old']);
+    assert.deepEqual(groups[0], []);
+    assert.equal(groups[1].at(-1), 'only37');
     // the line over the list and the sheet
     const line = await page.evaluate(() => document.querySelector('.hist-line')?.innerText.replace(/\s+/g,' '));
     assert.match(line, /Vanished only.*Vanished any time.*6 places.*Reset/);

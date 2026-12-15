@@ -60,9 +60,9 @@ const assert = require('node:assert/strict');
     await page.setViewportSize({width:1024,height:768});
     await page.fill('#gSearch','Older guide');
     await page.click('.gentry summary');
-    await page.evaluate(()=>{ window.requests=[]; refresh=async()=>requests.push(state.pos.lat); });
+    await page.evaluate(()=>{ window.requests=[]; refresh=async()=>requests.push(Math.round(discoveryPoint().lat)); });
     await page.click('[data-guide-map]');
-    assert.deepEqual(await page.evaluate(()=>[state.pos.lat,requests,$('#guide').open]),[37,[37],false]);
+    assert.deepEqual(await page.evaluate(()=>[state.pos.lat,requests,$('#guide').open]),[34,[37],false]);
     const restored = await page.evaluate(async data=>{
       await saveGuides([]);
       const {out} = backupMerge(data);
