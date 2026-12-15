@@ -10,7 +10,7 @@
 const APP = 'wander-app-v3.78.2', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
-const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED];
+const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED, 'wander-osm-v1'];
 const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 // Loaded by the pages before they can draw: saved with the app. (Wander's own fonts went with its look in 3.47.0; Material's
 // Google Sans Flex is saved on first use like any font.)
@@ -111,6 +111,8 @@ self.addEventListener('fetch', e => {
   if(url.origin === location.origin && url.pathname.includes('/design/')) return;   // design mockups: always fresh from the network, never saved
   const geoTile = host === 'tiles.macrostrat.org' || host === 'cyberjapandata.gsi.go.jp' || (host === 'historical1.arcgis.com' && url.pathname.endsWith('/exportImage')) ||   // old maps too
     (host === 'gbank.gsj.jp' && url.pathname.includes('/tiles/')) || /^GetMap$/i.test(url.searchParams.get('REQUEST') || '');
+  // Nearby owns its coverage cache and needs to distinguish saved from live replies.
+  if(req.cache === 'no-store' && host.startsWith('overpass.')) return;
   if(url.origin === location.origin){
     e.respondWith(appFile(req));
   } else if(geoTile){

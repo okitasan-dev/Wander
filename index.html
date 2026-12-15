@@ -1440,7 +1440,7 @@ function footprint(source, lat, lon, radius, ceiling, signal){
   // Overpass tests geometry for ways and relations, whose centres can lie
   // outside the search. Clip only point features to the requested circle.
   const osmPoints = rows => rows.filter(el => el.type !== 'node' || hav(el, centre) <= radius);
-  return {hit, reach, save, osmPoints};
+  return {hit, reach, save, osmPoints, key, lat, lon, radius};
 }
 
 async function geosearch(lang, lat, lon, radius, signal, followups = []){
@@ -1810,46 +1810,115 @@ function osmKind(t){
   if(t.heritage) return 'Heritage site';
   return 'Historic place';
 }
+// Store only complete Nearby circles. Keep older copies for failed live requests.
+const OSM_CACHE = 'wander-osm-v1', OSM_DAY = 86400000;
+let osmWrites = Promise.resolve();
+function osmMeta(request){
+  return JSON.parse(new URL(request.url).searchParams.get('circle'));
+}
+async function savedOSM(area){
+  try{
+    const cache = await caches.open(OSM_CACHE);
+    const keys = await cache.keys();
+    for(const request of keys.reverse()){
+      const entry = osmMeta(request);
+      const age = Date.now() - entry.time;
+      if(age < 0 || age >= 7 * OSM_DAY){ await cache.delete(request); continue; }
+      if(entry.key !== area.key || hav(entry, area) + area.radius > entry.reach) continue;
+      const response = await cache.match(request);
+      if(!response) continue;
+      const rows = await response.json();
+      if(Array.isArray(rows)) return {rows, age};
+    }
+  }catch(e){ /* Private browsing or storage pressure can disable Cache Storage. */ }
+  return null;
+}
+function rememberOSM(area, rows, signal){
+  const {key,lat,lon,reach} = area;
+  const text = JSON.stringify(rows);
+  if(text.length > 1000000) return;
+  osmWrites = osmWrites.then(async ()=>{
+    if(signal?.aborted) return;
+    const cache = await caches.open(OSM_CACHE);
+    const url = new URL('nearby-osm', location.href);
+    url.searchParams.set('circle', JSON.stringify({key,lat,lon,reach,time:Date.now()}));
+    if(signal?.aborted) return;
+    await cache.put(url, new Response(text));
+    const keys = await cache.keys();
+    for(const [i,request] of keys.entries()){
+      const old = osmMeta(request);
+      if(i < keys.length - 32 || Date.now()-old.time >= 7*OSM_DAY ||
+          (request.url !== url.href && old.key === key && old.lat === lat && old.lon === lon && old.reach === reach)){
+        await cache.delete(request);
+      }
+    }
+  }).catch(()=>{}); // A cache failure must never discard live results.
+}
 async function fetchOSM(lat, lon, signal, followups = [], radius = state.radius){
   const area = footprint('osm', lat, lon, Math.min(radius, 1500), 1500, signal);
-  if(area.hit) return area.osmPoints(area.hit);
   const r = area.reach;
   const q = `[out:json][timeout:20];(
     nwr(around:${r},${lat},${lon})[historic][historic!=no];
     nwr(around:${r},${lat},${lon})[heritage][name];
-    nw(around:${r},${lat},${lon})[~"^(demolished|razed):building$"~"."][name];
-    nw(around:${r},${lat},${lon})[building][name][~"^(was|disused|abandoned):(amenity|shop)$"~"."];
-    nw(around:${r},${lat},${lon})[name][!shop][!amenity][~"^(was|disused|abandoned):(amenity|shop)$"~"."];
+    nw(around:${r},${lat},${lon})["demolished:building"~"."][name];
+    nw(around:${r},${lat},${lon})["razed:building"~"."][name];
+    nw(around:${r},${lat},${lon})[name][~"^(was|disused|abandoned):(amenity|shop)$"~"."]
+      (if:is_tag("building") || (!is_tag("shop") && !is_tag("amenity")));
     nwr(around:${r},${lat},${lon})[tourism~"^(museum|artwork|attraction)$"][name];
   );out center tags 120;`;
   return osmSection(q, 120, area, signal, followups);
 }
 async function osmSection(q, cap, area, signal, followups){
+  const progress = osmProgress;
+  const points = rows => {
+    if(signal?.aborted) return [];
+    progress.sections++;
+    return area.osmPoints(rows);
+  };
+  if(area.hit) return points(area.hit);
+  const saved = await savedOSM(area);
+  if(signal?.aborted) return [];
+  if(saved && saved.age < OSM_DAY && !progress.force) return points(saved.rows);
+
   const first = await nearbyOSM(q, signal);
-  if(!first) return [];
-  if(first.remark) return area.osmPoints(first.elements);
-  if(first.elements.length < cap) area.save(first.elements, true);
+  if(signal?.aborted) return [];
+  if(!first || first.remark){
+    if(saved && (saved.rows.length || !first)){
+      progress.saved = true;
+      missed('OpenStreetMap', signal);
+      return points(saved.rows);
+    }
+    progress.incomplete = true;
+    missed('OpenStreetMap', signal);
+    return first ? points(first.elements) : [];
+  }
+  const complete = rows => {
+    area.save(rows, true);
+    rememberOSM(area, rows, signal);
+  };
+  if(first.elements.length < cap) complete(first.elements);
   else followups.push(async () => {
     const wider = await nearbyOSM(q.replace('tags '+cap+';', 'tags '+(cap*2)+';'), signal);
+    if(signal?.aborted) return [];
+    const partial = !wider || wider.remark || wider.elements.length >= cap*2;
+    if(partial){ progress.incomplete = true; missed('OpenStreetMap', signal); }
     if(!wider) return [];
     const ids = new Set(first.elements.map(el => el.type+'/'+el.id));
     const more = wider.elements.filter(el => !ids.has(el.type+'/'+el.id));
-    if(!wider.remark) area.save([...first.elements, ...more], wider.elements.length < cap*2);
+    if(!partial) complete([...first.elements, ...more]);
     return area.osmPoints(more);
   });
-  return area.osmPoints(first.elements);
+  return points(first.elements);
 }
 async function nearbyOSM(q, signal){
   for(const base of OVERPASS){
     if(signal?.aborted) return null;
     try{
-      const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal);
+      const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal, 'no-store');
       if(!Array.isArray(d.elements) || (d.remark && !d.elements.length)) continue;
-      if(d.remark) missed('OpenStreetMap', signal);
       return d;
     }catch(e){ /* try the other host */ }
   }
-  missed('OpenStreetMap', signal);
   return null;
 }
 // A mapped marker can be more specific than the article coordinate. Only accept one
@@ -2136,11 +2205,10 @@ function natKind(t){
 }
 async function fetchOSMNature(lat, lon, signal, followups = [], radius = state.radius){
   const area = footprint('osm', lat, lon, Math.min(radius, 1500), 1500, signal);
-  if(area.hit) return area.osmPoints(area.hit);
   const r = area.reach, A = `(around:${r},${lat},${lon})`;
   const q = `[out:json][timeout:20];(
     nwr${A}[natural~"^(peak|hill|volcano|spring|hot_spring|geyser|cave_entrance|rock|stone|cliff|arch|saddle|ridge|valley|gorge|beach|bay|cape|wetland|glacier|dune|sinkhole)$"];
-    nwr${A}[natural=tree][name]; nwr${A}[natural=tree][denotation~"^(natural_monument|landmark)$"]; nwr${A}[natural=tree][heritage];
+    nwr${A}[natural=tree](if:is_tag("name") || is_tag("heritage") || t["denotation"] == "natural_monument" || t["denotation"] == "landmark");
     nwr${A}[waterway=waterfall]; way${A}[waterway~"^(river|stream)$"][name]; nwr${A}[natural=water][name];
     nwr${A}[leisure=nature_reserve][name]; nwr${A}[boundary=protected_area][name]; nwr${A}[leisure=garden]["garden:type"=botanical];
     nwr${A}[landuse=quarry]; nwr${A}[man_made~"^(adit|mineshaft)$"]; nwr${A}[geological];
@@ -3558,17 +3626,27 @@ async function factsFor(need, signal){
    and a stale search writes nothing. GPS movement never interrupts a search (see onFix). */
 let searchController;
 const missingSources = new Set(), retriedSources = new Set();
+let osmProgress = {sections:0};
 function showNearbyNotice(){
   const box = $('#nearbyNotice');
   box.hidden = !missingSources.size || state.loading;
-  if(!box.hidden) box.querySelector('span').textContent = 'Incomplete results · ' + [...missingSources].join(', ') + ' unavailable';
+  if(box.hidden) return;
+  const messages = [];
+  const unavailable = [...missingSources].filter(s=>s !== 'OpenStreetMap');
+  if(missingSources.has('OpenStreetMap')){
+    if(osmProgress.saved) messages.push('Showing saved OpenStreetMap results');
+    if(osmProgress.incomplete && osmProgress.sections) messages.push('Partial OpenStreetMap results');
+    else if(!osmProgress.saved) unavailable.push('OpenStreetMap');
+  }
+  if(unavailable.length) messages.push(unavailable.join(', ') + ' unavailable');
+  box.querySelector('span').textContent = messages.join(' · ');
 }
 function missed(source, signal){
   if(!signal || signal.aborted) return;
   missingSources.add(source);
   showNearbyNotice();
 }
-$('#nearbyNotice button').onclick = () => refresh(false);
+$('#nearbyNotice button').onclick = () => refresh(false, missingSources.has('OpenStreetMap'));
 
 // Retry a brief network or gateway failure once. Never repeat a timeout, a
 // rate-limited request or an obsolete search. Overpass has its own second host.
@@ -3653,13 +3731,14 @@ async function mapOSM(view, fetcher, signal, followups){
   await Promise.all([worker(),worker()]);
   return [...byId.values()];
 }
-async function refresh(force = true){
+async function refresh(force = true, forceOSM = false){
   if(!state.pos) return;
   searchController?.abort();
   if(force) footprints.clear();
   searchController = new AbortController(); checkedThisSearch = new WeakSet();
   const {signal} = searchController;
   const gen = ++state.gen, live = () => gen === state.gen;
+  osmProgress = {sections:0, force:forceOSM};
   const view = mapScan, {lat, lon} = discoveryPoint();
   state.loading = true; setBusy(true); retriedSources.clear(); missingSources.clear(); showNearbyNotice();
   setStatus('<span class="spin"></span>Looking around…');
@@ -5541,7 +5620,7 @@ const SESSION_KEY = 'wander.session', SESSION_MAX_AGE = 24 * 3600e3, STALE = 30 
 function sessionSnapshot(){
     const items = [...state.items.values()].filter(it => it.src !== 'AI guide').map(({ai, checking, ...it}) => (it.more && it.more.loading ? {...it, more: undefined} : it));
     const area = state.area.map(a => (a.details && a.details.loading ? {...a, details: undefined} : a));
-    return {v: 1, missingSources: [...missingSources], mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
+    return {v: 1, osmProgress:{...osmProgress}, missingSources: [...missingSources], mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
       far: [...state.far.values()].filter(x => x.src !== 'AI guide').map(({ai, ...x}) => x), farAt: state.farAt, farFish: state.farFish || null, photos: state.photos || null, savedAt: Date.now(), loadedAt: state.lastLoadTime, pos: state.pos, manual: state.manual, remote: !!state.remote,
       place: state.place, cc: state.cc, sub: state.sub || '', region: state.region || '', hood: state.hood, city: state.city, langs: state.langs, areaKey: state.areaKey, area, areaGeo: state.areaGeo,
       lastLoad: state.lastLoad, items, expanded: [...state.expanded]};
@@ -5559,6 +5638,7 @@ function restoreSession(){
 }
 function restoreFrom(s){
   missingSources.clear();
+  osmProgress = s.osmProgress || {sections:0};
   for(const source of s.missingSources || []) missingSources.add(source);
   showNearbyNotice();
   Object.assign(state, {pos: s.pos, manual: !!s.manual, remote: s.remote == null ? !!s.manual : !!s.remote, place: s.place || '', cc: s.cc || '', sub: s.sub || '', region: s.region || '', hood: s.hood || '', city: s.city || '', langs: s.langs || [state.userLang],
@@ -6743,7 +6823,7 @@ $('#refreshBtn').onclick = ()=>{
   const btn = $('#refreshBtn'); haptic();
   btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap');   // restart the spin on every tap
   if(!state.pos){ startGPS(); return; }
-  state.areaKey=''; state.lastLoadTime=0; refresh(true);   // starts over, even mid-search
+  state.areaKey=''; state.lastLoadTime=0; refresh(true, true);   // starts over, even mid-search
   setTimeout(() => { $('#settings').open = false; }, 350);   // 3.48.0: it lives in Settings now; close it to watch the search
 };
 $('#refreshBtn').addEventListener('animationend', e=>{ if(e.animationName === 'tapspin') $('#refreshBtn').classList.remove('tap'); });
@@ -6771,7 +6851,7 @@ nearbyRadius.onchange = $('#radius').onchange = e=>{
   if(mapScan) return;
   state.lastLoadTime = 0;
   render();
-  refresh();
+  refresh(false);
 };
 $('#optFeat').checked = showFeat();
 $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
@@ -7011,6 +7091,8 @@ $('#libFilter').onclick = e => { const b = e.target.closest('[data-f]'); if(!b) 
 $('#libVisits').onchange = e => store.set('recordVisits', e.target.checked);
 $('#libClear').onclick = () => {
   if(!confirm('Clear the places you have searched for and been to? Pinned places and guides stay.')) return;
+  footprints.clear();
+  osmWrites = osmWrites.then(()=>caches.delete(OSM_CACHE)).catch(()=>{});
   libSave(libLoad().filter(e => e.pinned).map(e => ({...e, kinds: []}))); renderLib();
 };
 $('#settings').addEventListener('toggle', () => { if($('#settings').open) renderLib(); });
