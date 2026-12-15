@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.78.2
+
+- Tap the place count above Nearby results to change the search radius. The choice stays in sync with Settings.
+
 ## 3.78.1
 
 - Vanished pins keep their kind's colour with a dashed ring, so their numbers are readable; Explore on map no longer fades every pin.
