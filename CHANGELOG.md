@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.77.3
+
+- Show sourced approximate locations for vanished places with dotted pins and labels. Enable uncertain locations in Then and now to see lower confidence pins.
+- Guide imports summarize location confidence and offer a shortcut to the map.
+
 ## 3.77.2
 
 - While a search loads, the notice over the map is just a small spinning circle at its top left, so it no longer covers the map buttons. Messages such as errors still show in full.
