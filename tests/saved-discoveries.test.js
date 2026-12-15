@@ -56,7 +56,7 @@ const assert = require('node:assert/strict');
       M.map.setView([35.01,-117.99],11,{animate:false});
     });
     assert.deepEqual(await counts(),[0,0,400]);
-    await page.waitForFunction(()=>document.querySelector('.saved-group')?.textContent.includes('saved'),null,{timeout:4000});
+    await page.waitForFunction(()=>document.querySelector('.saved-group span')?.getAttribute('aria-label')?.endsWith('saved places'),null,{timeout:4000});
     assert.equal(await page.evaluate(()=>searches),1);
     await page.evaluate(()=>{loadGuides=()=>[];render();});
     assert.deepEqual(await counts(),[0,0,0]);
