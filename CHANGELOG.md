@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.79.0
+
+- Saved guide places beyond the nearby search appear as dots on the map. Groups show how many places are saved. Hide them in Map layers.
+- Tap a dot to read saved details or choose Explore here to start a nearby search there. Panning leaves the list unchanged.
+
 ## 3.78.3
 
 - Nearby reuses complete OpenStreetMap searches for 24 hours, including after a radius change. If a live search fails, Wander can show saved results up to seven days old.
