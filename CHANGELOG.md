@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.78.1
+
+- Vanished pins keep their kind's colour with a dashed ring, so their numbers are readable; Explore on map no longer fades every pin.
+- The note about partial coverage in a wide map search is styled like the other notices; walking time is left out past an hour; a lost place's year is no longer shown twice.
+
 ## 3.78.0
 
 - Nearby respects the selected radius and lists vanished places by distance. Day trips and regional guides keep their own ranges.
