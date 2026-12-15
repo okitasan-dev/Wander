@@ -434,6 +434,7 @@ svg{flex:none}
 .flt-list .history-status [data-only]::before{display:none}
 .history-status button{display:block;text-align:center;flex:1;padding:7px 4px;border:1px solid color-mix(in srgb,var(--brass) 40%,transparent);border-radius:18px;background:transparent;color:var(--brass);font:inherit;font-size:13px;font-weight:600}
 .history-status button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#fff}
+.pin.vanished.estimated{outline-style:dotted;background:#fff;color:#744729}
 .pin.vanished{background:#fff4df;color:#713e21;outline:2px dashed #713e21;outline-offset:-2px}
 .pin{width:28px;height:28px;box-shadow:0 2px 6px rgba(0,0,0,.35),0 0 0 2px var(--surface);transition:transform .2s}
 .num{width:26px;height:26px;margin-right:10px;flex:none;vertical-align:3px}
@@ -1340,7 +1341,7 @@ const store = {
 };
 const navLang = (navigator.language||'en').split('-')[0].toLowerCase();
 const state = {
-  hist: {status: 'both', before: 50, undated: true}, histPool: [],
+  hist: {status: 'both', before: 50, uncertain:false, undated: true}, histPool: [],
   pos:null, lastLoad:null, lastLoadTime:0, loading:false, gen:0, watchId:null, manual:false,
   items:new Map(), area:[], areaKey:'', place:'', langs:[],
   userLang: store.get('userLang', UI_LANGS.includes(navLang)?navLang:'en'),
@@ -4296,7 +4297,7 @@ function updateMap(ordered){
   const keep = new Set();
   ordered.forEach((it, i)=>{
     keep.add(it.key);
-    const n = i+1, cls = pinClass(it) + (state.mode === 'history' && isVanished(it) ? ' vanished' : '') + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');
+    const n = i+1, cls = pinClass(it) + (it.pinQuality ? ' estimated' : '') + (state.mode === 'history' && isVanished(it) ? ' vanished' : '') + (hav(state.pos, it) > Math.max(WALK, state.sight) ? ' far' : '');
     const seen = !!seenOf(it), sig = n+'|'+cls+(seen?'|s':'');
     let p = M.pins.get(it.key);
     const icon = () => L.divIcon({className:'', html:`<div class="pin ${cls}">${n}${seen ? SEEN_DOT : ''}</div>`, iconSize:[28,28], iconAnchor:[14,14], popupAnchor:[0,-12]});
@@ -4722,6 +4723,21 @@ function applyFarGuides(guides){
     });
   }
 }
+function vanishedPin(p){
+  if(p.lat == null || p.lon == null || !p.sources?.some(s=>s.url) || !p.located || p.geocoded === 'address') return 'unplaced';
+  if(!p.confidence || p.confidence === 'low') return 'uncertain';
+  if(p.confidence === 'medium' || /uncertain|approximate|guess|unknown/i.test(p.located)) return 'approximate';
+  return 'high';
+}
+function pinSummary(parts){
+  const counts = {high:0, approximate:0, uncertain:0, unplaced:0};
+  for(const g of parts) for(const p of g.places) if(p.lost || p.gone) counts[vanishedPin(p)]++;
+  const labels = {high:'high confidence', approximate:'approximate', uncertain:'uncertain', unplaced:'without a usable pin'};
+  const groups = Object.keys(counts).filter(k=>counts[k]).map(k=>counts[k]+' '+labels[k]);
+  if(!groups.length) return '';
+  return 'Vanished locations · '+groups.join(', ')+'. '+
+    (counts.uncertain && !state.hist.uncertain ? 'Show uncertain locations in Then and now. ' : '');
+}
 function applyGuides(){
   const guides = loadGuides(), ul = state.userLang;
   state.areaGuide = null;
@@ -4740,15 +4756,19 @@ function applyGuides(){
         // A guessed guide ID or the first geocoder hit cannot identify a former occupant.
         if(known){
           if(!historyOf(known).vanished || p.confidence === 'low' || (p.lat != null && p.lon != null && hav(known,p) > 30)) return;
-        } else if(p.confidence !== 'high' || !p.sources?.some(s=>s.url) || !p.located ||
-                  /uncertain|approximate|guess|unknown/i.test(p.located) || p.geocoded === 'address') return;
+        } else {
+          const quality = vanishedPin(p);
+          if(quality === 'unplaced' || (quality === 'uncertain' && !state.hist.uncertain)) return;
+        }
       }
       if(known){ known.ai = p; return; }
       if(p.lat == null || p.lon == null) return;
-      const key = p.id || `guide:${g.id}:${normText(p.name)}:${i}`;
-      const it = state.items.get(key) || {key, qid:p.id || undefined, lat:p.lat, lon:p.lon, src:'AI guide', facts:[], addedAt:0,
+      const standalone = (p.lost || p.gone) && vanishedPin(p) !== 'high';
+      const key = (!standalone && p.id) || `guide:${g.id}:${normText(p.name)}:${i}`;
+      const it = state.items.get(key) || {key, qid:standalone ? undefined : p.id || undefined, lat:p.lat, lon:p.lon, src:'AI guide', facts:[], addedAt:0,
         versions:{[ul]:{title:p.name, extract:p.summary, url:(p.sources[0]||{}).url || ''}}};
-      it.ai = p; state.items.set(key, it); if(p.id) byQid.set(p.id, it);
+      it.pinQuality = standalone ? vanishedPin(p) : '';
+      it.ai = p; state.items.set(key, it); if(it.qid) byQid.set(it.qid, it);
     });
   }
 }
@@ -5354,7 +5374,7 @@ function guidePanel(saved){
 $('#gCreateBtn').onclick = () => guidePanel(false);
 $('#gSavedBtn').onclick = () => guidePanel(true);
 $('#gSearch').oninput = $('#gOrder').onchange = () => guideLibrary();
-$('#gList').onclick = e => {
+$('#gList').onclick = $('#gMsg').onclick = e => {
   const id = e.target.dataset.guideMap || e.target.dataset.guideExport;
   if(!id) return;
   const g = loadGuides().find(x=>x.id===id);
@@ -5399,7 +5419,7 @@ function importGuide(text, opts = {}){
     if(incoming.topic) state.hiddenSrc.delete(FAR_TOPIC[incoming.topic] || 'fish');
     if(switched) setMode(incoming.mode || 'history'); else render();
     geocodeGuide(g.id);
-    const head = (switched ? `Switched to ${incoming.mode === 'nature' ? 'Nature' : 'History'} mode for this guide. ` : '') + (cut ? `${cut.parts > 1 ? `Part ${cut.part} was` : 'The reply was'} cut off, so only the ${n(cut.places.length)} that arrived complete ${cut.places.length === 1 ? 'was' : 'were'} kept. ` : '');
+    const head = pinSummary(all) + (switched ? `Switched to ${incoming.mode === 'nature' ? 'Nature' : 'History'} mode for this guide. ` : '') + (cut ? `${cut.parts > 1 ? `Part ${cut.part} was` : 'The reply was'} cut off, so only the ${n(cut.places.length)} that arrived complete ${cut.places.length === 1 ? 'was' : 'were'} kept. ` : '');
     // sent in parts: say which have arrived and what to do for the next
     const total = Math.max(0, ...all.map(x => x.parts || 0)), seen = ((g.latest && g.latest.partsSeen) || []).slice().sort((a, b) => a - b);
     if(total > 1){
@@ -5448,7 +5468,13 @@ async function geocodeGuide(id){
     const g = loadGuides().find(x => x.id === id); if(!g) return;
     const todo = g.places.filter(p => p.address && !p.geocoded && !p.lost && !p.gone); if(!todo.length) return;
     const c = guideCentre(g), city = (g.area && g.area.name) || state.city || '', updates = new Map(); let moved = 0, i = 0;
-    const note = t => { if($('#guide').open) $('#gMsg').dataset.geo = t; const m = $('#gMsg'); if($('#guide').open && m) m.textContent = (m.textContent.split(' · Checking')[0]) + (t ? ' · ' + t : ''); };
+    const note = t => {
+      const m = $('#gMsg');
+      if(!$('#guide').open || !m) return;
+      m.dataset.geo = t;
+      const message = m.firstChild;
+      if(message?.nodeType === Node.TEXT_NODE) message.data = message.data.split(' · Checking')[0] + (t ? ' · ' + t : '');
+    };
     const save = async () => {   // write back onto the latest stored copy (another guide may have been added meanwhile)
       let list; try{ list = guidesFresh(); }catch(e){ return; }
       const gi = list.findIndex(x => x.id === id); if(gi < 0) return;
@@ -5564,7 +5590,7 @@ function cardHTML(it, opts={}){
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${esc(nativeSub)}</div>` : ''}
       ${state.mode === 'history' && it._history ? historyLabel(it._history) : ''}
-      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
+      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place${it.ai.gone ? ' · gone ' + esc(it.ai.gone) : ''}</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
     </div>
     ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
@@ -6215,12 +6241,12 @@ function histLoad(){
   // older versions kept Still here / Vanished in Show only: carry that choice over once, then drop it there
   const legacy = state.only.has('vanished') ? 'vanished' : state.only.has('standing') ? 'standing' : null;
   if(legacy){ state.only.delete('vanished'); state.only.delete('standing'); store.set('only', [...state.only]); }
-  state.hist = {status: status || legacy || 'both', before: HIST_BEFORE.includes(h.before) ? h.before : 50, undated: h.undated !== false};
+  state.hist = {status: status || legacy || 'both', before: HIST_BEFORE.includes(h.before) ? h.before : 50, uncertain:h.uncertain === true, undated: h.undated !== false};
   if(legacy && !status) store.set('hist', state.hist);
 }
 histLoad();
 const histCut = () => state.hist.before ? TL_NOW - state.hist.before : null;
-const histDefault = () => state.hist.status === 'both' && state.hist.before === 50 && state.hist.undated;
+const histDefault = () => state.hist.status === 'both' && state.hist.before === 50 && state.hist.undated && !state.hist.uncertain;
 // ruins and places marked lost count as vanished: what stood there is gone, even if stones remain
 // so does a building whose old use is gone (a 1931 bank that is now a café): OpenStreetMap's former-use tags
 const isVanished = it => !!historyOf(it).vanished || themesOf(it).includes('lost') || catOf(it) === 'ruin' || (it.facts||[]).some(f => /^Previous use: /.test(f));
@@ -6276,7 +6302,8 @@ function histSheetDraw(){
   const html = `<h4 class="hs-h">Show</h4>` + seg('Show', HIST_STATUS.map(([k, l]) => [k, l, counts[k]]), st)
     + `<h4 class="hs-h">Vanished places from before</h4>` + seg('Vanished places from before', before, state.hist.before, st === 'standing')
     + `<p class="hs-note">Judged by when a place first existed, so a store from 1960 counts however recently it closed.</p>`
-    + `<label class="hs-undated"${st === 'standing' ? ' hidden' : ''}><input type="checkbox" data-hist="undated"${state.hist.undated ? ' checked' : ''}><span>Include vanished places with no known date <small>· ${und}</small></span></label>`;
+    + `<label class="hs-undated"${st === 'standing' ? ' hidden' : ''}><input type="checkbox" data-hist="undated"${state.hist.undated ? ' checked' : ''}><span>Include vanished places with no known date <small>· ${und}</small></span></label>`
+    + `<label class="hs-undated"${st === 'standing' ? ' hidden' : ''}><input type="checkbox" data-hist="uncertain"${state.hist.uncertain ? ' checked' : ''}><span>Include uncertain locations from vanished place guides</span></label>`;
   if(body._html !== html){ body._html = html; body.innerHTML = html; }
   const shown = pool.filter(histOK).length;
   $('#histNote').textContent = `${shown} of ${pool.length} place${pool.length === 1 ? '' : 's'} in range showing · ${vShown} of ${vanished.length} vanished place${vanished.length === 1 ? '' : 's'} pass the date rule.`;
@@ -6289,6 +6316,7 @@ function histLineHTML(n){
   const chips = [];
   if(h.status !== 'both') chips.push(`<button type="button" class="hist-chip" data-hist-clear="status" aria-label="Show both, not only ${h.status === 'vanished' ? 'vanished places' : 'places still here'}">${h.status === 'vanished' ? 'Vanished' : 'Still here'} only${x}</button>`);
   if(h.status !== 'standing' && h.before !== 50) chips.push(`<button type="button" class="hist-chip" data-hist-clear="before" aria-label="Back to vanished places from 50 years ago">${h.before ? 'Vanished before ' + (TL_NOW - h.before) : 'Vanished any time'}${x}</button>`);
+  if(h.status !== 'standing' && h.uncertain) chips.push(`<button type="button" class="hist-chip" data-hist-clear="uncertain">Uncertain locations${x}</button>`);
   if(h.status !== 'standing' && !h.undated) chips.push(`<button type="button" class="hist-chip" data-hist-clear="undated" aria-label="Include places with no known date">No undated${x}</button>`);
   if(!chips.length) return '';
   return `<div class="hist-line" data-key="hist-line">${chips.join('')}<span><b>${n}</b> place${n === 1 ? '' : 's'}</span><button type="button" data-hist-reset>Reset</button></div>`;
@@ -6336,16 +6364,17 @@ const fmtYear = y => y < 0 ? `${-y} BCE` : String(y);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tool="then"]'); if(t){ render(); histSheetDraw(); $('#histSheet').open = true; return; }
   const c = e.target.closest('[data-hist-clear]');
-  if(c){ const k = c.dataset.histClear; setHist(k === 'status' ? {status: 'both'} : k === 'before' ? {before: 50} : {undated: true}); return; }
-  if(e.target.closest('[data-hist-reset]')) setHist({status: 'both', before: 50, undated: true});
+  if(c){ const k = c.dataset.histClear; setHist(k === 'uncertain' ? {uncertain:false} : k === 'status' ? {status: 'both'} : k === 'before' ? {before: 50} : {undated: true}); return; }
+  if(e.target.closest('[data-hist-reset]')) setHist({status: 'both', before: 50, uncertain:false, undated: true});
 });
 $('#histSheet').addEventListener('click', e => {
   if(e.target.closest('#histDone')){ $('#histSheet').open = false; return; }
-  if(e.target.closest('#histReset')){ setHist({status: 'both', before: 50, undated: true}); return; }
+  if(e.target.closest('#histReset')){ setHist({status: 'both', before: 50, uncertain:false, undated: true}); return; }
   const b = e.target.closest('button[data-hist]'); if(!b) return;
   setHist(b.dataset.hist === 'status' ? {status: b.dataset.v} : {before: +b.dataset.v});
 });
-$('#histSheet').addEventListener('change', e => { if(e.target.dataset.hist === 'undated') setHist({undated: e.target.checked}); });
+$('#histSheet').addEventListener('change', e => { if(e.target.dataset.hist === 'uncertain') setHist({uncertain:e.target.checked});
+  if(e.target.dataset.hist === 'undated') setHist({undated: e.target.checked}); });
 function render(){
   if(!state.pos) return;
   applyGuides(); mergeDupes(); updateExplore();
@@ -6634,6 +6663,18 @@ function importStart(){ importGuide.got = []; importGuide.ids = new Set(); byAsk
 function importDone(msg, before){
   $('#gMsg').textContent = msg; updateGuideSheet();
   const got = importGuide.got || [];
+  if(importGuide.ids?.size === 1 && got.some(g=>g.places.some(p=>p.lost || p.gone))){
+    const [id] = importGuide.ids;
+    const guide = loadGuides().find(g=>g.id === id);
+    if(guide && guideCentre(guide)){
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'undo';
+      button.dataset.guideMap = id;
+      button.textContent = 'Explore on map';
+      $('#gMsg').append(button);
+    }
+  }
   if(!got.length || got.some(x => x.by)) return;
   const ids = [...(importGuide.ids || [])]; byAsk = {before, got, ids, after: guideSigs(loadGuides(), ids)};
   $('#gAsk').innerHTML = `<span>Who wrote it?</span>${['claude', 'chatgpt', 'gemini', 'other'].map(k => `<button type="button" data-by="${k}" aria-pressed="false">${esc(writerName(k))}</button>`).join('')}`;

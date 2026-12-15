@@ -106,7 +106,7 @@ const {chromium} = require('playwright');
     assert.ok(await page.evaluate(() => $('#histSheet').open));
     // remembered after a reload; an older saved Show only Still standing / Vanished carries over once
     await page.reload();
-    assert.deepEqual(await page.evaluate(() => state.hist), {status:'vanished', before:50, undated:true});
+    assert.deepEqual(await page.evaluate(() => state.hist), {status:'vanished', before:50, undated:true, uncertain:false});
     await page.evaluate(() => { localStorage.removeItem('wander.hist'); localStorage.setItem('wander.only', JSON.stringify(['standing','photo'])); });
     await page.reload();
     assert.deepEqual(await page.evaluate(() => [state.hist.status, [...state.only], JSON.parse(localStorage.getItem('wander.only'))]), ['standing',['photo'],['photo']]);
