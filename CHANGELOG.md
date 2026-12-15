@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.79.1
+
+- Saved guide places on the map fit the app's look: crowded dots join a small ring with their count, the popup has pill buttons (Explore here, View details) like a dropped pin's, the Map layers switch says "Saved guide places", and a lost place's years show once in its details.
+
 ## 3.79.0
 
 - Saved guide places beyond the nearby search appear as dots on the map. Groups show how many places are saved. Hide them in Map layers.
