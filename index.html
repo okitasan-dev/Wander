@@ -126,11 +126,10 @@ svg{flex:none}
 .saved-dot{display:block;width:12px;height:12px;border-radius:50%;border:2px solid var(--raise);box-shadow:0 1px 4px #0006}
 .saved-dot.gone{width:15px;height:15px;outline:1.5px dashed white;outline-offset:-5px}
 .saved-dot.estimated{outline-style:dotted}
-.saved-group span{background:var(--raise);color:var(--ink);font:600 12px/1 var(--sans);padding:7px 9px;white-space:nowrap;border:1px solid var(--muted);border-radius:18px;box-shadow:0 1px 4px #0002}
+.saved-group span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--raise);color:var(--ink);font:600 12px/1 var(--sans);box-shadow:inset 0 0 0 2px var(--brass),0 1px 4px rgba(0,0,0,.25)}
 .saved-preview{padding-right:6px;overflow-wrap:anywhere}
 .saved-meta{font:500 13px/1.45 var(--sans);color:var(--muted);margin:4px 0}
-.saved-preview div:last-child{display:flex;gap:16px}
-.saved-preview div:last-child button{min-height:36px;font-weight:600;margin:0}
+.leaflet-popup-content .saved-preview .saved-see{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);font-size:13px;font-weight:600}
 .saved-details{width:min(92vw,520px);max-height:80dvh;margin:auto;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px;background:var(--raise);color:var(--ink);padding:20px;overflow-wrap:anywhere}
 .saved-details::backdrop{background:rgba(5,16,17,.45)}
 .saved-details form{float:right;margin:0 0 8px 14px}
@@ -1057,7 +1056,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <button id="mapToggle">Hide map</button>
     </div>
     <div class="layer-menu" id="layerMenu" hidden role="menu" aria-label="Map style">
-      <button type="button" id="savedDiscoveries" aria-pressed="true"><i aria-hidden="true"></i>Show saved discoveries</button>
+      <button type="button" id="savedDiscoveries" aria-pressed="true"><i aria-hidden="true"></i>Saved guide places</button>
       <button type="button" data-layer="street" aria-pressed="true"><i class="sw-street"></i>Street</button>
       <button type="button" data-layer="sat" aria-pressed="false"><i class="sw-sat"></i>Satellite</button>
       <button type="button" data-layer="topo" aria-pressed="false"><i class="sw-topo"></i>Terrain</button>
@@ -4404,15 +4403,15 @@ function discoveryLayer(){
   M.discoveries = L.markerClusterGroup ? L.markerClusterGroup({
     clusterPane:'discoveries', maxClusterRadius:z=>z >= 17 ? 28 : 50,
     showCoverageOnHover:false, spiderfyOnMaxZoom:true,
-    iconCreateFunction:group=>L.divIcon({className:'saved-group',
-      html:`<span>${group.getChildCount()} saved</span>`, iconSize:[66,30]})
+    iconCreateFunction:group=>{ const n = group.getChildCount();   // a quiet ring, smaller than the numbered pins' groups
+      return L.divIcon({className:'saved-group', html:`<span title="${n} saved places" aria-label="${n} saved places">${n}</span>`, iconSize:[28,28]}); }
   }) : L.layerGroup();
   return M.discoveries.addTo(M.map);
 }
-function discoveryMeta(it){
+function discoveryMeta(it, noYears){
   const hist = state.mode === 'history' && isVanished(it);
   const parts = [fmtDist(hav(state.pos,it)), hist ? 'Vanished' : it.ai.kind];
-  if(hist){
+  if(hist && !noYears){
     const h = historyOf(it);
     const years = [h.start, h.end].map(e=>e && (e.approximate ? '≈' : '') + fmtYear(e.y));
     if(years[0] && years[1]) parts.push(years.join('–'));
@@ -4435,7 +4434,7 @@ function discoveryDetails(it){
   box.className = 'saved-details';
   box.setAttribute('aria-labelledby','savedTitle');
   box.innerHTML = `<form method="dialog"><button autofocus>Done</button></form>
-    <h3 id="savedTitle">${esc(g.name)}</h3><p class="saved-meta">${esc(discoveryMeta(it))}</p>
+    <h3 id="savedTitle">${esc(g.name)}</h3><p class="saved-meta">${esc(discoveryMeta(it, g.lost))}</p>
     ${g.address ? '<p>'+esc(g.address)+'</p>' : ''}
     ${g.summary ? '<p class="text">'+esc(g.summary)+'</p>' : ''}
     ${!g.seeToday && g.located ? '<p>'+esc(g.located)+'</p>' : ''}
@@ -4451,9 +4450,9 @@ function discoveryPreview(marker){
   const content = document.createElement('div');
   content.className = 'saved-preview';
   content.innerHTML = `<b>${esc(it.ai.name)}</b><div class="saved-meta">${esc(discoveryMeta(it))}</div>
-    <div><button type="button">View details</button><button type="button">Explore here</button></div>`;
-  content.querySelector('button').onclick = () => { marker.closePopup(); discoveryDetails(marker.place); };
-  content.querySelector('button:last-child').onclick = () => exploreDiscovery(marker.place);
+    <div class="pin-acts"><button type="button" class="lookhere">Explore here</button><button type="button" class="saved-see">View details</button></div>`;
+  content.querySelector('.saved-see').onclick = () => { marker.closePopup(); discoveryDetails(marker.place); };
+  content.querySelector('.lookhere').onclick = () => exploreDiscovery(marker.place);
   return content;
 }
 function updateDiscoveries(){
@@ -4496,7 +4495,7 @@ function updateDiscoveries(){
       m.setIcon(icon);
     }else{
       m = L.marker([it.lat,it.lon],{pane:'discoveries',icon,title:it.ai.name});
-      m.bindPopup(()=>discoveryPreview(m), {minWidth:196,maxWidth:248,autoPanPaddingTopLeft:[15,102]});
+      m.bindPopup(()=>discoveryPreview(m), {minWidth:232,maxWidth:260,autoPanPaddingTopLeft:[15,102]});
       savedMarkers.set(key,m);
       add.push(m);
     }
