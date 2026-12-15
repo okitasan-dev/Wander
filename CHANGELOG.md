@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.78.0
+
+- Nearby respects the selected radius and lists vanished places by distance. Day trips and regional guides keep their own ranges.
+- Explore on map fits saved guide places and tour stops. Tap Nearby to return to your usual radius.
+
 ## 3.77.3
 
 - Show sourced approximate locations for vanished places with dotted pins and labels. Enable uncertain locations in Then and now to see lower confidence pins.

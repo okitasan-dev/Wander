@@ -79,7 +79,7 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
     while(h && !h.classList.contains('gone-head')) h = h.previousElementSibling;
     return {shown: !!el, head: h ? h.firstChild.textContent.trim() : null}; });
   console.log(JSON.stringify(gone));
-  ok('Vanished: the lost city hall is listed under "Gone in the 1940s"', gone.shown && gone.head === 'Gone in the 1940s');
+  ok('Vanished: the lost city hall is listed without a decade heading', gone.shown && gone.head === null);
   await pg.evaluate(() => setHist({status: 'standing'})); await pg.waitForTimeout(200);
   ok('…and not under Still here', await pg.evaluate(() => ![...document.querySelectorAll('#listWrap article h3')].some(h => /First Glendale City Hall/.test(h.textContent))));
   await pg.evaluate(() => setHist({status: 'both'}));

@@ -395,7 +395,6 @@ svg{flex:none}
 .hist-line button{color:var(--brass);font-weight:600;font-size:13.5px;padding:2px 0}
 .hist-line .hist-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--brass);color:#fff !important;font-weight:600}
 .hist-line .hist-chip svg{opacity:.85}
-.gone-head{margin-top:18px}
 .lg-tool.hist-on{background:var(--brass);color:#fff;border-color:var(--brass)}
 .hs-h{margin:16px 0 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:none}
 .hs-h small{font-weight:400}
@@ -982,7 +981,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.77.3">
+<link rel="stylesheet" href="styles.css?v=3.78.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1296,7 +1295,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.77.3"></script>
+<script src="common.js?v=3.78.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1356,10 +1355,6 @@ const state = {
 /* ---------- utils ---------- */
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
-/* AI guide places show within 6 mi of where you are (the AI guide's widest area, Town, is 5 mi; the extra mile allows for
-   pins placed a little long), whatever the search radius, so a town-wide guide can be seen whole, also when looking around
-   a place from afar; guides for other towns stay out */
-const GUIDE_REACH = 9656;
 const toRad = d => d*Math.PI/180;
 function hav(a,b){ const R=6371000, dLat=toRad(b.lat-a.lat), dLon=toRad(b.lon-a.lon);
   const x=Math.sin(dLat/2)**2+Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
@@ -2056,7 +2051,7 @@ const NOT_NATURE = /\b(tennis|court|stadium|sports?|playground|golf|zoo|aquarium
 const fmtElev = m => `${Math.round(m * FT).toLocaleString()} ft`;
 async function loadNatureNearby(lat, lon, live = () => true, signal){
   const ul = state.userLang, langs = [...new Set([ul, ...state.langs])];
-  const radius = Math.min(discoveryReach(), 6000);
+  const radius = Math.min(discoveryRadius(), 6000);
   const area = footprint('nature:'+langs.join(','), lat, lon, radius, 6000, signal);
   const km = area.reach / 1000;
   const q = `SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?site ?title ?img ?elev WHERE {
@@ -2680,7 +2675,7 @@ async function loadTrips(lat, lon, live = () => true, signal){
   if(!state.tripBusy && at && at.r === R && at.mode === mode && hav(at, {lat, lon}) < R * .2) return;
   const request = {lat, lon, r: R, mode};
   state.tripAt = request; state.tripBusy = true;
-  const minKm = Math.max(8, discoveryReach() / 1000), langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(','), hist = mode !== 'nature';
+  const minKm = Math.max(8, discoveryRadius() / 1000), langs = [...new Set([state.userLang, ...state.langs, 'en'])].join(','), hist = mode !== 'nature';
   const match = hist ? `{ ?item wdt:P1435 [] } UNION { VALUES ?t { ${TRIP_TYPES.split(' ').map(q => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t. }`
     : `VALUES ?t { ${TRIP_NATURE.split(' ').map(q => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t.`;
   const q = ([lo, hi]) => `SELECT ?item ?itemLabel ?itemDescription ?coord ?links ?img ?art ?enart (GROUP_CONCAT(DISTINCT ?tl; separator="|") AS ?types) WHERE {
@@ -2881,7 +2876,7 @@ async function loadNPS(lat, lon){
 }
 function mergeNPS(r){
   for(const x of r.places){
-    if(!state.pos || hav(discoveryPoint(), x) > Math.max(discoveryReach(), 1500)) continue;
+    if(!state.pos || hav(discoveryPoint(), x) > Math.max(discoveryRadius(), 1500)) continue;
     const key = 'nps:' + (x.url || x.name); if(state.items.has(key)) continue;
     state.items.set(key, {key, src: 'National Park Service', lat: x.lat, lon: x.lon, versions: {[state.userLang]: {title: x.name, extract: x.text, url: x.url || ''}},
       facts: [x.kind === 'visitor' ? 'Visitor center' : 'National park place', x.park].filter(Boolean), thumb: x.img && /^https:/.test(x.img) ? x.img : undefined,
@@ -2899,7 +2894,7 @@ async function loadEbird(lat, lon, rad){
   const [recent, notable, spots] = await Promise.all([
     ebirdGet('data/obs/geo/recent', {lat: f(lat), lng: f(lon), dist: km.toFixed(1), back: '30', sppLocale: state.userLang}),
     ebirdGet('data/obs/geo/recent/notable', {lat: f(lat), lng: f(lon), dist: '15', back: '14', detail: 'simple', sppLocale: state.userLang}).catch(() => []),
-    ebirdGet('ref/hotspot/geo', {lat: f(lat), lng: f(lon), dist: Math.min(50, discoveryReach() / 1000).toFixed(1), fmt: 'json'}).catch(() => [])
+    ebirdGet('ref/hotspot/geo', {lat: f(lat), lng: f(lon), dist: Math.min(50, discoveryRadius() / 1000).toFixed(1), fmt: 'json'}).catch(() => [])
   ]);
   const rare = new Map();
   for(const o of notable || []){ const k = o.sciName; if(!rare.has(k) || rare.get(k).obsDt < o.obsDt) rare.set(k, o); }
@@ -3137,7 +3132,7 @@ function mergeVoyage(list){
   const nat = state.mode === 'nature';
   for(const x of list){
     if(nat ? !VOY_NATURE.test(x.title + ' ' + x.text) : x.kind !== 'see') continue;
-    if(!state.pos || hav(discoveryPoint(), x) > discoveryReach()) continue;
+    if(!state.pos || hav(discoveryPoint(), x) > discoveryRadius()) continue;
     // Preserve the existing key for the first sight and distinguish namesakes.
     const base = `voy:${x.lang}:${normText(x.title)}`;
     const key = state.items.has(base) ? `${base}:${x.lat},${x.lon}` : base;
@@ -3155,7 +3150,7 @@ const HE = 'https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/service
 const HE_LAYERS = {0: 'Listed building', 6: 'Scheduled monument', 7: 'Registered park and garden', 8: 'Registered battlefield', 9: 'Protected wreck', 10: 'World Heritage Site'};
 async function fetchHE(lat, lon, signal){
   if(state.cc !== 'gb') return [];
-  const R = Math.round(Math.min(discoveryReach(), 3000));
+  const R = Math.round(Math.min(discoveryRadius(), 3000));
   const res = await Promise.all(Object.keys(HE_LAYERS).map(Number).map(L => nearbyJSON('Heritage register', HE + L + '/query?' + new URLSearchParams({geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
     distance: String(R), units: 'esriSRUnit_Meter', where: L === 0 ? "Grade IN ('I','II*')" : '1=1', outFields: '*', returnGeometry: L === 0 ? 'true' : 'false', returnCentroid: L === 0 ? 'false' : 'true',
     outSR: '4326', f: 'json', resultRecordCount: '150'}), 20000, signal)
@@ -3232,7 +3227,7 @@ const REGISTERS = {
 };
 async function fetchRegisters(lat, lon, signal){
   const fn = REGISTERS[state.cc === 'gb' ? (state.sub || 'GB-ENG') : state.cc];
-  return fn ? fn(lat, lon, Math.min(discoveryReach(), 3000), signal).catch(() => []) : [];
+  return fn ? fn(lat, lon, Math.min(discoveryRadius(), 3000), signal).catch(() => []) : [];
 }
 // A register entry joins the place it describes (adding its designation, link and words), or becomes its own card.
 // In dense places (old city centres) only the nearest few of each kind become new cards.
@@ -3586,8 +3581,7 @@ async function nearbyJSON(source, url, ms, signal){
 // The rectangle is captured on tap. Later pans only move the camera.
 let mapScan = null;
 const discoveryPoint = () => mapScan?.centre || state.pos;
-const discoveryRadius = () => mapScan?.radius || state.radius;
-const discoveryReach = () => mapScan?.radius || state.radius * 1.3;
+const discoveryRadius = () => mapScan ? Math.min(mapScan.radius, 10000) : state.radius;
 const inScan = it => mapScan.bounds.contains([it.lat, it.lon]);
 function searchVisible(view){
   const nearby = mapScan?.nearby || {};
@@ -4009,6 +4003,26 @@ const exploreLayout = (() => {
     get wide(){ return active(); },
     get panel(){ return active() ? pos : null; },
     centreAt, visibleCentre, check, apply,
+    exploreGuide(g, centre){
+      if($('#mapWrap').classList.contains('collapsed')) toggleMap();
+      M.follow = false;
+      M.map.stop().invalidateSize({pan:false});
+      const points = [...g.places, ...(g.tours || []).flatMap(t=>t.stops || [])].filter(hasPos);
+      const bounds = L.latLngBounds((points.length ? points : [centre]).map(p=>[p.lat,p.lon]));
+      M.map.fitBounds(bounds, {paddingTopLeft:[2*shift()+28,48], paddingBottomRight:[28,48], maxZoom:16, animate:false});
+      const view = viewport();
+      // Keep all saved pins in the rectangle. Limit live OSM to four supported requests.
+      if(view.tooWide){
+        const scale = 1500 / Math.max(...view.sections.map(s=>s.radius));
+        view.sections = view.sections.map(({centre})=>({
+          centre:{lat:view.centre.lat + scale*(centre.lat-view.centre.lat),
+                  lon:view.centre.lon + scale*(centre.lon-view.centre.lon)},
+          radius:1500
+        }));
+      }
+      searchVisible({...view, guide:true});
+      check();
+    },
     open(p){ setPos(p || 'half'); },
     scroller(){ return active() ? panel() : window; },
     wire(){
@@ -4741,15 +4755,14 @@ function pinSummary(parts){
 function applyGuides(){
   const guides = loadGuides(), ul = state.userLang;
   state.areaGuide = null;
-  // History: the guide's area info reaches as far as its places (6 mi), named in its heading; Nature's ground facts stay within 3 km, as land changes
-  let best = state.mode === 'history' ? GUIDE_REACH : 3000;
+  let best = mapScan?.radius ?? state.radius;
   for(const k of [...state.items.keys()]) if(k.startsWith('guide:')) state.items.delete(k);   // rebuilt below, so merged guides leave no stale copies
   const byQid = new Map(); for(const it of state.items.values()){ if(it.qid) byQid.set(it.qid, it); delete it.ai; }
-  if(!mapScan) applyFarGuides(guides);
+  if(!mapScan || mapScan.guide) applyFarGuides(guides);
   for(const g of guides){
     if((g.mode || 'history') !== state.mode || g.topic) continue;   // nature guides show in Nature mode, the rest in History; hot springs and fishing go in Excursions
     const a = g.area || {};
-    if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(discoveryPoint(), a); if(d < best){ best = d; state.areaGuide = voiced(a); } }
+    if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(discoveryPoint(), a); if(d <= best && (!mapScan || inScan(a))){ best = d; state.areaGuide = voiced(a); } }
     (g.places || []).forEach((p0, i)=>{
       const p = voiced(p0), known = p.id && byQid.get(p.id);
       if(p.lost || p.gone){
@@ -5059,7 +5072,7 @@ Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences
 // 3.60.0 Day trips (both modes): the places worth a drive within the Day trip range, the lesser-known ones above all
 function tripPrompt(deep, radius){
   const p = discoveryPoint(), f = n => n.toFixed(5), ul = state.userLang, mi = Math.round(radius / 1609.344), hist = state.mode !== 'nature', mode = hist ? 'history' : 'nature';
-  const locals = state.langs.filter(l => l !== ul).map(l => `${langName(l)} (${l})`), minMi = Math.max(5, Math.round(state.radius * 1.3 / 1609.344));
+  const locals = state.langs.filter(l => l !== ul).map(l => `${langName(l)} (${l})`), minMi = Math.max(5, Math.round(state.radius / 1609.344));
   const known = farRows().filter(r => r.it.topic === 'trip' && r.it.src !== 'AI guide').slice(0, 40).map(r => `${r.it.qid || '-'} | ${r.it.name} | ${f(r.it.lat)}, ${f(r.it.lon)}`);
   const schema = `{"wander":1,"mode":"${mode}","topic":"trips","area":{"name":"…","lat":0,"lon":0,"summary":"…","keyPoints":["…"],"sources":[{"title":"…","url":"https://…"}]},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"lat":0,"lon":0,"located":"…","address":"…","why":"…","time":"…","season":"…","access":"…","notChecked":"…","summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const what = hist
@@ -5391,7 +5404,10 @@ $('#gList').onclick = $('#gMsg').onclick = e => {
   if(c){
     $('#guide').open = false;
     setMode(g.mode || 'history',{search:false});
-    setManual(c.lat,c.lon);
+    if(!state.pos){ state.manual = true; state.remote = true; state.pos = {lat:c.lat, lon:c.lon}; }
+    initMap();
+    if(M.map) exploreLayout.exploreGuide(g,c);
+    else setManual(c.lat,c.lon);
   }
 };
 function setDepthRadio(){   // each mode remembers its own depth; Nature starts on Deep dive, where survey reports turn up
@@ -5670,9 +5686,9 @@ function areaHTML(it, idx){
   </article>`;
 }
 function farRows(){
-  if(mapScan || !state.pos) return [];
+  if(!state.pos || (mapScan && !mapScan.guide)) return [];
   const R = state.farRadius * 1.15;
-  return [...state.far.values()].filter(it => !it.possible || !maybeCovered(it)).map(it => ({it, d: hav(state.pos, it), b: bearing(state.pos, it)})).filter(r => r.d <= R).sort((a, b) => a.d - b.d);
+  return [...state.far.values()].filter(it => !it.possible || !maybeCovered(it)).map(it => ({it, d: hav(state.pos, it), b: bearing(state.pos, it)})).filter(r => mapScan ? inScan(r.it) : r.d <= R).sort((a, b) => a.d - b.d);
 }
 // Does it pass the Wild/Developed filter? (the chip counts these, so it matches the list)
 function farFilterOK(r){
@@ -5742,6 +5758,7 @@ function farCardHTML(r){
 }
 function farHTML(rows){
   if(!state.pos) return '';
+  if(mapScan) return '';
   const lbl = fmtDist(state.farRadius).replace('.0 ', ' '), ff = state.farFish;
   const need = [...new Set(rows.filter(r => r.it.topic === 'swim').map(r => gaugeFor(r.it)).filter(g => g && !SWIM_MED.has(g.site)).map(g => g.site))];
   if(need.length) setTimeout(() => loadSwimMedians(need), 0);   // the usual flow for today, for the gauges in use
@@ -5749,10 +5766,10 @@ function farHTML(rows){
     if(state.hiddenSrc.has(topic)) return '';
     const list = rows.filter(r => r.it.topic === topic), shown = list.filter(farShown), cut = state.farMore.has(topic) ? shown : shown.slice(0, 12);
     if(!shown.length && list.length && (lensKeys().length || onlyKeys().length)) return '';   // a theme or Show only leaves none: no section
-    if(topic === 'trip' && shown.length){   // grouped by drive time, the best-known first in each (else the city's own landmarks fill the list)
+    if(topic === 'trip' && shown.length){   // Keep distance order within each drive time group.
       const all = state.farMore.has('trip'), G = [[20000, 'Under 30 min'], [40000, 'Under an hour'], [80000, 'About an hour or more'], [Infinity, 'A long drive']];
       let lo = 0, out = '', more = 0;
-      for(const [hi, name] of G){ const g = shown.filter(r => r.d > lo && r.d <= hi).sort((a, b) => (b.it.links || (b.it.ai ? 6 : 0)) - (a.it.links || (a.it.ai ? 6 : 0))); lo = hi;
+      for(const [hi, name] of G){ const g = shown.filter(r => r.d > lo && r.d <= hi); lo = hi;
         if(!g.length) continue; const cutG = all ? g : g.slice(0, 4); more += g.length - cutG.length;
         out += `<p class="tripgrp">${name}<span>${g.length}</span></p>` + cutG.map(farCardHTML).join(''); }
       return `<div class="farhead"><b>${title}</b>${extra}</div>${intro}${out}` + (more ? `<button type="button" class="farmore" data-farmore="trip">Show all ${shown.length}</button>` : '');
@@ -6114,17 +6131,17 @@ function walkURL(w){
 }
 /* ---------- Walking tours (3.61.0, step 4 of the redesign in design/tags-mockup.html) ----------
    Published walks and trails found by an AI guide (guide.tours: name, source, length, time, themes, stops in order). Tours with a
-   stop within 6 mi show as a row of cards over the list; one opened lists its stops, draws its route on the map with numbered
+   stop within range show as a row of cards over the list; one opened lists its stops, draws its route on the map with numbered
    stops and fades the other pins. The Walk icon under the map (and Walk this tour) then opens the route in Google Maps: 10 stops a
    link, so a longer tour comes in legs. A stop is matched to the card for the same place (samePlaceCard), else drawn from its own position. */
 const TOUR_LEG = 10;
 const TOUR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></svg>';
 function toursNear(){
-  if(mapScan || !state.pos) return [];
+  if(!state.pos || (mapScan && !mapScan.guide)) return [];
   const out = [];
   for(const g of guidesRO()){ if((g.mode || 'history') !== state.mode || g.topic) continue;
     for(const t of g.tours || []){ if(!(t.stops || []).length) continue;
-      const d = Math.min(...t.stops.map(x => hav(state.pos, x))); if(d > GUIDE_REACH) continue;
+      const d = Math.min(...t.stops.map(x => hav(state.pos, x))); if(mapScan ? !t.stops.some(inScan) : d > state.radius) continue;
       const key = 'tour:' + normText(t.name).slice(0, 60);
       const i = out.findIndex(x => x.key === key); if(i >= 0) out.splice(i, 1);   // a newer guide's copy wins
       out.push({...t, key, d, by: g.by}); } }
@@ -6279,14 +6296,6 @@ function histOK(it){
   const a = histAge(it);
   return a === 'in' || (a === 'undated' && state.hist.undated);
 }
-// when a vanished place went: grouped by decade from 1900, by century before
-function goneYear(it){ const h = historyOf(it), e = h.end || h.events.find(x => HIST_END.has(x.kind)); return e ? e.y : null; }
-function goneGroup(y){
-  if(y == null) return {k: 99999, t: 'When it went isn’t known'};
-  if(y >= 1900){ const d = Math.floor(y / 10) * 10; return {k: d, t: `Gone in the ${d}s`}; }
-  if(y >= 1800) return {k: 1800, t: 'Gone in the 1800s'};
-  return {k: 1000, t: 'Gone before 1800'};
-}
 const HIST_STATUS = [['standing','Still here'],['vanished','Vanished'],['both','Both']];
 function histSheetDraw(){
   const body = $('#histBody'); if(!body) return;
@@ -6384,7 +6393,7 @@ function render(){
   morphHTML($('#areaWrap'), area ? `<h2>${MD().areaHead}</h2>${area}` : '');   // only what changed: photos stay put, rows keep their scroll
   const rows = [...state.items.values()]
     .filter(it=>it.lat!=null && !excludedPlace(it)).map(it=>({it, d:hav(state.pos,it), b:bearing(state.pos,it)}))
-    .filter(x=>mapScan ? inScan(x.it) : x.d <= state.radius*1.3 || (x.it.ai && x.d <= GUIDE_REACH)).sort((a,b)=>a.d-b.d);   // AI guide places show out to 6 mi, whatever the radius
+    .filter(x=>mapScan ? inScan(x.it) : x.d <= state.radius).sort((a,b)=>a.d-b.d);
   const architects = new Map();
   if(state.mode === 'history') for(const {it} of rows){
     for(const id of Object.keys(it.architects || {})){
@@ -6411,20 +6420,18 @@ function render(){
   const lensBefore = rows.length + farVis.length, perTheme = {};
   [...rows, ...farVis].forEach(r => themesOf(r.it).forEach(t => { perTheme[t] = (perTheme[t] || 0) + 1; }));
   if(lens.length) rows.splice(0, rows.length, ...rows.filter(r => lensOK(r.it)));
-  rows.forEach(r=>{ r.band = mapScan ? 0 : r.d > state.radius*1.3 ? 3 : bandOf(r.d); });
-  // the Vanished view: grouped by when places went, oldest first, nearest first within a group (pins are numbered in this order)
-  const goneView = state.mode === 'history' && state.hist.status === 'vanished';
-  if(goneView){ rows.forEach(r => { r.gone = goneGroup(goneYear(r.it)); }); rows.sort((a, b) => a.gone.k - b.gone.k || a.d - b.d); }
+  rows.forEach(r=>{ r.band = mapScan ? 0 : bandOf(r.d); });
   state.nearby = rows;
-  const allRows = rows.slice();
-  let html = '', band = -1;
-  let gk = null;
-  rows.forEach((r, i)=>{
-    if(goneView){ if(r.gone.k !== gk){ gk = r.gone.k; const n = rows.filter(x => x.gone.k === gk).length;
-      html += `<h2 class="band gone-head"><b>${esc(r.gone.t)}</b><span>${n} place${n > 1 ? 's' : ''}</span></h2>`; } }
-    else if(r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band).length); }
-    html += cardHTML(r.it, {num:i+1, band:r.band, undated:histUndated(r.it)});
-  });
+  const visibleFar = farVis.filter(r=>lensOK(r.it));
+  // Regional pins have their own icons. Number ordinary cards in the same order as their pins.
+  const display = mapScan ? [...rows, ...visibleFar].sort((a,b)=>a.d-b.d) : rows;
+  let html = '', band = -1, num = 0;
+  for(const r of display){
+    if(mapScan && !html) html = bandHead(0, display.length);
+    if(r.it.key.startsWith('far:')){ html += farCardHTML(r); continue; }
+    if(!mapScan && r.band !== band){ band = r.band; html += bandHead(band, rows.filter(x=>x.band===band).length); }
+    html += cardHTML(r.it, {num:++num, band:r.band, undated:histUndated(r.it)});
+  }
   const histEmpty = state.mode === 'history' && !rows.length && state.histPool.length && !histDefault()
     ? `<div class="empty">${state.hist.status === 'vanished' ? 'No vanished places' + (state.hist.before ? ` from before ${TL_NOW - state.hist.before}` : '') + ' found here yet.' : 'Nothing matches.'} <button type="button" class="linkish" data-tool="then">Change</button></div>` : '';
   const SRC_NAMES = MD().names, CL = CATS[state.mode === 'nature' ? 'nature' : 'history'];
@@ -6435,13 +6442,14 @@ function render(){
   const offCount = hiddenCount + farOff.length + onlyOff;
   const note = offCount ? `<div class="hidden-note"><span>${offCount} place${offCount===1?'':'s'} hidden: ${esc(offNames.join(', '))}</span><button type="button" id="showAllSrc">Show all</button></div>` : '';
   const ti = toolIconsHTML(rows), tw = $('#lgTools'); if(tw && tw._html !== ti){ tw._html = ti; tw.innerHTML = ti; }
-  const lensShown = rows.length + far.filter(farShown).length;
+  const lensShown = rows.length + visibleFar.length;
   if(state.tour && !openTour()) state.tour = null;   // its guide was removed, or it's out of reach
-  morphHTML($('#listWrap'), note + lensHTML(perTheme, lens, lensShown, lensBefore) + histLineHTML(rows.length) + toursHTML() + (mapScan || lens.length || state.tour ? '' : featuredHTML(rows)) + (allRows.length ? html
+  const coverage = mapScan?.tooWide ? '<p class="note">Some sources cover only part of this area. Zoom in and search for more detail.</p>' : '';
+  morphHTML($('#listWrap'), coverage + note + lensHTML(perTheme, lens, lensShown, lensBefore) + histLineHTML(rows.length) + toursHTML() + (mapScan || lens.length || state.tour ? '' : featuredHTML(rows)) + (display.length ? html
     : histEmpty || (state.loading || missingSources.size ? '' : lens.length ? `<div class="empty">Nothing near here is about ${esc(lens.map(t => themeLabel(state.mode, t)).join(' or '))}.</div>` : offCount ? '' : `<div class="empty">${mapScan ? 'No places found in this map area.' : esc(MD().empty.replace('{r}', radiusLabel()))}</div>`)) + farHTML(far));
   state.cards = new Map([...$('#listWrap').querySelectorAll('article[data-key]')].map(el=>[el.dataset.key, {el, arw:el.querySelector('.arw'), dl:el.querySelector('.dl')}]));
   const items = rows.map(r=>r.it);
-  try{ updateMap(items); updateFarPins(far.filter(farShown)); updateTourMap(); }catch(e){ console.warn('map', e); }
+  try{ updateMap(items); updateFarPins(visibleFar); updateTourMap(); }catch(e){ console.warn('map', e); }
   lookApply(true); renderOffline();
   updatePageLang(document.querySelector('main'), state.userLang);
   const lg = document.querySelector('#filter .g-ai'); if(lg) lg.hidden = !present.has('ai');
@@ -6470,8 +6478,8 @@ function render(){
 function bandOf(d){ return d <= state.sight ? 0 : d <= Math.max(WALK, state.sight) ? 1 : 2; }
 function bandHead(band, n){
   if(mapScan) return `<h2 class="band"><b>Map area · ${n}</b><span>Distances from ${state.manual ? 'your spot' : 'you'}</span></h2>`;
-  const title = ['In sight', 'A short walk', 'Further afield', 'From your AI guide'][band];
-  const note = [`within ${sightLabel()}`, 'within ¼ mi, about 5 min', `up to ${radiusLabel()}`, `beyond ${radiusLabel()}, up to 6 mi`][band];
+  const title = ['In sight', 'A short walk', 'Further afield'][band];
+  const note = [`within ${sightLabel()}`, 'within ¼ mi, about 5 min', `up to ${radiusLabel()}`][band];
   return `<h2 class="band"><b>${title}</b><span>${note} · ${n} place${n>1?'s':''}</span></h2>`;
 }
 function sightLabel(){ const o = $('#sight') && $('#sight').selectedOptions[0]; return o ? o.textContent : fmtDist(state.sight); }
