@@ -1033,6 +1033,7 @@ footer a{color:var(--muted)}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
 <link rel="stylesheet" href="styles.css?v=3.81.0">
+<link rel="stylesheet" href="tour.css?v=3.81.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1060,7 +1061,6 @@ function applyStyle(s){
 }
 try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }catch(e){ applyStyle('ios'); }
 </script>
-<link rel="stylesheet" href="tour.css?v=3.81.0">
 </head>
 <body lang="en"><div class="topfix" aria-hidden="true"></div>
 <div id="status" role="status" hidden></div>
