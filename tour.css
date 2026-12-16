@@ -1,0 +1,36 @@
+button.tour-link{display:block;margin:12px auto;min-height:48px;background:transparent;color:var(--brass);font-size:17px;text-decoration:underline;text-underline-offset:4px}
+#goSlot:empty + #tourStart,main:not(:has(#heroTitle)) #tourStart{display:none}
+#goSlot:has(#placeForm){padding-bottom:0}
+#walkthrough{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:none;padding:0;overflow:hidden;color:var(--ink);font:17px/1.46 var(--sans)}
+#walkthrough::backdrop{background:transparent}
+html:has(#walkthrough[open]){overflow:hidden}
+#walkthrough button{min-height:46px;padding:9px 14px;font:600 16px/1.3 var(--sans);border:0;border-radius:14px;color:var(--ink);background:var(--surface);cursor:pointer}
+#walkthrough button[hidden]{display:none}
+#walkthrough button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+#walkthrough #tourTarget{position:absolute;min-height:0;padding:0;background:transparent;box-shadow:0 0 0 3px #fff,0 0 0 6px #168778,0 0 0 200vmax rgba(6,25,31,.58);border-radius:18px}
+#walkthrough #tourTarget:disabled{opacity:1;cursor:default}
+#tourCard{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:24px;background:var(--raise);box-shadow:0 16px 60px #001c2544;width:min(430px,100% - 28px);padding:0 22px}
+.tour-top,.tour-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+#tourCount,#tourBody small{color:var(--muted);font:700 13px/1.4 var(--sans);letter-spacing:.045em}
+#walkthrough #tourExit{background:transparent;color:var(--muted);margin-right:-12px}
+#tourTrack{height:4px;flex:none;border-radius:5px;background:linear-gradient(to right,var(--patina) var(--progress),var(--rule) var(--progress))}
+#tourText{overflow:auto;overscroll-behavior:contain;padding:0 3px}
+#tourTitle{font:600 29px/1.12 var(--serif);margin:19px 0 12px;outline:none}
+#tourBody p{margin:10px 0}
+#tourBody .example{padding:12px 15px;border-radius:15px;background:var(--surface);margin:12px 0;overflow-wrap:anywhere}
+#tourBody .example small{display:block;margin-bottom:5px}
+#tourBody button{width:100%;margin:4px 0;text-align:left}
+#tourBody button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--patina)}
+#tourBody ol{padding-left:22px}
+#tourBody li{margin:8px 0}
+.tour-actions{padding:14px 0 18px}
+#walkthrough #tourNext{background:var(--ink);color:var(--raise);flex:1}
+#tourBody summary{cursor:pointer;padding:12px 0;color:var(--brass);font-weight:600}
+@media(max-height:520px){#tourTitle{font-size:23px;margin:8px 0}.tour-actions,.tour-top{padding:4px 0}}
+#walkthrough #tourTitle{color:var(--ink);letter-spacing:-.025em}
+#tourBody .example + .example{background:color-mix(in srgb,var(--patina) 10%,var(--raise));border-left:4px solid var(--patina)}
+@media(max-height:710px){
+  #tourCard{padding:0 16px}
+  .tour-actions,.tour-top{padding:5px 0}
+  #tourTitle{font-size:24px;margin:10px 0}
+}
