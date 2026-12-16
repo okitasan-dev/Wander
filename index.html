@@ -818,6 +818,8 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .tiers{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .tiers span{font-size:11.5px;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--muted)}
 .tiers span.on{background:var(--brass-soft);color:var(--brass);box-shadow:none;font-weight:600}
+#translationEmail{font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:9px;padding:10px;min-width:0}
+#translationRemove[hidden],#translationStatus:empty{display:none}
 .bk-row .bk-box{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .bk-row .bk-note{font-size:13px;line-height:1.4;color:var(--muted)}
 .bk-row .bk-counts{display:block;margin-top:4px;font-size:12px}
@@ -1046,8 +1048,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.81.4">
-<link rel="stylesheet" href="tour.css?v=3.81.4">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.81.5">
+<link rel="stylesheet" href="tour.css?v=3.81.5">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1213,6 +1215,15 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <label for="ulang">Your language</label>
       <select id="ulang"></select>
     </div>
+    <div class="row bk-row">
+      <div class="bk-box">
+        <label for="translationEmail">Translation email (optional)</label>
+        <span class="bk-note" id="translationHelp">MyMemory may offer a higher daily limit if you share your email. Wander saves it on this device and sends it with each translation request to MyMemory.</span>
+        <input type="email" id="translationEmail" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="translationHelp" placeholder="Email address">
+        <span class="bk-btns"><button type="button" class="mini" id="translationSave">Save email</button><button type="button" class="mini" id="translationRemove">Remove</button></span>
+        <span role="status" class="bk-note" id="translationStatus"></span>
+      </div>
+    </div>
     <div class="row">
       <span class="lbl">Sources</span>
       <div class="srcs">
@@ -1369,7 +1380,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.81.4"></script>
+<script src="common.js?v=3.81.5"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1378,7 +1389,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.81.4"></script>
+<script src="tour.js?v=3.81.5"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -7081,6 +7092,25 @@ $('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
 $('#srcOsm').onchange = e=>{ state.useOsm=e.target.checked; store.set('useOsm',state.useOsm); if(!state.useOsm) for(const [k,it] of state.items) if(it.src==='OpenStreetMap') state.items.delete(k); state.lastLoadTime=0; refresh(); };
 $('#srcWd').onchange = e=>{ state.useWd=e.target.checked; store.set('useWd',state.useWd); if(!state.useWd) for(const [k,it] of state.items) if(it.src&&it.src.startsWith('Wikidata')) state.items.delete(k); state.lastLoadTime=0; refresh(); };
+const emailField = $('#translationEmail');
+function showTranslationEmail(){
+  emailField.value = translationEmail();
+  $('#translationRemove').hidden = !emailField.value;
+}
+showTranslationEmail();
+emailField.oninput = () => { $('#translationStatus').textContent = 'Changes not saved.'; };
+$('#translationSave').onclick = () => {
+  if(!emailField.reportValidity()) return;
+  const value = emailField.value.trim();
+  const status = $('#translationStatus');
+  try{
+    if(!value) localStorage.removeItem('wander.translationEmail');
+    else if(!store.set('translationEmail', value)){ status.textContent = 'Could not save email.'; return; }
+  }catch(e){ status.textContent = 'Could not remove email.'; return; }
+  showTranslationEmail();
+  status.textContent = value ? 'Email saved on this device.' : 'Email removed. Future requests will omit it.';
+};
+$('#translationRemove').onclick = () => { emailField.value = ''; $('#translationSave').click(); };
 const ulSel = $('#ulang');
 ulSel.innerHTML = UI_LANGS.map(l=>`<option value="${l}">${esc(langName(l))}</option>`).join('');
 ulSel.value = state.userLang;
@@ -7537,7 +7567,7 @@ $('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = 
    device saves its own). A collection this device can't read goes in as its stored text, so a backup never loses it.
    A restore checks every record first, adds the file's ticks, badges, places and guides to what's here (the same id once), takes
    its settings, and writes it all or nothing: if anything can't be saved, what was here is put back and nothing reloads. */
-const BK_SKIP = /^wander\.(ebirdKey|npsKey|session|taxa|xl|wl|updSkip|scroll|savedAreas|spotPending|spotAt|backupAt)$/;
+const BK_SKIP = /^wander\.(translationEmail|ebirdKey|npsKey|session|taxa|xl|wl|updSkip|scroll|savedAreas|spotPending|spotAt|backupAt)$/;
 const BK_KEY = /^[A-Za-z0-9_.\-]{1,60}$/;
 const bkNum = x => typeof x === 'number' && isFinite(x);
 const BK_OK = {   // what a usable record looks like; others are skipped and counted
