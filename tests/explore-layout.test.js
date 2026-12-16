@@ -1,7 +1,7 @@
 // The Explore layout (3.55.0, after onX Backcountry on iPad): on an iPad either way up (or a computer) the map fills the screen and
 // the list floats in a panel down the left that scrolls itself, with the dock under it at the bottom left; the map keeps what you're
 // looking at in the part the panel leaves free; 3.56.0: the panel is a sheet with a handle: swiped down it stops half way or as a strip
-// above the dock, up it rises, a tap on the handle lowers it or brings the strip up; tapping a pin brings it up at its card; Search this area, hover highlights, Settings over the panel;
+// above the dock, up it rises, a tap collapses or fully expands it; tapping a pin brings it up at its card; Search this area, hover highlights, Settings over the panel;
 // a phone keeps the phone layout.
 const {OUT} = require('./paths');
 const {chromium} = require('playwright');
@@ -48,7 +48,21 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
     const sh = await pg.evaluate(() => (document.querySelector('main').getBoundingClientRect().right + 12) / 2);
     ok(label + ': the searched spot sits in the middle of the free part of the map', Math.abs(await posX() - (W / 2 + sh)) < 6);
   };
+  const dropdowns = async () => {
+    const bar = await box('.legend'), panel = await box('main');
+    for(const [button, sheet] of [['.lg-filtbtn','#filter'], ['[data-tool="then"]','#histSheet']]){
+      const btn = await box(button);
+      await pg.click(button);
+      const menu = await box(sheet + ' .sheet-body');
+      ok(sheet + ' drops below its button and clears the list', menu.t > bar.b && menu.t < bar.b + 20 &&
+        menu.l > panel.r && menu.l <= btn.l && menu.r >= btn.r && menu.b < pg.viewportSize().height);
+      if(sheet === "#filter") await pg.mouse.click(pg.viewportSize().width - 12, 180);
+      else await pg.keyboard.press("Escape");
+      ok(sheet + " closes", !(await pg.locator(sheet).evaluate(el => el.open)));
+    }
+  };
   await layout('sideways');
+  await dropdowns();
   ok('the map shows even though it was hidden on the phone', await pg.evaluate(() => !$('#mapWrap').classList.contains('collapsed') && getComputedStyle($('#mapToggle')).display === 'none'));
   await pg.screenshot({path: OUT + '/explore-layout.png'});
 
@@ -85,7 +99,8 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   await pg.click('#panelGrab'); await pg.waitForTimeout(600);
   ok('a tap (or click) on the handle lowers it', await where() === 'peek');
   await pg.click('#panelGrab'); await pg.waitForTimeout(600);
-  ok('a tap on the strip brings it up half way', await where() === 'half');
+  ok('a tap on the strip fully expands it', await where() === 'full');
+  gb = await box('#panelGrab'); await vswipe(mid, gb.t + 10, gb.t + 120);
   await vswipe(200, 600, 300);
   ok('a push up on the half-way list raises it', await where() === 'full');
   await pg.evaluate(() => document.querySelector('main').scrollTop = 300);
@@ -95,6 +110,8 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   await vswipe(200, 300, 520);
   ok('a pull down at the top of the list lowers it', await where() === 'half');
 
+  await pg.tap('#panelGrab'); await pg.waitForTimeout(600);
+  ok('a tap on the halfway list fully expands it', await where() === 'full');
   // tapping a pin opens the panel at its card
   await pg.click('#panelGrab'); await pg.waitForTimeout(600);
   await pg.evaluate(() => M.map.setView([34.1425, -118.2551], 17, {animate: false})); await pg.waitForTimeout(500);
@@ -139,8 +156,12 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   await pg.setViewportSize({width: 820, height: 1180}); await pg.waitForTimeout(700);
   await pg.evaluate(() => M.map.setView(exploreLayout.centreAt([state.pos.lat, state.pos.lon]), M.map.getZoom(), {animate: false}));
   await layout('upright');
+  await dropdowns();
   await pg.screenshot({path: OUT + '/explore-layout-upright.png'});
   await pg.setViewportSize({width: 1366, height: 1024}); await pg.waitForTimeout(700);
+  const bar = await box('.legend');
+  ok('search centered in the window', Math.abs(bar.l + bar.r - 1366) <= 2);
+  await dropdowns();
   ok('an iPad Pro sideways: the explore layout', (await box('#mapWrap')).h === 1024 && (await box('main')).l === 12);
   // a phone: unchanged
   const ph = await b.newPage({viewport: {width: 390, height: 844}}); await ph.goto('file://' + require('path').resolve(__dirname, '..') + '/index.html'); await ph.waitForTimeout(400);
