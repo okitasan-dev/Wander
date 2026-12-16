@@ -666,7 +666,7 @@ body.looking{padding-bottom:calc(env(safe-area-inset-bottom) + 300px)}
 .sheet-head h3{margin:0}
 .row{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
 .row>label:not(.chk),.row>.lbl{font-size:14px;color:var(--muted);flex:0 0 110px}   /* the row's name on the left; not the checkboxes inside it */
-select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);flex:1;min-width:0}
+select,input[type=text],input[type=email],input[type=password]{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);flex:1;min-width:0}
 .chk{font-size:14px;display:inline-flex;align-items:center;gap:8px;margin-right:14px;cursor:pointer}   /* a label: the words toggle the box too */
 .chk input{width:18px;height:18px;flex:none;accent-color:var(--brass)}
 .row .app-ver{flex:1;font-size:15px}
@@ -818,8 +818,6 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 .tiers{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .tiers span{font-size:11.5px;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--muted)}
 .tiers span.on{background:var(--brass-soft);color:var(--brass);box-shadow:none;font-weight:600}
-#translationEmail{font:inherit;font-size:16px;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:9px;padding:10px;min-width:0}
-#translationRemove[hidden],#translationStatus:empty{display:none}
 .bk-row .bk-box{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .bk-row .bk-note{font-size:13px;line-height:1.4;color:var(--muted)}
 .bk-row .bk-counts{display:block;margin-top:4px;font-size:12px}
@@ -914,6 +912,7 @@ select,input[type=text],input[type=password]{font:inherit;font-size:16px;padding
 /* Settings: whether a key works (a check mark or a cross, under the field) */
 .key-ok{flex-basis:100%;display:inline-flex;align-items:center;gap:5px;margin:-2px 0 0 120px;font-size:13px;color:var(--muted)}
 .key-ok:empty{display:none}
+.key-ok.key-note{display:block;font-size:12.5px;line-height:1.4}
 .key-ok.ok{color:#1E7F3E}.key-ok.bad{color:#B3261E}
 @media (prefers-color-scheme:dark){.key-ok.ok{color:#5BD07A}.key-ok.bad{color:#FF8A80}}
 .mini{font-size:13px;font-weight:500;color:var(--brass);border:1px solid var(--brass)!important;border-radius:999px;padding:5px 12px}
@@ -1215,14 +1214,11 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <label for="ulang">Your language</label>
       <select id="ulang"></select>
     </div>
-    <div class="row bk-row">
-      <div class="bk-box">
-        <label for="translationEmail">Translation email (optional)</label>
-        <span class="bk-note" id="translationHelp">MyMemory may offer a higher daily limit if you share your email. Wander saves it on this device and sends it with each translation request to MyMemory.</span>
-        <input type="email" id="translationEmail" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="translationHelp" placeholder="Email address">
-        <span class="bk-btns"><button type="button" class="mini" id="translationSave">Save email</button><button type="button" class="mini" id="translationRemove">Remove</button></span>
-        <span role="status" class="bk-note" id="translationStatus"></span>
-      </div>
+    <div class="row">
+      <label for="translationEmail">Translation email</label>
+      <input type="email" id="translationEmail" placeholder="Your email address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="translationEmailOk translationHelp">
+      <span class="key-ok" id="translationEmailOk" role="status" aria-live="polite"></span>
+      <span class="key-ok key-note" id="translationHelp">Optional. MyMemory may allow more translations a day with it. Kept on this device and sent only to MyMemory.</span>
     </div>
     <div class="row">
       <span class="lbl">Sources</span>
@@ -7092,25 +7088,30 @@ $('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
 $('#srcOsm').onchange = e=>{ state.useOsm=e.target.checked; store.set('useOsm',state.useOsm); if(!state.useOsm) for(const [k,it] of state.items) if(it.src==='OpenStreetMap') state.items.delete(k); state.lastLoadTime=0; refresh(); };
 $('#srcWd').onchange = e=>{ state.useWd=e.target.checked; store.set('useWd',state.useWd); if(!state.useWd) for(const [k,it] of state.items) if(it.src&&it.src.startsWith('Wikidata')) state.items.delete(k); state.lastLoadTime=0; refresh(); };
+/* MyMemory email: works like the key fields above (saved once typing pauses, on leaving the field and when the app goes to the
+   background; deleting the text removes it), with a check mark once saved or a cross when it isn't an email address. */
 const emailField = $('#translationEmail');
-function showTranslationEmail(){
-  emailField.value = translationEmail();
-  $('#translationRemove').hidden = !emailField.value;
+const emailSay = (st, text) => { const el = $('#translationEmailOk');
+  el.className = 'key-ok' + (st ? ' ' + st : ''); el.innerHTML = st ? (KEY_ICON[st] || '') + esc(text) : ''; };
+function emailCommit(quiet){
+  const v = emailField.value.trim();
+  if(v === translationEmail()){ if(!quiet) emailSay(v ? 'ok' : '', 'Saved on this device'); return; }
+  if(v && !emailField.checkValidity()){ if(!quiet) emailSay('bad', 'Not an email address'); return; }
+  if(quiet && !v) return;   // saving on the way out never erases it: only deleting the text does
+  let ok = true;
+  try{ if(v) ok = store.set('translationEmail', v); else localStorage.removeItem('wander.translationEmail'); }catch(e){ ok = false; }
+  if(!quiet) emailSay(ok ? (v ? 'ok' : '') : 'bad', ok ? 'Saved on this device' : 'Couldn’t save it on this device');
 }
-showTranslationEmail();
-emailField.oninput = () => { $('#translationStatus').textContent = 'Changes not saved.'; };
-$('#translationSave').onclick = () => {
-  if(!emailField.reportValidity()) return;
-  const value = emailField.value.trim();
-  const status = $('#translationStatus');
-  try{
-    if(!value) localStorage.removeItem('wander.translationEmail');
-    else if(!store.set('translationEmail', value)){ status.textContent = 'Could not save email.'; return; }
-  }catch(e){ status.textContent = 'Could not remove email.'; return; }
-  showTranslationEmail();
-  status.textContent = value ? 'Email saved on this device.' : 'Email removed. Future requests will omit it.';
-};
-$('#translationRemove').onclick = () => { emailField.value = ''; $('#translationSave').click(); };
+function emailShow(){ if(document.activeElement !== emailField && emailField.value.trim() !== translationEmail()) emailField.value = translationEmail();
+  emailSay(emailField.value.trim() ? 'ok' : '', 'Saved on this device'); }
+emailShow();
+let emailTimer;
+emailField.addEventListener('input', () => { clearTimeout(emailTimer); emailSay(''); emailTimer = setTimeout(() => emailCommit(), 800); });
+emailField.onchange = () => { clearTimeout(emailTimer); emailCommit(); };
+addEventListener('pagehide', () => emailCommit(true));
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') emailCommit(true); else emailShow(); });
+addEventListener('pageshow', emailShow);
+$('#settings').addEventListener('toggle', () => { if($('#settings').open) emailShow(); });
 const ulSel = $('#ulang');
 ulSel.innerHTML = UI_LANGS.map(l=>`<option value="${l}">${esc(langName(l))}</option>`).join('');
 ulSel.value = state.userLang;
