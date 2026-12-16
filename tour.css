@@ -38,7 +38,8 @@ html:has(#walkthrough[open]) [inert]{pointer-events:none!important}
 .tour-actions{display:flex;align-items:center;gap:10px;padding:12px 0 16px}
 #walkthrough #tourBack{background:transparent;color:var(--brass);padding:9px 6px}
 #walkthrough #tourNext{background:var(--brass);color:var(--on-brass,#fff);flex:1}
-#walkthrough #tourNext.skip{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule);font-weight:500}
+#tourWait{flex:1;text-align:right;color:var(--brass);font-weight:600;font-size:15px;line-height:1.3}
+#tourWait[hidden]{display:none}
 #walkthrough #tourNext:disabled{opacity:.6}
 .tour-cheer{display:inline-block;margin:4px 0 0!important;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--brass);font-weight:600;font-size:15px}
 .tour-ico{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tile);vertical-align:-8px}
@@ -63,5 +64,4 @@ a.tour-try svg{width:20px;height:20px}
   #tourCard{background:color-mix(in srgb,var(--raise) 84%,#fff);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--brass) 75%,transparent),0 20px 60px rgba(0,0,0,.7)}
   #walkthrough #tourTarget{box-shadow:0 0 0 3px var(--raise),0 0 0 6px var(--brass),0 0 0 200vmax rgba(0,0,0,.66)}
   #tourCard{--tile:color-mix(in srgb,var(--ink) 10%,transparent)}
-  #walkthrough #tourNext.skip{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 }

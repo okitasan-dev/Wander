@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.81.2
+
+- The tour no longer offers "Do it for me": where a tap is expected, "Your turn: tap the glow" waits for you to find and tap it yourself. Back and Exit stay.
+- The tour's AI guide screen has Show me now: four short steps through the AI guide menu (pick a focus, open ChatGPT, paste the reply, or import a file). Practice taps send and import nothing. Next still finishes the tour.
+
 ## 3.81.1
 
 - In dark mode the tour's panel is lighter, with an accent edge, and the rest of the screen dims more, so the panel stands out from the app. It also follows Settings → Appearance when that differs from the phone.
