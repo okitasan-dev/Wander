@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.81.3
+
+- After you tap More in the tour, a new screen, The full story, lights up the opened card so you can see what it revealed before moving on.
+
 ## 3.81.2
 
 - The tour no longer offers "Do it for me": where a tap is expected, "Your turn: tap the glow" waits for you to find and tap it yourself. Back and Exit stay.
