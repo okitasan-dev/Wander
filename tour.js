@@ -3,35 +3,86 @@
 function setupTour(){
   const dialog = $('#walkthrough'), target = $('#tourTarget'), card = $('#tourCard');
   const body = $('#tourBody'), next = $('#tourNext'), back = $('#tourBack');
-  const questions = ['What’s interesting near me?', 'What can I see on a five-minute walk?', 'What was here 100 years ago?'];
-  let step, request = 0, question, sample, gps, locating, fromSettings, frame;
-  const spot = () => sample ? 'Bath Abbey, England' : state.place || (gps || !state.manual ? 'Your location' : 'Your selected spot');
-  const example = (label, text) => '<div class="example"><small>'+label+'</small>'+text+'</div>';
-  function practiceReply(){
-    const nearest = state.nearby?.find(row=>seenName(row.it) && row.d<=400);
-    if(question===2) return 'I’d start with an old street map and compare the street names and building outlines with today’s map. Can you see a street name or a date on a building?';
-    if(nearest){
-      const name = esc(seenName(nearest.it));
-      return name+' is about '+esc(fmtDist(nearest.d))+' away in a straight line. Would you like to know more about it?';
+  let step, request=0, sample, locating, fromSettings, frame, timer, selected, pin, number, detail;
+  const example = (label,text) => '<div class="example"><small>'+label+'</small>'+text+'</div>';
+  const name = () => esc(bestVersion(selected).v.title);
+  const excerpt = () => selected.ai?.summary || bestVersion(selected).v.extract || selected.summary || '';
+  const pinElement = () => pin?.getElement()?.querySelector('.pin');
+  function visiblePin(marker){
+    const el=marker?.getElement()?.querySelector('.pin');
+    if(!el || !el.isConnected || !el.offsetWidth) return false;
+    const r=el.getBoundingClientRect(), bounds=$('#map').getBoundingClientRect();
+    const panel=exploreLayout.wide ? $('main').getBoundingClientRect() : null;
+    return r.left>12 && r.right<innerWidth-12 && r.top>Math.max(100,bounds.top+16)
+      && r.bottom<Math.min(innerHeight-90,bounds.bottom-16)
+      && (!panel || r.left>panel.right+12 || r.bottom<panel.top);
+  }
+  function choosePlace(){
+    const rows=(state.nearby || []).filter(r=>r.it.versions && bestVersion(r.it).v?.title);
+    const row=rows.find(r=>visiblePin(M.pins.get(r.it.key))) || rows[0];
+    if(row){
+      selected=row.it;
+      pin=M.pins.get(selected.key);
+      number=pin?.num || state.nearby.indexOf(row)+1;
+    }else{
+      // Never insert a fictional local record into the map, history or saved guides.
+      pin=null;
+      number=1;
+      selected={key:'tour-bath',lat:51.3814,lon:-2.3587,versions:{[state.userLang]:{
+        title:'Bath Abbey',url:'https://en.wikipedia.org/wiki/Bath_Abbey',
+        extract:'Look up at the west front of Bath Abbey. Angels climb stone ladders on either side of the great window. The ladders recall a dream traditionally attributed to Oliver King, the bishop who began rebuilding the church around 1500. Inside, look overhead for the delicate fan vaulting that spreads out from the columns like the branches of a tree.'
+      }}};
     }
-    if(sample) return 'Bath Abbey is beside the Roman Baths. Look up at the west front of the abbey to see angels climbing stone ladders.';
-    return question===1 ? 'A five-minute walk usually covers about a quarter of a mile. What street or landmark can you see nearby?' : 'Tell me what catches your eye. A street sign, a building name or a photo can help me identify it.';
+  }
+  // Use the real card renderer, but keep practice actions isolated from live links,
+  // the Seen list, map searches and the user's expanded cards.
+  function practiceCard(expanded,focus){
+    const box=document.createElement('div');
+    box.className='practice';
+    box.innerHTML=cardHTML(selected,{num:number,expanded});
+    const more=box.querySelector('[data-act="more"]'), gpt=box.querySelector('[data-ai="gpt"]');
+    const active=focus==='more'?more:focus==='chat'?gpt:null;
+    if(selected.key==='tour-bath' && !sample) box.querySelector('.meta').textContent='Example distance · 300 ft north';
+    if(focus==='chat'){
+      const actions=box.querySelector('.actions');
+      box.replaceChildren(actions);
+    }
+    for(const el of box.querySelectorAll('[data-key],[id]')){
+      el.removeAttribute('data-key'); el.removeAttribute('id');
+    }
+    for(const el of box.querySelectorAll('a,button,input,select,summary')){
+      el.removeAttribute('href'); el.removeAttribute('target');
+      el.removeAttribute('data-act'); el.removeAttribute('data-seen');
+      if(el!==active) el.inert=true;
+    }
+    if(active){
+      active.classList.add('try-it');
+      active.dataset.practice=focus;
+      if(active===gpt){
+        const btn=document.createElement('button');
+        btn.className=gpt.className;
+        btn.dataset.ai='gpt'; btn.dataset.practice=focus;
+        btn.setAttribute('aria-label','Preview ChatGPT for this place');
+        btn.innerHTML=gpt.innerHTML;
+        gpt.replaceWith(btn);
+      }
+    }
+    if(expanded && !excerpt()){
+      const note=document.createElement('p');
+      note.textContent='This entry has a short listing. More shows extra facts and photos when available.';
+      box.querySelector('.actions').before(note);
+    }
+    return box.outerHTML;
   }
   function layout(){
     if(!dialog.open) return;
-    const w = dialog.clientWidth, h = dialog.clientHeight;
-    const pad = 14, gap = 18, cw = card.offsetWidth;
-    let el = [$('#gpsBtn'),$('#map'),$('#hereBtn'),$('#herePop .spot-ai[data-ai="gpt"]'),null,$('#guideBtn'),null][step];
-    if(step === 1 && (!M.map || !el.offsetHeight)) el = $('#placeForm');
-    let box = el?.getBoundingClientRect();
-    if(step === 1 && M.map && el === $('#map')){
-      const p = M.map.latLngToContainerPoint([state.pos.lat,state.pos.lon]);
-      box = {left:box.left+p.x-36, top:box.top+p.y-36,width:72,height:72};
-    }
+    const w=dialog.clientWidth,h=dialog.clientHeight,pad=14,gap=18,cw=card.offsetWidth;
+    const el=step===0?$('#gpsBtn'):step===1 && !detail && visiblePin(pin)?pinElement():step===7?$('#guideBtn'):null;
+    const box=el?.getBoundingClientRect();
     let x = (w-cw)/2, y = pad, space = h-2*pad, mode = 'center';
     if(box && box.width && box.top >= 0 && box.top+box.height <= h){
       const r = box.left+box.width, b = box.top+box.height;
-      const avoid = step === 3 ? $('#herePop').getBoundingClientRect() : box;
+      const avoid = box;
       const top = avoid.top, right = avoid.right || r, left = avoid.left;
       if(right+gap+cw+pad <= w || left >= cw+gap+pad){
         x = right+gap+cw+pad <= w ? right+gap : left-gap-cw;
@@ -54,44 +105,105 @@ function setupTour(){
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(layout);
   }
-  function draw(i){
-    step=i;
-    if(i===1) pageScroller().scrollTo({top:0});
-    if(!$('#herePop').hidden) hereClose();
-    const locationName=esc(spot());
-    const steps=[
-      ['Start where you are', '<p>The highlighted button finds your location. Allow one location check to see nearby places on the map.</p><p>Your choice opens a map and searches nearby sources. Nothing goes to AI during the tour.</p>'+
-        (state.pos?'<button data-choice="current">Use the spot already on my map</button>':'')+
-        '<button data-choice="sample">Try Bath, England instead</button><p role="status" id="tourMsg"></p>', 'Use my location'],
-      ['Read the map',example('YOUR STARTING POINT',locationName)+
-        '<p>The dot marks your starting point. Numbered pins match the list below or beside the map. The nearest places come first.</p><p>Tap a number to find its card. Change the distance above the list to look farther away.</p>', 'Next'],
-      ['What’s here?', '<p>Curious about a building or a view? Tap the highlighted <b>pin with a question mark</b> to ask about your spot, even if it has no numbered pin.</p>'+
-        '<p>Press and hold a spot on the map (or right-click on a computer) to ask about it. You can also tap ChatGPT on a place card.</p>', 'Try What’s here?'],
-      ['Ask about this spot', '<p>Choose a practice question. Wander adds the location for you. In the app you can also leave the question blank.</p>'+
-        questions.map((q,j)=>'<button data-q="'+j+'" aria-pressed="'+(j===question)+'">'+q+'</button>').join('')+
-        '<p>Tap the highlighted ChatGPT symbol to preview a chat.</p>', 'Preview chat'],
-      ['Keep the conversation going',example('YOU · '+locationName,questions[question])+
-        example('SAMPLE REPLY · NO AI CALLED',i===4 ? practiceReply() : '')+
-        '<p>ChatGPT opens with your question and the spot’s location. Press Send if asked. Read the answer there or ask a follow-up. There’s no file to bring back.</p>'+
-        '<p>You can use free ChatGPT, subject to usage limits. Choose Instant if available.</p>'+
-        '<p>In Wander, opening ChatGPT shares the selected spot and your question with it. This preview stays here.</p>', 'Next'],
-      ['Save a whole area', '<p>Use <b>AI guide</b> when you want discoveries saved on the map. Try a Quick search for a neighborhood you know.</p>'+
-        '<details><summary>How do I make a guide?</summary><ol><li>Choose the area and a subject in Create guide.</li><li>Open the request in ChatGPT and send it.</li><li>Download the guide file it creates.</li><li>Return to Wander and choose Import file. Find it again in My guides.</li></ol></details>', 'Next'],
-      ['More to explore', '<p><b>History and Nature</b><br>Switch between local stories and the natural world.</p><p><b>Then and now</b><br>Tap the clock in History to find vanished places.</p><p><b>Map layers</b><br>Try satellite imagery or show saved guide places.</p><p><b>Day trips</b><br>Browse places a little farther away.</p><p>Replay this tour at the end of Settings.</p>', 'Finish tour']
-    ];
-    if(i===3){
-      hereOpen();
-      $('#herePop .spot-q').value=questions[question];
+  function findPin(){
+    const deadline=Date.now()+3500;
+    function check(){
+      if(!dialog.open || step!==1) return;
+      if(state.nearby?.length || !state.loading || Date.now()>=deadline){
+        choosePlace();
+        draw(1);
+      }else timer=setTimeout(check,180);
     }
-    $('#tourCount').textContent='WANDER  ·  '+(i+1)+' of '+steps.length;
-    $('#tourTrack').style.setProperty('--progress',(i+1)*100/steps.length+'%');
-    $('#tourTitle').textContent=steps[i][0];
-    body.innerHTML=steps[i][1];
-    next.textContent=steps[i][2];
+    timer=setTimeout(check,350);
+  }
+  function draw(i){
+    clearTimeout(timer);
+    step=i;
+    const fallback=selected?.key==='tour-bath' && !sample;
+    const badge=fallback?'<small>PRACTICE PLACE · BATH, ENGLAND</small>':'';
+    let title, text, action='Next';
+    switch(i){
+      case 0:
+        title='Start where you are';
+        text='<p>Use your location once to explore nearby places, or practice in Bath, England.</p><p>Wander will search its usual map and place services. Nothing goes to AI during the tour.</p>'+
+          (state.pos?'<button data-choice="current">Use the spot already on my map</button>':'')+
+          '<button data-choice="sample">Try Bath, England instead</button><p role="status" id="tourMsg"></p>';
+        action='Use my location';
+        break;
+      case 1:
+        pageScroller().scrollTo({top:0});
+        if(!selected){
+          title='Finding a place to try…';
+          text='<p>Each number on the map matches a place in your list.</p>';
+          action='Use a practice pin now';
+          findPin();
+        }else if(detail){
+          title='Open the place card';
+          text=badge+example('PIN '+number,name()+'<button data-practice="details" class="try-it">Show details</button>')+
+            '<p>On a phone, tap <b>Show details</b> to jump to the matching card.</p>';
+          action='Show details';
+        }else{
+          title='Tap a number to find its card';
+          text=(visiblePin(pin)?'':(fallback?'<p>No nearby pin is ready yet. Try this example from Bath.</p>':'<p>Here’s a practice pin like the ones on the map.</p>')+
+            '<div class="pin-demo"><button class="try-it" data-practice="pin" aria-label="Open pin '+number+'">'+number+'</button></div>')+
+            '<p>Tap <b>'+number+'</b> for <b>'+name()+'</b>. Numbers start with the nearest place.</p>';
+          action='Open pin '+number;
+        }
+        break;
+      case 2:
+        title='You found card '+number;
+        text=badge+'<p>See <b>'+number+'</b> beside the name? The arrow points toward the place. The distance tells you how far away it is.</p>'+
+          '<p>Choose a larger distance above the list to look farther away.</p>'+
+          '<label class="range-demo">Search <select aria-label="Practice search distance" class="try-it">'+
+          [...$('#radius').options].map(o=>'<option value="'+o.value+'" '+(Number(o.value)===state.radius?'selected':'')+'>within '+esc(o.textContent)+'</option>').join('')+
+          '</select></label><small id="rangeNote" role="status">Practice only · Your settings stay the same.</small>'+practiceCard(false);
+        break;
+      case 3:
+        title='Take a closer look';
+        text=badge+'<p>Tap <b>More</b> on the card to see the longer description, facts or photos available for this place.</p>'+practiceCard(false,'more');
+        action='Show more';
+        break;
+      case 4:
+        title='Explore the expanded card';
+        text=badge+'<p><b>Less</b> folds the card back up. <b>Article</b> opens the original source. Some cards say <b>Listing</b> instead.</p>'+
+          '<p><b>Map</b> finds the pin in Wander. <b>Google Maps</b> opens the place for directions. <b>Seen</b> marks a visit.</p>'+practiceCard(true);
+        action='What else can I learn?';
+        break;
+      case 5:
+        title='What did it look like back then?';
+        text='<p>Tap <b>ChatGPT</b> to uncover stories, surprising details and even old photos when available.</p>'+
+          '<p><b>No paid subscription required.</b> Free usage limits apply.</p>'+practiceCard(false,'chat')+
+          '<p>It’s especially fun with places that have vanished. We’ll find those in a moment!</p>';
+        action='Preview ChatGPT';
+        break;
+      case 6:
+        title='Ask for the story behind it';
+        text=example('PRACTICE QUESTION','What should I look for at '+name()+'? Can you show me photos from different years?')+
+          example('SAMPLE · NO CHAT SENT',esc(trimText(excerpt(),230)) || 'Try asking which details survive today and where to find historical photos.')+
+          '<p>Wander sends the place details to ChatGPT when you open it outside the tour. Press Send if asked. Read the answer right there. No file to import.</p>'+
+          '<p>Choose Instant if available. Use the arrow on the card for <b>Quick look</b> or <b>Explore</b>. Explore can include photos and maps when available. The orange icon opens Claude.</p>';
+        action='Find vanished places';
+        break;
+      case 7:
+        title='What stood here before?';
+        text='<p>Imagine finding a theater where a parking lot stands today. Tap <b>AI guide</b> to see how to add lost places to your map.</p>'+
+          '<details><summary>Show me the steps</summary><ol><li>Choose <b>Vanished places</b> and your area in Create guide.</li><li>Open the request in ChatGPT and send it.</li><li>Download the guide file it creates.</li><li>Return to Wander and choose <b>Import file</b>. Find your guide again in My guides.</li></ol></details>'+
+          '<p>In History, tap the clock and choose <b>Vanished</b> to see only lost places. Check the dates on each card.</p>';
+        break;
+      case 8:
+        title='Keep exploring';
+        text='<p><b>What’s here?</b><br>Use the question-mark pin for a spot without a card. Hold the map or right-click to pick a different spot.</p><p><b>Nature</b><br>Switch from history to the landscape and wildlife nearby.</p><p><b>Map layers</b><br>Try satellite imagery or show saved guide places.</p><p><b>Day trips</b><br>Look a little farther away.</p><p>Replay this tour at the end of Settings.</p>';
+        action='Finish tour';
+    }
+    $('#tourCount').textContent='WANDER  ·  '+(i+1)+' of 9';
+    $('#tourTrack').style.setProperty('--progress',(i+1)*100/9+'%');
+    $('#tourTitle').textContent=title;
+    body.innerHTML=text;
+    next.textContent=action;
     next.disabled=false;
     back.hidden=i===0;
-    target.disabled=![0,2,3,5].includes(i);
-    target.setAttribute('aria-label',i===5?'Show guide steps':next.textContent);
+    target.disabled=!(i===0 || (i===1 && selected && !detail) || i===7);
+    target.setAttribute('aria-label',i===7?'Show guide steps':action);
     $('#tourText').scrollTop=0;
     layout();
     $('#tourTitle').focus({preventScroll:true});
@@ -101,11 +213,10 @@ function setupTour(){
     ++request;
     locating=false;
     sample=isSample;
-    gps=!sample;
     state.place='';
     setManual(lat,lon);
     render();
-    draw(1);
+    begin();
   }
   function locate(){
     if(locating) return;
@@ -127,32 +238,47 @@ function setupTour(){
   function start(settings){
     fromSettings=settings;
     $('#settings').open=false;
-    question=0;
-    sample=gps=locating=false;
+    selected=pin=null; detail=false;
+    sample=locating=false;
     dialog.showModal();
     draw(0);
   }
   $('#tourStart').onclick=()=>start(false);
   $('#tourAgain').onclick=()=>start(true);
   $('#tourExit').onclick=()=>dialog.close();
-  next.onclick=()=>step===0?locate():step===6?dialog.close():draw(step+1);
-  back.onclick=()=>draw(step-1);
-  target.onclick=()=>step===5?body.querySelector('summary').click():next.click();
+  function begin(){
+    selected=pin=null;
+    detail=false;
+    draw(1);
+  }
+  next.onclick=()=>{
+    if(step===0) return locate();
+    if(step===1 && !selected){ choosePlace(); return draw(1); }
+    if(step===1 && !detail && !exploreLayout.wide){detail=true;return draw(1);}
+    if(step===8) return dialog.close();
+    draw(step+1);
+  };
+  back.onclick=()=>{
+    if(step===1 && detail){detail=false;return draw(1);}
+    detail=false;
+    draw(step-1);
+  };
+  target.onclick=()=>step===7?body.querySelector('summary').click():next.click();
+  body.onchange=e=>{
+    if(e.target.matches('.range-demo select')) $('#rangeNote').textContent='Now looking '+e.target.selectedOptions[0].textContent+' in this example. Your real search stays the same.';
+  };
   body.onclick=e=>{
-    const {choice,q}=e.target.dataset;
+    if(e.target.closest('[data-practice]')){ e.stopPropagation(); return next.click(); }
+    const {choice}=e.target.dataset;
     if(choice==='sample') select(51.3814,-2.3587,true);
-    if(choice==='current'){++request;locating=false;draw(1);}
-    if(q!=null){
-      question=Number(q);
-      body.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',String(b===e.target)));
-      $('#herePop .spot-q').value=questions[question];
-    }
+    if(choice==='current'){++request;locating=false;begin();}
   };
   dialog.onclose=()=>{
     ++request;
-    hereClose();
+    clearTimeout(timer);
     if(fromSettings){$('#settings').open=true;$('#tourAgain').focus();}
   };
+  if(location.hash==="#tour") start(false);
   new ResizeObserver(position).observe(card);
   window.addEventListener('resize',position);
 }

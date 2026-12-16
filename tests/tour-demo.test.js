@@ -16,17 +16,47 @@ const assert=require('node:assert/strict');
    await p.click('#tourNext');
    await p.waitForFunction(()=>document.querySelector('#tourMsg').textContent.includes('unavailable'));
  }else await p.context().grantPermissions(['geolocation']);
- for(let i=0;i<7;i++){
-   await p.waitForTimeout(250);
-   console.log(width,await p.innerText('#tourTitle'));
+ const shot=async i=>{
+   await p.waitForTimeout(90);
    if(process.env.TOUR_IMAGES) await p.screenshot({path:process.env.TOUR_IMAGES+'/tour'+width+'-'+i+'.png'});
    assert.equal(await p.evaluate(()=>document.querySelector('#tourNext').getBoundingClientRect().bottom<=innerHeight),true);
-   if(i===1)assert.equal(await p.evaluate(()=>state.pos.lat),51.3814);
-   if(i===3)await p.click('[data-q="1"]');
-   if(i===4)assert.match(await p.innerText('#tourBody'),/five-minute/);
-   if(i===5)await p.click('#tourTarget');
-   await p.click(width===360 && i===0?'[data-choice="sample"]':[2,3].includes(i)?'#tourTarget':'#tourNext');
- }
+ };
+ await p.evaluate(()=>{
+   refresh=async()=>{};
+   if(innerWidth!==360){
+     const it={key:'demo',lat:51.382,lon:-2.357,versions:{en:{title:'Abbey Green',extract:'A tree stands in the middle of this square. '.repeat(10),url:'https://example.org'}}};
+     const set=setManual;
+     setManual=(lat,lon)=>{set(lat,lon);state.items.set(it.key,it)};
+   }
+ });
+ await p.click(width===360?'[data-choice="sample"]':'#tourNext');
+ await p.waitForFunction(()=>document.querySelector('#tourTitle').textContent.startsWith('Tap a number'));
+ await shot(1);
+ const old=await p.evaluate(()=>state.radius);
+ const fallback=await p.locator('[data-practice="pin"]').count();
+ console.log(width,'practice pin',fallback);
+ await p.click(fallback?'[data-practice="pin"]':'#tourTarget');
+ if(width<700) await p.click('[data-practice="details"]');
+ const expected=width===360?'Bath Abbey':'Abbey Green';
+ assert.match(await p.innerText('.practice h3'),new RegExp(expected));
+ await shot(2);
+ await p.selectOption('.range-demo select',{index:2});
+ assert.equal(await p.evaluate(()=>state.radius),old);
+ await p.click('#tourNext');
+ await shot(3);
+ await p.click('[data-practice="more"]');
+ await shot(4);
+ assert.match(await p.innerText('.practice .actions'),/Less/);
+ await p.click('#tourNext');
+ await shot(5);
+ await p.click('[data-practice="chat"]');
+ await shot(6);
+ assert.match(await p.innerText('#tourBody'),new RegExp(expected));
+ await p.click('#tourNext');
+ await p.click('#tourTarget');
+ assert.equal(await p.locator('#tourBody details').evaluate(d=>d.open),true);
+ await p.click('#tourNext');
+ await p.click('#tourNext');
  assert.equal(p.context().pages().length,1);
  await p.evaluate(()=>{document.querySelector('#settings').open=true});
  await p.click('#tourAgain');

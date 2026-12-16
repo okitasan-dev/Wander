@@ -4,7 +4,7 @@ button.tour-link{display:block;margin:12px auto;min-height:48px;background:trans
 #walkthrough{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:none;padding:0;overflow:hidden;color:var(--ink);font:17px/1.46 var(--sans)}
 #walkthrough::backdrop{background:transparent}
 html:has(#walkthrough[open]){overflow:hidden}
-#walkthrough button{min-height:46px;padding:9px 14px;font:600 16px/1.3 var(--sans);border:0;border-radius:14px;color:var(--ink);background:var(--surface);cursor:pointer}
+#walkthrough button:not(.practice *){min-height:46px;padding:9px 14px;font:600 16px/1.3 var(--sans);border:0;border-radius:14px;color:var(--ink);background:var(--surface);cursor:pointer}
 #walkthrough button[hidden]{display:none}
 #walkthrough button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 #walkthrough #tourTarget{position:absolute;min-height:0;padding:0;background:transparent;box-shadow:0 0 0 3px #fff,0 0 0 6px #168778,0 0 0 200vmax rgba(6,25,31,.58);border-radius:18px}
@@ -19,8 +19,8 @@ html:has(#walkthrough[open]){overflow:hidden}
 #tourBody p{margin:10px 0}
 #tourBody .example{padding:12px 15px;border-radius:15px;background:var(--surface);margin:12px 0;overflow-wrap:anywhere}
 #tourBody .example small{display:block;margin-bottom:5px}
-#tourBody button{width:100%;margin:4px 0;text-align:left}
-#tourBody button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--patina)}
+#tourBody button:not(.practice *){width:100%;margin:4px 0;text-align:left}
+#tourBody button:not(.practice *)[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--patina)}
 #tourBody ol{padding-left:22px}
 #tourBody li{margin:8px 0}
 .tour-actions{padding:14px 0 18px}
@@ -34,3 +34,23 @@ html:has(#walkthrough[open]){overflow:hidden}
   .tour-actions,.tour-top{padding:5px 0}
   #tourTitle{font-size:24px;margin:10px 0}
 }
+#tourBody .practice{padding:12px 0}
+#tourBody .practice .card{margin:0;padding:14px;background:var(--surface);border-radius:18px}
+#tourBody .practice .text{font-size:16px}
+#tourBody .practice:has(.try-it) .text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#tourBody .practice:has(.try-it) :is(.thumb,.facts,.why,.inscr){display:none}
+#tourBody .practice .actions{gap:10px;padding:6px 1px}
+#tourBody .try-it{outline:3px solid var(--patina);outline-offset:3px;box-shadow:0 0 0 7px var(--raise);cursor:pointer}
+#tourBody .practice button.try-it{min-height:44px;min-width:44px;font-size:16px;background:var(--raise);border-radius:16px}
+#tourBody .practice .ask.try-it svg{width:26px;height:26px}
+#tourBody .pin-demo{display:grid;place-items:center;border-radius:15px;height:112px;background:linear-gradient(24deg,transparent 48%,var(--raise) 48% 52%,transparent 52%),linear-gradient(120deg,transparent 47%,var(--raise) 47% 53%,transparent 53%),var(--ground)}
+#walkthrough #tourBody .pin-demo button{width:46px;border-radius:50%;background:var(--ink);color:var(--raise);text-align:center}
+#tourBody .range-demo{display:flex;align-items:center;gap:16px;margin:14px 0}
+.range-demo select{color:var(--ink);background:var(--surface);padding:10px;border:0;border-radius:10px;font:600 17px var(--sans)}
+#tourBody .example button.try-it{margin:12px 0 6px;text-align:center}
+#tourBody .practice>.actions{border-radius:16px;padding:14px;background:var(--surface);margin:0}
+#tourBody .practice>.actions .ask-ai{align-items:center}
+#tourBody .range-demo select{max-width:70%;min-width:0}
+#tourBody .practice .actions [inert]{cursor:default}
+#tourBody .practice .actions [data-practice]{cursor:pointer}
+#tourBody .practice .actions .ask-ai button.try-it{margin-right:8px}
