@@ -358,6 +358,7 @@ function setupTour(){
   let waiting=false;
   function start(settings){
     fromSettings=settings;
+    store.set('tourSeen',1);
     $('#settings').open=false;
     selected=null;
     detail=sample=locating=false;
@@ -379,7 +380,7 @@ function setupTour(){
       draw(2);
     }
   }
-  function finish(){
+  function finish(done){
     ++request;
     clearTimeout(timer);
     cancelAnimationFrame(frame);
@@ -390,6 +391,7 @@ function setupTour(){
     if(step===8) hereClose();
     M.map?.closePopup();
     cleanPlace();
+    if(done===true && store.set('tourDone',Date.now())) badgeCheck();   // the Tour complete badge pops up
     if(fromSettings){$('#settings').open=true;$('#tourAgain').focus();}
   }
   $('#tourStart').onclick=()=>start(false);
@@ -409,7 +411,7 @@ function setupTour(){
     if(step===4 && action()){ auto=true; return action().click(); }
     if(step===7 && !phase) return draw(7,1);
     if(step===9) return draw(11);
-    if(step===11) return finish();
+    if(step===11) return finish(true);
     draw(step+1);
   };
   back.onclick=()=>{
@@ -466,5 +468,9 @@ function setupTour(){
   }
   window.addEventListener('resize',position);
   window.addEventListener('scroll',position,true);
-  if(location.hash==='#tour') start(false);
+  // A first visit (nothing seen, no saved place, never toured) opens the tour's welcome by itself. Not under automation
+  // (navigator.webdriver) unless the address asks with ?firsttour, or every test would open on it.
+  const firstTime=()=>!store.get('tourSeen') && !store.get('tourDone') && !state.pos && $('#heroTitle') && !SEEN.length && !location.hash
+    && (!navigator.webdriver || /[?&]firsttour\b/.test(location.search));
+  if(location.hash==='#tour' || firstTime()) start(false);
 }

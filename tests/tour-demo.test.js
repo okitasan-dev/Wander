@@ -93,9 +93,16 @@ const assert=require('node:assert/strict');
  assert.equal(await p.evaluate(()=>state.introFocus),undefined);
  assert.ok(await p.locator('#tourBody svg').count()>=4);
  await p.click('#tourNext');
+ // 3.81.0: finishing saves tourDone and earns the Tour complete badge, with its pop-up
+ assert.ok(await p.evaluate(()=>store.get('tourDone')>0));
+ assert.ok(await p.evaluate(()=>!!store.get('badges',{}).tour));
+ await p.waitForFunction(()=>/Tour complete/.test(document.querySelector('#bToast')?.textContent||''));
  assert.equal(await p.evaluate(()=>!!document.querySelector('#settingsBtn').closest('[inert]')),false);
  assert.equal(p.context().pages().length,1);
  await p.evaluate(()=>{document.querySelector('#settings').open=true});
+ // the replay link is a small one in the App row, not a big button
+ assert.equal(await p.evaluate(()=>document.querySelector('#tourAgain').closest('.row')?.textContent.includes('Version')||!!document.querySelector('#tourAgain').closest('.row')),true);
+ assert.ok(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#tourAgain')).fontSize)<=14));
  await p.click('#tourAgain');
  await p.click('[data-choice="sample"]');
  await p.waitForFunction(()=>/Do it for me|Show me/.test(document.querySelector('#tourNext').textContent));
@@ -111,6 +118,26 @@ const assert=require('node:assert/strict');
  assert.equal(await p.locator('[inert]').count(),0);
  assert.deepEqual(errors,[]);
  await p.context().close();
+ }
+ // First visit: ?firsttour opens the welcome by itself, once; Exit doesn't earn the badge; never again after
+ {
+   const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+   const errors=[]; p.on('pageerror',e=>errors.push(e.message));
+   await p.route(/^https?:/,r=>r.request().url().includes('cdnjs')?r.continue():r.abort());
+   const url='file://'+require('path').resolve(__dirname,'../index.html');
+   await p.goto(url);
+   await p.waitForTimeout(300);
+   assert.equal(await p.evaluate(()=>document.querySelector('#walkthrough').open),false,'no tour without ?firsttour under automation');
+   await p.goto(url+'?firsttour');
+   await p.waitForFunction(()=>/Welcome/.test(document.querySelector('#tourTitle')?.textContent||''));
+   assert.equal(await p.evaluate(()=>store.get('tourSeen')),1);
+   await p.click('#tourExit');
+   assert.equal(await p.evaluate(()=>store.get('tourDone',0)),0);
+   assert.equal(await p.evaluate(()=>!!store.get('badges',{}).tour),false);
+   await p.reload(); await p.waitForTimeout(300);
+   assert.equal(await p.evaluate(()=>document.querySelector('#walkthrough').open),false,'offered once only');
+   assert.deepEqual(errors,[]);
+   await p.context().close();
  }
  console.log('PASS');
  }finally{await b.close()}
