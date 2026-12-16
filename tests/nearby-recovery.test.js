@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
   try{
     const p = await b.newPage({viewport:{width:390,height:844}}), errors = [];
     p.on('pageerror', e => errors.push(e.message));
-    await p.route(/^https?:/, r => r.abort());
+    await p.route(/^https?:/, r => /cdnjs\.cloudflare\.com/.test(r.request().url()) ? r.continue() : r.abort());
     await p.goto('file://' + require('path').resolve(__dirname,'../index.html'));
     await p.evaluate(() => {
       const pos = {lat:34,lon:-118};
@@ -66,7 +66,17 @@ const assert = require('node:assert/strict');
     assert.ok(limited.notice && limited.facts===1);
     assert.ok(await p.evaluate(()=>!sessionSnapshot().items.find(it=>it.key==='Q2').factsLoaded));
     await p.evaluate(()=>{sim.mode='ok';});
-    await p.click('#nearbyNotice button');
+    // A small chip; tapped, it lists each source with its reason and a Retry.
+    const chip = await p.evaluate(()=>{const r=document.querySelector('#nearbyNotice .nn-sum').getBoundingClientRect();
+      return {h:r.height, text:document.querySelector('#nearbyNotice .nn-sum span').textContent, open:!document.querySelector('#nnMore').hidden};});
+    console.log({chip});
+    assert.ok(chip.h < 30 && /unavailable/.test(chip.text) && !chip.open);
+    await p.click('#nearbyNotice .nn-sum');
+    const rows = await p.$$eval('#nnMore li', els=>els.map(e=>e.textContent));
+    console.log({rows});
+    assert.ok(rows.length && rows.every(r=>/ · \S/.test(r)));
+    await p.screenshot({path:'tests/out/nearby-notice.png', clip:await p.evaluate(()=>{const r=document.querySelector('#nearbyNotice').getBoundingClientRect();return {x:0,y:Math.max(0,r.top-60),width:innerWidth,height:r.height+120};})});
+    await p.click('#nearbyNotice .nn-retry');
     await p.waitForFunction(()=>!state.loading && state.items.get('Q2')?.facts?.includes('Architect: Ada'),null,{timeout:4000});
     assert.ok(await p.evaluate(()=>sim.facts===2 && document.querySelector('#nearbyNotice').hidden && state.items.get('Q1').chain));
     const retained = await run('down');

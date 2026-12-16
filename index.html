@@ -41,7 +41,21 @@ svg{flex:none}
 /* status notice: only shown while loading or when something goes wrong */
 #status{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:950;width:max-content;max-width:calc(100% - 24px);
   padding:9px 14px;border-radius:14px;background:var(--raise);border:1px solid var(--rule);box-shadow:var(--shadow);font-size:13.5px;line-height:1.4;color:var(--ink);cursor:pointer}
-#nearbyNotice,#listWrap>.note{font-size:14px;color:var(--muted);text-align:center;padding:8px 0}
+#listWrap>.note{font-size:14px;color:var(--muted);text-align:center;padding:8px 0}
+/* Sources that didn't answer: a small chip; tapped, each source's reason and Retry */
+#nearbyNotice{margin:6px 16px 0;text-align:center;font-size:12.5px;color:var(--muted)}
+#nearbyNotice[hidden]{display:none}
+#nearbyNotice .nn-sum{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px 3px 7px;border-radius:999px;background:none;border:1px solid var(--rule);color:inherit;font:inherit;line-height:1.35;cursor:pointer}
+#nearbyNotice .nn-sum svg{width:13px;height:13px;flex:none}
+#nearbyNotice .nn-sum span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nearbyNotice .nn-sum .nn-chev{transition:transform .2s}
+#nearbyNotice .nn-sum[aria-expanded="true"] .nn-chev{transform:rotate(180deg)}
+#nearbyNotice .nn-more{margin:6px auto 0;max-width:420px;padding:9px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--raise);text-align:left}
+#nearbyNotice .nn-more[hidden]{display:none}
+#nearbyNotice ul{list-style:none;margin:0;padding:0}
+#nearbyNotice li{padding:3px 0;line-height:1.4}
+#nearbyNotice li b{color:var(--ink);font-weight:600}
+#nearbyNotice .nn-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px}
 #listWrap>.note{margin:8px 20px 0;padding:0}
 #status[hidden]{display:none}
 #status .place{font-weight:600;margin-right:6px}
@@ -1032,8 +1046,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.81.3">
-<link rel="stylesheet" href="tour.css?v=3.81.3">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.81.4">
+<link rel="stylesheet" href="tour.css?v=3.81.4">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1087,7 +1101,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="dialog" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
   </div>
-  <div id="nearbyNotice" role="status" hidden><span></span> <button type="button" class="mini">Retry</button></div>
+  <div id="nearbyNotice" hidden><button type="button" class="nn-sum" aria-expanded="false" aria-controls="nnMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span role="status"></span><svg class="nn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nn-more" id="nnMore" hidden><ul></ul><div class="nn-foot"><small>Retry asks them again.</small><button type="button" class="mini nn-retry">Retry</button></div></div></div>
   <section id="areaWrap"></section>
   <div id="nearbyRange" hidden>
     <label><b id="nearbyCount"></b> · <span id="nearbyDistance"></span>
@@ -1355,7 +1369,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.81.3"></script>
+<script src="common.js?v=3.81.4"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1364,7 +1378,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.81.3"></script>
+<script src="tour.js?v=3.81.4"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1512,7 +1526,7 @@ async function geosearch(lang, lat, lon, radius, signal, followups = []){
       lllang:state.userLang, lllimit:'max', inprop:'url', ...params
     }), 15000, signal);
     if(!Array.isArray(d.query?.pages) && !('batchcomplete' in d)){
-      missed('Wikipedia', signal);
+      missed('Wikipedia', signal, 'It answered without any results.');
       throw new Error('Missing Wikipedia pages');
     }
     return {pages:d.query?.pages || [], next:d.continue?.ggscontinue ? d.continue : null};
@@ -1842,7 +1856,7 @@ async function mergeWikiBatch(results, live, signal){
   // Fetch the user-language summary for local-language finds that have a translation article
   const need = [...state.items.values()].filter(it=>it.userTitle && !it.versions[ul] && !it.triedUser);
   if(need.length){
-    const ex = await extractsFor(ul, need.map(it=>it.userTitle)).catch(()=>{ missed('Wikipedia', signal); return null; });
+    const ex = await extractsFor(ul, need.map(it=>it.userTitle)).catch(e=>{ missed('Wikipedia', signal, e); return null; });
     if(!live()) return 0;
     if(ex) need.forEach(it=>it.triedUser=true);
     need.forEach(it=>{ const v=ex?.[it.userTitle]; if(v){ it.versions[ul]={title:v.title, extract:v.extract, url:v.url}; if(v.thumb) articlePhoto(it,v.thumb); } });
@@ -1940,11 +1954,11 @@ async function osmSection(q, cap, area, signal, followups){
   if(!first || first.remark){
     if(saved && (saved.rows.length || !first)){
       progress.saved = true;
-      missed('OpenStreetMap', signal);
+      missed('OpenStreetMap', signal, osmWhy && 'Live request: '+osmWhy);
       return points(saved.rows);
     }
     progress.incomplete = true;
-    missed('OpenStreetMap', signal);
+    missed('OpenStreetMap', signal, osmWhy);
     return first ? points(first.elements) : [];
   }
   const complete = rows => {
@@ -1956,7 +1970,7 @@ async function osmSection(q, cap, area, signal, followups){
     const wider = await nearbyOSM(q.replace('tags '+cap+';', 'tags '+(cap*2)+';'), signal);
     if(signal?.aborted) return [];
     const partial = !wider || wider.remark || wider.elements.length >= cap*2;
-    if(partial){ progress.incomplete = true; missed('OpenStreetMap', signal); }
+    if(partial){ progress.incomplete = true; missed('OpenStreetMap', signal, osmWhy || 'More places than one request could return.'); }
     if(!wider) return [];
     const ids = new Set(first.elements.map(el => el.type+'/'+el.id));
     const more = wider.elements.filter(el => !ids.has(el.type+'/'+el.id));
@@ -1965,14 +1979,20 @@ async function osmSection(q, cap, area, signal, followups){
   });
   return points(first.elements);
 }
+let osmWhy = '';
 async function nearbyOSM(q, signal){
+  osmWhy = '';
   for(const base of OVERPASS){
     if(signal?.aborted) return null;
     try{
       const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal, 'no-store');
-      if(!Array.isArray(d.elements) || (d.remark && !d.elements.length)) continue;
+      if(!Array.isArray(d.elements) || (d.remark && !d.elements.length)){
+        osmWhy = d.remark ? 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120) : 'Overpass sent an unreadable answer.';
+        continue;
+      }
+      if(d.remark) osmWhy = 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120);
       return d;
-    }catch(e){ /* try the other host */ }
+    }catch(e){ osmWhy = whyFailed(e); /* try the other host */ }
   }
   return null;
 }
@@ -3244,7 +3264,7 @@ function voyParse(text){
 }
 async function fetchVoyage(lat, lon, signal){
   const langs = [...new Set([state.userLang, ...state.langs])].slice(0, 3), out = [];
-  let failures = 0;
+  let failures = 0, voyErr = null;
   await Promise.all(langs.map(async l => {
     try{
       const api = `https://${l}.wikivoyage.org/w/api.php?`;
@@ -3258,10 +3278,10 @@ async function fetchVoyage(lat, lon, signal){
         const pageUrl = `https://${l}.wikivoyage.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`;
         voyParse(text).forEach(x => out.push({...x, lang: l, pageUrl}));
       }
-    }catch(e){ failures++; }
+    }catch(e){ failures++; voyErr = e; }
   }));
   // Some languages have no Wikivoyage edition. Avoid warning for those alone.
-  if(failures === langs.length) missed('Wikivoyage', signal);
+  if(failures === langs.length) missed('Wikivoyage', signal, voyErr);
   return out;
 }
 const VOY_NATURE = /\b(park|parks|garden|gardens|trail|hike|hiking|lake|river|creek|falls|waterfall|beach|mountain|mount|hill|peak|view|viewpoint|lookout|overlook|forest|woods?|nature|reserve|wetland|cave|gorge|canyon|valley|spring|springs|onsen|island|botanic|arboretum|bird|marsh)\b|公園|庭園|滝|山|川|湖|温泉|森|渓谷/i;
@@ -3682,26 +3702,48 @@ async function factsFor(need, signal){
 let searchController;
 const missingSources = new Set(), retriedSources = new Set();
 let osmProgress = {sections:0};
+const missingWhy = new Map();
+// A plain reason for a failed request, shown when the notice is opened.
+function whyFailed(e){
+  if(!e) return '';
+  const m = /^HTTP (\d+)/.exec(e.message || ''), code = m && +m[1];
+  if(code === 429) return 'Too many requests (HTTP 429): the service is busy. Try again in a minute.';
+  if(code >= 500) return 'The service had a problem (HTTP '+code+').';
+  if(code) return 'The service refused the request (HTTP '+code+').';
+  if(e.name === 'AbortError') return 'No answer in time.';
+  if(e instanceof TypeError) return navigator.onLine === false ? 'No connection.' : 'Couldn’t reach it (network error).';
+  return String(e.message || e).slice(0, 140);
+}
 function showNearbyNotice(){
   const box = $('#nearbyNotice');
   box.hidden = !missingSources.size || state.loading;
-  if(box.hidden) return;
-  const messages = [];
+  if(box.hidden){ box.querySelector('.nn-more').hidden = true; box.querySelector('.nn-sum').setAttribute('aria-expanded','false'); return; }
+  const messages = [], rows = [];
   const unavailable = [...missingSources].filter(s=>s !== 'OpenStreetMap');
   if(missingSources.has('OpenStreetMap')){
-    if(osmProgress.saved) messages.push('Showing saved OpenStreetMap results');
-    if(osmProgress.incomplete && osmProgress.sections) messages.push('Partial OpenStreetMap results');
+    const why = missingWhy.get('OpenStreetMap');
+    if(osmProgress.saved){ messages.push('Showing saved OpenStreetMap results'); rows.push(['OpenStreetMap', 'Showing results saved earlier.'+(why ? ' '+why : '')]); }
+    if(osmProgress.incomplete && osmProgress.sections){ messages.push('Partial OpenStreetMap results'); rows.push(['OpenStreetMap', 'Only some results came back.'+(why ? ' '+why : '')]); }
     else if(!osmProgress.saved) unavailable.push('OpenStreetMap');
   }
   if(unavailable.length) messages.push(unavailable.join(', ') + ' unavailable');
-  box.querySelector('span').textContent = messages.join(' · ');
+  for(const src of unavailable) rows.push([src, missingWhy.get(src) || 'No details: it didn’t answer.']);
+  const count = new Set(rows.map(r => r[0])).size;
+  box.querySelector('.nn-sum span').textContent = messages.length > 1 || count > 2 ? count+' sources unavailable' : messages.join(' · ');
+  box.querySelector('ul').innerHTML = rows.map(([src, why]) => '<li><b>'+esc(src)+'</b> · '+esc(why)+'</li>').join('');
 }
-function missed(source, signal){
+function missed(source, signal, err){
   if(!signal || signal.aborted) return;
   missingSources.add(source);
+  const why = typeof err === 'string' ? err : whyFailed(err);
+  if(why) missingWhy.set(source, why);
   showNearbyNotice();
 }
-$('#nearbyNotice button').onclick = () => refresh(false, missingSources.has('OpenStreetMap'));
+$('#nearbyNotice .nn-sum').onclick = e => {
+  const more = $('#nnMore'), open = more.hidden;
+  more.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
+};
+$('#nearbyNotice .nn-retry').onclick = () => refresh(false, missingSources.has('OpenStreetMap'));
 
 // Retry a brief network or gateway failure once. Never repeat a timeout, a
 // rate-limited request or an obsolete search. Overpass has its own second host.
@@ -3722,7 +3764,7 @@ async function nearbyJSON(source, url, ms, signal){
     if(d.error || (source === 'Wikidata' && !Array.isArray(d.results?.bindings)) ||
         (source === 'Heritage register' && !Array.isArray(d.features))) throw new Error('Source error');
     return d;
-  }catch(e){ missed(source, signal); throw e; }
+  }catch(e){ missed(source, signal, e); throw e; }
 }
 // Nearby keeps its own location, radius and results while a map search is open.
 // The rectangle is captured on tap. Later pans only move the camera.
@@ -3795,7 +3837,7 @@ async function refresh(force = true, forceOSM = false){
   const gen = ++state.gen, live = () => gen === state.gen;
   osmProgress = {sections:0, force:forceOSM};
   const view = mapScan, {lat, lon} = discoveryPoint();
-  state.loading = true; setBusy(true); retriedSources.clear(); missingSources.clear(); showNearbyNotice();
+  state.loading = true; setBusy(true); retriedSources.clear(); missingSources.clear(); missingWhy.clear(); showNearbyNotice();
   setStatus('<span class="spin"></span>Looking around…');
   try{
     const nat = state.mode === 'nature', md = MD();
@@ -3809,7 +3851,7 @@ async function refresh(force = true, forceOSM = false){
     try{ await loadArea(lat, lon, live, signal); }
     catch(e){
       if(!live()) return;
-      missed('Area lookup', signal);
+      missed('Area lookup', signal, e);
       // Keep context only for a retry at the same location. Never use the previous town abroad.
       if(!state.lastLoad || hav(state.lastLoad, {lat,lon}) > 1){
         Object.assign(state, {place:'', city:'', hood:'', region:'', cc:'', sub:'', areaKey:'',
@@ -3889,7 +3931,7 @@ async function refresh(force = true, forceOSM = false){
   updateStatus(); showNearbyNotice(); render(); discoverLost();
 }
 /* A place the user picked (Go box, Places, Back to me) cancels the search in progress, so the new spot is searched at once. */
-function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); missingSources.clear(); showNearbyNotice(); }
+function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); missingSources.clear(); missingWhy.clear(); showNearbyNotice(); }
 function setBusy(on){ $('#refreshBtn').classList.toggle('busy', on); }
 function updateStatus(){ if(!state.loading) setStatus(''); }   // all loaded: clear the notice
 function onFix(lat, lon, acc){
@@ -5796,7 +5838,7 @@ const SESSION_KEY = 'wander.session', SESSION_MAX_AGE = 24 * 3600e3, STALE = 30 
 function sessionSnapshot(){
     const items = [...state.items.values()].filter(it => it.src !== 'AI guide').map(({ai, checking, ...it}) => (it.more && it.more.loading ? {...it, more: undefined} : it));
     const area = state.area.map(a => (a.details && a.details.loading ? {...a, details: undefined} : a));
-    return {v: 1, osmProgress:{...osmProgress}, missingSources: [...missingSources], mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
+    return {v: 1, osmProgress:{...osmProgress}, missingSources: [...missingSources], missingWhy: [...missingWhy], mode: state.mode, nature: state.nature && !state.nature.loading ? state.nature : null,
       far: [...state.far.values()].filter(x => x.src !== 'AI guide').map(({ai, ...x}) => x), farAt: state.farAt, farFish: state.farFish || null, photos: state.photos || null, savedAt: Date.now(), loadedAt: state.lastLoadTime, pos: state.pos, manual: state.manual, remote: !!state.remote,
       place: state.place, cc: state.cc, sub: state.sub || '', region: state.region || '', hood: state.hood, city: state.city, langs: state.langs, areaKey: state.areaKey, area, areaGeo: state.areaGeo,
       lastLoad: state.lastLoad, items, expanded: [...state.expanded]};
@@ -5813,9 +5855,10 @@ function restoreSession(){
   return restoreFrom(s);
 }
 function restoreFrom(s){
-  missingSources.clear();
+  missingSources.clear(); missingWhy.clear();
   osmProgress = s.osmProgress || {sections:0};
   for(const source of s.missingSources || []) missingSources.add(source);
+  for(const [src, why] of Array.isArray(s.missingWhy) ? s.missingWhy : []) if(typeof why === 'string') missingWhy.set(src, why);
   showNearbyNotice();
   Object.assign(state, {pos: s.pos, manual: !!s.manual, remote: s.remote == null ? !!s.manual : !!s.remote, place: s.place || '', cc: s.cc || '', sub: s.sub || '', region: s.region || '', hood: s.hood || '', city: s.city || '', langs: s.langs || [state.userLang],
     areaKey: s.areaKey || '', area: s.area || [], areaGeo: s.areaGeo || null, lastLoad: s.lastLoad || s.pos, lastLoadTime: s.loadedAt || s.savedAt,
