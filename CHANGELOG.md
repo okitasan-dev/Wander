@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.81.0
+
+- The guided tour is restyled like a game tutorial: 11 short screens with progress dots, a glowing target to tap (or "Do it for me"), and a "Nice! You did it." when you tap it yourself.
+- The tour highlights the ChatGPT button on each card: what one tap gets you (old and new photos, a map of nearby sights, a timeline, stories and legends), free with no paid plan, and a real "Try it for real" link.
+- Finishing the tour earns the new Tour complete badge. A first visit offers the tour by itself, once. Settings' replay is now a small "Replay tour" link in the App row.
+
 ## 3.80.1
 
 - The map opens in Satellite view with road and place labels when there is no saved map style. Wander remembers your choice in Map layers.
