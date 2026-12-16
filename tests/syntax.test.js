@@ -7,5 +7,5 @@ for(const f of ['index.html', 'place.html']){
   const h = fs.readFileSync(path.join(root, f), 'utf8');
   [...h.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m, i) => check(`${f} inline script ${i + 1}`, m[1]));
 }
-for(const f of ['common.js', 'sw.js']) check(f, fs.readFileSync(path.join(root, f), 'utf8'));
+for(const f of ['common.js', 'tour.js', 'sw.js']) check(f, fs.readFileSync(path.join(root, f), 'utf8'));
 console.log(fails ? 'FAIL' : 'PASS', 'errors []'); process.exit(fails ? 1 : 0);

@@ -2,7 +2,6 @@
 function setupTour(){
   const dialog=$('#walkthrough'), target=$('#tourTarget'), card=$('#tourCard');
   const body=$('#tourBody'), next=$('#tourNext'), back=$('#tourBack');
-  const example=(label,text)=>'<div class="example"><small>'+label+'</small>'+text+'</div>';
   let step, selected, sample, locating, fromSettings, frame, timer, request=0;
   let detail, active, wasExpanded, guideTopic, seeded, phase=0, mapView;
   const locked=new Set();
@@ -397,6 +396,7 @@ function setupTour(){
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     dialog.close();
+    if(location.hash==='#tour') history.replaceState(history.state,'',location.pathname+location.search);
     unlock();
     if(step===10) closeGuide();
     if(step===8) hereClose();
