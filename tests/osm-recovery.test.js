@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
     const page = await browser.newPage({serviceWorkers:'block'});
     const errors = [];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.route(/^http/, r=>r.request().url().startsWith('http://localhost:8897/') ? r.continue() : r.abort());
+    await page.route(/^http/, r=>/^http:\/\/localhost:8897\/|cdnjs\.cloudflare\.com/.test(r.request().url()) ? r.continue() : r.abort());
     await page.goto('http://localhost:8897/index.html');
     await page.evaluate(async () => {
       state.mode='history';
