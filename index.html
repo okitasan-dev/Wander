@@ -1357,7 +1357,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="common.js?v=3.79.3"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
-  <button id="tourTarget" tabindex="-1" aria-label="Try highlighted control"></button>
+  <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
     <div class="tour-top"><span id="tourCount"></span><button id="tourExit">Exit tour</button></div>
     <div id="tourTrack" aria-hidden="true"></div>
@@ -5849,7 +5849,7 @@ function cardHTML(it, opts={}){
   const bodyLang = useUser ? ul : (localLang || ul);
   const full = bodyV.extract || '';
   const limit = opts.area ? 520 : 280;
-  const expanded = opts.expanded ?? state.expanded.has(it.key);
+  const expanded = state.expanded.has(it.key);
   const text = expanded ? full : trimText(full, limit);
   const d = state.pos && it.lat!=null ? hav(state.pos, it) : null;
   const b = d!=null ? bearing(state.pos, it) : 0;
