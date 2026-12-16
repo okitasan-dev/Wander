@@ -80,6 +80,15 @@ const assert=require('node:assert/strict');
  await shot(5);
  assert.match(await p.innerText(live+' .actions'),/Less/);
  assert.match(await p.innerText('#tourBody'),/Nice!/);
+ // 3.81.3: a pause on the opened card before the buttons, with the card itself lit
+ assert.equal(await p.innerText('#tourTitle'),'The full story');
+ assert.equal(await p.innerText('#tourCount'),'6 of 12');
+ assert.ok(await p.evaluate(k=>{const a=document.querySelector('#tourTarget').getBoundingClientRect(),c=document.querySelector(k).getBoundingClientRect();return Math.abs(a.left-c.left)<12 && a.top>=0 && a.height>60;},live));
+ await p.click('#tourNext');
+ assert.equal(await p.innerText('#tourTitle'),'Handy buttons');
+ await p.click('#tourBack');
+ assert.equal(await p.innerText('#tourTitle'),'The full story');
+ await p.click('#tourNext');
  await p.click('#tourNext');
  await shot(7);
  assert.equal(await p.isVisible('#tourNext'),false);
