@@ -53,7 +53,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.waitForTimeout(1500);
   let c = await caches(), st = await state();
   console.log('first visit:', JSON.stringify(st)); console.log('saved:', Object.entries(c).map(([k, v]) => k + ' ' + v.length).join(', '));
-  ok('the app files are saved', ['/', '/index.html', '/place.html', '/common.js'].every(u => (c['wander-app-v' + BASE] || []).includes(u)));
+  ok('the app files are saved', ['/', '/index.html', '/place.html', '/common.js', '/tour.js', '/tour.css'].every(u => (c['wander-app-v' + BASE] || []).includes(u)));
   ok('the map library is saved on the first visit', (c['wander-static-v1'] || []).filter(u => /leaflet\.min\.(js|css)$/.test(u)).length === 2);
   ok('no fonts to fetch: Wander\'s own are gone, nothing from Google Fonts saved', !(c['wander-static-v1'] || []).some(u => /fonts\.(gstatic|googleapis)\.com/.test(u)));
   ok('Settings → App: version, saved for offline', st.app === `Version ${BASE} · saved for offline` && !st.reload);
@@ -71,6 +71,11 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   await pg.goto(URL0).catch(() => {}); await pg.waitForSelector('.leaflet-container', {timeout: 5000}).catch(() => {});
   st = await state(); console.log('offline:', JSON.stringify(st));
   ok('offline: the app opens with its map, in iOS style with the phone\'s own font', st.map && st.leaflet === 'object' && st.font && st.ver === 'Wander ' + BASE);
+  await pg.click('#settingsBtn');
+  await pg.click('#tourAgain');
+  ok('offline: the tour opens with its styles', await pg.evaluate(() => document.querySelector('#walkthrough').open &&
+    getComputedStyle(document.querySelector('#tourCard')).position === 'absolute'));
+  await pg.click('#tourExit');
   await pg.goto(URL0 + 'place.html?id=Q42&lang=en').catch(() => {}); await pg.waitForTimeout(800);
   ok('offline: the place page opens too', await pg.evaluate(() => document.body.innerText.length > 20 && !!document.querySelector('script[src^="common.js"]')));
   await pg.screenshot({path: OUT + '/offline-place.png'});

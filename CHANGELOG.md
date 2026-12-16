@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.80.0
+
+- Take a guided tour from the welcome screen or replay it from Settings. Try your own location or explore Bath, England.
+- Follow the highlights to open a place card, change your search distance, explore AI features and find Nature mode. Distance choices are saved. Practice steps do not send questions to AI or import guides.
+
 ## 3.79.3
 
 - On desktops and tablets, search stays centered where space allows, with the loading circle on its left. Filters and Then and now open below their buttons.

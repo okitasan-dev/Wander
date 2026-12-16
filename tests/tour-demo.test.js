@@ -1,0 +1,123 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch();
+ try{
+ for(const [width,height] of [[390,844],[1440,900],[360,640]]){
+ const p=await b.newPage({viewport:{width,height},geolocation:{latitude:51.3814,longitude:-2.3587},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
+ p.setDefaultTimeout(3000);
+ await p.route(/^https?:/,r=>r.request().url().includes('cdnjs')?r.continue():r.abort());
+ await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));
+ await p.click('#tourStart');
+ if(width===360){
+   await p.context().grantPermissions([]);
+   await p.click('#tourNext');
+   await p.waitForFunction(()=>document.querySelector('#tourMsg').textContent.includes('unavailable'));
+ }else await p.context().grantPermissions(['geolocation']);
+ const shot=async i=>{
+   await p.waitForTimeout(90);
+   if([1,3,4,7,9,10,11,12,13,14].includes(i)){
+     const clear=await p.evaluate(()=>{
+       const a=document.querySelector('#tourTarget').getBoundingClientRect();
+       const b=document.querySelector('#tourCard').getBoundingClientRect();
+       return a.left>=0 && a.top>=0 && a.bottom<=innerHeight && (a.bottom<b.top || a.top>b.bottom || a.right<b.left || a.left>b.right);
+     });
+     assert.ok(clear,'Visible highlight at step '+i+' and width '+width);
+   }
+   if(process.env.TOUR_IMAGES) await p.screenshot({path:process.env.TOUR_IMAGES+'/tour'+width+'-'+i+'.png'});
+   assert.equal(await p.evaluate(()=>document.querySelector('#tourNext').getBoundingClientRect().bottom<=innerHeight),true);
+ };
+ await p.evaluate(()=>{
+   refresh=async()=>{};
+   if(innerWidth!==360){
+     const it={key:'demo',lat:51.382,lon:-2.357,versions:{en:{title:'Abbey Green',extract:'A tree stands in the middle of this square. '.repeat(10),url:'https://example.org'}}};
+     const set=setManual;
+     setManual=(lat,lon)=>{set(lat,lon);state.items.set(it.key,it)};
+   }
+ });
+ await p.click(width===360?'[data-choice="sample"]':'#tourNext');
+ await p.waitForFunction(()=>document.querySelector('#tourNext').textContent.startsWith('Show card'));
+ await shot(1);
+ if(width===1440){
+   await p.evaluate(()=>{
+     state.items.set('late',{key:'late',lat:51.3819,lon:-2.3571,versions:{en:{title:'Closer place',extract:'Later result.',url:'https://example.org'}}});
+     render();
+   });
+   await p.waitForTimeout(400);
+   assert.equal(await p.innerText('#tourTitle'),'Tap number 1');
+   assert.equal(await p.locator('#map .pin').count(),1);
+ }
+ const key=width===360?'tour-bath':'demo';
+ const live='#listWrap article[data-key="'+key+'"]';
+ const expected=width===360?'Bath Abbey':'Abbey Green';
+ console.log(width,await p.innerText('#tourTitle'));
+ if((await p.innerText('#tourTitle')).startsWith('Tap number')){
+   await p.click('#map .pin');
+   if(width<700) await p.click('#map [data-goto]');
+ }else await p.click('#tourNext');
+ assert.match(await p.innerText('#listWrap article h3'),new RegExp(expected));
+ assert.equal(await p.locator('#walkthrough article').count(),0);
+ await shot(2);
+ assert.equal(await p.innerText('#tourNext'),'Next');
+ await p.click('#tourNext');
+ await shot(3);
+ const [distance]=await p.selectOption('#nearbyRadius',{index:3});
+ assert.equal(await p.evaluate(()=>store.get('radius')),+distance);
+ await p.click('#tourNext');
+ await shot(4);
+ assert.equal(await p.evaluate(()=>state.radius),+distance);
+ assert.equal(await p.evaluate(()=>!!document.querySelector('#listWrap .seenbtn').closest('[inert]')),true);
+ await p.click(live+' [data-act="more"]');
+ await shot(5);
+ assert.match(await p.innerText(live+' .actions'),/Less/);
+ await p.click('#tourNext');
+ await shot(6);
+ await p.click('#tourNext');
+ await shot(7);
+ await p.click(live+' [data-ai="gpt"]');
+ await shot(8);
+ assert.match(await p.innerText('#tourBody'),/Quick look/);
+ await p.click('#tourNext');
+ await shot(9);
+ assert.equal(await p.isVisible('#herePop'),true);
+ await p.click('#tourNext');
+ await p.click('#guideBtn');
+ await shot(10);
+ await p.selectOption('#gFocus','vanished');
+ assert.match(await p.inputValue('#gPrompt'),/FOCUS: Vanished places/);
+ await p.click('#tourNext');
+ await shot(11);
+ await p.click(width===390?'#gOpen':'#gOpenGpt');
+ await shot(12);
+ await p.click(width===390?'#gPaste':'#gFileBtn');
+ await shot(13);
+ await p.click('#gImportBtn');
+ await shot(14);
+ assert.match(await p.innerText('#tourTitle'),/Nature/);
+ assert.equal(await p.evaluate(()=>state.introFocus),undefined);
+ assert.ok(await p.locator('#tourBody svg').count()>=5);
+ await p.click('#tourNext');
+ assert.equal(await p.evaluate(()=>!!document.querySelector('#settingsBtn').closest('[inert]')),false);
+ assert.equal(p.context().pages().length,1);
+ await p.evaluate(()=>{document.querySelector('#settings').open=true});
+ await p.click('#tourAgain');
+ await p.click('[data-choice="sample"]');
+ await p.waitForFunction(()=>document.querySelector('#tourNext').textContent.startsWith('Show card'));
+ await p.click('#tourNext');
+ if(width<700 && await p.locator('#map [data-goto]').count()) await p.click('#tourNext');
+ await p.click('#tourNext');
+ const [changed]=await p.selectOption('#nearbyRadius',{index:0});
+ await p.keyboard.press('Escape');
+ await p.waitForTimeout(100);
+ assert.equal(await p.evaluate(()=>document.querySelector('#settings').open),true);
+ assert.equal(await p.evaluate(()=>state.radius),+changed);
+ assert.equal(await p.evaluate(()=>store.get('radius')),+changed);
+ assert.equal(await p.locator('[inert]').count(),0);
+ assert.deepEqual(errors,[]);
+ await p.context().close();
+ }
+ console.log('PASS');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

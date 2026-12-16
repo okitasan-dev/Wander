@@ -1032,7 +1032,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.79.3">
+<link rel="stylesheet" href="styles.css?v=3.80.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1060,6 +1060,7 @@ function applyStyle(s){
 }
 try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }catch(e){ applyStyle('ios'); }
 </script>
+<link rel="stylesheet" href="tour.css?v=3.80.0">
 </head>
 <body lang="en"><div class="topfix" aria-hidden="true"></div>
 <div id="status" role="status" hidden></div>
@@ -1100,6 +1101,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
   </section>
   <div id="goSlot"><form id="placeForm"><input type="text" id="placeInput" placeholder="Go to a place…" enterkeyhint="go" autocomplete="off" aria-label="Go to a place, address, coordinates or a Maps link"><button type="submit" aria-label="Go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></div>
+  <button id="tourStart" class="tour-link">New? Take a tour of Wander</button>
 </main>
 
 <footer>
@@ -1239,6 +1241,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <span class="app-ver" id="appVer"></span>
       <button type="button" class="mini" id="appReload" hidden>Reload</button>
     </div>
+    <button type="button" class="tour-link" id="tourAgain">Take the tour again</button>
     <button type="button" id="settingsDone">Done</button>
   </div>
 </details>
@@ -1352,7 +1355,17 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.79.3"></script>
+<script src="common.js?v=3.80.0"></script>
+<dialog id="walkthrough" aria-labelledby="tourTitle">
+  <div id="tourTarget" aria-hidden="true"></div>
+  <section id="tourCard">
+    <div class="tour-top"><span id="tourCount"></span><button id="tourExit">Exit tour</button></div>
+    <div id="tourTrack" aria-hidden="true"></div>
+    <div id="tourText"><h2 tabindex="-1" id="tourTitle"></h2><div id="tourBody"></div></div>
+    <div class="tour-actions"><button id="tourBack">Back</button><button id="tourNext">Next</button></div>
+  </section>
+</dialog>
+<script src="tour.js?v=3.80.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4360,7 +4373,7 @@ function hereOpen(){
 function hereClose(){ $('#herePop')._spot?.abort(); $('#herePop').hidden = true; $('#hereBtn').setAttribute('aria-expanded', 'false'); $('#hereBtn').classList.remove('on'); }
 $('#hereBtn').onclick = hereOpen;
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#herePop').hidden) hereClose(); });
-document.addEventListener('pointerdown', e => { if(!$('#herePop').hidden && !e.target.closest('#herePop, #hereBtn')) hereClose(); }, true);   // a tap elsewhere closes it
+document.addEventListener('pointerdown', e => { if(!$('#herePop').hidden && !e.target.closest('#herePop, #hereBtn, #walkthrough')) hereClose(); }, true);   // a tap elsewhere closes it
 // Back from the assistant: offer to paste its one-place block in (for 30 minutes after asking)
 function spotOffer(){
   const at = store.get('spotPending', 0), pop = $('#spotPop'); if(!pop) return;
@@ -4544,7 +4557,7 @@ function updateMap(ordered){
   const ll = [state.pos.lat, state.pos.lon];
   M.me.setLatLng(ll); M.acc.setLatLng(ll).setRadius(state.pos.acc||0); M.ring.setLatLng(ll).setRadius(state.radius); M.sight.setLatLng(ll).setRadius(state.sight);
   M.ring.setStyle({opacity: mapScan ? 0 : 1});
-  if(M.follow && !mapScan){
+  if(M.follow && !mapScan && !state.introRows){
     M.programmatic = true;
     const c = exploreLayout.visibleCentre();   // 3.55.0: centred in the part of the map the explore layout's panel leaves free
     if(hav({lat:c.lat, lon:c.lng}, state.pos) > 3000) M.map.setView(exploreLayout.centreAt(ll, 16), 16, {animate:false}); else M.map.panTo(exploreLayout.centreAt(ll), {animate:true});
@@ -5405,7 +5418,7 @@ const FOCUS = {
       where: 'IMDb filming locations, movie-locations sites, film commissions and fans\' pages', schema: '"films":[{"title":"…","year":"…","scene":"…","url":"https://…"}],', note: 'films lists each film or show shot there, with its year and the scene.'}
   }
 };
-const focusKey = () => store.get('guideFocus.' + state.mode, '');
+const focusKey = () => state.introFocus ?? store.get('guideFocus.' + state.mode, '');
 function focusOptions(){
   const sel = $('#gFocus'); if(!sel) return; const F = FOCUS[state.mode === 'nature' ? 'nature' : 'history'], k = focusKey();
   const html = `<option value="">Everything</option>` + Object.entries(F).map(([key, f]) => `<option value="${key}">${esc(f.label)}</option>`).join('');
@@ -6679,6 +6692,8 @@ function render(){
   [...rows, ...farVis].forEach(r => themesOf(r.it).forEach(t => { perTheme[t] = (perTheme[t] || 0) + 1; }));
   if(lens.length) rows.splice(0, rows.length, ...rows.filter(r => lensOK(r.it)));
   rows.forEach(r=>{ r.band = mapScan ? 0 : bandOf(r.d); });
+  // Keep the pin and matching card stable while the introduction points at them.
+  if(state.introRows) rows.splice(0,rows.length,...state.introRows);
   state.nearby = rows;
   $('#nearbyRange').hidden = !!mapScan;
   if(!mapScan){
@@ -7828,7 +7843,7 @@ if(restoreSession()){
   if(y) requestAnimationFrame(() => pageScroller().scrollTo(0, y));
   if(state.manual && Date.now() - state.lastLoadTime > STALE) refresh();
 }
-if(!state.manual && navigator.permissions && navigator.permissions.query){
+if(location.hash!=='#tour' && !state.manual && navigator.permissions && navigator.permissions.query){
   navigator.permissions.query({name: 'geolocation'}).then(p => { if(p.state === 'granted' && state.watchId == null) startGPS(); }).catch(() => {});
 }
 // Arriving from a Claude pamphlet's "Send to Wander" link: …#import=<data>
@@ -7842,6 +7857,7 @@ if(location.hash.startsWith('#import=')) (async () => {
     if(!state.pos && g.area.lat != null) setManual(g.area.lat, g.area.lon);   // show it where it was made; Start switches back to GPS
   }catch(e){ setStatus(e.name === 'StoreError' ? esc(e.message) + ' Open the link again to retry.' : 'Could not read that AI guide: ' + esc(e.message)); }
 })();
+if(typeof setupTour === "function") setupTour();
 // Keep distances fresh even when standing still
 setInterval(()=>{ if(state.pos) renderSoon(); }, 30000);
 </script>
