@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.81.5
+
+- Settings → Search & display now lets you save or remove an optional email for MyMemory translation requests. Wander excludes it from backups.
+
 ## 3.81.4
 
 - The "sources unavailable" line above the list is now a small chip. Tap it to see why each source failed (busy, a service problem, no answer in time, no connection) and to retry.
