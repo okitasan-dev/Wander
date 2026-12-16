@@ -13,7 +13,7 @@ const {chromium} = require('playwright'); const fs = require('fs');
       if(k) return r.fulfill({status: 200, contentType: 'image/png', body: fs.readFileSync(`${FIX}/${k}.png`)});
       return r.abort(); });
     await pg.goto('file://' + ROOT + '/index.html'); await pg.waitForTimeout(400);
-    await pg.evaluate(() => { localStorage.removeItem('wander.mapLayer'); state.pos = {lat: 34.18172, lon: -118.31143}; state.manual = true; state.loading = false; state.lastLoadTime = Date.now(); render(); });
+    await pg.evaluate(() => { localStorage.setItem('wander.mapLayer', JSON.stringify('street')); state.pos = {lat: 34.18172, lon: -118.31143}; state.manual = true; state.loading = false; state.lastLoadTime = Date.now(); render(); });
     await pg.waitForTimeout(1200);
     await pg.evaluate(() => { look.on = true; look.heading = 40; lookApply(true); });
     const cone = await pg.evaluate(() => { const p = document.querySelector('path.look-cone'); return p && {fill: p.getAttribute('fill'), fo: p.getAttribute('fill-opacity'), stroke: p.getAttribute('stroke'), sw: p.getAttribute('stroke-width'), filter: getComputedStyle(p).filter}; });

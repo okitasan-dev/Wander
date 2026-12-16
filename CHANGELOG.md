@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.80.1
+
+- The map opens in Satellite view with road and place labels when there is no saved map style. Wander remembers your choice in Map layers.
+
 ## 3.80.0
 
 - Take a guided tour from the welcome screen or replay it from Settings. Try your own location or explore Bath, England.
