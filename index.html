@@ -983,16 +983,38 @@ html.wide.has-map main{position:fixed;z-index:20;left:var(--pgap);top:calc(env(s
 html.wide.has-map main.dragging{transition:none}
 html.wide.has-map.panel-off main{overflow:hidden}
 html.wide.has-map main>footer{max-width:none;margin:0}
-html.wide.has-map .legend{position:absolute;z-index:600;top:calc(env(safe-area-inset-top) + var(--pgap));left:calc(var(--col) + var(--pgap) * 2 + 54px);right:64px;max-width:560px;
-  padding:6px 6px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--raise) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow);transition:left .28s ease}
+/* Keep the bar centered until the list and spinner need the space on its left. */
+html.wide.has-map{
+  --free-start:calc(var(--col) + 2 * var(--pgap));
+  --bar-min:calc(var(--free-start) + 54px);
+  --bar-width:min(100vw - var(--bar-min) - 64px,clamp(300px,100vw - 2 * var(--bar-min),560px));
+  --bar-left:max(var(--bar-min),(100vw - var(--bar-width)) / 2);
+}
+html.wide.has-map:is(.panel-off,.panel-half){--free-start:12px}
+html.wide.has-map .legend{position:absolute;z-index:600;top:calc(env(safe-area-inset-top) + var(--pgap));left:var(--bar-left);width:var(--bar-width);box-sizing:border-box;
+  padding:6px 6px 6px 8px;border-radius:999px;background:color-mix(in srgb,var(--raise) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow)}
 html.wide.has-map .dock{left:var(--pgap);transform:none;width:var(--col);box-sizing:border-box}
 html.wide.has-map :is(.here-pop,.look){left:calc(var(--pgap) + var(--col) / 2)}
 html.wide.has-map #status,html.wide.has-map #areaSearch{left:calc(var(--col) + var(--pgap) * 2 + (100% - var(--col) - var(--pgap) * 2) / 2)}
 html.wide.has-map.panel-off #status,html.wide.has-map.panel-off #areaSearch{left:50%}
-html.wide.has-map #status.busy{top:calc(env(safe-area-inset-top) + 17px);left:calc(var(--col) + var(--pgap) * 2 + 6px)}
+html.wide.has-map #status.busy{top:calc(env(safe-area-inset-top) + 17px);left:calc(var(--bar-left) - 48px)}
 html.wide.has-map #areaSearch{position:fixed;top:calc(env(safe-area-inset-top) + 74px)}
 html.wide.has-map .upd-pop{top:auto;left:auto;right:16px;transform:none;bottom:calc(env(safe-area-inset-bottom) + 110px)}
 html.wide.has-map .sheet-body{margin:0 0 0 var(--pgap);width:var(--col);max-width:none;box-sizing:border-box;max-height:94vh;max-height:94dvh}   /* sheets over the panel; the map stays in view */
+/* Drop the two map menus below their buttons. Other sheets stay over the list. */
+html.wide.has-map :is(#filter,#histSheet){
+  --menu-top:calc(env(safe-area-inset-top) + 72px);
+  --menu-width:min(400px,100vw - var(--free-start) - 12px,max(320px,var(--bar-width) + 54px - var(--offset)));
+  --offset:0px;
+  top:var(--menu-top);bottom:auto;right:auto;width:var(--menu-width);
+  left:max(var(--free-start),var(--bar-left) + var(--bar-width) - var(--menu-width) - var(--offset));
+}
+html.wide.has-map #histSheet{--offset:44px}
+html.wide.has-map :is(#filter,#histSheet)::before{background:transparent}
+html.wide.has-map :is(#filter,#histSheet) .sheet-body{
+  margin:0;width:100%;border-radius:20px;max-height:calc(100dvh - var(--menu-top) - 12px);overscroll-behavior:contain
+}
+html.wide.has-map :is(#filter,#histSheet) .grab{display:none}
 html.wide #listWrap article.hl{box-shadow:0 0 0 2px var(--brass)}
 #panelGrab{display:none}
 html.wide.has-map #panelGrab{display:flex;flex-direction:column;align-items:center;gap:6px;position:sticky;top:0;z-index:30;padding:9px 0 12px;background:var(--ground);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -4032,7 +4054,7 @@ const mapGestures = (() => {
    3.55.0 after onX Backcountry on iPad, either way up). The map fills the screen; the list floats in a panel down the left (its own
    scrolling box, so page scrolling goes through pageScroller), above the dock at the bottom left. 3.56.0, as onX's: a sheet with a
    handle (#panelGrab): dragged down it stops half way or as a strip above the dock, up back to full; a pull down on the list at its top
-   lowers it too, a push up on a lowered one raises it; a tap on the handle lowers it or brings the strip up half way; a tap on a pin
+   lowers it too, a push up on a lowered one raises it; a tap on the handle collapses or fully expands it; a tap on a pin
    brings it up at its card (rather than a popup). The map keeps what you're looking at in the part the panel leaves free (centreAt, visibleCentre).
    For exploring: Search this area once the map has moved from the searched spot; a card under the pointer lifts its pin and a pin
    outlines its card. iPads (744 px and up, 600 px tall) and computers get it; phones, either way up, keep the phone layout. */
@@ -4066,7 +4088,7 @@ const exploreLayout = (() => {
   };
   const marks = has => { root.classList.toggle('panel-off', has && pos === 'peek'); root.classList.toggle('panel-half', has && pos === 'half');
     const m = panel(); if(has) m.style.top = TOPS[pos]; else m.style.removeProperty('top');
-    const g = $('#panelGrab'); g.setAttribute('aria-label', pos === 'peek' ? 'Raise the list' : 'Lower the list');
+    const g = $('#panelGrab'); g.setAttribute('aria-label', pos === 'full' ? 'Collapse the list' : 'Expand the list');
     const n = document.querySelectorAll('#listWrap article[data-key]').length;
     g.querySelector('.pg-t').textContent = n ? `List · ${n} place${n === 1 ? '' : 's'}` : 'List'; };
   const setPos = p => { const was = shift(); pos = p; marks(active()); shown = shift(); if(M.map && was !== shown) M.map.panBy([was - shown, 0]); check(); };
@@ -4151,7 +4173,7 @@ const exploreLayout = (() => {
       M.map.on('popupopen', e => { if(!active() || Date.now() - (M.fromCard || 0) < 1500) return; const g = e.popup.getElement() && e.popup.getElement().querySelector('[data-goto]');
         if(g){ const k = g.dataset.goto; setTimeout(() => { M.map.closePopup(e.popup); if(pos === 'peek'){ setPos('half'); setTimeout(() => scrollToCard(k), 360); } else scrollToCard(k); }, 0); } });   // once it has risen
       // the handle: drag it (finger or mouse), or tap it
-      const g = $('#panelGrab'), tapGrab = () => setPos(pos === 'peek' ? 'half' : 'peek');
+      const g = $('#panelGrab'), tapGrab = () => setPos(pos === 'full' ? 'peek' : 'full');
       g.addEventListener('pointerdown', e => { if(!active() || e.button > 0) return; begin(e.clientY); try{ g.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
       g.addEventListener('pointermove', e => { if(drag) follow(e.clientY); });
       g.addEventListener('pointerup', e => { if(drag && !settle(e.clientY)) tapGrab(); });
