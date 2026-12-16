@@ -3,7 +3,7 @@ function setupTour(){
   const dialog=$('#walkthrough'), target=$('#tourTarget'), card=$('#tourCard');
   const body=$('#tourBody'), next=$('#tourNext'), back=$('#tourBack');
   let step, selected, sample, locating, fromSettings, frame, timer, request=0;
-  let cheer=false, auto=false, detail, active, wasExpanded, guideTopic, seeded, phase=0, mapView;
+  let cheer=false, detail, active, wasExpanded, guideTopic, seeded, phase=0, mapView;
   const locked=new Set();
   const currentCard=()=>state.cards?.get(selected?.key)?.el;
   const marker=()=>M.pins.get(selected?.key);
@@ -224,7 +224,7 @@ function setupTour(){
     }
     const number=marker()?.num || currentCard()?.querySelector('.num')?.textContent;
     const gpt=ASK_AI.gpt.icon;
-    let title,text,label='Next',doIt=false,extra='';
+    let title,text,label='Next',doIt=false,extra='';   // doIt: the reader must tap the glowing thing; no button does it for them (3.81.2, the owner)
     switch(i){
       case 0:
         title='Welcome, explorer';
@@ -246,11 +246,11 @@ function setupTour(){
         }else if(detail){
           title='Open its card';
           text='<p>Tap <b>Show details</b> to see '+name()+' in the list.</p>';
-          label='Do it for me'; doIt=true;
+          doIt=true;;
         }else if(visiblePin(marker())){
           title='Tap the glowing '+number;
           text='<p>Each number on the map is a place. This one is <b>'+name()+'</b>.</p>';
-          label='Do it for me'; doIt=true;
+          doIt=true;;
         }else{
           title='Meet place '+number;
           text='<p>Each number on the map is a place. This one is <b>'+name()+'</b>.</p>';
@@ -268,7 +268,7 @@ function setupTour(){
       case 4:
         title='Read the story';
         text='<p>Tap <b>More</b> to open the full card for '+name()+'.</p>';
-        label='Do it for me'; doIt=true;
+        doIt=true;;
         break;
       case 6:
         title='Handy buttons';
@@ -279,7 +279,7 @@ function setupTour(){
         if(!phase){
           title='Unlock the full story';
           text='<p>Wander’s best trick: tap <span class="tour-ico">'+gpt+'</span> <b>ChatGPT</b> for an illustrated guide to '+name()+'.</p><p class="tour-free">Free · no paid plan needed</p>';
-          label='Do it for me'; doIt=true;
+          doIt=true;;
         }else{
           const chip=(svg,t)=>'<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>'+t+'</li>';
           title='One tap gets you';
@@ -290,7 +290,7 @@ function setupTour(){
             chip('<path d="M4 5h16v11H8l-4 4z"/>','Stories and legends')+
             '</ul><p>Plus things to look for, and you can keep asking questions. Nothing to set up. The little arrow beside the icon picks a quick look or a deeper dive.</p>';
           extra='<a class="tour-try" data-act="ask" data-ai="gpt" data-key="'+esc(selected.key)+'" href="https://chatgpt.com/" target="_blank" rel="noopener">'+gpt+'Try it for real</a>';
-          label='Keep going'; doIt=true;
+          label='Keep going';
         }
         break;
       case 8:
@@ -317,7 +317,9 @@ function setupTour(){
     $('#tourDots').innerHTML=order.map((_,k)=>'<i'+(k<at?' class="on"':'')+'></i>').join('');
     $('#tourCount').textContent=at+' of '+order.length;
     $('#tourExtra').innerHTML=extra;
-    next.classList.toggle('skip',doIt);
+    next.hidden=doIt;
+    $('#tourWait').hidden=!doIt;
+    $('#tourWait').textContent=doIt?'Your turn: tap the glow':'';
     target.classList.toggle('pulse',doIt);
     $('#tourTitle').textContent=title;
     body.innerHTML=text;
@@ -408,7 +410,6 @@ function setupTour(){
       }
       return pinTap();
     }
-    if(step===4 && action()){ auto=true; return action().click(); }
     if(step===7 && !phase) return draw(7,1);
     if(step===9) return draw(11);
     if(step===11) return finish(true);
@@ -435,7 +436,7 @@ function setupTour(){
     const allowed=active?.contains(e.target);
     if(allowed && (step===3 || (step===10 && !phase))) return;
     if(allowed && step===4){
-      if(e.type==='click') queueMicrotask(()=>{ if(dialog.open && step===4){ cheer=!auto; auto=false; draw(6); } });
+      if(e.type==='click') queueMicrotask(()=>{ if(dialog.open && step===4){ cheer=true; draw(6); } });
       return;
     }
     e.stopImmediatePropagation();

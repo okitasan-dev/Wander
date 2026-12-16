@@ -39,7 +39,7 @@ const assert=require('node:assert/strict');
    }
  });
  await p.click(width===360?'[data-choice="sample"]':'#tourNext');
- await p.waitForFunction(()=>/Do it for me|Show me/.test(document.querySelector('#tourNext').textContent));
+ await p.waitForFunction(()=>/Tap the glowing|Meet place/.test(document.querySelector('#tourTitle').textContent));
  await shot(1);
  if(width===1440){
    await p.evaluate(()=>{
@@ -55,7 +55,11 @@ const assert=require('node:assert/strict');
  const expected=width===360?'Bath Abbey':'Abbey Green';
  console.log(width,await p.innerText('#tourTitle'));
  if((await p.innerText('#tourTitle')).startsWith('Tap the glowing')){
+   // 3.81.2: no button taps it for you; a hint says it's your turn
+   assert.equal(await p.isVisible('#tourNext'),false);
+   assert.match(await p.innerText('#tourWait'),/Your turn: tap the glow/);
    await p.click('#map .pin');
+   if(width<700){ assert.equal(await p.isVisible('#tourNext'),false); assert.match(await p.innerText('#tourWait'),/Your turn/); }
    if(width<700) await p.click('#map [data-goto]');
  }else await p.click('#tourNext');
  assert.match(await p.innerText('#listWrap article h3'),new RegExp(expected));
@@ -70,13 +74,18 @@ const assert=require('node:assert/strict');
  await shot(4);
  assert.equal(await p.evaluate(()=>state.radius),+distance);
  assert.equal(await p.evaluate(()=>!!document.querySelector('#listWrap .seenbtn').closest('[inert]')),true);
+ assert.equal(await p.isVisible('#tourNext'),false);
+ assert.match(await p.innerText('#tourWait'),/Your turn/);
  await p.click(live+' [data-act="more"]');
  await shot(5);
  assert.match(await p.innerText(live+' .actions'),/Less/);
  assert.match(await p.innerText('#tourBody'),/Nice!/);
  await p.click('#tourNext');
  await shot(7);
+ assert.equal(await p.isVisible('#tourNext'),false);
+ assert.match(await p.innerText('#tourWait'),/Your turn/);
  await p.click(live+' [data-ai="gpt"]');
+ assert.equal(await p.isVisible('#tourWait'),false);
  await shot(8);
  assert.match(await p.innerText('#tourBody'),/quick look/);
  await p.dispatchEvent('.tour-try','pointerdown');
@@ -105,9 +114,11 @@ const assert=require('node:assert/strict');
  assert.ok(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#tourAgain')).fontSize)<=14));
  await p.click('#tourAgain');
  await p.click('[data-choice="sample"]');
- await p.waitForFunction(()=>/Do it for me|Show me/.test(document.querySelector('#tourNext').textContent));
- await p.click('#tourNext');
- if(width<700 && await p.locator('#map [data-goto]').count()) await p.click('#tourNext');
+ await p.waitForFunction(()=>/Tap the glowing|Meet place/.test(document.querySelector('#tourTitle').textContent));
+ if((await p.innerText('#tourTitle')).startsWith('Tap the glowing')){
+   await p.click('#map .pin');
+   if(width<700) await p.click('#map [data-goto]');
+ }else await p.click('#tourNext');
  await p.click('#tourNext');
  const [changed]=await p.selectOption('#nearbyRadius',{index:0});
  await p.keyboard.press('Escape');

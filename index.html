@@ -1361,7 +1361,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   <section id="tourCard">
     <div class="tour-top"><div id="tourDots" aria-hidden="true"></div><span id="tourCount"></span><button id="tourExit">Exit tour</button></div>
     <div id="tourText"><h2 tabindex="-1" id="tourTitle"></h2><div id="tourBody"></div></div><div id="tourExtra"></div>
-    <div class="tour-actions"><button id="tourBack">Back</button><button id="tourNext">Next</button></div>
+    <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
 <script src="tour.js?v=3.81.1"></script>
