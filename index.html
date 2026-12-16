@@ -44,7 +44,7 @@ svg{flex:none}
 #listWrap>.note{font-size:14px;color:var(--muted);text-align:center;padding:8px 0}
 /* Sources that didn't answer: a small chip; tapped, each source's reason and Retry */
 #nearbyNotice{margin:6px 16px 0;text-align:center;font-size:12.5px;color:var(--muted)}
-#nearbyNotice[hidden]{display:none}
+#nearbyNotice[hidden],#nearbyNotice .nn-foot[hidden]{display:none}
 #nearbyNotice .nn-sum{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px 3px 7px;border-radius:999px;background:none;border:1px solid var(--rule);color:inherit;font:inherit;line-height:1.35;cursor:pointer}
 #nearbyNotice .nn-sum svg{width:13px;height:13px;flex:none}
 #nearbyNotice .nn-sum span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3723,11 +3723,13 @@ function whyFailed(e){
 }
 function showNearbyNotice(){
   const box = $('#nearbyNotice');
-  box.hidden = !missingSources.size || state.loading;
+  const xl = xlLimitNow();
+  box.hidden = !(missingSources.size && !state.loading) && !xl;
   if(box.hidden){ box.querySelector('.nn-more').hidden = true; box.querySelector('.nn-sum').setAttribute('aria-expanded','false'); return; }
   const messages = [], rows = [];
-  const unavailable = [...missingSources].filter(s=>s !== 'OpenStreetMap');
-  if(missingSources.has('OpenStreetMap')){
+  const sources = state.loading ? new Set() : missingSources;
+  const unavailable = [...sources].filter(s=>s !== 'OpenStreetMap');
+  if(sources.has('OpenStreetMap')){
     const why = missingWhy.get('OpenStreetMap');
     if(osmProgress.saved){ messages.push('Showing saved OpenStreetMap results'); rows.push(['OpenStreetMap', 'Showing results saved earlier.'+(why ? ' '+why : '')]); }
     if(osmProgress.incomplete && osmProgress.sections){ messages.push('Partial OpenStreetMap results'); rows.push(['OpenStreetMap', 'Only some results came back.'+(why ? ' '+why : '')]); }
@@ -3735,8 +3737,11 @@ function showNearbyNotice(){
   }
   if(unavailable.length) messages.push(unavailable.join(', ') + ' unavailable');
   for(const src of unavailable) rows.push([src, missingWhy.get(src) || 'No details: it didn’t answer.']);
+  const retry = rows.length > 0;
+  if(xl){ messages.push('Translation limit reached'); rows.push(['MyMemory translator', xlLimitText(xl)]); }
+  box.querySelector('.nn-foot').hidden = !retry;
   const count = new Set(rows.map(r => r[0])).size;
-  box.querySelector('.nn-sum span').textContent = messages.length > 1 || count > 2 ? count+' sources unavailable' : messages.join(' · ');
+  box.querySelector('.nn-sum span').textContent = messages.length > 1 || count > 2 ? count+(xl ? ' notices' : ' sources unavailable') : messages.join(' · ');
   box.querySelector('ul').innerHTML = rows.map(([src, why]) => '<li><b>'+esc(src)+'</b> · '+esc(why)+'</li>').join('');
 }
 function missed(source, signal, err){
@@ -3750,6 +3755,7 @@ $('#nearbyNotice .nn-sum').onclick = e => {
   const more = $('#nnMore'), open = more.hidden;
   more.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
 };
+addEventListener('wander:xllimit', showNearbyNotice);
 $('#nearbyNotice .nn-retry').onclick = () => refresh(false, missingSources.has('OpenStreetMap'));
 
 // Retry a brief network or gateway failure once. Never repeat a timeout, a
@@ -7100,6 +7106,7 @@ function emailCommit(quiet){
   if(quiet && !v) return;   // saving on the way out never erases it: only deleting the text does
   let ok = true;
   try{ if(v) ok = store.set('translationEmail', v); else localStorage.removeItem('wander.translationEmail'); }catch(e){ ok = false; }
+  if(ok && v && XL.limit){ XL.limit = null; showNearbyNotice(); }  // the email gets its own allowance
   if(!quiet) emailSay(ok ? (v ? 'ok' : '') : 'bad', ok ? 'Saved on this device' : 'Couldn’t save it on this device');
 }
 function emailShow(){ if(document.activeElement !== emailField && emailField.value.trim() !== translationEmail()) emailField.value = translationEmail();
