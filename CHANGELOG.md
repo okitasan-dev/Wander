@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.79.2
+
+- On desktop and tablets, the search bar leaves room on its left for the loading circle and stays in place while results load.
+
 ## 3.79.1
 
 - Saved guide places on the map fit the app's look: crowded dots join a small ring with their count, the popup has pill buttons (Explore here, View details) like a dropped pin's, the Map layers switch says "Saved guide places", and a lost place's years show once in its details.
