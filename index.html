@@ -1032,7 +1032,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.80.0">
+<link rel="stylesheet" href="styles.css?v=3.80.1">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1060,7 +1060,7 @@ function applyStyle(s){
 }
 try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }catch(e){ applyStyle('ios'); }
 </script>
-<link rel="stylesheet" href="tour.css?v=3.80.0">
+<link rel="stylesheet" href="tour.css?v=3.80.1">
 </head>
 <body lang="en"><div class="topfix" aria-hidden="true"></div>
 <div id="status" role="status" hidden></div>
@@ -1079,8 +1079,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <div class="layer-menu" id="layerMenu" hidden role="menu" aria-label="Map style">
       <button type="button" id="savedDiscoveries" aria-pressed="true"><i aria-hidden="true"></i>Saved guide places</button>
-      <button type="button" data-layer="street" aria-pressed="true"><i class="sw-street"></i>Street</button>
-      <button type="button" data-layer="sat" aria-pressed="false"><i class="sw-sat"></i>Satellite</button>
+      <button type="button" data-layer="street" aria-pressed="false"><i class="sw-street"></i>Street</button>
+      <button type="button" data-layer="sat" aria-pressed="true"><i class="sw-sat"></i>Satellite</button>
       <button type="button" data-layer="topo" aria-pressed="false"><i class="sw-topo"></i>Terrain</button>
       <button type="button" data-layer="geo" aria-pressed="false"><i class="sw-geo"></i>Geology</button>
       <button type="button" data-layer="old" aria-pressed="false"><i class="sw-old"></i>Old map</button>
@@ -1355,7 +1355,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.80.0"></script>
+<script src="common.js?v=3.80.1"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1365,7 +1365,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.80.0"></script>
+<script src="tour.js?v=3.80.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3821,8 +3821,8 @@ async function refresh(force = true, forceOSM = false){
     if(view) libRecord('searched', view.centre, libName() || 'Map area');
     else libAfterArea({lat, lon});
     updateExplore();
-    if(M.map && store.get('mapLayer', 'street') === 'geo' && M.geoCC !== state.cc) setLayer('geo');
-    if(M.map && store.get('mapLayer', 'street') === 'old' && M.oldCC !== state.cc) setLayer('old');
+    if(M.map && store.get('mapLayer', DEFAULT_LAYER) === 'geo' && M.geoCC !== state.cc) setLayer('geo');
+    if(M.map && store.get('mapLayer', DEFAULT_LAYER) === 'old' && M.oldCC !== state.cc) setLayer('old');
     setStatus(`<span class="place">${esc(state.place)}</span><span class="sub2"><span class="spin"></span>${nat ? md.reading : `Reading ${state.langs.map(langName).join(' and ')} Wikipedia…`}</span>`);
     const wdP = soft(!nat && state.useWd ? fetchWDAround(lat, lon, signal) : []), regP = soft(!nat && state.useWd ? fetchRegisters(lat, lon, signal) : []);
     const voyP = soft(fetchVoyage(lat, lon, signal));
@@ -3995,7 +3995,7 @@ function initMap(){
   $('#mapWrap').classList.add('show'); placeGoBox();
   if(store.get('mapHidden', false)){ $('#mapWrap').classList.add('collapsed'); $('#mapToggle').textContent='Show map'; }
   M.map = L.map('map', {zoomControl:false, attributionControl:true, doubleClickZoom:false}).setView([state.pos.lat, state.pos.lon], 16);   // double-tap zoom is mapGestures' (3.53.0)
-  setLayer(store.get('mapLayer', 'street'));
+  setLayer(store.get('mapLayer', DEFAULT_LAYER));
   L.control.zoom({position:'bottomright'}).addTo(M.map);
   M.ring = L.circle([state.pos.lat, state.pos.lon], {radius:state.radius, color:cssv('--brass'), weight:1, dashArray:'4 6', fill:false, interactive:false}).addTo(M.map);
   M.sight = L.circle([state.pos.lat, state.pos.lon], {radius:state.sight, color:cssv('--you'), weight:1, fillColor:cssv('--you'), fillOpacity:.07, interactive:false}).addTo(M.map);
@@ -4610,6 +4610,7 @@ function showOnMap(it){
 }
 /* Map style: street (OpenStreetMap), satellite (Esri imagery, with road and place labels on top) or terrain (OpenTopoMap) */
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const DEFAULT_LAYER = 'sat';
 const LAYERS = {
   street: {url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o: {maxZoom: 19, attribution: '© OpenStreetMap'}},
   sat: {url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', o: {maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'},
@@ -4635,8 +4636,7 @@ function geoOverlays(){
   return out;
 }
 function setLayer(k){
-  if(!LAYERS[k]) k = 'street';
-  store.set('mapLayer', k);
+  if(!Object.hasOwn(LAYERS, k)) k = DEFAULT_LAYER;
   const map = $('#map'); Object.keys(LAYERS).forEach(x => map.classList.toggle('lay-' + x, x === k));
   document.querySelectorAll('#layerMenu [data-layer]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === k)));
   if(!M.map) return;
@@ -4666,7 +4666,7 @@ function oldOverlays(){
 }
 function layerMenu(open){ $('#layerMenu').hidden = !open; $('#layerBtn').setAttribute('aria-expanded', String(open)); }
 $('#layerBtn').onclick = e => { e.stopPropagation(); layerMenu($('#layerMenu').hidden); };
-$('#layerMenu').onclick = e => { const b = e.target.closest('[data-layer]'); if(!b) return; setLayer(b.dataset.layer); layerMenu(false); };
+$('#layerMenu').onclick = e => { const b = e.target.closest('[data-layer]'); if(!b) return; store.set('mapLayer', b.dataset.layer); setLayer(b.dataset.layer); layerMenu(false); };
 document.addEventListener('click', e => { if(!$('#layerMenu').hidden && !e.target.closest('#layerMenu')) layerMenu(false); });
 /* ---------- Modes: History (people, buildings, events) and Nature (rocks, water, land, life) ----------
    A mode decides what is searched for, what the area card shows, which AI guides apply, the prompt and the colours.
