@@ -3,7 +3,7 @@ function setupTour(){
   const dialog=$('#walkthrough'), target=$('#tourTarget'), card=$('#tourCard');
   const body=$('#tourBody'), next=$('#tourNext'), back=$('#tourBack');
   let step, selected, sample, locating, fromSettings, frame, timer, request=0;
-  let detail, active, wasExpanded, guideTopic, seeded, phase=0, mapView;
+  let cheer=false, auto=false, detail, active, wasExpanded, guideTopic, seeded, phase=0, mapView;
   const locked=new Set();
   const currentCard=()=>state.cards?.get(selected?.key)?.el;
   const marker=()=>M.pins.get(selected?.key);
@@ -110,6 +110,7 @@ function setupTour(){
   function highlight(){
     if(step===2 || step===5) return currentCard();
     if(step===6) return currentCard()?.querySelector('.actions');
+    if(step===7 && phase) return currentCard()?.querySelector('.ask-ai');
     if(step===3 && !$('#nearbyRange').hidden) return $('#nearbyRange label');
     if(step===8) return $('#herePop');
     if(step===11) return $('#modeBtn .mt-n');
@@ -125,7 +126,7 @@ function setupTour(){
     }
     if(step===1 && selected && !detail && currentCard()){
       const n=marker()?.num;
-      if(n && visiblePin(marker()) && $('#tourTitle').textContent!=='Tap number '+n) return draw(1);
+      if(n && visiblePin(marker()) && $('#tourTitle').textContent!=='Tap the glowing '+n) return draw(1);
     }
     const el=highlight();
     allow(action());
@@ -222,115 +223,102 @@ function setupTour(){
       $('#guide .sheet-body').scrollTop=0;
     }
     const number=marker()?.num || currentCard()?.querySelector('.num')?.textContent;
-    let title,text,label='Next';
+    const gpt=ASK_AI.gpt.icon;
+    let title,text,label='Next',doIt=false,extra='';
     switch(i){
       case 0:
-        title='Start where you are';
-        text='<p>Use your location once, or practice in Bath, England. Follow the highlights. Other buttons unlock when you finish or exit.</p><p>Wander looks up nearby places. Nothing goes to AI during the tour.</p>'+
+        title='Welcome, explorer';
+        text='<p>Wander finds the history hiding around you. Learn the basics in about two minutes by trying them yourself: just tap whatever glows.</p>'+
           (state.pos?'<button data-choice="current">Use the spot already on my map</button>':'')+
-          '<button data-choice="sample">Try Bath, England instead</button><p role="status" id="tourMsg"></p>';
+          '<button data-choice="sample">Try it in Bath, England</button><p role="status" id="tourMsg"></p>';
         label='Use my location';
         break;
       case 1:
         if(!selected || !currentCard()){
-          title='Finding a nearby card';
-          text='<p>Every map number matches a place in the list.</p>';
+          title='Looking for places nearby…';
+          text='<p>Every number on the map is a place worth a look.</p>';
           if(!selected && !waiting){
             waiting=true; waitForPin();
           }else{
-            text+='<p>No matching card is ready. Try a different spot or review your filters.</p>';
+            text+='<p>Nothing turned up here yet. Try Bath instead.</p>';
           }
           label=sample?'Choose a spot':'Try Bath instead';
         }else if(detail){
-          title='Open the place card';
-          text='<p>Tap <b>Show details</b> under '+name()+' to jump to its card.</p>';
-          label='Show details';
+          title='Open its card';
+          text='<p>Tap <b>Show details</b> to see '+name()+' in the list.</p>';
+          label='Do it for me'; doIt=true;
+        }else if(visiblePin(marker())){
+          title='Tap the glowing '+number;
+          text='<p>Each number on the map is a place. This one is <b>'+name()+'</b>.</p>';
+          label='Do it for me'; doIt=true;
         }else{
-          title=visiblePin(marker())?'Tap number '+number:'Find the matching card';
-          text='<p>Look for <b>'+name()+'</b>. The same number appears on the map and in the list, starting with the closest place.</p>';
-          label='Show card '+number;
+          title='Meet place '+number;
+          text='<p>Each number on the map is a place. This one is <b>'+name()+'</b>.</p>';
+          label='Show me';
         }
         break;
       case 2:
-        title='Here’s card '+number;
-        text='<p>See the number next to <b>'+name()+'</b>? The arrow points toward it. The distance tells you how far it is from your starting point.</p>';
+        title='This is its card';
+        text='<p>Same number as on the map. The arrow points the way and shows how far it is.</p>';
         break;
       case 3:
-        title='Look farther away';
-        text=action()?'<p>Tap the distance above the list to change how far Wander searches. Choose a larger distance to see more places. You can change it here anytime.</p>':'<p>In Nearby, the distance above the list controls how far you search. Your current search covers the map area.</p>';
+        title='How far to look';
+        text=action()?'<p>Tap the distance to search a wider or smaller area. Wider means more places.</p>':'<p>The distance above the list sets how far Wander looks.</p>';
         break;
       case 4:
-        title='Take a closer look';
-        text='<p>Tap <b>More</b> on the card for '+name()+'. It opens extra details, facts and photos when available.</p>';
-        label='Show more';
-        break;
-      case 5:
-        title='The card has opened';
-        text='<p>You’re still in the same list. Some places have a longer story than others. <b>Less</b> folds the card back up.</p>';
-        label='Show the other buttons';
+        title='Read the story';
+        text='<p>Tap <b>More</b> to open the full card for '+name()+'.</p>';
+        label='Do it for me'; doIt=true;
         break;
       case 6:
-        title='Where the buttons take you';
-        text='<p><b>Article</b> opens the original source. Some cards say <b>Listing</b> instead.</p><p><b>Map</b> finds the pin in Wander. <b>Google Maps</b> opens directions. <b>Seen</b> marks a visit.</p>';
-        label='Discover ChatGPT';
+        title='Handy buttons';
+        text='<p><b>Map</b> finds it on the map, <b>Google Maps</b> gives walking directions and <b>Seen</b> ticks it off in your journal.</p>';
+        label='Next: the best part';
         break;
       case 7:
         if(!phase){
-          title='Your own guide to '+name();
-          text='<p>Tap the highlighted <b>ChatGPT</b> icon. Wander asks for stories, photos, maps and details to look for, using this place’s name and location.</p><p><b>No paid subscription required.</b> Free limits apply. This tour only previews the request.</p>';
-          label='See what it can do';
+          title='Unlock the full story';
+          text='<p>Wander’s best trick: tap <span class="tour-ico">'+gpt+'</span> <b>ChatGPT</b> for an illustrated guide to '+name()+'.</p><p class="tour-free">Free · no paid plan needed</p>';
+          label='Do it for me'; doIt=true;
         }else{
-          title='What would you like to discover?';
-          text='<p>The arrow next to ChatGPT offers two choices. <b>Quick look</b> gives you highlights and details to spot. <b>Explore</b> asks for a richer illustrated guide.</p>'+
-            '<ul><li>Surprising stories, local names, key facts and links to original sources.</li><li>Photo galleries, then-and-now views and an illustrated timeline.</li><li>Interactive maps, diagrams, nearby stops and walking times.</li><li>Easy-to-miss details and follow-up questions you can keep asking in chat.</li></ul>'+
-            '<p>Photos and interactive features depend on available sources and chat support. Use Instant if offered. Press Send if asked. Read the answer right there, with no file to import.</p>'+
-            '<p>The orange icon asks Claude for a text guide. Try asking about a vanished place once you’ve added one!</p>';
-          label='What about unmarked spots?';
+          const chip=(svg,t)=>'<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+svg+'</svg>'+t+'</li>';
+          title='One tap gets you';
+          text='<ul class="tour-gets">'+
+            chip('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>','Old and new photos')+
+            chip('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>','A map of nearby sights')+
+            chip('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','A timeline')+
+            chip('<path d="M4 5h16v11H8l-4 4z"/>','Stories and legends')+
+            '</ul><p>Plus things to look for, and you can keep asking questions. Nothing to set up. The little arrow beside the icon picks a quick look or a deeper dive.</p>';
+          extra='<a class="tour-try" data-act="ask" data-ai="gpt" data-key="'+esc(selected.key)+'" href="https://chatgpt.com/" target="_blank" rel="noopener">'+gpt+'Try it for real</a>';
+          label='Keep going'; doIt=true;
         }
         break;
       case 8:
-        title='What’s here?';
-        text=tip('#hereBtn','No card? Try this pin.','This menu asks about the spot you’re exploring. Hold the map or right-click to pick another spot.')+
-          '<p>Ask a question or leave it blank. Choose ChatGPT or Claude, use the camera to ask about a photo, or try <b>What was here before?</b></p>';
-        label='Discover more places';
+        title='No card? Ask anyway';
+        text='<p>This button asks ChatGPT about exactly where you’re standing: a sign, an old building, anything. You can add a photo too.</p><p>To ask about somewhere else, press and hold the map.</p>';
         break;
       case 9:
-        title='Add discoveries to your map';
-        text='<p>Tap <b>AI guide</b> to research an entire area. Find overlooked landmarks, local stories, walking routes and vanished places.</p><p>A guide can add new pins and fill in details on places already in your list. Revisit it anytime in <b>My guides</b>.</p>';
-        label='Open AI guide';
-        break;
-      case 10:
-        if(phase===0){
-          title='Choose what to research';
-          text='<p>Leave <b>Focus</b> on Everything, or choose a topic'+(state.mode==='history'?' such as <b>Vanished places</b>':'')+'. Wander writes the request for you.</p><p>Start with Quick for a shorter search. Pick Deep dive for more research.</p>';
-          label='Show how to send it';
-        }else if(phase===1){
-          title='Send the request';
-          text='<p>Choose <b>Open in ChatGPT</b> or <b>Open in Claude</b>. If the request appears, press Send. If the chat is blank, return to Wander, tap <b>Copy prompt</b>, paste it into your preferred service and send it.</p><p>Wait for the reply. Here, tapping either button only previews the next step.</p>';
-          label='How to bring it back';
-        }else if(phase===2){
-          title='Bring the guide into Wander';
-          text='<p>Return to this menu. If you chose <b>Parts to paste</b>, copy each reply block and tap <b>Paste guide</b> for each one.</p><p>For <b>File to download</b>, save the file from the chat, tap <b>Import file</b> and select it. Both options add places directly.</p>';
-          label='Show manual paste';
-        }else{
-          title='Another way to paste';
-          text='<p>If your browser blocks pasting, paste a reply block into the box above <b>Add guide</b>, then tap that button. Repeat for each part.</p><p>Your places appear on the map. Find the guide again under <b>My guides</b>.</p>';
-        }
+        title='Want even more places?';
+        text='<p>The <b>AI guide</b> researches a whole area and adds new pins to your map. It takes a few more steps, so try it once you’re comfortable.</p>';
         break;
       case 11:
-        title='Wander also has a Nature mode!';
-        text=tip('#modeBtn .mt-n','Explore with the leaf','Switch from History to local wildlife, geology and landscapes. Tap again to return.')+
-          tip('.lg-filtbtn','Filters','Narrow the list to the kinds of places you like.')+
-          tip('[data-tool="then"]','Then and now','In History, use the clock to find vanished places. Dates appear on their cards.')+
-          tip('#layerBtn','Map layers','Try satellite or terrain views and show saved guide places as you pan.')+
-          tip('#lookBtn','Look','Point your phone toward a place to see what’s ahead.')+
-          tip('#guideBtn','My guides','Revisit past research, including longer outings and walking tours.')+
-          '<p><b>Day trips</b> show places farther away, beyond your nearby search.</p>'+
-          tip('#settingsBtn','Settings','Adjust your preferences or take this tour again.');
-        label='Finish tour';
+        title='You’re ready to wander!';
+        text='<div class="tour-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>'+
+          tip('#modeBtn .mt-n','Nature mode','Tap the leaf for wildlife, rocks and landscapes.')+
+          tip('[data-tool="then"]','Then and now','The clock finds places that have vanished.')+
+          tip('#layerBtn','Map styles','Satellite, terrain and old maps.')+
+          tip('#settingsBtn','Settings','Take this tour again any time.');
+        label='Start exploring';
     }
-    $('#tourCount').textContent='WANDER  ·  '+(i+1)+' of 12';
-    $('#tourTrack').style.setProperty('--progress',(i+1)*100/12+'%');
+    if(cheer) text='<p class="tour-cheer" role="status">Nice! You did it.</p>'+text;
+    cheer=false;
+    const order=['0','1','2','3','4','6','7.0','7.1','8','9','11'];
+    const at=order.indexOf(i===7?'7.'+part:String(i))+1;
+    $('#tourDots').innerHTML=order.map((_,k)=>'<i'+(k<at?' class="on"':'')+'></i>').join('');
+    $('#tourCount').textContent=at+' of '+order.length;
+    $('#tourExtra').innerHTML=extra;
+    next.classList.toggle('skip',doIt);
+    target.classList.toggle('pulse',doIt);
     $('#tourTitle').textContent=title;
     body.innerHTML=text;
     next.textContent=label;
@@ -418,16 +406,17 @@ function setupTour(){
       }
       return pinTap();
     }
-    if(step===4 && action()) return action().click();
+    if(step===4 && action()){ auto=true; return action().click(); }
     if(step===7 && !phase) return draw(7,1);
-    if(step===10 && phase<3) return draw(10,phase+1);
+    if(step===9) return draw(11);
     if(step===11) return finish();
     draw(step+1);
   };
   back.onclick=()=>{
     if(phase) return draw(step,phase-1);
     if(step===8) return draw(7,1);
-    if(step===11) return draw(10,3);
+    if(step===11) return draw(9);
+    if(step===6) return draw(4);
     if(step===1 && detail){M.map?.closePopup();detail=false;return draw(1);}
     if(step===1) cleanPlace();
     draw(step-1);
@@ -444,12 +433,12 @@ function setupTour(){
     const allowed=active?.contains(e.target);
     if(allowed && (step===3 || (step===10 && !phase))) return;
     if(allowed && step===4){
-      if(e.type==='click') queueMicrotask(()=>{ if(dialog.open && step===4) draw(5); });
+      if(e.type==='click') queueMicrotask(()=>{ if(dialog.open && step===4){ cheer=!auto; auto=false; draw(6); } });
       return;
     }
     e.stopImmediatePropagation();
     if(e.type!=='pointerdown' || !allowed) e.preventDefault();
-    if(allowed && e.type==='click') next.click();
+    if(allowed && e.type==='click'){ cheer=true; next.click(); }
   }
   for(const kind of ['pointerdown','click','auxclick','contextmenu']) window.addEventListener(kind,gate,true);
   window.addEventListener('keydown',e=>{

@@ -18,12 +18,13 @@ const assert=require('node:assert/strict');
  }else await p.context().grantPermissions(['geolocation']);
  const shot=async i=>{
    await p.waitForTimeout(90);
-   if([1,3,4,7,9,10,11,12,13,14].includes(i)){
+   if([1,3,4,7,9,10,11].includes(i)){
      const clear=await p.evaluate(()=>{
        const a=document.querySelector('#tourTarget').getBoundingClientRect();
        const b=document.querySelector('#tourCard').getBoundingClientRect();
        return a.left>=0 && a.top>=0 && a.bottom<=innerHeight && (a.bottom<b.top || a.top>b.bottom || a.right<b.left || a.left>b.right);
      });
+     if(!clear) console.log(await p.evaluate(()=>JSON.stringify([document.querySelector('#tourTarget').getBoundingClientRect(),document.querySelector('#tourCard').getBoundingClientRect()])));
      assert.ok(clear,'Visible highlight at step '+i+' and width '+width);
    }
    if(process.env.TOUR_IMAGES) await p.screenshot({path:process.env.TOUR_IMAGES+'/tour'+width+'-'+i+'.png'});
@@ -38,7 +39,7 @@ const assert=require('node:assert/strict');
    }
  });
  await p.click(width===360?'[data-choice="sample"]':'#tourNext');
- await p.waitForFunction(()=>document.querySelector('#tourNext').textContent.startsWith('Show card'));
+ await p.waitForFunction(()=>/Do it for me|Show me/.test(document.querySelector('#tourNext').textContent));
  await shot(1);
  if(width===1440){
    await p.evaluate(()=>{
@@ -46,14 +47,14 @@ const assert=require('node:assert/strict');
      render();
    });
    await p.waitForTimeout(400);
-   assert.equal(await p.innerText('#tourTitle'),'Tap number 1');
+   assert.equal(await p.innerText('#tourTitle'),'Tap the glowing 1');
    assert.equal(await p.locator('#map .pin').count(),1);
  }
  const key=width===360?'tour-bath':'demo';
  const live='#listWrap article[data-key="'+key+'"]';
  const expected=width===360?'Bath Abbey':'Abbey Green';
  console.log(width,await p.innerText('#tourTitle'));
- if((await p.innerText('#tourTitle')).startsWith('Tap number')){
+ if((await p.innerText('#tourTitle')).startsWith('Tap the glowing')){
    await p.click('#map .pin');
    if(width<700) await p.click('#map [data-goto]');
  }else await p.click('#tourNext');
@@ -72,39 +73,32 @@ const assert=require('node:assert/strict');
  await p.click(live+' [data-act="more"]');
  await shot(5);
  assert.match(await p.innerText(live+' .actions'),/Less/);
- await p.click('#tourNext');
- await shot(6);
+ assert.match(await p.innerText('#tourBody'),/Nice!/);
  await p.click('#tourNext');
  await shot(7);
  await p.click(live+' [data-ai="gpt"]');
  await shot(8);
- assert.match(await p.innerText('#tourBody'),/Quick look/);
+ assert.match(await p.innerText('#tourBody'),/quick look/);
+ await p.dispatchEvent('.tour-try','pointerdown');
+ assert.match(await p.getAttribute('.tour-try','href'),/^https:\/\/chatgpt\.com\/\?q=/);
  await p.click('#tourNext');
  await shot(9);
  assert.equal(await p.isVisible('#herePop'),true);
  await p.click('#tourNext');
- await p.click('#guideBtn');
  await shot(10);
- await p.selectOption('#gFocus','vanished');
- assert.match(await p.inputValue('#gPrompt'),/FOCUS: Vanished places/);
- await p.click('#tourNext');
+ await p.click('#guideBtn');
+ assert.equal(await p.evaluate(()=>document.querySelector('#guide').open),false);
  await shot(11);
- await p.click(width===390?'#gOpen':'#gOpenGpt');
- await shot(12);
- await p.click(width===390?'#gPaste':'#gFileBtn');
- await shot(13);
- await p.click('#gImportBtn');
- await shot(14);
- assert.match(await p.innerText('#tourTitle'),/Nature/);
+ assert.match(await p.innerText('#tourTitle'),/ready to wander/);
  assert.equal(await p.evaluate(()=>state.introFocus),undefined);
- assert.ok(await p.locator('#tourBody svg').count()>=5);
+ assert.ok(await p.locator('#tourBody svg').count()>=4);
  await p.click('#tourNext');
  assert.equal(await p.evaluate(()=>!!document.querySelector('#settingsBtn').closest('[inert]')),false);
  assert.equal(p.context().pages().length,1);
  await p.evaluate(()=>{document.querySelector('#settings').open=true});
  await p.click('#tourAgain');
  await p.click('[data-choice="sample"]');
- await p.waitForFunction(()=>document.querySelector('#tourNext').textContent.startsWith('Show card'));
+ await p.waitForFunction(()=>/Do it for me|Show me/.test(document.querySelector('#tourNext').textContent));
  await p.click('#tourNext');
  if(width<700 && await p.locator('#map [data-goto]').count()) await p.click('#tourNext');
  await p.click('#tourNext');
