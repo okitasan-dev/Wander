@@ -102,8 +102,8 @@ function setupTour(){
       case 9:return $('#guideBtn');
       case 10:
         if(phase===1) return $('#gOpenGpt').parentElement;
-        if(phase===2) return $('#gPaste').parentElement;
-        if(phase===3) return $('#gImportBtn');
+        if(phase===2) return $('#gPaste');
+        if(phase===3) return $('#gFileBtn');
         return $('#gFocusRow').hidden ? null : $('#gFocus');
     }
   }
@@ -299,7 +299,26 @@ function setupTour(){
         break;
       case 9:
         title='Want even more places?';
-        text='<p>The <b>AI guide</b> researches a whole area and adds new pins to your map. It takes a few more steps, so try it once you’re comfortable.</p>';
+        text='<p>The <b>AI guide</b> (the sparkles) researches a whole area and adds new pins to your map.</p>'+
+          '<button data-choice="guide">Show me now</button><p class="tour-free">Or tap Next to finish the tour.</p>';
+        break;
+      case 10:   // the AI guide, a bonus branch from 9 (3.81.2, the owner); practice taps here open and import nothing
+        if(phase===0){
+          title='1. Pick what to research';
+          text='<p>Leave <b>Focus</b> on Everything, or pick a topic'+(state.mode==='history'?' like <b>Ghost towns &amp; lost places</b>':'')+'. Wander writes the whole request for you.</p>';
+        }else if(phase===1){
+          title='2. Send it to ChatGPT';
+          text='<p>Tap <b>Open in ChatGPT</b>. The chat opens with the request already typed: press Send and wait for the full reply.</p><p class="tour-free">Claude works too. In the tour nothing is sent.</p>';
+          doIt=true;
+        }else if(phase===2){
+          title='3. Bring the reply back';
+          text='<p>In the chat, tap <b>Copy</b> on the reply’s code block. Come back here, open the sparkles and tap <b>Paste guide</b>.</p><p class="tour-free">Long replies come in parts: type any message in the chat for the next one and paste each.</p>';
+          doIt=true;
+        }else{
+          title='4. Or use a file';
+          text='<p>If the chat gives you a file to download, save it, then tap <b>Import file</b> and pick it.</p><p>New places appear on your map, and <b>My guides</b> keeps them for next time.</p>';
+          label='Finish';
+        }
         break;
       case 11:
         title='You’re ready to wander!';
@@ -313,9 +332,10 @@ function setupTour(){
     if(cheer) text='<p class="tour-cheer" role="status">Nice! You did it.</p>'+text;
     cheer=false;
     const order=['0','1','2','3','4','6','7.0','7.1','8','9','11'];
-    const at=order.indexOf(i===7?'7.'+part:String(i))+1;
-    $('#tourDots').innerHTML=order.map((_,k)=>'<i'+(k<at?' class="on"':'')+'></i>').join('');
-    $('#tourCount').textContent=at+' of '+order.length;
+    const bonus=i===10, steps=bonus?['','','','']:order;
+    const at=bonus?part+1:order.indexOf(i===7?'7.'+part:String(i))+1;
+    $('#tourDots').innerHTML=steps.map((_,k)=>'<i'+(k<at?' class="on"':'')+'></i>').join('');
+    $('#tourCount').textContent=(bonus?'AI guide · ':'')+at+' of '+steps.length;
     $('#tourExtra').innerHTML=extra;
     next.hidden=doIt;
     $('#tourWait').hidden=!doIt;
@@ -412,12 +432,14 @@ function setupTour(){
     }
     if(step===7 && !phase) return draw(7,1);
     if(step===9) return draw(11);
+    if(step===10) return phase<3 ? draw(10,phase+1) : draw(11);
     if(step===11) return finish(true);
     draw(step+1);
   };
   back.onclick=()=>{
     if(phase) return draw(step,phase-1);
     if(step===8) return draw(7,1);
+    if(step===10 && !phase) return draw(9);
     if(step===11) return draw(9);
     if(step===6) return draw(4);
     if(step===1 && detail){M.map?.closePopup();detail=false;return draw(1);}
@@ -428,6 +450,7 @@ function setupTour(){
     const {choice}=e.target.dataset;
     if(choice==='sample') select(51.3814,-2.3595,true);
     if(choice==='current'){++request;locating=false;begin();}
+    if(choice==='guide') draw(10);
   };
   // Intercept outbound links before the app prepares them. Let More run its
   // regular handler, then locate the expanded card again after the DOM changes.
@@ -441,7 +464,7 @@ function setupTour(){
     }
     e.stopImmediatePropagation();
     if(e.type!=='pointerdown' || !allowed) e.preventDefault();
-    if(allowed && e.type==='click'){ cheer=true; next.click(); }
+    if(allowed && e.type==='click'){ if(step===9) return draw(10); cheer=true; next.click(); }   // the sparkles at 9 open the AI guide branch
   }
   for(const kind of ['pointerdown','click','auxclick','contextmenu']) window.addEventListener(kind,gate,true);
   window.addEventListener('keydown',e=>{
