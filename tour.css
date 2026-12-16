@@ -44,3 +44,8 @@ html:has(#walkthrough[open]) [inert]{pointer-events:none!important}
 #walkthrough .tour-actions{padding:9px 0 12px}
 #tourBody p{margin:8px 0}
 @media(max-width:600px){#tourTitle{font-size:24px;margin:10px 0}#tourCard{padding:0 16px}.tour-top{padding:3px 0}}
+.tour-tip{display:flex;align-items:flex-start;gap:12px;margin:16px 0}
+.tour-tip>span{display:grid;place-items:center;background:var(--surface);color:var(--ink);width:36px;height:36px;flex:none;border-radius:50%}
+.tour-tip svg{width:21px;height:21px}
+#tourBody ul{padding-left:22px}
+#tourBody li{margin:9px 0}
