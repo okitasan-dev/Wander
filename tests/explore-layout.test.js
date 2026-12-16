@@ -41,6 +41,10 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
     ok(label + ': the list is a panel down the left that scrolls itself', pan.l === 12 && pan.t <= 14 && pan.w >= 340 && pan.w <= 460 && await pg.evaluate(() => { const m = document.querySelector('main'); return getComputedStyle(m).overflowY === 'auto' && m.scrollHeight > m.clientHeight && m.contains($('#listWrap')) && !m.contains($('#mapWrap')) && m.contains(document.querySelector('footer')); }));
     ok(label + ': the dock sits under it at the bottom left', Math.abs(dock.l - 12) <= 2 && Math.abs(dock.w - pan.w) <= 2 && dock.t >= pan.b - 2 && dock.b <= H);
     ok(label + ': the Go box and filters float over the map beside the panel', lg.l > pan.r && lg.t < 40);
+    await pg.evaluate(() => setStatus('<span class="spin"></span>Loading'));
+    const busy = await box("#status");
+    ok(label + ": loading circle clears search and the panel", busy.h > 0 && busy.t > lg.b && busy.l > pan.r && busy.b < H);
+    await pg.evaluate(() => setStatus(""));
     const sh = await pg.evaluate(() => (document.querySelector('main').getBoundingClientRect().right + 12) / 2);
     ok(label + ': the searched spot sits in the middle of the free part of the map', Math.abs(await posX() - (W / 2 + sh)) < 6);
   };
