@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.81.5';
+const WANDER_VERSION = '3.81.6';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1099,12 +1099,34 @@ async function machineTranslate(text, from, to){
     const params = new URLSearchParams({q: c, langpair: `${from}|${to}`});
     const email = translationEmail();
     if(email) params.set('de', email);
-    const d = await fetchJSON('https://api.mymemory.translated.net/get?' + params, 15000, undefined, email ? 'no-store' : 'default');
+    let d;
+    try{ d = await fetchJSON('https://api.mymemory.translated.net/get?' + params, 15000, undefined, email ? 'no-store' : 'default'); }
+    catch(e){ if(/^HTTP 429/.test(e.message || '')) xlLimit(''); throw e; }
     const t = d && d.responseData && d.responseData.translatedText;
+    if(/USED ALL AVAILABLE FREE TRANSLATIONS/i.test(t || '') || +(d && d.responseStatus) === 429) xlLimit(t);
     if(!t || +d.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(t)) throw new Error('quota');
     out += (out && !out.endsWith('\n') ? ' ' : '') + t;
   }
+  if(XL.limit){ XL.limit = null; dispatchEvent(new Event('wander:xllimit')); }
   return out;
+}
+// MyMemory's daily limit: it answers "YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN 10 HOURS 28 MINUTES…"
+// in place of a translation. Remembered for the visit until then (the main page shows it in the sources chip).
+function xlLimit(text){
+  const m = /NEXT AVAILABLE IN\s+(?:(\d+)\s*HOURS?)?\s*(?:(\d+)\s*MINUTES?)?/i.exec(text || '');
+  const ms = m && (m[1] || m[2]) ? ((+m[1] || 0) * 60 + (+m[2] || 0) + 1) * 60000 : 0;
+  XL.limit = {at: Date.now(), until: ms ? Date.now() + ms : 0, email: !!translationEmail()};
+  dispatchEvent(new Event('wander:xllimit'));
+}
+function xlLimitNow(){
+  const L = XL.limit; if(!L) return null;
+  if(L.until ? Date.now() > L.until : Date.now() - L.at > 6 * 3600e3){ XL.limit = null; return null; }
+  return L;
+}
+function xlLimitText(L){
+  const left = L.until ? Math.max(1, Math.round((L.until - Date.now()) / 60000)) : 0;
+  const when = !left ? '' : left >= 90 ? ' It resets in about ' + Math.round(left / 60) + ' hours.' : ' It resets in about ' + left + ' minutes.';
+  return 'Today’s free translation limit is used up.' + when + (L.email ? '' : ' Adding a translation email in Settings → Search & display raises it.');
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-xl-act]'); if(!b) return;
@@ -1114,7 +1136,8 @@ document.addEventListener('click', async e => {
     b.disabled = true; b.textContent = 'Translating…';
     try{ xlCache()[k] = await machineTranslate(item.text, item.lang.split('-')[0], state.userLang); xlSave(); }
     catch(err){ b.disabled = false; b.textContent = 'Translate';
-      box.querySelector('.xl-note')?.remove(); box.insertAdjacentHTML('beforeend', '<small class="xl-note">The free translator isn’t answering (it allows a limited amount a day). Try Google or Claude.</small>'); return; }
+      box.querySelector('.xl-note')?.remove(); const L = xlLimitNow();
+      box.insertAdjacentHTML('beforeend', '<small class="xl-note">' + (L ? esc(xlLimitText(L)) + ' Try Google or Claude meanwhile.' : 'The free translator isn’t answering (it allows a limited amount a day). Try Google or Claude.') + '</small>'); return; }
   }
   XL.shown.add(k);
   const fresh = document.querySelector(`[data-xl="${k}"]`); if(fresh) fresh.outerHTML = xlateHTML(item.text, item.lang, item.opts);

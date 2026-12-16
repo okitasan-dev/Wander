@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.81.6
+
+- The translation email setting now looks and saves like the eBird and NPS key fields: it saves as you type, shows a check mark once saved, and is removed by deleting the text.
+- When MyMemory's free daily translations run out, the sources chip above the list says so, with when the limit resets and, if no email is saved, where to add one.
+
 ## 3.81.5
 
 - Settings → Search & display now lets you save or remove an optional email for MyMemory translation requests. Wander excludes it from backups.
