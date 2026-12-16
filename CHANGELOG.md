@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.81.1
+
+- In dark mode the tour's panel is lighter, with an accent edge, and the rest of the screen dims more, so the panel stands out from the app. It also follows Settings → Appearance when that differs from the phone.
+
 ## 3.81.0
 
 - The guided tour is restyled like a game tutorial: 11 short screens with progress dots, a glowing target to tap (or "Do it for me"), and a "Nice! You did it." when you tap it yourself.
