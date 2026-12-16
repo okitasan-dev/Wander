@@ -1,51 +1,58 @@
-button.tour-link{display:block;margin:12px auto;min-height:48px;background:transparent;color:var(--brass);font-size:17px;text-decoration:underline;text-underline-offset:4px}
+/* Guided introduction (3.80.0; restyled 3.81.0 to match the iOS and Material looks: accent colours, one glowing target, short steps) */
+button.tour-link{display:block;margin:12px auto;min-height:48px;background:transparent;color:var(--brass);font-size:17px;font-weight:600}
+button.tour-again{margin-left:auto;padding:4px 2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--muted) 45%,transparent)}
 #goSlot:empty + #tourStart,main:not(:has(#heroTitle)) #tourStart{display:none}
 #goSlot:has(#placeForm){padding-bottom:0}
-#walkthrough{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:none;padding:0;overflow:hidden;color:var(--ink);font:17px/1.46 var(--sans)}
+#walkthrough{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:none;padding:0;overflow:hidden;color:var(--ink);font:17px/1.45 var(--sans);z-index:10010;pointer-events:none}
 #walkthrough::backdrop{background:transparent}
 html:has(#walkthrough[open]){overflow:hidden}
-#walkthrough button{min-height:46px;padding:9px 14px;font:600 16px/1.3 var(--sans);border:0;border-radius:14px;color:var(--ink);background:var(--surface);cursor:pointer}
-#walkthrough button[hidden]{display:none}
-#walkthrough button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
-#walkthrough #tourTarget{position:absolute;min-height:0;padding:0;background:transparent;box-shadow:0 0 0 3px #fff,0 0 0 6px #168778,0 0 0 200vmax rgba(6,25,31,.58);border-radius:18px}
-#tourCard{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:24px;background:var(--raise);box-shadow:0 16px 60px #001c2544;width:min(430px,100% - 28px);padding:0 22px}
-.tour-top,.tour-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
-#tourCount,#tourBody small{color:var(--muted);font:700 13px/1.4 var(--sans);letter-spacing:.045em}
-#walkthrough #tourExit{background:transparent;color:var(--muted);margin-right:-12px}
-#tourTrack{height:4px;flex:none;border-radius:5px;background:linear-gradient(to right,var(--patina) var(--progress),var(--rule) var(--progress))}
-#tourText{overflow:auto;overscroll-behavior:contain;padding:0 3px}
-#tourTitle{font:600 29px/1.12 var(--serif);margin:19px 0 12px;outline:none}
-#tourBody p{margin:10px 0}
-#tourBody .example{padding:12px 15px;border-radius:15px;background:var(--surface);margin:12px 0;overflow-wrap:anywhere}
-#tourBody .example small{display:block;margin-bottom:5px}
-#tourBody button{width:100%;margin:4px 0;text-align:left}
-#tourBody button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--patina)}
-#tourBody ol{padding-left:22px}
-#tourBody li{margin:8px 0}
-.tour-actions{padding:14px 0 18px}
-#walkthrough #tourNext{background:var(--ink);color:var(--raise);flex:1}
-#tourBody summary{cursor:pointer;padding:12px 0;color:var(--brass);font-weight:600}
-@media(max-height:520px){#tourTitle{font-size:23px;margin:8px 0}.tour-actions,.tour-top{padding:4px 0}}
-#walkthrough #tourTitle{color:var(--ink);letter-spacing:-.025em}
-#tourBody .example + .example{background:color-mix(in srgb,var(--patina) 10%,var(--raise));border-left:4px solid var(--patina)}
-@media(max-height:710px){
-  #tourCard{padding:0 16px}
-  .tour-actions,.tour-top{padding:5px 0}
-  #tourTitle{font-size:24px;margin:10px 0}
-}
-#walkthrough{z-index:10010;pointer-events:none}
-#tourCard{pointer-events:auto}
-#tourTarget{pointer-events:none}
-#walkthrough #tourTarget{box-shadow:0 0 0 2px white,0 0 0 5px #168778,0 0 0 200vmax rgba(6,25,31,.48)}
 html:has(#walkthrough[open]) main{scroll-behavior:auto}
 html:has(#walkthrough[open]) #listWrap{padding-bottom:45vh}
 html:has(#walkthrough[open]) [inert]{pointer-events:none!important}
-#walkthrough #tourNext:disabled{opacity:.6}
-#walkthrough .tour-actions{padding:9px 0 12px}
+#walkthrough button{min-height:46px;padding:9px 16px;font:600 16px/1.25 var(--sans);border:0;border-radius:999px;color:var(--ink);background:var(--surface);cursor:pointer}
+#walkthrough button[hidden]{display:none}
+#walkthrough button:focus-visible,#walkthrough a:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+/* The spotlight: everything else dims, the target gets an accent ring that breathes while it waits for a tap */
+#walkthrough #tourTarget{position:absolute;pointer-events:none;border-radius:18px;box-shadow:0 0 0 3px var(--raise),0 0 0 6px var(--brass),0 0 0 200vmax rgba(8,14,24,.55)}
+#tourTarget.pulse::after{content:"";position:absolute;inset:-6px;border-radius:22px;box-shadow:0 0 0 0 var(--brass)}
+@media (prefers-reduced-motion:no-preference){
+  #tourTarget.pulse::after{animation:tourPulse 1.6s ease-out infinite}
+  @keyframes tourPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brass) 70%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+  .tour-cheer{animation:tourPop .4s ease-out}
+  @keyframes tourPop{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+}
+#walkthrough{--tile:color-mix(in srgb,var(--ink) 7%,transparent)}
+#tourCard{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:24px;background:var(--raise);box-shadow:0 18px 50px rgba(0,0,0,.28);width:min(400px,100% - 28px);padding:0 20px;pointer-events:auto}
+.tour-top{display:flex;align-items:center;gap:10px;padding:10px 0 0}
+#tourDots{display:flex;gap:5px;flex:1}
+#tourDots i{width:7px;height:7px;border-radius:50%;background:var(--rule)}
+#tourDots i.on{background:var(--brass)}
+#tourCount{color:var(--muted);font:500 13px/1 var(--sans)}
+#walkthrough #tourExit{background:transparent;color:var(--muted);min-height:40px;padding:6px 10px;margin-right:-10px;font-weight:500;font-size:15px}
+#tourText{overflow:auto;overscroll-behavior:contain}
+#walkthrough #tourTitle{font:700 24px/1.15 var(--serif);letter-spacing:-.02em;color:var(--ink);margin:12px 0 6px;padding:0;outline:none}
 #tourBody p{margin:8px 0}
-@media(max-width:600px){#tourTitle{font-size:24px;margin:10px 0}#tourCard{padding:0 16px}.tour-top{padding:3px 0}}
-.tour-tip{display:flex;align-items:flex-start;gap:12px;margin:16px 0}
-.tour-tip>span{display:grid;place-items:center;background:var(--surface);color:var(--ink);width:36px;height:36px;flex:none;border-radius:50%}
-.tour-tip svg{width:21px;height:21px}
-#tourBody ul{padding-left:22px}
-#tourBody li{margin:9px 0}
+#tourBody b{font-weight:600}
+#tourBody button{width:100%;margin:6px 0;text-align:center}
+#tourBody button[data-choice]{background:var(--tile);box-shadow:inset 0 0 0 1px var(--rule)}
+.tour-actions{display:flex;align-items:center;gap:10px;padding:12px 0 16px}
+#walkthrough #tourBack{background:transparent;color:var(--brass);padding:9px 6px}
+#walkthrough #tourNext{background:var(--brass);color:var(--on-brass,#fff);flex:1}
+#walkthrough #tourNext.skip{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule);font-weight:500}
+#walkthrough #tourNext:disabled{opacity:.6}
+.tour-cheer{display:inline-block;margin:4px 0 0!important;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--brass);font-weight:600;font-size:15px}
+.tour-ico{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tile);vertical-align:-8px}
+.tour-ico svg{width:17px;height:17px}
+.tour-free{color:var(--muted);font-size:15px}
+.tour-gets{list-style:none;padding:0;margin:6px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tour-gets li{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:var(--tile);font-size:14px;line-height:1.25;font-weight:500}
+.tour-gets svg{width:20px;height:20px;flex:none;color:var(--brass)}
+#tourExtra:empty{display:none}
+a.tour-try{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:10px 0 0;border-radius:999px;background:var(--brass);color:var(--on-brass,#fff);font-weight:600;text-decoration:none}
+a.tour-try svg{width:20px;height:20px}
+.tour-done{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--brass);color:var(--on-brass,#fff);margin:2px 0 6px}
+.tour-done svg{width:30px;height:30px}
+.tour-tip{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:15px;line-height:1.35}
+.tour-tip>span{display:grid;place-items:center;background:var(--tile);color:var(--ink);width:36px;height:36px;flex:none;border-radius:50%}
+.tour-tip svg{width:20px;height:20px}
+@media(max-height:710px),(max-width:360px){#tourCard{padding:0 16px}#walkthrough #tourTitle{font-size:22px;margin:8px 0 4px}.tour-actions{padding:8px 0 12px}.tour-gets li{padding:7px 8px;font-size:13px}}

@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.80.1';
+const WANDER_VERSION = '3.81.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -2152,6 +2152,7 @@ const B_IC = {
   gate: '<path d="M3.5 6.5h17M5 9.5h14M7 6.5V20M17 6.5V20M12 9.5v3.5M4.5 4.5l1.5 2M19.5 4.5 18 6.5"/>',
   deco: '<path d="M12 2.5V5M9 20V8.5l3-3.5 3 3.5V20M5.5 20v-7l3.5-2.5M18.5 20v-7L15 10.5M4 20h16M12 10v10"/>',
   steps: '<path d="M8 4c1.5 0 2.3 2 2 4.5S8.4 12 7.2 12 5.3 10 5.6 7.6 6.7 4 8 4z"/><path d="M6.2 14.5h3l-.4 2.3c-.2 1-2.3 1-2.4 0z"/><path d="M16 9c1.5 0 2.3 2 2 4.5s-1.9 3.5-3.1 3.5-1.9-2-1.6-4.4S14.7 9 16 9z"/><path d="M14.2 19.5h3l-.4 2c-.2 1-2.3 1-2.4 0z"/>',
+  pennant: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 3.5L17 11.5H6"/>',
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.2 13.2 8.5 15.5l2.3-4.7z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/>',
@@ -2241,6 +2242,8 @@ function jStats(){
 const B = (id, ic, name, what, steps, group, val, more) => ({id, ic, name, what, steps, group, val, ...more});
 const BADGES = [
   B('first', 'steps', 'First steps', 'your first tick', [1], 'Getting started', S => S.all),
+  // 3.81.0: the guided tour finished to its last screen (wander.tourDone, set by tour.js)
+  B('tour', 'pennant', 'Tour complete', 'finished the Wander tour', [1], 'Getting started', () => { try{ return +!!localStorage.getItem('wander.tourDone'); }catch(e){ return 0; } }),
   B('wanderer', 'compass', 'Wanderer', 'places seen', [10, 50, 200], 'Getting started', S => S.P.length),
   B('bigday', 'sun', 'Big day', 'things seen in one day', [5, 10, 25], 'Getting started', S => S.maxDay),
   B('regular', 'cal', 'Regular', 'days out with something seen', [3, 10, 30], 'Getting started', S => S.days),
@@ -2290,7 +2293,7 @@ const BADGES = [
   B('marathon', 'runner', 'Marathon', 'things seen in one day', [26], 'Getting started', S => S.maxDay),
   B('fullhouse', 'cards', 'Full house', 'kinds of History place (all eight)', [8], 'History', S => S.histCats),
   B('hattrick', 'trophy', 'Hat trick', 'three badges (not souvenirs) earned in one day', [1], 'Surprises', (S, rec) => { const n = new Map();
-    for(const [id, r] of Object.entries(rec)) if(!/^(first|hattrick|cc:|sub:)/.test(id) && !(badgeById(id) || {}).hidden) for(const t of r.at || []) if(t){ const d = dayNum(t); n.set(d, (n.get(d) || 0) + 1); }   // not First steps, souvenirs or other surprises: the first tick alone would earn it
+    for(const [id, r] of Object.entries(rec)) if(!/^(first|tour|hattrick|cc:|sub:)/.test(id) && !(badgeById(id) || {}).hidden) for(const t of r.at || []) if(t){ const d = dayNum(t); n.set(d, (n.get(d) || 0) + 1); }   // not First steps, souvenirs or other surprises: the first tick alone would earn it
     return +(Math.max(0, ...n.values()) >= 3); }, {hidden: 1}),
 ];
 // Regional badges: listed once you've seen something in that country

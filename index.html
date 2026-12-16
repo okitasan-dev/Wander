@@ -1032,7 +1032,7 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.80.1">
+<link rel="stylesheet" href="styles.css?v=3.81.0">
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1060,7 +1060,7 @@ function applyStyle(s){
 }
 try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }catch(e){ applyStyle('ios'); }
 </script>
-<link rel="stylesheet" href="tour.css?v=3.80.1">
+<link rel="stylesheet" href="tour.css?v=3.81.0">
 </head>
 <body lang="en"><div class="topfix" aria-hidden="true"></div>
 <div id="status" role="status" hidden></div>
@@ -1240,8 +1240,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <span class="lbl">App</span>
       <span class="app-ver" id="appVer"></span>
       <button type="button" class="mini" id="appReload" hidden>Reload</button>
+      <button type="button" class="tour-again" id="tourAgain">Replay tour</button>
     </div>
-    <button type="button" class="tour-link" id="tourAgain">Take the tour again</button>
     <button type="button" id="settingsDone">Done</button>
   </div>
 </details>
@@ -1355,17 +1355,16 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.80.1"></script>
+<script src="common.js?v=3.81.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
-    <div class="tour-top"><span id="tourCount"></span><button id="tourExit">Exit tour</button></div>
-    <div id="tourTrack" aria-hidden="true"></div>
-    <div id="tourText"><h2 tabindex="-1" id="tourTitle"></h2><div id="tourBody"></div></div>
+    <div class="tour-top"><div id="tourDots" aria-hidden="true"></div><span id="tourCount"></span><button id="tourExit">Exit tour</button></div>
+    <div id="tourText"><h2 tabindex="-1" id="tourTitle"></h2><div id="tourBody"></div></div><div id="tourExtra"></div>
     <div class="tour-actions"><button id="tourBack">Back</button><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.80.1"></script>
+<script src="tour.js?v=3.81.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
