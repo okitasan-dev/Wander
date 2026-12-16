@@ -1079,6 +1079,10 @@ function xlChunks(text, n){
   }
   return out.filter((x, i, a) => !(x === '\n' && (i === 0 || a[i-1] === '\n'))).slice(0, -1);
 }
+function translationEmail(){
+  const email = wRead('translationEmail').v;
+  return typeof email === 'string' ? email.trim() : '';
+}
 async function machineTranslate(text, from, to){
   // The browser's own on-device translator where it has one (desktop Chrome); otherwise MyMemory, a free service
   // (only when the language is already on the device, and never waiting long: it can stall)
@@ -1092,7 +1096,10 @@ async function machineTranslate(text, from, to){
   let out = '';
   for(const c of xlChunks(text, 480)){
     if(c === '\n'){ out += '\n'; continue; }
-    const d = await fetchJSON('https://api.mymemory.translated.net/get?' + new URLSearchParams({q: c, langpair: `${from}|${to}`}), 15000);
+    const params = new URLSearchParams({q: c, langpair: `${from}|${to}`});
+    const email = translationEmail();
+    if(email) params.set('de', email);
+    const d = await fetchJSON('https://api.mymemory.translated.net/get?' + params, 15000, undefined, email ? 'no-store' : 'default');
     const t = d && d.responseData && d.responseData.translatedText;
     if(!t || +d.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(t)) throw new Error('quota');
     out += (out && !out.endsWith('\n') ? ' ' : '') + t;
