@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.79.3
+
+- On desktops and tablets, search stays centered where space allows, with the loading circle on its left. Filters and Then and now open below their buttons.
+- Tap the list handle to collapse or fully expand the list. Drag or swipe to stop halfway.
+
 ## 3.79.2
 
 - On desktop and tablets, the search bar leaves room on its left for the loading circle and stays in place while results load.
