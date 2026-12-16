@@ -270,6 +270,10 @@ function setupTour(){
         text='<p>Tap <b>More</b> to open the full card for '+name()+'.</p>';
         doIt=true;;
         break;
+      case 5:   // 3.81.3, the owner: after More, a moment to see what it opened
+        title='The full story';
+        text='<p>Here’s everything Wander knows about '+name()+'. <b>Less</b> folds it away again.</p>';
+        break;
       case 6:
         title='Handy buttons';
         text='<p><b>Map</b> finds it on the map, <b>Google Maps</b> gives walking directions and <b>Seen</b> ticks it off in your journal.</p>';
@@ -331,7 +335,7 @@ function setupTour(){
     }
     if(cheer) text='<p class="tour-cheer" role="status">Nice! You did it.</p>'+text;
     cheer=false;
-    const order=['0','1','2','3','4','6','7.0','7.1','8','9','11'];
+    const order=['0','1','2','3','4','5','6','7.0','7.1','8','9','11'];
     const bonus=i===10, steps=bonus?['','','','']:order;
     const at=bonus?part+1:order.indexOf(i===7?'7.'+part:String(i))+1;
     $('#tourDots').innerHTML=steps.map((_,k)=>'<i'+(k<at?' class="on"':'')+'></i>').join('');
@@ -441,7 +445,7 @@ function setupTour(){
     if(step===8) return draw(7,1);
     if(step===10 && !phase) return draw(9);
     if(step===11) return draw(9);
-    if(step===6) return draw(4);
+    if(step===5) return draw(4);
     if(step===1 && detail){M.map?.closePopup();detail=false;return draw(1);}
     if(step===1) cleanPlace();
     draw(step-1);
@@ -459,7 +463,7 @@ function setupTour(){
     const allowed=active?.contains(e.target);
     if(allowed && (step===3 || (step===10 && !phase))) return;
     if(allowed && step===4){
-      if(e.type==='click') queueMicrotask(()=>{ if(dialog.open && step===4){ cheer=true; draw(6); } });
+      if(e.type==='click') queueMicrotask(()=>{ if(dialog.open && step===4){ cheer=true; draw(5); } });   // 3.81.3: a pause on the opened card
       return;
     }
     e.stopImmediatePropagation();
