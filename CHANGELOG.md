@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.81.4
+
+- The "sources unavailable" line above the list is now a small chip. Tap it to see why each source failed (busy, a service problem, no answer in time, no connection) and to retry.
+
 ## 3.81.3
 
 - After you tap More in the tour, a new screen, The full story, lights up the opened card so you can see what it revealed before moving on.
