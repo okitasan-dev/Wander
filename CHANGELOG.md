@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.81.7
+
+- On desktop, drag sideways with the mouse or use the scrollbar to browse species, group filters, themes and walking tours.
+
 ## 3.81.6
 
 - The translation email setting now looks and saves like the eBird and NPS key fields: it saves as you type, shows a check mark once saved, and is removed by deleting the text.
