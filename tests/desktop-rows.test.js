@@ -19,13 +19,21 @@ const {chromium} = require('playwright');
           row.id='example';
           row.style.cssText='position:fixed;top:100px;left:10px;width:320px;z-index:999999';
           window.hits=0;
-          row.onclick=e=>{if(e.target.closest('button')) window.hits++};
+          row.onclick=()=>window.hits++;
         },name);
         const row = pg.locator('#example');
         assert.equal(await row.evaluate(r=>getComputedStyle(r).scrollbarWidth),mobile?'none':'auto');
         if(mobile) continue;
         const tile = row.locator('button').nth(name==='species'?4:2);
         const {x,y}=await tile.boundingBox();
+        // Short drag into the left boundary, then a diagonal start and return.
+        for(const path of [[[4,0]], [[7,10],[22,0],[0,0]]]){
+          await pg.mouse.move(x+30,y+15);
+          await pg.mouse.down();
+          for(const [dx,dy] of path) await pg.mouse.move(x+30+dx,y+15+dy);
+          await pg.mouse.up();
+          assert.equal(await pg.evaluate(()=>window.hits),0,name);
+        }
         await pg.mouse.move(x+30,y+15);
         await pg.mouse.down();
         await pg.mouse.move(x-120,y+15,{steps:10});
