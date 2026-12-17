@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.81.8
+
+- Dragging a desktop row sideways no longer opens an item when you release the mouse.
+
 ## 3.81.7
 
 - On desktop, drag sideways with the mouse or use the scrollbar to browse species, group filters, themes and walking tours.
