@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.2
+
+- Listen with Azure fits the app's look: a small Listen chip on cards, a compact player above the dock (glass in iOS style, a raised surface in Material) with play/pause and close icons, and a tidier Settings section that opens like Search & display, with the usage bar under the monthly limit.
+
 ## 3.82.1
 
 - Listen with Azure estimates monthly characters and card narrations remaining in this browser. Get warnings at 80% and 95% usage and optionally stop new requests at your chosen limit. Saved audio still plays.

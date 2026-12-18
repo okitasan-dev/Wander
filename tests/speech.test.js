@@ -65,7 +65,7 @@ const {chromium} = require('playwright');
     },{characters,previous});
     await setUsage(8000);
     assert.match(await page.textContent('#speechLeft'),/20%/);
-    assert.match(await page.textContent('#speechEstimate'),/About 4 cards/);
+    assert.match(await page.textContent('#speechEstimate'),/about 4 cards left/);
     assert.match(await page.textContent('#speechWarning'),/80%/);
     await setUsage(9500);
     assert.match(await page.textContent('#speechWarning'),/95%/);
