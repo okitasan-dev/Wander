@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.82.4
+
+- The eBird and National Park Service keys sit with the translation email and Listen with Azure at the end of Settings → Search & display.
+- On a summary in another language, each Listen button names its language: "Listen · Japanese" under the original, "Listen · English" inside the translation box.
+
 ## 3.82.3
 
 - Listen with Azure moved into Settings → Search & display, beside the other keys and the translation email, as a one-row section that opens to its settings.
