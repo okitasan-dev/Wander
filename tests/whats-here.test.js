@@ -189,6 +189,32 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const gen0 = await pg.evaluate(() => state.gen);
   await pg.click('#settingsBtn'); await pg.waitForTimeout(400); await pg.click('#refreshBtn'); await pg.waitForTimeout(700);
   ok('Settings’ refresh button searches again and closes Settings so you see it', await pg.evaluate(g => state.gen > g && !$('#settings').open, gen0));
+  // Fictional lookup results, independent of the real temple's coordinates.
+  const queries = [];
+  let match = false;
+  await pg.route('**/nominatim.openstreetmap.org/search?*', r=>{
+    const q = new URL(r.request().url()).searchParams.get('q');
+    queries.push(q);
+    return J(r,q==='正行院' ? (match ? [{name:'正行院',lat:AT.lat+.001,lon:AT.lon}] : [])
+      : [{addresstype:'suburb',lat:AT.lat,lon:AT.lon}]);
+  });
+  const temple = {name:'Shogyo-in',localName:'正行院',address:'神奈川県横須賀市秋谷2-16-2',atSpot:false,confidence:'low',summary:'Buddhist temple.'};
+  await pg.evaluate(async ({temple,AT})=>{
+    store.set('spotAt',AT);
+    await navigator.clipboard.writeText(JSON.stringify({wander:1,by:'ChatGPT',mode:'history',area:{name:'Akiya 1-chome',...AT},places:[temple]}));
+    $('#spotPop').hidden=false;
+    await $('#spotPaste').onclick();
+  },{temple,AT});
+  ok('Missing coordinates: no invented pin or success message', await pg.evaluate(()=>
+    /Saved Shogyo-in without a pin/.test($('#spotPop').textContent) && ![...state.items.values()].some(x=>x.ai?.name==='Shogyo-in')));
+  ok('Search full Japanese address unchanged and try local name', queries.includes(temple.address) && queries.includes(temple.localName));
+  match = true;
+  await pg.evaluate(async ()=>{
+    guideLibrary();
+    await repairGuidePin($('#gList [data-repair]:not([data-manual])'));
+  });
+  ok('Retry places the saved guide entry at the exact local name match', await pg.evaluate(a=>
+    [...state.items.values()].some(x=>x.ai?.name==='Shogyo-in' && Math.abs(x.lat-a.lat-.001)<.00001), AT));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();
