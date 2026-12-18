@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.5
+
+- Choose Audio tour below Explore in the ChatGPT menu for a guided story in three replies. Use Read Aloud for each part, then pick a topic or say “keep going”.
+
 ## 3.82.4
 
 - The eBird and National Park Service keys sit with the translation email and Listen with Azure at the end of Settings → Search & display.
