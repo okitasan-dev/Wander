@@ -57,6 +57,16 @@ const assert = require('node:assert/strict');
     await page.fill('#gSearch','');
     await page.selectOption('#gOrder','az');
     assert.equal(await page.locator('.gcity').count(),2);
+    await page.evaluate(()=>{
+      const pin = {id:'pin',area:{name:'Dropped pin'},imports:[{added:1}],places:[
+        {name:'Hill Temple',localName:'山寺',kind:'Buddhist temple',summary:'A hillside sanctuary.'}]};
+      guideLibrary([pin]);
+    });
+    assert.match(await page.textContent('.gcity > summary'),/1 place · Hill Temple/);
+    assert.match(await page.textContent('.gentry summary'),/Hill Temple.*山寺 · Buddhist temple/);
+    assert.match(await page.textContent('.gentry'),/A hillside sanctuary/);
+    assert.doesNotMatch(await page.textContent('#gList'),/Focus unknown|1 places/);
+    await page.evaluate(()=>guideLibrary());
     await page.setViewportSize({width:1024,height:768});
     await page.fill('#gSearch','Older guide');
     await page.click('.gentry summary');
