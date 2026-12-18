@@ -26,6 +26,13 @@ const {chromium} = require('playwright');
       const versions={[state.userLang]:{title:'Kyoto',extract,url:'https://example.org'}};
       document.body.insertAdjacentHTML('beforeend','<div id="trial">'+cardHTML({key:'trial',versions})+'</div>');
     });
+    // A foreign summary's Listen is named for its language and sits above the translation controls.
+    const foreign=await page.evaluate(()=>{
+      state.langs=[state.userLang,'ja'];
+      const html=cardHTML({key:'ja1',versions:{ja:{title:'清水寺',extract:'清水寺は寺院。',url:'https://ja.wikipedia.org/'}}});
+      return {label:/Listen<span class="listen-lang">· Japanese/.test(html), before:html.indexOf('class="listen"')<html.indexOf('class="xl"'), one:(html.match(/class="listen"/g)||[]).length};
+    });
+    assert.deepEqual(foreign,{label:true,before:true,one:1});
     const btn=page.locator('#trial .listen');
     assert.equal(await btn.count(),1);
     assert.equal(await btn.isVisible(),false);

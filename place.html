@@ -406,7 +406,7 @@ async function main(){
     $('#summary').innerHTML = (pts.length >= 2
         ? `<h2>Key points</h2><ul class="points" lang="${L}">${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><details class="fullsum"><summary>Read the full summary</summary>${full}</details>`
         : full)
-      + listenHTML(article.extract)
+      + listenHTML(article.extract, foreign ? langName(article.lang) : '')
       + (foreign ? `<p class="lang">From ${esc(langName(article.lang))} Wikipedia.</p>` + xlateHTML(article.extract, article.lang, {about: title, googleURL: translateLink(article.lang, article.title)}) : '');
     addLink(`<a target="_blank" rel="noopener" href="${esc(article.url)}">Wikipedia</a>`);
     $('#summary').dataset.wl = `a:${article.lang}:${article.title}`; delete $('#summary').dataset.wlDone;
