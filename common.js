@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.82.0';
+const WANDER_VERSION = '3.82.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -2562,8 +2562,30 @@ function listenHTML(text){
     const m = read(meter);
     return m.month === month() ? m.characters : 0;
   }
+  const allowance = cfg => Number.isSafeInteger(cfg.limit) && cfg.limit > 0 ? cfg.limit : 500000;
+  function warning(used, limit){
+    if(used >= limit) return 'Monthly estimate reached';
+    if(used >= limit * .95) return 'At least 95% used';
+    if(used >= limit * .8) return 'At least 80% used';
+    return '';
+  }
   function usage(){
-    if(field('Usage')) field('Usage').textContent = 'About '+count().toLocaleString()+' characters generated on this device this month (UTC). Check Azure for actual usage. Up to 30 recordings stay in this browser for replay.';
+    if(!field('Usage')) return;
+    const used = count(), limit = allowance(read(pref)), left = Math.max(0, limit - used);
+    const now = new Date(), reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()+1, 1));
+    const date = reset.toLocaleDateString(undefined,{day:'numeric', month:'long', timeZone:'UTC'});
+    const pct = Math.floor(left * 100 / limit);
+    field('Left').textContent = left.toLocaleString()+' characters left ('+(left && !pct ? '<1' : pct)+'%)';
+    field('Bar').max = limit;
+    field('Bar').value = left;
+    field('Estimate').textContent = used.toLocaleString()+' used · Resets '+date+' UTC\nAbout '+Math.floor(left/500).toLocaleString()+' cards at 500 characters each';
+    field('Warning').textContent = warning(used,limit);
+  }
+  window.addEventListener('storage', e=>{ if(e.key === meter) usage(); });
+  if(field('Settings')){
+    field('Settings').addEventListener('toggle', usage);
+    document.addEventListener('visibilitychange', usage);
+    setInterval(()=>{ if(field('Settings').open) usage(); },60000);
   }
   function sync(){
     const cfg = read(pref);
@@ -2572,6 +2594,8 @@ function listenHTML(text){
     field('Region').value = cfg.region || 'australiaeast';
     field('Voice').selectedIndex = 0;
     if(cfg.voice) field('Voice').value = cfg.voice;
+    field('Limit').value = allowance(cfg);
+    field('Cap').checked = !!cfg.cap;
     field('Speed').value = cfg.speed || '1';
     field('Key').value = '';
     field('Key').placeholder = cfg.key ? 'Saved · paste to replace' : 'Paste Key 1 or Key 2';
@@ -2609,7 +2633,7 @@ function listenHTML(text){
     const current = job;
     try{
       await audio.play();
-      if(current === job) status('Playing', 'Pause');
+      if(current === job) status(warning(count(), allowance(read(pref))) || 'Playing', 'Pause');
     }catch{
       if(current === job) status('Ready to listen', 'Play');
     }
@@ -2629,6 +2653,15 @@ function listenHTML(text){
         if(hit) return await hit.blob();
       }catch{ cache = null; } // Storage is optional, including in private browsing.
     }
+    // Check after the cache lookup. Serialize generation across tabs where supported.
+    const generate = () => synthesize(text,cfg,signal,cache,id);
+    return navigator.locks ? navigator.locks.request(meter,{signal},generate) : generate();
+  }
+  async function synthesize(text,cfg,signal,cache,id){
+    const chars = Array.from(text).length;
+    if(cfg.cap && count()+chars > allowance(cfg)){
+      throw Error('This would exceed your monthly estimate. Try a shorter card or saved audio.');
+    }
     const body = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${cfg.voice.slice(0,5)}"><voice name="${cfg.voice}">${esc(text)}</voice></speak>`;
     const timer = setTimeout(()=>{ if(job?.signal === signal) job.abort(); }, 45000);
     try{
@@ -2640,7 +2673,7 @@ function listenHTML(text){
       if(!res.ok) throw Error(({401:'Check your Speech key and region.',403:'Check Azure access and quota.',429:'Azure is busy or at its limit. Try later.',400:'Check the selected voice and text in Azure.'})[res.status] || 'Azure returned '+res.status+'.');
       const blob = await res.blob();
       if(!blob.size) throw Error('Azure returned no audio.');
-      try{ localStorage.setItem(meter, JSON.stringify({month:month(), characters:count()+Array.from(text).length})); usage(); }catch{}
+      try{ localStorage.setItem(meter, JSON.stringify({month:month(), characters:count()+chars})); usage(); }catch{}
       if(cache && !signal.aborted){
         cache.put(id,new Response(blob)).then(async()=>{
           const keys = await cache.keys();
@@ -2684,11 +2717,13 @@ function listenHTML(text){
   if(!field('Settings')) return;
   const say = text => field('Status').textContent = text;
   function save(){
+    const limit = field('Limit').valueAsNumber;
+    if(!Number.isSafeInteger(limit) || limit < 1){ say('Enter a positive whole number of characters.'); return false; }
     const key = field('Key').value.trim() || read(pref).key;
     const region = field('Region').value.toLowerCase().replace(/\s+/g,'');
     if(!key || !validRegion(region)){ say('Enter a Speech key and region, such as australiaeast.'); return false; }
     try{
-      localStorage.setItem(pref, JSON.stringify({key,region,voice:field('Voice').value,speed:field('Speed').value}));
+      localStorage.setItem(pref, JSON.stringify({key,region,limit,cap:field('Cap').checked,voice:field('Voice').value,speed:field('Speed').value}));
     }catch{ say('Cannot save on this device.'); return false; }
     stop(); sync(); say('Saved on this device.'); return true;
   }

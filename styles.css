@@ -182,3 +182,10 @@ button.listen{grid-column:1/-1;justify-self:start;margin:9px 0 3px}
 #speechSettings input{min-width:0}
 #speechSettings summary::after{content:'+'}
 #speechSettings[open] summary::after{content:'−'}
+#speechUsage{display:grid;gap:7px;padding:14px;border-radius:14px;background:var(--brass-soft);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+#speechUsage small{color:var(--muted)}
+#speechBar{width:100%;height:10px;accent-color:var(--brass)}
+#speechEstimate{white-space:pre-line}
+#speechWarning:empty{display:none}
+#speechLimit{flex:1;font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+#speechSettings .chk{flex-basis:100%;white-space:normal}

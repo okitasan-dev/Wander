@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.1
+
+- Listen with Azure estimates monthly characters and card narrations remaining in this browser. Get warnings at 80% and 95% usage and optionally stop new requests at your chosen limit. Saved audio still plays.
+
 ## 3.82.0
 
 - Listen to card descriptions with Azure Speech. Choose a voice and speed in Settings, preview English and Japanese, and replay saved audio. The default voice is William Multilingual (Australia).
