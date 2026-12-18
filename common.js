@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.81.8';
+const WANDER_VERSION = '3.82.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1063,7 +1063,7 @@ function xlateHTML(text, lang, opts = {}){
   const k = xlKey(lang, text); XL.texts.set(k, {text, lang, opts});
   const tr = XL.shown.has(k) && xlCache()[k];
   const google = opts.googleURL || `https://translate.google.com/?sl=${encodeURIComponent(lang)}&tl=${ul}&op=translate&text=${encodeURIComponent(text.slice(0, 1800))}`;
-  return `<div class="xl" data-xl="${k}">${tr ? `<p class="xl-out" lang="${esc(ul)}">${esc(tr)}<small>Machine translation · ${esc(langName(lang))}</small></p>` : ''}<span class="xl-row">`
+  return `<div class="xl" data-xl="${k}">${tr ? `<p class="xl-out" lang="${esc(ul)}">${esc(tr)}<small>Machine translation · ${esc(langName(lang))}</small></p>${listenHTML(tr)}` : ''}<span class="xl-row">`
     + `<button type="button" class="xl-b" data-xl-act="in">${tr ? 'Hide translation' : 'Translate'}</button>`
     + `<a class="xl-b" target="_blank" rel="noopener" href="${esc(google)}">Google</a>`
     + `<a class="xl-b" target="_blank" rel="noopener" href="${esc(claudeTranslateURL(text, lang, opts.about))}">Claude</a></span></div>`;
@@ -2544,4 +2544,165 @@ function bToastEl(){
 @keyframes bspin{from{transform:rotateY(180deg) scale(.6)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.btoast.in,.btoast.in .medal,.seenbtn.pop,.sptick.pop i{animation:none}}`;
   document.head.append(css);
+})();
+
+// Keep the key outside Wander's backup and restore namespace. Only a tap sends text.
+function listenHTML(text){
+  return text?.trim() ? `<button type="button" class="listen" data-speak="${esc(text)}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg>Listen</button>` : '';
+}
+(()=>{
+  const field = name => document.getElementById('speech'+name);
+  const pref = 'azureSpeech.settings', meter = 'azureSpeech.usage', cacheName = 'azure-speech-v1';
+  function read(k){
+    try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; }
+  }
+  const validRegion = region => typeof region === 'string' && /^[a-z][a-z0-9]{1,23}$/.test(region);
+  const month = () => new Date().toISOString().slice(0,7);
+  function count(){
+    const m = read(meter);
+    return m.month === month() ? m.characters : 0;
+  }
+  function usage(){
+    if(field('Usage')) field('Usage').textContent = 'About '+count().toLocaleString()+' characters generated on this device this month (UTC). Check Azure for actual usage. Up to 30 recordings stay in this browser for replay.';
+  }
+  function sync(){
+    const cfg = read(pref);
+    document.documentElement.classList.toggle('speech-on', !!cfg.key);
+    if(!field('Settings')) return;
+    field('Region').value = cfg.region || 'australiaeast';
+    field('Voice').selectedIndex = 0;
+    if(cfg.voice) field('Voice').value = cfg.voice;
+    field('Speed').value = cfg.speed || '1';
+    field('Key').value = '';
+    field('Key').placeholder = cfg.key ? 'Saved · paste to replace' : 'Paste Key 1 or Key 2';
+    field('Summary').textContent = cfg.key ? field('Voice').selectedOptions[0]?.textContent : 'Optional voice and playback settings';
+    field('Forget').disabled = !cfg.key;
+    usage();
+  }
+  const bar = document.createElement('div');
+  bar.className = 'speech-player';
+  bar.hidden = true;
+  bar.innerHTML = '<span role="status"></span><button type="button">Pause</button><button type="button">Stop</button>';
+  const [message, toggle, close] = bar.children;
+  const audio = new Audio();
+  let job, url;
+  function stop(){
+    job?.abort(); job = null;
+    audio.onended = audio.onerror = null;
+    audio.pause(); audio.removeAttribute('src'); audio.load();
+    if(url) URL.revokeObjectURL(url);
+    url = null;
+    bar.hidden = true;
+  }
+  close.onclick = stop;
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', e => { if(e.persisted) sync(); });
+  window.addEventListener('storage', e => { if(!e.key || e.key === pref){ stop(); sync(); } });
+  function status(text, action){
+    message.textContent = text;
+    toggle.hidden = !action;
+    toggle.textContent = action || '';
+    close.textContent = job ? 'Stop' : 'Close';
+    bar.hidden = false;
+  }
+  async function play(){
+    const current = job;
+    try{
+      await audio.play();
+      if(current === job) status('Playing', 'Pause');
+    }catch{
+      if(current === job) status('Ready to listen', 'Play');
+    }
+  }
+  toggle.onclick = () => {
+    if(audio.paused) play();
+    else { audio.pause(); status('Paused', 'Resume'); }
+  };
+  async function recording(text, cfg, signal, preview){
+    let cache, id;
+    if(!preview){
+      try{
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cfg.voice+'\n'+text));
+        id = new URL('./speech/'+Array.from(new Uint8Array(hash), x=>x.toString(16).padStart(2,'0')).join(''), location.href).href;
+        cache = await caches.open(cacheName);
+        const hit = await cache.match(id);
+        if(hit) return await hit.blob();
+      }catch{ cache = null; } // Storage is optional, including in private browsing.
+    }
+    const body = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${cfg.voice.slice(0,5)}"><voice name="${cfg.voice}">${esc(text)}</voice></speak>`;
+    const timer = setTimeout(()=>{ if(job?.signal === signal) job.abort(); }, 45000);
+    try{
+      const res = await fetch('https://'+cfg.region+'.tts.speech.microsoft.com/cognitiveservices/v1', {
+        method:'POST', signal, redirect:'error', credentials:'omit', referrerPolicy:'no-referrer',
+        headers:{'Ocp-Apim-Subscription-Key':cfg.key, 'Content-Type':'application/ssml+xml',
+          'X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3'}, body
+      });
+      if(!res.ok) throw Error(({401:'Check your Speech key and region.',403:'Check Azure access and quota.',429:'Azure is busy or at its limit. Try later.',400:'Check the selected voice and text in Azure.'})[res.status] || 'Azure returned '+res.status+'.');
+      const blob = await res.blob();
+      if(!blob.size) throw Error('Azure returned no audio.');
+      try{ localStorage.setItem(meter, JSON.stringify({month:month(), characters:count()+Array.from(text).length})); usage(); }catch{}
+      if(cache && !signal.aborted){
+        cache.put(id,new Response(blob)).then(async()=>{
+          const keys = await cache.keys();
+          for(const key of keys.slice(0,-30)) await cache.delete(key);
+        }).catch(()=>{});
+      }
+      return blob;
+    }finally{ clearTimeout(timer); }
+  }
+  async function speak(text, parent, preview=false){
+    stop();
+    const cfg = read(pref);
+    parent.append(bar);
+    if(!cfg.key || !validRegion(cfg.region) || !/^[a-z]{2}-[A-Z]{2}-[A-Za-z0-9]+Neural$/.test(cfg.voice)){
+      status('Check Listen with Azure in Settings.'); return;
+    }
+    const current = job = new AbortController();
+    status('Preparing audio…');
+    try{
+      const blob = await recording(text,cfg,current.signal,preview);
+      if(job !== current) return;
+      audio.onended = stop;
+      audio.onerror = () => { stop(); status('Cannot play audio. Try clearing saved audio.'); };
+      audio.src = url = URL.createObjectURL(blob);
+      audio.playbackRate = Number(cfg.speed);
+      await play();
+    }catch(e){
+      if(job !== current) return;
+      stop();
+      status(e.name === 'AbortError' ? 'Azure timed out.' : e instanceof TypeError ? 'Cannot reach Azure. Check the region and connection.' : e.message);
+    }
+  }
+  document.addEventListener('click', e=>{
+    const b = e.target.closest('[data-speak]');
+    if(!b) return;
+    e.stopPropagation();
+    speak(b.dataset.speak, b.closest('dialog[open]') || document.body);
+  },true);
+  document.addEventListener('close', e=>{ if(e.target.contains(bar)) stop(); },true);
+  sync();
+  if(!field('Settings')) return;
+  const say = text => field('Status').textContent = text;
+  function save(){
+    const key = field('Key').value.trim() || read(pref).key;
+    const region = field('Region').value.toLowerCase().replace(/\s+/g,'');
+    if(!key || !validRegion(region)){ say('Enter a Speech key and region, such as australiaeast.'); return false; }
+    try{
+      localStorage.setItem(pref, JSON.stringify({key,region,voice:field('Voice').value,speed:field('Speed').value}));
+    }catch{ say('Cannot save on this device.'); return false; }
+    stop(); sync(); say('Saved on this device.'); return true;
+  }
+  field('Save').onclick = save;
+  field('Preview').onclick = () => {
+    if(save()) speak('Welcome to Kyoto. Our walk starts at 京都駅 and continues to 伏見稲荷大社.', document.body, true);
+  };
+  field('Clear').onclick = async()=>{
+    stop();
+    try{ await caches.delete(cacheName); say('Saved audio cleared.'); }catch{ say('Audio storage unavailable.'); }
+  };
+  field('Forget').onclick = ()=>{
+    stop();
+    try{ localStorage.removeItem(pref); sync(); say('Key removed. Saved audio can be cleared separately.'); }
+    catch{ say('Could not remove key.'); }
+  };
 })();

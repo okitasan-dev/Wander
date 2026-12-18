@@ -168,3 +168,17 @@
     .topfix{position:fixed;inset:0 0 auto;height:11px;z-index:2147483647;pointer-events:none;background:var(--ground);-webkit-background-clip:text;background-clip:text}
   }
 }
+
+/* Optional Azure narration, shared by cards and the place page */
+html:not(.speech-on) button.listen,.speech-player[hidden],.speech-player button[hidden]{display:none}
+button.listen,.speech-player button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px var(--sans);border:0;border-radius:24px;padding:8px 13px;background:var(--brass-soft);color:var(--ink);cursor:pointer}
+button.listen{grid-column:1/-1;justify-self:start;margin:9px 0 3px}
+.speech-player{position:fixed;z-index:100000;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px 10px 18px;background:#183932;color:white;box-shadow:0 4px 24px #0003;border-radius:24px;font:500 15px/1.4 var(--sans)}
+.speech-player button{background:#fff;color:#183932;min-height:40px}
+#speechSettings select{max-width:64%}
+#speechSettings .row{flex-wrap:wrap}
+#speechSettings .key-ok{flex-basis:100%}
+#speechSettings .key-ok{margin-left:0}
+#speechSettings input{min-width:0}
+#speechSettings summary::after{content:'+'}
+#speechSettings[open] summary::after{content:'−'}
