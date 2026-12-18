@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.8
+
+- My guides shows saved names and place types for dropped pins. Expand a pin for a short description or search by local name or place type.
+
 ## 3.82.7
 
 - Single-place answers to “What’s here?” stay on your dropped pin even when the assistant gives a different location or only an address. Paste the original answer again under AI Guide to restore a missing marker.

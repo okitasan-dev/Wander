@@ -1049,8 +1049,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.7">
-<link rel="stylesheet" href="tour.css?v=3.82.7">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.8">
+<link rel="stylesheet" href="tour.css?v=3.82.8">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1405,7 +1405,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.7"></script>
+<script src="common.js?v=3.82.8"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1414,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.7"></script>
+<script src="tour.js?v=3.82.8"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -5712,6 +5712,7 @@ function nearbyResearch(list, topic, radius){
     option.textContent = (option.dataset.name ||= option.textContent) + (found.has(label) ? ' ✓' : '');
   }
 }
+const guidePlaceCount = n => n + (n === 1 ? ' place' : ' places');
 function guideLibrary(list = loadGuides()){
   const root = $('#gList'), point = discoveryPoint(), query = normText($('#gSearch').value), order = $('#gOrder').value;
   const open = new Set([...root.querySelectorAll('details[open]')].map(el=>el.dataset.group));
@@ -5736,7 +5737,7 @@ function guideLibrary(list = loadGuides()){
     const writers = guideWriters(g).map(writerName).join(' & ');
     const tours = g.tours?.length || 0;
     if(query){
-      const text = [city,name,mode,kind,writers,...labels,tours && 'walking tours',...g.places.map(p=>p?.name)].join(' ');
+      const text = [city,name,mode,kind,writers,...labels,tours && 'walking tours',...g.places.flatMap(p=>[p?.name,p?.localName,p?.kind])].join(' ');
       if(!normText(text).includes(query)) continue;
     }
     const row = {g,centre,distance,name,kind,labels,writers,log,tours};
@@ -5748,17 +5749,30 @@ function guideLibrary(list = loadGuides()){
     order === 'az' ? a.localeCompare(b) : compare(x[0],y[0]));
   function item({g,centre,distance,name,kind,labels,writers,log,tours}){
     const id = esc(g.id), count = g.count || 1;
-    const details = [kind,g.places.length+' places',tours && tours+' walking tour'+(tours===1?'':'s'),
+    const pin = name === 'Dropped pin' || (g.places.length === 1 && g.places[0]?.located?.startsWith('Placed at your pin.'));
+    const first = g.places[0], preview = pin && first;
+    const title = preview ? (first.name || first.localName || name) + (g.places.length > 1 ? ' + '+(g.places.length-1)+' more' : '') : name;
+    const subtitle = preview && [first.localName !== title && first.localName, first.kind].filter(Boolean).join(' · ');
+    const details = [kind,guidePlaceCount(g.places.length),tours && tours+' walking tour'+(tours===1?'':'s'),
       count>1 && 'from '+count+' guides',writers && 'by '+writers,guideDate(g.savedAt),isFinite(distance) && (distance < 5 ? 'Here' : fmtDist(distance)+' away')].filter(Boolean);
     const history = log.map(r=>{
       const settings = [guideDate(r.at),r.by && writerName(r.by),r.depth && (r.depth==='deep'?'Deep dive':'Quick'),
         r.radius && fmtDist(r.radius)+' around'].filter(Boolean);
       const changed = [+r.added && r.added+' added', +r.updated && r.updated+' updated'].filter(Boolean).join(' · ') || 'Nothing new';
-      return `<li><b>${esc(researchLabel(g,r))}</b><small>${esc(settings.join(' · '))}<br>${esc(changed)}</small></li>`;
+      const label = researchLabel(g,r);
+      if(preview && label === 'Focus unknown') return '';
+      return `<li><b>${esc(label)}</b><small>${esc(settings.join(' · '))}<br>${esc(changed)}</small></li>`;
     }).join('');
+    const places = preview ? g.places.map(p=>{
+      const summary = p.summary || p.address || '';
+      const short = summary.length > 160 ? summary.slice(0,157).replace(/\s+\S*$/, '')+'…' : summary;
+      const heading = g.places.length > 1 ? [p.name,p.localName,p.kind].filter(Boolean).join(' · ') : '';
+      return heading || short ? `<li>${heading ? '<b>'+esc(heading)+'</b>' : ''}<small>${esc(short)}</small></li>` : '';
+    }).join('') : '';
     return `<details class="gentry" data-group="guide-${id}" ${open.has('guide-'+g.id)?'open':''}>
-      <summary>${esc(name)}<small>${esc(details.join(' · '))}</small>
+      <summary>${esc(title)}${subtitle ? '<small>'+esc(subtitle)+'</small>' : ''}<small>${esc(details.join(' · '))}</small>
       ${labels.length ? `<span class="glabels">${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</span>` : ''}</summary>
+      ${places ? '<ol>'+places+'</ol>' : ''}
       ${history ? '<ol>'+history+'</ol>' : ''}
       ${count>log.length ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
       <div class="gacts">${centre ? `<button data-guide-map="${id}">Explore on map</button>` : ''}
@@ -5768,8 +5782,10 @@ function guideLibrary(list = loadGuides()){
   }
   root.innerHTML = sorted.map(([city,rows],i)=>{
     const key = 'city-'+city, expand = query || (reset ? i === 0 : open.has(key));
+    const names = city === 'Dropped pin' ? rows.slice(0,2).map(r=>r.g.places[0]?.name).filter(Boolean) : [];
+    const hint = names.length ? ' · '+names.join(' · ')+(rows.length>2?' …':'') : '';
     return `<details class="gcity" data-group="${esc(key)}" ${expand?'open':''}><summary>${esc(city)}
-      <small>${rows.length} guide${rows.length===1?'':'s'} · ${rows.reduce((n,r)=>n+r.g.places.length,0)} places</small></summary>
+      <small>${rows.length} guide${rows.length===1?'':'s'} · ${guidePlaceCount(rows.reduce((n,r)=>n+r.g.places.length,0))}${esc(hint)}</small></summary>
       ${rows.map(item).join('')}</details>`;
   }).join('') || `<p class="note">${list.length?'No matching guides.':'Import a guide to start your library.'}</p>`;
   $('#gRemoveAll').hidden = !list.length || !!query;
