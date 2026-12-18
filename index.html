@@ -6239,7 +6239,7 @@ const ASK_AI = {   // ChatGPT first (3.43.3, the owner's choice)
 const GPT_DEPTHS = [
   ['quick', 'Quick look', 'Highlights and details to spot in 100–150 words.'],
   ['explore', 'Explore', 'An illustrated story, maps and discoveries.'],
-  ['audio', 'Audio tour', 'A 200–250 word tour for ChatGPT’s Read Aloud.']
+  ['audio', 'Audio tour', 'Three short listens. Choose what comes next.']
 ];
 function savedDepth(){
   const depth = store.get('gptDepth', 'explore');
@@ -6506,13 +6506,15 @@ ${known.length ? `What I know so far: ${known.join('; ')}.
 ${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}.`;
   if(gpt && depth === 'audio'){
     const start = exhibit
-      ? 'Open with a concrete detail that brings this place to life. Follow one compelling story through two or three connected details. Close by returning to that first detail and what it reveals.'
-      : 'Lead with essential safety information. Verify current access and rules with official sources and date conditions. Then guide me through what to expect here, ending with a practical reminder.';
+      ? 'Open with a concrete detail that brings this place to life. Follow one compelling story through two or three connected details. In the final section, return to that first detail and what it reveals.'
+      : 'Lead with essential safety information. Verify current access and rules with official sources and date conditions. Then guide me through what to expect here, saving a practical reminder for the final section.';
     return `${subject}
 
-Give me a 200–250 word audio tour in ${langName(ul)} for ChatGPT Read Aloud. Speak directly to me like a knowledgeable local guide. Treat the questions above as research leads and choose what matters most. ${start}
+Give me an interactive audio tour in ${langName(ul)} for ChatGPT Read Aloud. Speak directly to me like a knowledgeable local guide. Treat the questions above as research leads and choose what matters most. ${start}
+Plan three connected sections totalling 300–400 words. Send only the first section now, about 100–130 words. Give each section one memorable idea and a natural stopping point.
+End the first two replies with one brief spoken question offering two specific directions for this place. Then stop and wait for me. If I say “keep going”, choose the most natural next thread. If I pick a topic, follow it. Send just one new section per reply, without recapping. Let the third section close the story.
 Use short, varied sentences and natural transitions. Make the story easy to follow with my eyes off the screen. Respect my location context and never invent details. Say when something is uncertain.
-Start straight into the narration. Use plain paragraphs without headings, lists, stage directions, coordinates, URLs or follow-up questions. Write names, dates and measurements as people say them. Keep source links outside the spoken text. Only include authentic, sourced images after the story if they won’t interrupt Read Aloud. Otherwise omit them.`;
+Start straight into the narration. Use plain paragraphs without headings, lists, stage directions, coordinates or URLs. Write names, dates and measurements as people say them. Keep source links outside the spoken text. Only include authentic, sourced images after the story if they won’t interrupt Read Aloud. Otherwise omit them.`;
   }
   return `${subject} ${scope}, in ${langName(ul)}.${gpt && !exhibit && !quick ? ' Date conditions and verify current access with official sources.' : ''}
 ${quick ? brief : (ASK_SHOW[ai] || ASK_SHOW.claude)({focus: exhibit ? exhibitionFocus(it) : '', kind: spring ? 'spring' : fish ? 'fish' : swim ? 'swim' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}

@@ -152,8 +152,11 @@ const LAT = 35.0037, LON = 135.7788;
   await pg.waitForTimeout(150);
   const tour = new URL(opened.at(-1)).searchParams.get('q');
   ok('Audio tour opens a spoken story for the place and leaves Explore selected',
-    /Temple 5/.test(tour) && /200–250 word audio tour/.test(tour) && /Read Aloud/.test(tour) &&
-    /images after the story/.test(tour) && !/interactive map|museum exhibition|300–400/.test(tour) &&
+    /Temple 5/.test(tour) && /three connected sections totalling 300–400 words/.test(tour) &&
+    /only the first section now/.test(tour) && /two specific directions/.test(tour) &&
+    /stop and wait for me/.test(tour) && /keep going/.test(tour) &&
+    /one new section per reply/.test(tour) && !/or follow-up questions/.test(tour) && /Read Aloud/.test(tour) &&
+    /images after the story/.test(tour) && !/interactive map|museum exhibition/.test(tour) &&
     await pg.evaluate(()=>savedDepth()==='explore'));
   const variants = await pg.evaluate(async ()=>{
     const it = state.items.get('Q905'), {remote,manual,watchId} = state;
