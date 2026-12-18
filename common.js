@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.82.1';
+const WANDER_VERSION = '3.82.2';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -2548,7 +2548,7 @@ function bToastEl(){
 
 // Keep the key outside Wander's backup and restore namespace. Only a tap sends text.
 function listenHTML(text){
-  return text?.trim() ? `<button type="button" class="listen" data-speak="${esc(text)}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg>Listen</button>` : '';
+  return text?.trim() ? `<button type="button" class="listen" data-speak="${esc(text)}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M16 9q2.5 3 0 6M18.8 6.5q5 5.5 0 11"/></svg>Listen</button>` : '';
 }
 (()=>{
   const field = name => document.getElementById('speech'+name);
@@ -2575,10 +2575,10 @@ function listenHTML(text){
     const now = new Date(), reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()+1, 1));
     const date = reset.toLocaleDateString(undefined,{day:'numeric', month:'long', timeZone:'UTC'});
     const pct = Math.floor(left * 100 / limit);
-    field('Left').textContent = left.toLocaleString()+' characters left ('+(left && !pct ? '<1' : pct)+'%)';
+    field('Left').textContent = (left && !pct ? '<1' : pct)+'% left · '+left.toLocaleString()+' characters';
     field('Bar').max = limit;
     field('Bar').value = left;
-    field('Estimate').textContent = used.toLocaleString()+' used · Resets '+date+' UTC\nAbout '+Math.floor(left/500).toLocaleString()+' cards at 500 characters each';
+    field('Estimate').textContent = used.toLocaleString()+' used · resets '+date+' · about '+Math.floor(left/500).toLocaleString()+' cards left';
     field('Warning').textContent = warning(used,limit);
   }
   window.addEventListener('storage', e=>{ if(e.key === meter) usage(); });
@@ -2598,16 +2598,18 @@ function listenHTML(text){
     field('Cap').checked = !!cfg.cap;
     field('Speed').value = cfg.speed || '1';
     field('Key').value = '';
-    field('Key').placeholder = cfg.key ? 'Saved · paste to replace' : 'Paste Key 1 or Key 2';
-    field('Summary').textContent = cfg.key ? field('Voice').selectedOptions[0]?.textContent : 'Optional voice and playback settings';
+    field('Key').placeholder = cfg.key ? 'Saved' : 'Paste Key 1 or 2';
+    field('Summary').textContent = cfg.key ? [field('Voice').selectedOptions[0]?.textContent.split(' · ')[0], cfg.speed && cfg.speed !== '1' ? cfg.speed+'×' : ''].filter(Boolean).join(' · ') : 'Off · needs an Azure key';
     field('Forget').disabled = !cfg.key;
     usage();
   }
   const bar = document.createElement('div');
   bar.className = 'speech-player';
   bar.hidden = true;
-  bar.innerHTML = '<span role="status"></span><button type="button">Pause</button><button type="button">Stop</button>';
-  const [message, toggle, close] = bar.children;
+  const ICON = {Pause:'<path d="M8 5v14M16 5v14"/>', Play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', Close:'<path d="M6 6l12 12M18 6L6 18"/>'};
+  const icon = k => '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+ICON[k]+'</svg>';
+  bar.innerHTML = '<span class="sp-wave" aria-hidden="true"><i></i><i></i><i></i></span><span role="status"></span><button type="button" class="sp-toggle"></button><button type="button" class="sp-close">'+icon('Close')+'</button>';
+  const [, message, toggle, close] = bar.children;
   const audio = new Audio();
   let job, url;
   function stop(){
@@ -2625,8 +2627,10 @@ function listenHTML(text){
   function status(text, action){
     message.textContent = text;
     toggle.hidden = !action;
-    toggle.textContent = action || '';
-    close.textContent = job ? 'Stop' : 'Close';
+    if(action){ toggle.setAttribute('aria-label', action); toggle.title = action; toggle.innerHTML = icon(action === 'Pause' ? 'Pause' : 'Play'); }
+    close.setAttribute('aria-label', job ? 'Stop' : 'Close'); close.title = job ? 'Stop' : 'Close';
+    bar.classList.toggle('playing', action === 'Pause');
+    bar.classList.toggle('busy', !action && !!job);
     bar.hidden = false;
   }
   async function play(){

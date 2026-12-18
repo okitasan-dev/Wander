@@ -1049,8 +1049,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.1">
-<link rel="stylesheet" href="tour.css?v=3.82.1">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.2">
+<link rel="stylesheet" href="tour.css?v=3.82.2">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1247,10 +1247,10 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <button type="button" id="libAll">See all places</button>
     <details class="set-group" id="speechSettings">
-      <summary><span class="sg-txt"><span class="sg-t">Listen with Azure</span><span class="sg-sum" id="speechSummary"></span></span></summary>
-      <div class="row"><label for="speechRegion">Speech region</label><input type="text" id="speechRegion" maxlength="24" value="australiaeast" autocapitalize="off" spellcheck="false"></div>
-      <div class="row"><label for="speechKey">Speech key</label><input type="password" class="keyfield" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" id="speechKey" autocomplete="off" placeholder="Paste Key 1 or Key 2">
-        <span class="key-ok key-note">Optional. Find these under Keys and Endpoint in Azure. The key is stored in this browser, outside backups. Anyone with browser storage access can read it. Azure receives the description when you listen. Each preview and new recording uses your allowance.</span></div>
+      <summary><span class="sg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M16 9q2.5 3 0 6M18.8 6.5q5 5.5 0 11"/></svg></span><span class="sg-txt"><span class="sg-t">Listen with Azure</span><span class="sg-sum" id="speechSummary"></span></span><span class="sg-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+      <div class="row"><label for="speechKey">Speech key</label><input type="text" class="keyfield" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" id="speechKey" autocomplete="off" placeholder="Paste Key 1 or 2">
+        <span class="key-ok key-note">Optional. From Keys and Endpoint in Azure. Stored unencrypted in this browser, outside backups. Azure receives the text you listen to.</span></div>
+      <div class="row"><label for="speechRegion">Region</label><input type="text" id="speechRegion" maxlength="24" value="australiaeast" autocapitalize="off" spellcheck="false"></div>
       <div class="row"><label for="speechVoice">Voice</label><select id="speechVoice">
         <option value="en-AU-WilliamMultilingualNeural">William Multilingual · Australia</option>
         <option value="en-AU-NatashaNeural">Natasha · Australia</option>
@@ -1259,21 +1259,19 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
         <option value="ja-JP-NanamiNeural">Nanami · Japan</option>
       </select></div>
       <div class="row"><label for="speechSpeed">Speed</label><select id="speechSpeed"><option value="0.8">0.8×</option><option value="1" selected>Normal</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></div>
-      <div id="speechUsage" aria-live="polite">
-        <strong id="speechLeft"></strong>
-        <progress id="speechBar" aria-label="Monthly characters remaining"></progress>
-        <span id="speechEstimate"></span>
-        <strong id="speechWarning"></strong>
-        <small>Estimated from this browser only. Check Azure for actual usage across devices and Speech Studio.</small>
+      <div class="row"><label for="speechLimit">Monthly limit</label>
+        <input type="number" inputmode="numeric" id="speechLimit" min="1" step="1" required aria-describedby="speechUsage">
+        <div id="speechUsage" aria-live="polite">
+          <span class="su-top"><strong id="speechLeft"></strong><strong id="speechWarning"></strong></span>
+          <progress id="speechBar" aria-label="Monthly characters remaining"></progress>
+          <span id="speechEstimate"></span>
+        </div>
+        <label class="chk"><input type="checkbox" id="speechCap"> Stop new recordings at this limit</label>
       </div>
-      <div class="row"><label for="speechLimit">Characters per month</label>
-        <input type="number" inputmode="numeric" id="speechLimit" min="1" step="1" required>
-        <label class="chk"><input type="checkbox" id="speechCap"> Stop new recordings and previews before exceeding this estimate</label>
-      </div>
-      <div class="row"><button type="button" class="mini" id="speechSave">Save</button><button type="button" class="mini" id="speechPreview">Save &amp; preview</button><button type="button" class="mini" id="speechForget">Remove key</button>
-        <span class="key-ok" role="status" id="speechStatus"></span></div>
-      <div class="row"><button type="button" class="mini" id="speechClear">Clear saved audio</button>
-        <span class="key-ok key-note">Up to 30 recordings stay in this browser. Saved audio still plays at the limit.</span></div>
+      <div class="row speech-acts"><button type="button" class="mini" id="speechSave">Save</button><button type="button" class="mini" id="speechPreview">Save &amp; preview</button>
+        <span class="key-ok" role="status" id="speechStatus"></span>
+        <span class="key-ok key-note">Characters are counted in this browser only; Azure has the real total. The last 30 recordings are kept and replay free.
+          <span class="speech-links"><button type="button" id="speechClear">Clear saved audio</button> · <button type="button" id="speechForget">Remove key</button></span></span></div>
     </details>
     <div class="row off-row">
       <span class="lbl">Offline</span>
@@ -1407,7 +1405,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.1"></script>
+<script src="common.js?v=3.82.2"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1416,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.1"></script>
+<script src="tour.js?v=3.82.2"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only

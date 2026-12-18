@@ -169,23 +169,50 @@
   }
 }
 
-/* Optional Azure narration, shared by cards and the place page */
+/* Optional Azure narration, shared by cards and the place page. Listen is a small outlined chip like Translate; the player
+   is a glass pill above the dock (iOS) or a raised surface (Material), with round icon buttons named for screen readers. */
 html:not(.speech-on) button.listen,.speech-player[hidden],.speech-player button[hidden]{display:none}
-button.listen,.speech-player button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px var(--sans);border:0;border-radius:24px;padding:8px 13px;background:var(--brass-soft);color:var(--ink);cursor:pointer}
-button.listen{grid-column:1/-1;justify-self:start;margin:9px 0 3px}
-.speech-player{position:fixed;z-index:100000;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px 10px 18px;background:#183932;color:white;box-shadow:0 4px 24px #0003;border-radius:24px;font:500 15px/1.4 var(--sans)}
-.speech-player button{background:#fff;color:#183932;min-height:40px}
+button.listen{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:5px;margin:8px 0 2px;padding:4px 11px 4px 9px;border-radius:999px;
+  font:500 12.5px/1.2 var(--sans);color:var(--brass);background:none;border:1px solid color-mix(in srgb,var(--brass) 55%,transparent);cursor:pointer}
+button.listen:active{background:var(--brass-soft)}
+.speech-player{position:fixed;z-index:100000;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);
+  display:flex;align-items:center;gap:8px;width:max-content;min-width:200px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:6px 6px 6px 14px;border-radius:999px;
+  background:color-mix(in srgb,var(--raise,var(--surface)) 80%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
+  color:var(--ink);border:1px solid var(--rule);box-shadow:0 6px 22px rgba(0,0,0,.16);font:500 13.5px/1.3 var(--sans)}
+html:has(.dock) .speech-player{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+html.wide.has-map .speech-player{left:calc(var(--pgap) + var(--col) / 2)}
+.speech-player [role=status]{flex:1;min-width:0}
+.speech-player button{flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--fill,var(--brass-soft));color:var(--ink)}
+.speech-player .sp-toggle{background:var(--brass);color:var(--on-brass)}
+.speech-player button:active{transform:scale(.92)}
+.sp-wave{display:flex;align-items:center;gap:2px;height:14px;color:var(--brass)}
+.sp-wave i{width:3px;height:5px;border-radius:2px;background:currentColor}
+.speech-player.busy .sp-wave i{animation:spw 1s ease-in-out infinite;opacity:.5}
+.speech-player.playing .sp-wave i{animation:spw .9s ease-in-out infinite}
+.sp-wave i:nth-child(2){animation-delay:.15s!important}.sp-wave i:nth-child(3){animation-delay:.3s!important}
+@keyframes spw{50%{height:14px}}
+@media (prefers-reduced-motion:reduce){.sp-wave i{animation:none!important}}
+.st-ios .speech-player{border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 0 0 .5px rgba(0,0,0,.12),0 6px 22px rgba(0,0,0,.16)}
+.st-material .speech-player{border:0;background:var(--raise);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+@media (prefers-color-scheme:dark){.st-ios .speech-player{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 .5px rgba(0,0,0,.6),0 6px 22px rgba(0,0,0,.5)}}
+/* Settings → Listen with Azure: the same fold and rows as Search & display */
 #speechSettings select{max-width:64%}
-#speechSettings .row{flex-wrap:wrap}
-#speechSettings .key-ok{flex-basis:100%}
+#speechSettings input:not([type=checkbox]){min-width:0}
 #speechSettings .key-ok{margin-left:0}
-#speechSettings input{min-width:0}
-#speechSettings summary::after{content:'+'}
-#speechSettings[open] summary::after{content:'−'}
-#speechUsage{display:grid;gap:7px;padding:14px;border-radius:14px;background:var(--brass-soft);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
-#speechUsage small{color:var(--muted)}
-#speechBar{width:100%;height:10px;accent-color:var(--brass)}
-#speechEstimate{white-space:pre-line}
-#speechWarning:empty{display:none}
-#speechLimit{flex:1;font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
 #speechSettings .chk{flex-basis:100%;white-space:normal}
+#speechLimit{flex:1;font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+#speechUsage{flex-basis:100%;display:grid;gap:5px;font-size:13px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+#speechUsage .su-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#speechLeft{font-weight:600;color:var(--ink)}
+#speechWarning{font-weight:600;color:#B3261E}
+#speechWarning:empty{display:none}
+#speechBar{width:100%;height:6px;-webkit-appearance:none;appearance:none;border:0;border-radius:3px;overflow:hidden;background:var(--fill,var(--rule))}
+#speechBar::-webkit-progress-bar{background:var(--fill,var(--rule));border-radius:3px}
+#speechBar::-webkit-progress-value{background:var(--brass);border-radius:3px}
+#speechBar::-moz-progress-bar{background:var(--brass);border-radius:3px}
+.speech-links{display:block;margin-top:6px}
+.speech-links button{font:inherit;font-weight:500;color:var(--brass);background:none;border:0;padding:2px 0;cursor:pointer}
+#speechForget{color:#B3261E}
+#speechForget:disabled{color:var(--muted);opacity:.6;cursor:default}
+@media (prefers-color-scheme:dark){#speechWarning,#speechForget{color:#FF8A80}}
+#speechUsage:has(#speechWarning:not(:empty)) #speechBar::-webkit-progress-value{background:#B3261E}
