@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.11
+
+- Japanese titles without supplied readings now use an offline dictionary. The first use downloads 1.34 MB. Dotted underlines mark estimated readings, which can be wrong for names.
+
 ## 3.82.10
 
 - Regular map cards now show furigana above Japanese titles when Wikipedia, OpenStreetMap or Wikidata supplies a matching reading.
