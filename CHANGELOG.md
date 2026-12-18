@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.82.12
+
+- Furigana readings sit centred over their words without spreading the kanji apart, and kana such as の stays in line.
+- Dictionary guesses only for words of two kanji or more; single-kanji guesses were mostly wrong in names.
+- Settings: the furigana note is shortened to "Dotted readings are dictionary guesses."
+
 ## 3.82.11
 
 - Japanese titles without supplied readings now use an offline dictionary. The first use downloads 1.34 MB. Dotted underlines mark estimated readings, which can be wrong for names.
