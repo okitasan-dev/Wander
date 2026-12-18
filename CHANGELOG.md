@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.10
+
+- Regular map cards now show furigana above Japanese titles when Wikipedia, OpenStreetMap or Wikidata supplies a matching reading.
+
 ## 3.82.9
 
 - Japanese guide prompts now ask for hiragana readings. Show supplied readings above Japanese place names on cards, dropped pins in My guides and tour stops. Furigana is on by default and can be switched off in Settings.

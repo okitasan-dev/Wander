@@ -1051,8 +1051,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.9">
-<link rel="stylesheet" href="tour.css?v=3.82.9">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.10">
+<link rel="stylesheet" href="tour.css?v=3.82.10">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1408,7 +1408,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.9"></script>
+<script src="common.js?v=3.82.10"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1417,7 +1417,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.9"></script>
+<script src="tour.js?v=3.82.10"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3711,7 +3711,8 @@ function origNameOf(it){
 }
 async function factsFor(need, signal){
   // Independent branches avoid multiplying images by dates, names and architects.
-  const q = `SELECT ?item ?typeLabel ?t ?p ?dateKind ?arch ?archLabel ?styleLabel ?herLabel ?image ?category ?successorLabel ?formerName ?useLabel WHERE {
+  const japanese = need.some(it=>it.versions?.ja);
+  const q = `SELECT ?item ${japanese ? '?jaName ?kana' : ''} ?typeLabel ?t ?p ?dateKind ?arch ?archLabel ?styleLabel ?herLabel ?image ?category ?successorLabel ?formerName ?useLabel WHERE {
     VALUES ?item { ${need.map(i=>'wd:'+i.qid).join(' ')} }
     { ?item wdt:P31 ?type. }
     UNION {
@@ -3719,6 +3720,7 @@ async function factsFor(need, signal){
       ?item ?claim ?statement. ?statement wikibase:rank ?rank. FILTER(?rank != wikibase:DeprecatedRank)
       ?statement ?value [ wikibase:timeValue ?t; wikibase:timePrecision ?p ].
     }
+    ${japanese ? 'UNION { ?item wdt:P1814 ?kana; rdfs:label ?jaName. FILTER(LANG(?jaName)="ja") }' : ''}
     UNION { ?item wdt:P84 ?arch. }
     UNION { ?item wdt:P18 ?image. }
     UNION { ?item wdt:P373 ?category. }
@@ -3744,6 +3746,10 @@ async function factsFor(need, signal){
         f.arch.add(lab('archLabel'));
         if(b.arch) (f.architects ||= {})[b.arch.value.split('/').pop()] = lab('archLabel');
       }
+      if(b.jaName && b.kana){
+        const kana = readingKana(b.kana.value);
+        if(kana) f.jaReading ||= {name:b.jaName.value,kana};
+      }
       f.former ||= lab('formerName');
       f.use ||= lab('useLabel');
       f.image ||= b.image?.value;
@@ -3761,6 +3767,7 @@ async function factsFor(need, signal){
       const facts = [];
       const type=[...f.type][0]; if(type) facts.push(type.charAt(0).toUpperCase()+type.slice(1));
       facts.push(...f.dates);
+      if(f.jaReading) it.jaReading = f.jaReading;
       if(f.former) facts.push('Former name: '+f.former);
       if(f.use) facts.push('Previous use: '+f.use);
       if(f.successor) facts.push('Succeeded by: '+f.successor);
@@ -5992,12 +5999,41 @@ function placeNameHTML(name, place){
      !/\p{Script=Han}/u.test(name) || !store.get('furigana', true)) return plain;
   return `<ruby lang="ja">${plain}<rt>${esc(place.furigana)}</rt></ruby>`;
 }
+// Use only readings tied to this exact name. Wikipedia often appends a
+// municipality to the page title, outside the name spoken in its lead.
+function readingKana(value){
+  if(typeof value !== 'string') return '';
+  const text = value.normalize('NFKC').trim().replace(/[ァ-ヶ]/g, c=>String.fromCharCode(c.charCodeAt(0)-96));
+  return validFurigana(text) ? text : '';
+}
+function leadReading(name, extract){
+  const match = extract?.slice(0,450).match(/^\s*([^（(\n]+)[（(]\s*([^、，,）)\n]{1,180})[、，,）)]/);
+  return match && match[1].replace(/\s/g,'') === name.replace(/\s/g,'') ? readingKana(match[2]) : '';
+}
+function sourceReading(it, name){
+  const tags = it.tags || {};
+  if(name === tags.name || name === tags['name:ja']){
+    for(const key of ['name:ja-Hira','name:ja_kana','name:ja-Hrkt','name:ja-Kana','name:kana']){
+      const reading = readingKana(tags[key]);
+      if(reading) return reading;
+    }
+  }
+  return leadReading(name,it.versions?.ja?.extract) || (it.jaReading?.name === name && it.jaReading.kana);
+}
+function mapNameHTML(it, title){
+  if(!/\p{Script=Han}/u.test(title) || !store.get('furigana',true)) return esc(title);
+  const name = title.replace(/\s*[(（][^()（）]+[)）]$/, '') || title;
+  const reading = sourceReading(it,name);
+  if(reading) return placeNameHTML(name,{name,furigana:reading}) + esc(title.slice(name.length));
+  if(it.ai?.localName === name && validFurigana(it.ai.furigana)) return placeNameHTML(name,it.ai) + esc(title.slice(name.length));
+  return placeNameHTML(title,it.ai);
+}
 function titleLink(it, title, localLang, kind){
-  if(!it.qid) return placeNameHTML(title,it.ai);
+  if(!it.qid) return mapNameHTML(it,title);
   const q = new URLSearchParams({id: it.qid, lang: state.userLang, t: title});
   if(localLang) q.set('local', localLang);
   if(kind) q.set('kind', kind);
-  return `<a class="ttl" href="place.html?${esc(q.toString())}">${placeNameHTML(title,it.ai)}</a>`;
+  return `<a class="ttl" href="place.html?${esc(q.toString())}">${mapNameHTML(it,title)}</a>`;
 }
 function cardHTML(it, opts={}){
   const ul = state.userLang;
@@ -6040,7 +6076,7 @@ function cardHTML(it, opts={}){
   return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}" data-key="${k}">
     <div>
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
-      ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${placeNameHTML(nativeSub,it.ai)}</div>` : ''}
+      ${sub?`<div class="sub">${mapNameHTML(it,sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${placeNameHTML(nativeSub,it.ai)}</div>` : ''}
       ${state.mode === 'history' && it._history ? historyLabel(it._history) : ''}
       ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
     </div>
