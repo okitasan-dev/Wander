@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.9
+
+- Japanese guide prompts now ask for hiragana readings. Show supplied readings above Japanese place names on cards, dropped pins in My guides and tour stops. Furigana is on by default and can be switched off in Settings.
+
 ## 3.82.8
 
 - My guides shows saved names and place types for dropped pins. Expand a pin for a short description or search by local name or place type.
