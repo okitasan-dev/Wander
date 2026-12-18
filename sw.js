@@ -109,6 +109,8 @@ self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;
   const url = new URL(req.url), host = url.hostname;
   if(url.origin === location.origin && url.pathname.includes('/design/')) return;   // design mockups: always fresh from the network, never saved
+  // The page validates and caches this optional dictionary across app updates.
+  if(url.origin === location.origin && url.pathname.endsWith('/data/kana/names-v1.bin')) return;
   const geoTile = host === 'tiles.macrostrat.org' || host === 'cyberjapandata.gsi.go.jp' || (host === 'historical1.arcgis.com' && url.pathname.endsWith('/exportImage')) ||   // old maps too
     (host === 'gbank.gsj.jp' && url.pathname.includes('/tiles/')) || /^GetMap$/i.test(url.searchParams.get('REQUEST') || '');
   // Nearby owns its coverage cache and needs to distinguish saved from live replies.

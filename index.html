@@ -518,6 +518,7 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .card h3 a.ttl{color:inherit;text-decoration:none}
 .card h3 a.ttl::after{content:"";display:inline-block;width:.36em;height:.36em;border-top:2px solid var(--brass);border-right:2px solid var(--brass);transform:rotate(45deg);margin-left:.32em;vertical-align:.17em}
 @media (hover:hover){.card h3 a.ttl:hover{text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px}}
+ruby.estimated rt{text-decoration:underline dotted;text-underline-offset:1px}
 ruby[lang="ja"]{ruby-position:over;line-height:1.95}
 ruby[lang="ja"] rt{font:normal max(.6em,10px)/1 var(--sans);letter-spacing:normal}
 .card .sub{font-size:14px;color:var(--muted);margin-top:3px}
@@ -1126,6 +1127,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 <footer>
   Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). US listings link to the National Park Service's <a href="https://www.nps.gov/subjects/nationalregister/">National Register of Historic Places</a>; fire-insurance maps from the <a href="https://www.loc.gov/collections/sanborn-maps/">Library of Congress</a>. Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
   <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes, watersheds and stream flows (<a href="https://waterdata.usgs.gov/">USGS Water Data</a>) from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
+  Japanese readings from <a href="data/kana/NOTICE.txt">IPADIC via Kuromoji</a>.
   <span class="ver" id="ver"></span>
 </footer>
 
@@ -1264,6 +1266,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <div class="srcs">
         <label class="chk"><input type="checkbox" id="optFeat"> Featured card at the top</label>
         <label class="chk"><input type="checkbox" id="optFurigana"> Furigana above Japanese place names</label>
+        <small class="note" id="kanaNote">Dotted readings are dictionary estimates and may be wrong for names. <span id="kanaStatus">Downloads 1.34 MB on first use.</span></small>
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
@@ -5991,12 +5994,89 @@ function restoreFrom(s){
 addEventListener('pagehide', () => { try{ sessionStorage.setItem('wander.scroll', String(pageScrollY())); }catch(e){} saveSession(); });
 
 /* ---------- rendering ---------- */
+// Optional, local-only IPADIC title readings. The word list is sorted so a
+// phone can search it without building a large tokenizer or object per word.
+let kanaLines, kanaLoading, kanaRetry = 0;
+const kanaTitles = new Map();
+async function loadKana(){
+  const url = new URL('data/kana/names-v1.bin',location.href).href;
+  const status = $('#kanaStatus');
+  status.textContent = 'Loading dictionary…';
+  let cache, saved;
+  try{
+    cache = await caches.open('wander-static-v1');
+    saved = await cache.match(url);
+  }catch{} // Private browsing may allow this session only.
+  try{
+    const res = saved || await fetch(url);
+    if(!res.ok) throw Error();
+    const bytes = await res.arrayBuffer();
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const lines = (await new Response(stream).text()).split('\n');
+    if(lines.length !== 168052) throw Error();
+    kanaLines = lines;
+    if(!saved && cache){
+      try{ await cache.put(url,new Response(bytes)); saved = true; }catch{}
+    }
+    status.textContent = saved ? 'Dictionary saved offline.' : 'Dictionary available for this session.';
+  }catch{
+    if(saved) await cache.delete(url).catch(()=>{});
+    kanaRetry = Date.now()+30000;
+    status.textContent = 'Dictionary unavailable. Reconnect and try again.';
+    return;
+  }finally{ kanaLoading = null; }
+  if(store.get('furigana',true)){
+    render();
+    if($('#guide').open) guideLibrary();
+  }
+}
+function kanaLookup(word){
+  const prefix = word+'\t';
+  let lo = 0, hi = kanaLines.length;
+  while(lo < hi){
+    const mid = (lo+hi) >>> 1;
+    if(kanaLines[mid] < prefix) lo = mid+1;
+    else hi = mid;
+  }
+  return kanaLines[lo]?.startsWith(prefix) ? kanaLines[lo].slice(prefix.length) : '';
+}
+function automaticKana(name){
+  if(!kanaLines){
+    if(typeof DecompressionStream !== 'function'){
+      $('#kanaStatus').textContent = 'This browser does not support the offline dictionary.';
+    }else if(!kanaLoading && Date.now() >= kanaRetry) kanaLoading = loadKana();
+    return esc(name);
+  }
+  if(kanaTitles.has(name)) return kanaTitles.get(name);
+  let html = '';
+  for(let i=0;i<name.length;){
+    const ch = String.fromCodePoint(name.codePointAt(i));
+    let word, reading;
+    if(/\p{Script=Han}/u.test(ch)){
+      for(let end=Math.min(i+20,name.length);end>i;end--){
+        word = name.slice(i,end);
+        reading = kanaLookup(word);
+        if(reading) break;
+      }
+    }
+    if(reading){
+      html += `<ruby lang="ja" class="estimated" title="Estimated reading">${esc(word)}<rt>${esc(reading)}</rt></ruby>`;
+      i += word.length;
+    }else{ html += esc(ch); i += ch.length; }
+  }
+  if(kanaTitles.size >= 1000) kanaTitles.clear();
+  kanaTitles.set(name,html);
+  return html;
+}
+
 /* Titles with a Wikidata ID open the place page in a new tab */
 // Only annotate an exact spelling match, including on merged Wikipedia cards.
-function placeNameHTML(name, place){
+function placeNameHTML(name, place, japanese = state.cc === 'jp' || state.langs?.includes('ja')){
   const plain = esc(name);
-  if(!place || !validFurigana(place.furigana) || name !== (place.localName || place.name) ||
-     !/\p{Script=Han}/u.test(name) || !store.get('furigana', true)) return plain;
+  if(!/\p{Script=Han}/u.test(name) || !store.get('furigana', true)) return plain;
+  if(!validFurigana(place?.furigana) || name !== (place.localName || place.name)){
+    return japanese ? automaticKana(name) : plain;
+  }
   return `<ruby lang="ja">${plain}<rt>${esc(place.furigana)}</rt></ruby>`;
 }
 // Use only readings tied to this exact name. Wikipedia often appends a
@@ -6026,7 +6106,8 @@ function mapNameHTML(it, title){
   const reading = sourceReading(it,name);
   if(reading) return placeNameHTML(name,{name,furigana:reading}) + esc(title.slice(name.length));
   if(it.ai?.localName === name && validFurigana(it.ai.furigana)) return placeNameHTML(name,it.ai) + esc(title.slice(name.length));
-  return placeNameHTML(title,it.ai);
+  const japanese = !!it.versions?.ja || !!it.tags?.['name:ja'] || state.cc === 'jp' || state.langs?.includes('ja');
+  return placeNameHTML(title,it.ai,japanese);
 }
 function titleLink(it, title, localLang, kind){
   if(!it.qid) return mapNameHTML(it,title);
@@ -7256,7 +7337,16 @@ nearbyRadius.onchange = $('#radius').onchange = e=>{
 $('#optFeat').checked = showFeat();
 $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
 $('#optFurigana').checked = store.get('furigana', true);
-$('#optFurigana').onchange = e => { store.set('furigana', e.target.checked); render(); guideLibrary(); };
+$('#kanaNote').hidden = !$('#optFurigana').checked;
+$('#optFurigana').onchange = e => {
+  store.set('furigana', e.target.checked);
+  $('#kanaNote').hidden = !e.target.checked;
+  kanaRetry = 0;
+  render(); guideLibrary();
+};
+window.addEventListener('online',()=>{
+  if(kanaRetry){ kanaRetry = 0; render(); if($('#guide').open) guideLibrary(); }
+});
 $('#optOrig').checked = showOrig();
 $('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.target.checked && state.mode === 'history') loadOrigNames([...state.items.values()].filter(it => !it.chain)).then(() => render()).catch(() => {}); render(); };
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
