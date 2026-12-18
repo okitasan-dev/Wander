@@ -519,8 +519,11 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .card h3 a.ttl::after{content:"";display:inline-block;width:.36em;height:.36em;border-top:2px solid var(--brass);border-right:2px solid var(--brass);transform:rotate(45deg);margin-left:.32em;vertical-align:.17em}
 @media (hover:hover){.card h3 a.ttl:hover{text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px}}
 ruby.estimated rt{text-decoration:underline dotted;text-underline-offset:1px}
-ruby[lang="ja"]{ruby-position:over;line-height:1.95}
-ruby[lang="ja"] rt{font:normal max(.6em,10px)/1 var(--sans);letter-spacing:normal}
+/* The reading sits centred over its word and may overhang the kana beside it,
+   rather than spreading the kanji apart as a native ruby does for a long reading */
+ruby[lang="ja"]{display:inline-block;position:relative;padding-top:.62em;line-height:1.25;text-indent:0}
+ruby[lang="ja"] rt{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);white-space:nowrap;font:normal max(.55em,10px)/1 var(--sans);letter-spacing:normal;text-align:center}
+ruby[lang="ja"]:first-child rt{left:0;transform:none}
 .card .sub{font-size:14px;color:var(--muted);margin-top:3px}
 .card .meta{font-size:13px;color:var(--brass);font-weight:500;margin-top:5px}
 .card .meta .walk{color:var(--muted);font-weight:400}
@@ -1052,8 +1055,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.11">
-<link rel="stylesheet" href="tour.css?v=3.82.11">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.12">
+<link rel="stylesheet" href="tour.css?v=3.82.12">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1266,7 +1269,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <div class="srcs">
         <label class="chk"><input type="checkbox" id="optFeat"> Featured card at the top</label>
         <label class="chk"><input type="checkbox" id="optFurigana"> Furigana above Japanese place names</label>
-        <small class="note" id="kanaNote">Dotted readings are dictionary estimates and may be wrong for names. <span id="kanaStatus">Downloads 1.34 MB on first use.</span></small>
+        <small class="note" id="kanaNote">Dotted readings are dictionary guesses. <span id="kanaStatus"></span></small>
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
@@ -1411,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.11"></script>
+<script src="common.js?v=3.82.12"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1420,7 +1423,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.11"></script>
+<script src="tour.js?v=3.82.12"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -6018,11 +6021,11 @@ async function loadKana(){
     if(!saved && cache){
       try{ await cache.put(url,new Response(bytes)); saved = true; }catch{}
     }
-    status.textContent = saved ? 'Dictionary saved offline.' : 'Dictionary available for this session.';
+    status.textContent = '';
   }catch{
     if(saved) await cache.delete(url).catch(()=>{});
     kanaRetry = Date.now()+30000;
-    status.textContent = 'Dictionary unavailable. Reconnect and try again.';
+    status.textContent = 'Needs a connection once to download.';
     return;
   }finally{ kanaLoading = null; }
   if(store.get('furigana',true)){
@@ -6043,7 +6046,7 @@ function kanaLookup(word){
 function automaticKana(name){
   if(!kanaLines){
     if(typeof DecompressionStream !== 'function'){
-      $('#kanaStatus').textContent = 'This browser does not support the offline dictionary.';
+      $('#kanaStatus').textContent = 'Not supported in this browser.';
     }else if(!kanaLoading && Date.now() >= kanaRetry) kanaLoading = loadKana();
     return esc(name);
   }
@@ -6053,7 +6056,9 @@ function automaticKana(name){
     const ch = String.fromCodePoint(name.codePointAt(i));
     let word, reading;
     if(/\p{Script=Han}/u.test(ch)){
-      for(let end=Math.min(i+20,name.length);end>i;end--){
+      // Two characters or more: a lone kanji's dictionary reading is usually
+      // not how it reads in a name (浄楽寺 came out きよ・しら・てら).
+      for(let end=Math.min(i+20,name.length);end>i+1;end--){
         word = name.slice(i,end);
         reading = kanaLookup(word);
         if(reading) break;
@@ -6110,7 +6115,8 @@ function mapNameHTML(it, title){
   return placeNameHTML(title,it.ai,japanese);
 }
 function titleLink(it, title, localLang, kind){
-  if(!it.qid) return mapNameHTML(it,title);
+  // In a span: the h3 is a flex box, which would make every ruby and bit of kana its own item
+  if(!it.qid) return `<span class="ttl-t">${mapNameHTML(it,title)}</span>`;
   const q = new URLSearchParams({id: it.qid, lang: state.userLang, t: title});
   if(localLang) q.set('local', localLang);
   if(kind) q.set('kind', kind);

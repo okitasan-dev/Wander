@@ -36,11 +36,11 @@ const assert = require('node:assert/strict');
       return {readings, exact, guide, safe:escaped.includes('&lt;img&gt;'),saved:$('#kanaStatus').textContent};
     });
     const first=await check();
-    assert.deepEqual(first.readings,['まえじまひそか','おう','はか']);
+    assert.deepEqual(first.readings,['まえじまひそか']); // lone kanji (翁, 墓) get no guess
     assert.match(first.exact,/大楠<rt>おおぐす/);
     assert.match(first.guide,/正行院<rt>しょうぎょういん/);
     assert.equal(first.safe,true);
-    assert.match(first.saved,/saved offline/);
+    assert.equal(first.saved,'');
     await page.waitForFunction(()=>navigator.serviceWorker.controller !== null,null,{timeout:15000});
     await page.context().setOffline(true);
     await page.reload();
