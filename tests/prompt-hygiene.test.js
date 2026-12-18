@@ -1,7 +1,7 @@
 // Prompt hygiene (3.67.2, the owner): every AI prompt, for every search type, in five countries, has no sentence said twice
 // and no other country's examples (Japanese terms only in Japan, US ones only in the US, and so on). Builds each prompt the
 // way the app does: the AI guide (Around me / Land & life, Walking tours, Day trips, with every Focus), hot springs, fishing,
-// swimming holes, Ask Claude / ChatGPT (each kind of place, Explore and Quick look), What's here? and What was here before?
+// swimming holes, Ask Claude / ChatGPT (each kind of place, Explore, Audio tour and Quick look), What's here? and What was here before?
 const {ROOT} = require('./paths');
 const {chromium} = require('playwright');
 const COUNTRIES = [['us', ['en'], 'Glendale', 34.1425, -118.2551], ['jp', ['ja'], 'Gion', 35.0037, 135.7788], ['it', ['it'], 'Trastevere', 41.8897, 12.4692],
@@ -33,10 +33,10 @@ const shingles = (t, n = 9) => { const w = t.toLowerCase().match(/[\w'’…]+/g
           o[`${mode} tours ${t}`] = applyFocus(tourPrompt(false, 1609));
           o[`${mode} trips ${t}`] = applyFocus(tripPrompt(false, 80467)); }
         store.set('guideFocus.' + mode, '');
-        o[`${mode} ask claude`] = askPrompt(it, 'claude'); o[`${mode} ask gpt`] = askPrompt(it, 'gpt', 'explore'); o[`${mode} ask gpt quick`] = askPrompt(it, 'gpt', 'quick'); }
+        o[`${mode} ask claude`] = askPrompt(it, 'claude'); o[`${mode} ask gpt`] = askPrompt(it, 'gpt', 'explore'); o[`${mode} audio`] = askPrompt(it,'gpt','audio'); o[`${mode} ask gpt quick`] = askPrompt(it, 'gpt', 'quick'); }
       state.mode = 'nature';
       for(const t of ['springs', 'fishing', 'swimming']) o[`far ${t}`] = farPrompt(t, false, 80467);
-      for(const t of ['spring', 'fish', 'swim']){ o[`ask ${t} claude`] = askPrompt(far(t), 'claude'); o[`ask ${t} gpt`] = askPrompt(far(t), 'gpt', 'explore'); }
+      for(const t of ['spring', 'fish', 'swim']){ o[`ask ${t} audio`] = askPrompt(far(t),'gpt','audio'); o[`ask ${t} claude`] = askPrompt(far(t), 'claude'); o[`ask ${t} gpt`] = askPrompt(far(t), 'gpt', 'explore'); }
       state.mode = 'history';
       const s = {lat, lon, addr: '1 Main St', addrLocal: '', near: [], local: langs[0] !== 'en' ? langs[0] : ''};
       o['whats here claude'] = spotPrompt(s, 'claude', false, ''); o['whats here gpt'] = spotPrompt(s, 'gpt', false, '');

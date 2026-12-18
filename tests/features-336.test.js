@@ -123,8 +123,8 @@ const LAT = 35.0037, LON = 135.7788;
   const focusedDepth = () => pg.evaluate(() => document.activeElement.dataset.depth || document.activeElement.className);
   await pg.click(card + '[data-act="askdepth"]');
   const keys = [];
-  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
-  ok('↓ ↑ Home End move through the two depths and What was here before?, round the ends', keys.join() === 'quick,explore,hist-open,quick,hist-open,hist-open,quick');
+  for(const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']){ await pg.keyboard.press(k); keys.push(await focusedDepth()); }
+  ok('↓ ↑ Home End move through the three depths and What was here before?, round the ends', keys.join() === 'quick,explore,audio,hist-open,quick,hist-open,hist-open,quick');
   const y0 = await pg.evaluate(() => scrollY);
   await pg.keyboard.press('Tab');
   ok('Tab leaves the menu: menu and backdrop gone, focus on the arrow, the page where it was', !await pg.$('.depth-pop') && !await pg.$('.depth-bg')
@@ -147,6 +147,17 @@ const LAT = 35.0037, LON = 135.7788;
   ok('next tap uses saved Quick look and Claude stays unchanged', /100–150/.test(brief) &&
     /interactive map/.test(brief) && !/300–400|museum exhibition/.test(brief) && unchanged === q);
   await pg.evaluate(() => { $('#gptDepth').value = 'explore'; $('#gptDepth').dispatchEvent(new Event('change')); });
+  await pg.click(card + '[data-act="askdepth"]');
+  await pg.click('.depth-pop [data-depth="audio"]');
+  await pg.waitForTimeout(150);
+  const tour = new URL(opened.at(-1)).searchParams.get('q');
+  ok('Audio tour opens a spoken story for the place and leaves Explore selected',
+    /Temple 5/.test(tour) && /three connected sections totalling 300–400 words/.test(tour) &&
+    /only the first section now/.test(tour) && /two specific directions/.test(tour) &&
+    /stop and wait for me/.test(tour) && /keep going/.test(tour) &&
+    /one new section per reply/.test(tour) && !/or follow-up questions/.test(tour) && /Read Aloud/.test(tour) &&
+    /images after the story/.test(tour) && !/interactive map|museum exhibition/.test(tour) &&
+    await pg.evaluate(()=>savedDepth()==='explore'));
   const variants = await pg.evaluate(async ()=>{
     const it = state.items.get('Q905'), {remote,manual,watchId} = state;
     const sample = ai => askPrompt({...it,ai},'gpt');
