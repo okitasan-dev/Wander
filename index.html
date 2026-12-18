@@ -6238,7 +6238,8 @@ const ASK_AI = {   // ChatGPT first (3.43.3, the owner's choice)
 };
 const GPT_DEPTHS = [
   ['quick', 'Quick look', 'Highlights and details to spot in 100–150 words.'],
-  ['explore', 'Explore', 'An illustrated story, maps and discoveries.']
+  ['explore', 'Explore', 'An illustrated story, maps and discoveries.'],
+  ['audio', 'Audio tour', 'A 200–250 word tour for ChatGPT’s Read Aloud.']
 ];
 function savedDepth(){
   const depth = store.get('gptDepth', 'explore');
@@ -6497,12 +6498,23 @@ function askPrompt(it, ai = 'claude', depth = ai === 'gpt' ? savedDepth() : unde
     'I’m exploring this location on a map';
   const opening = gpt ? `${context}. Area: ${state.place || 'unknown'}. Subject:` :
     `I'm walking in ${state.place || 'this area'} and looking at`;
-  return `${opening} ${name}${local ? ` (${local})` : ''}, at ${f(it.lat)}, ${f(it.lon)}.
+  const subject = `${opening} ${name}${local ? ` (${local})` : ''}, at ${f(it.lat)}, ${f(it.lon)}.
 ${known.length ? `What I know so far: ${known.join('; ')}.
 ` : ''}${summary ? `Its summary: ${summary}
 ` : ''}${near.length ? `Nearby: ${near.join(', ')}.
 ` : ''}
-${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}. ${scope}, in ${langName(ul)}.${gpt && !exhibit && !quick ? ' Date conditions and verify current access with official sources.' : ''}
+${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}.`;
+  if(gpt && depth === 'audio'){
+    const start = exhibit
+      ? 'Open with a concrete detail that brings this place to life. Follow one compelling story through two or three connected details. Close by returning to that first detail and what it reveals.'
+      : 'Lead with essential safety information. Verify current access and rules with official sources and date conditions. Then guide me through what to expect here, ending with a practical reminder.';
+    return `${subject}
+
+Give me a 200–250 word audio tour in ${langName(ul)} for ChatGPT Read Aloud. Speak directly to me like a knowledgeable local guide. Treat the questions above as research leads and choose what matters most. ${start}
+Use short, varied sentences and natural transitions. Make the story easy to follow with my eyes off the screen. Respect my location context and never invent details. Say when something is uncertain.
+Start straight into the narration. Use plain paragraphs without headings, lists, stage directions, coordinates, URLs or follow-up questions. Write names, dates and measurements as people say them. Keep source links outside the spoken text. Only include authentic, sourced images after the story if they won’t interrupt Read Aloud. Otherwise omit them.`;
+  }
+  return `${subject} ${scope}, in ${langName(ul)}.${gpt && !exhibit && !quick ? ' Date conditions and verify current access with official sources.' : ''}
 ${quick ? brief : (ASK_SHOW[ai] || ASK_SHOW.claude)({focus: exhibit ? exhibitionFocus(it) : '', kind: spring ? 'spring' : fish ? 'fish' : swim ? 'swim' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
 Use authentic, sourced material first. Label any generated image clearly as a reconstruction, never invent images, media or details, link a source for every fact, and say when something is uncertain.`;
 }

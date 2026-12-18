@@ -30,7 +30,7 @@ const {chromium} = require('playwright');
   await pg.evaluate(() => localStorage.setItem('wander.gptDepth', JSON.stringify('investigate')));
   await pg.reload();
   ok('retired Investigate defaults to Explore in Settings and on cards', await pg.evaluate(() =>
-    [...$('#gptDepth').options].map(o => o.value).join() === 'quick,explore' &&
+    [...$('#gptDepth').options].map(o => o.value).join() === 'quick,explore,audio' &&
     $('#gptDepth').value === 'explore' && savedDepth() === 'explore'));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
