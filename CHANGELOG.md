@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.3
+
+- Listen with Azure moved into Settings → Search & display, beside the other keys and the translation email, as a one-row section that opens to its settings.
+
 ## 3.82.2
 
 - Listen with Azure fits the app's look: a small Listen chip on cards, a compact player above the dock (glass in iOS style, a raised surface in Material) with play/pause and close icons, and a tidier Settings section that opens like Search & display, with the usage bar under the monthly limit.
