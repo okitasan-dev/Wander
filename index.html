@@ -4410,7 +4410,7 @@ function spotPrompt(s, ai, photo, q){
   const f = n => (+n).toFixed(6), ul = langName(state.userLang), loc = s.local ? langName(s.local) : '';
   const near = s.near.map(x => `${x.name ? x.name + (x.local ? ` (${x.local})` : '') + ', ' : ''}${x.kind}${x.name ? '' : ' with no name on the map'}, ${Math.round(x.d)} m ${x.dir}`);
   const hist = state.mode === 'history';
-  const spotTypes = `for a place elsewhere, verify its own "lat" and "lon" if possible. Never substitute the search coordinates. Include its full address if known. "localName" is its name as written locally${loc ? `, in ${loc} script` : ''}, and "address" as written locally${loc ? ` in ${loc}` : ''}; "type" is one of: ${TYPE_TEXT[hist ? 'history' : 'nature'].replace(/ \([^)]*\)/g, '')}; "themes" any of: ${Object.keys(CATS[hist ? 'history' : 'nature'].themes).join(', ')}`;
+  const spotTypes = `"localName" is its name as written locally${loc ? `, in ${loc} script` : ''}, and "address" as written locally${loc ? ` in ${loc}` : ''}; "type" is one of: ${TYPE_TEXT[hist ? 'history' : 'nature'].replace(/ \([^)]*\)/g, '')}; "themes" any of: ${Object.keys(CATS[hist ? 'history' : 'nature'].themes).join(', ')}`;
   const shape = `{"wander":1,"by":"…","mode":"${state.mode}","area":{"name":${JSON.stringify(s.hood || 'Dropped pin')},"lat":${f(s.lat)},"lon":${f(s.lon)}},"places":[{"id":"Q123 or null","name":"…","localName":"…","kind":"…","type":"…","themes":["…"],"atSpot":true,"lat":0,"lon":0,"address":"…",${hist ? '"built":"…",' : ''}"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"sources":[{"title":"…","url":"https://…"}],"confidence":"high|medium|low"}]}`;
   const style = ai === 'gpt' ? 'Where you can, show photos and a small interactive map right in the chat, credited.' : ai === 'claude' ? 'Answer in plain text, without building an artifact; link photos and sources straight to their pages.' : 'Link photos and sources straight to their pages.';
   const where = `I'm standing at ${f(s.lat)}, ${f(s.lon)}${s.addr ? `, ${s.addr}` : ''}${s.addrLocal && s.addrLocal !== s.addr ? ` (${s.addrLocal})` : ''}.`;
@@ -4422,7 +4422,7 @@ My question: ${q}
 Answer my question first and fully. It may be about this exact spot or about the wider area (the neighbourhood, town or region): use the position and address above to know where I am, look at the map there, and search${loc ? ` in ${loc} as well as ${ul}` : ''}, including local sources (city and regional pages, local history and enthusiasts' pages, blogs and forums), not only general ones.
 ${photo ? `I've attached a photo with my question: read any sign or inscription in it and translate it, and use what it shows and says to answer, searching further on the names, people, dates and events it mentions.\n` : ''}${marks}If it helps the answer, or my question is about what is here, also say briefly what is right at this spot (within about 50 m). If you find nothing reliable, say so rather than guess.
 ${style} Write in ${ul}, as long as the question needs; link a source for every fact and don't invent details.
-If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block for my map, in exactly this shape (one place, your best coordinates for it, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know; ${spotTypes}); otherwise leave the block out:
+If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know; ${spotTypes}); otherwise leave the block out:
 ${shape}`;
   return `${where}
 If I add a question of my own at the end of this message, answer that first and fully (it may be about this spot or the wider area), and keep the rest short.
@@ -4430,7 +4430,7 @@ ${photo ? `I've attached a photo of what I'm looking at, or of its sign: read an
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
 It may be small and little known. Use the coordinates to see exactly what is at this spot on a map, and search by them and by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
 ${style} About 250 words, in ${ul}; link a source for every fact and don't invent details.
-Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, your best coordinates for the place itself, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}):
+Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}):
 ${shape}`;
 }
 function spotWire(el, lat, lon, label = 'this spot'){
@@ -4465,7 +4465,7 @@ function spotWire(el, lat, lon, label = 'this spot'){
   if(tg) tg.addEventListener('click', () => { const open = tg.getAttribute('aria-expanded') !== 'true'; tg.setAttribute('aria-expanded', String(open)); det.hidden = !open;
     fit(); if(open) lookup(); });
   else lookup();   // the dock's What's here? pop-up: open as it appears
-  const pending = () => { resetSpotNotice(); store.set('spotPending', Date.now()); store.set('spotAt', {lat, lon}); };   // 3.50.1: where it was asked, for the answer's pin
+  const pending = () => { store.set('spotPending', Date.now()); store.set('spotAt', {lat, lon}); };   // 3.50.1: where it was asked, for the answer's pin
   el.querySelectorAll('.spot-ai').forEach(a => { a.addEventListener('pointerdown', set); a.addEventListener('click', () => { set(); pending(); }); });
   const input = el.querySelector('input[type=file]'), shot = el.querySelector('.spot-shot');
   el.querySelector('.spot-photo').onclick = () => { input.value = ''; input.click(); };
@@ -4512,55 +4512,30 @@ function spotOffer(){
   pop.hidden = !(at && Date.now() - at < 30 * 60e3 && !document.hidden);
 }
 document.addEventListener('visibilitychange', spotOffer); addEventListener('pageshow', spotOffer);
-let spotNotice, spotSequence = 0;
-function resetSpotNotice(){
-  spotSequence++;
-  clearTimeout(spotNotice);
-  $('#spotPaste').hidden = false;
-  $('#spotPop span').textContent = 'Found out what it is?';
-  $('#spotPop').hidden = true;
-}
-$('#spotClose').onclick = () => { store.set('spotPending', 0); resetSpotNotice(); };
+$('#spotClose').onclick = () => { store.set('spotPending', 0); $('#spotPop').hidden = true; };
+let spotConfirmationTimer;
 $('#spotPaste').onclick = async () => {
+  clearTimeout(spotConfirmationTimer);
   const pop = $('#spotPop'), say = t => { pop.querySelector('span').textContent = t; };
   let text = ''; try{ text = await navigator.clipboard.readText(); }catch(e){ say('Wander can’t read the clipboard here: paste it under AI guide instead.'); return; }
   try{
     const all = decodeGuidePayloads(text), names = all.flatMap(g => g.places.map(p => p.name)), spot = store.get('spotAt', null);
-    clearTimeout(spotNotice);
-    const request = {spot}, sequence = ++spotSequence;
-    await importGuide(text, request); store.set('spotPending', 0);
-    const sp = importGuide.spotted || {};
-    pop.querySelector('#spotPaste').hidden = true;
-    if(request.pending){
-      say('Saved. Looking up the address…');
-      await request.pending;
-      if(sequence !== spotSequence) return;
-      const place = loadGuides().find(g=>g.id===request.id)?.places.find(p=>p.name===request.place.name && p.address===request.place.address);
-      if(!hasPos(place)){
-        say('Saved '+request.place.name+' without a pin. Open My guides to retry or enter coordinates.');
-        return;
-      }
-      say('Saved '+place.name+' with a pin '+fmtDist(metres(spot,place))+' from your spot.');
-    } else say(`Added ${names.slice(0, 2).join(' and ') || 'it'} ${sp.snapped ? `at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}` : sp.kept ? `where the AI placed it, ${fmtDist(sp.kept)} from your pin` : 'to your map'}.`);
-    spotNotice = setTimeout(resetSpotNotice, 4000);
+    await importGuide(text, {spot}); store.set('spotPending', 0);
+    const sp = importGuide.spotted;
+    say(sp ? `Added ${names[0]} at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}.` : 'Saved to My guides.'); pop.querySelector('#spotPaste').hidden = true;
+    spotConfirmationTimer = setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
   }catch(e){ say(e.name === 'StoreError' ? e.message + ' It is still on the clipboard: try again once there is room.' : 'Tap Copy on the code block at the end of the answer first.'); }
 };
-/* 3.50.1 (the owner: a temple identified from a dropped pin near Yokosuka landed a distance away): an answer to What's here?
-   goes on the spot you asked about, as you put the pin on the thing itself. The AI's coordinates are often off, and the
-   address lookup that follows (geocodeGuide) can land on the middle of a whole chōme. Kept where the AI put it only when
-   it says the place is somewhere else ("atSpot": false), or, saying nothing, puts it over 500 m away; within 40 m of the
-   spot the AI's own position stands. "Placed at your pin" in located keeps the address lookup from moving it. */
-function spotSnap(guides, spot){
-  const out = {snapped: 0, off: 0, kept: 0};
-  for(const g of guides) for(const p of g.places){
-    const at = p.atSpot; delete p.atSpot;
-    const d = hasPos(p) ? metres(p, spot) : null;
-    if(at === false || (at !== true && d != null && d > 500)){ if(d != null) out.kept = d; continue; }
-    out.snapped++; out.off = d || 0;
-    if(d == null || d > 40){ p.lat = spot.lat; p.lon = spot.lon; }
-    p.located = ('Placed at your pin.' + (p.located ? ' ' + p.located : '')).slice(0, 200);
-  }
-  return out;
+// A single What's here? reply belongs to the point the reader chose. The AI's
+// location is useful for reporting a discrepancy, never for moving this marker.
+function spotSnap(place, spot){
+  const off = hasPos(place) ? metres(place, spot) : 0;
+  delete place.atSpot;
+  place.lat = spot.lat;
+  place.lon = spot.lon;
+  place.geocoded = 'kept';
+  place.located = ('Placed at your pin. ' + (place.located || '')).trim().slice(0, 200);
+  return {off};
 }
 function recenter(){
   if(!M.map || !state.pos) return;
@@ -5775,13 +5750,6 @@ function guideLibrary(list = loadGuides()){
     const id = esc(g.id), count = g.count || 1;
     const details = [kind,g.places.length+' places',tours && tours+' walking tour'+(tours===1?'':'s'),
       count>1 && 'from '+count+' guides',writers && 'by '+writers,guideDate(g.savedAt),isFinite(distance) && (distance < 5 ? 'Here' : fmtDist(distance)+' away')].filter(Boolean);
-    const missing = g.places.flatMap((p,i) => {
-      if(hasPos(p) || !p.address || p.lost || p.gone) return [];
-      const query = encodeURIComponent((p.localName || p.name)+' '+p.address);
-      return [`<div class="note">No pin for ${esc(p.name)} · <a href="https://www.google.com/maps/search/?api=1&query=${query}" target="_blank" rel="noopener">Check address</a>
-        <div class="gacts"><button data-repair="${id}" data-index="${i}">Retry lookup</button><button data-repair="${id}" data-index="${i}" data-manual>Enter coordinates</button></div></div>`];
-    });
-    if(missing.length) details.push(missing.length+' without a pin');
     const history = log.map(r=>{
       const settings = [guideDate(r.at),r.by && writerName(r.by),r.depth && (r.depth==='deep'?'Deep dive':'Quick'),
         r.radius && fmtDist(r.radius)+' around'].filter(Boolean);
@@ -5791,7 +5759,6 @@ function guideLibrary(list = loadGuides()){
     return `<details class="gentry" data-group="guide-${id}" ${open.has('guide-'+g.id)?'open':''}>
       <summary>${esc(name)}<small>${esc(details.join(' · '))}</small>
       ${labels.length ? `<span class="glabels">${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</span>` : ''}</summary>
-      ${missing.join('')}
       ${history ? '<ol>'+history+'</ol>' : ''}
       ${count>log.length ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
       <div class="gacts">${centre ? `<button data-guide-map="${id}">Explore on map</button>` : ''}
@@ -5819,7 +5786,6 @@ $('#gCreateBtn').onclick = () => guidePanel(false);
 $('#gSavedBtn').onclick = () => guidePanel(true);
 $('#gSearch').oninput = $('#gOrder').onchange = () => guideLibrary();
 $('#gList').onclick = $('#gMsg').onclick = e => {
-  if(e.target.dataset.repair) return repairGuidePin(e.target);
   const id = e.target.dataset.guideMap || e.target.dataset.guideExport;
   if(!id) return;
   const g = loadGuides().find(x=>x.id===id);
@@ -5855,7 +5821,11 @@ async function copyText(text, btn){
 function importGuide(text, opts = {}){
   const last = store.get('guideByLast', null), recent = last && Date.now() - last.at < 3 * 3600e3;   // the writer named for part 1 a little earlier
   const all = decodeGuidePayloads(text).map(x => !x.by && x.part > 1 && recent ? guideBy(x, last.by) : x), incoming = all[0], n = x => `${x} place${x===1?'':'s'}`;   // one block, or several parts at once
-  const spotted = opts.spot ? spotSnap(all, opts.spot) : null;
+  const single = all.length === 1 && !incoming.topic && incoming.places.length === 1 && incoming.places[0];
+  // The AI guide paste box also accepts the original What's here? block. Its
+  // area is the question location. Never reuse a stale spot for other imports.
+  const spot = opts.spot || (single && typeof single.atSpot === 'boolean' && incoming.area);
+  const spotted = single && hasPos(spot) ? spotSnap(single, spot) : null;
   // 3.69.0: every part is folded in memory and saved once; if that fails nothing is changed (a StoreError says why)
   const list = guidesFresh(); let r = null, added = 0, updated = 0; const ids = [];
   for(const x of all){ r = addGuideTo(list, x); added += r.added; updated += r.updated; ids.push(r.guide.id); }
@@ -5866,10 +5836,7 @@ function importGuide(text, opts = {}){
     const switched = (incoming.mode || 'history') !== state.mode;
     if(incoming.topic) state.hiddenSrc.delete(FAR_TOPIC[incoming.topic] || 'fish');
     if(switched) setMode(incoming.mode || 'history'); else render();
-    const lookup = geocodeGuide(g.id);
-    if(opts.spot && all.length === 1 && incoming.places.length === 1 && !hasPos(incoming.places[0])){
-      Object.assign(opts, {pending:lookup, id:g.id, place:incoming.places[0]});
-    }
+    geocodeGuide(g.id);
     const head = pinSummary(all) + (switched ? `Switched to ${incoming.mode === 'nature' ? 'Nature' : 'History'} mode for this guide. ` : '') + (cut ? `${cut.parts > 1 ? `Part ${cut.part} was` : 'The reply was'} cut off, so only the ${n(cut.places.length)} that arrived complete ${cut.places.length === 1 ? 'was' : 'were'} kept. ` : '');
     // sent in parts: say which have arrived and what to do for the next
     const total = Math.max(0, ...all.map(x => x.parts || 0)), seen = ((g.latest && g.latest.partsSeen) || []).slice().sort((a, b) => a - b);
@@ -5913,28 +5880,6 @@ ${shape}`;
 /* Assistants' coordinates are often off; addresses are usually right. Look each address up in OpenStreetMap
    (one a second, in the background) and move the pin there, unless the guide's pin came from a precise source. */
 let geocoding = null, geoWarned = false;
-// A saved address can be recovered even after an earlier search found nothing.
-async function repairGuidePin(button){
-  const {repair:id,index} = button.dataset;
-  try{
-    const list = guidesFresh(), p = list.find(g=>g.id===id)?.places[index];
-    if(!p || hasPos(p) || !p.address || p.lost || p.gone) return guideLibrary();
-    if(button.hasAttribute('data-manual')){
-      const input = prompt('Enter latitude, longitude for '+p.name+' (decimal degrees)');
-      if(input == null) return;
-      const pair = input.trim().split(/\s*,\s*/).map(Number);
-      if(!/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(input.trim()) || !okLL(...pair)) return storeToast('Enter latitude, longitude in decimal degrees.');
-      Object.assign(p,{lat:pair[0],lon:pair[1],geocoded:'kept',located:'Placed at your pin.'});
-    } else delete p.geocoded;
-    button.disabled = true;
-    if(!await saveGuides(list)) throw new StoreError();
-    if(!hasPos(p)) await geocodeGuide(id);
-    const saved = loadGuides().find(g=>g.id===id)?.places[index];
-    render(); guideLibrary();
-    storeToast(hasPos(saved) ? 'Pin saved for '+p.name : 'No match for '+p.name+'. Check the address or enter coordinates.', hasPos(saved));
-  }catch(e){ storeToast(e.message); }
-  finally{ button.disabled = false; }
-}
 async function geocodeGuide(id){
   if(geocoding) return geocoding.then(() => geocodeGuide(id));
   geocoding = (async () => {
@@ -5948,39 +5893,28 @@ async function geocodeGuide(id){
       const message = m.firstChild;
       if(message?.nodeType === Node.TEXT_NODE) message.data = message.data.split(' · Checking')[0] + (t ? ' · ' + t : '');
     };
-    const key = p => JSON.stringify([p.name,p.address,p.lat,p.lon]);
     const save = async () => {   // write back onto the latest stored copy (another guide may have been added meanwhile)
       let list; try{ list = guidesFresh(); }catch(e){ return; }
       const gi = list.findIndex(x => x.id === id); if(gi < 0) return;
-      list[gi] = {...list[gi], places: list[gi].places.map(p => updates.has(key(p)) && !p.geocoded ? {...p, ...updates.get(key(p))} : p)};
+      list[gi] = {...list[gi], places: list[gi].places.map(p => updates.has(p.name) && !p.geocoded ? {...p, ...updates.get(p.name)} : p)};
       if(!await saveGuides(list)){ if(!geoWarned){ geoWarned = true; storeToast('The corrected pins couldn’t be saved: ' + STORE_MSG[STORE.err || 'denied']); } return; }
       render();
     };
     for(const p of todo){
       note(`Checking addresses ${++i}/${todo.length}…`);
       const precise = (p.confidence === 'high' && hasPos(p) && /coordinat|marker|hmdb|gps|survey/i.test(p.located || '')) || (hasPos(p) && /^Placed at your pin\./.test(p.located || ''));   // 3.50.1: your own pin stands
-      if(precise){ updates.set(key(p), {geocoded: 'kept'}); continue; }
+      if(precise){ updates.set(p.name, {geocoded: 'kept'}); continue; }
       let hit = null;
       try{
-        const domestic = /[都道府県].*[市区町村]/.test(p.address);
-        const q = {q: domestic || /,/.test(p.address) || !city ? p.address : `${p.address}, ${city}`, limit: '1'};
+        const q = {q: /,/.test(p.address) || !city ? p.address : `${p.address}, ${city}`, limit: '1'};
         if(c) Object.assign(q, {viewbox: [c.lon - .1, c.lat + .1, c.lon + .1, c.lat - .1].join(','), bounded: '1'});
         hit = (await nominatim('search', q) || [])[0];
-        if(!hasPos(p)){
-          // A street or district centroid is not a building.
-          if(hit && /^(road|street|neighbourhood|suburb|quarter|city|town|village|administrative|postcode)$/.test(hit.addresstype || hit.type)) hit = null;
-          if(!hit && c && p.localName){
-            const matches = await nominatim('search', {...q,q:p.localName,limit:'5',namedetails:'1'});
-            const exact = (matches || []).filter(x=>[x.name,x.namedetails?.name,x.namedetails?.['name:ja']].includes(p.localName));
-            if(exact.length===1) hit = exact[0];
-          }
-        }
       }catch(e){}
-      if(hasPos(hit) && okLL(+hit.lat,+hit.lon)){
+      if(hit){
         const pt = {lat: +hit.lat, lon: +hit.lon};
-        if(!hasPos(p) || metres(p, pt) > 60){ updates.set(key(p), {lat: pt.lat, lon: pt.lon, geocoded: 'address', located: ((p.located || '') + ' Pin placed from the address.').trim()}); moved++; }
-        else updates.set(key(p), {geocoded: 'address'});
-      } else updates.set(key(p), {geocoded: 'none'});
+        if(!hasPos(p) || metres(p, pt) > 60){ updates.set(p.name, {lat: pt.lat, lon: pt.lon, geocoded: 'address', located: ((p.located || '') + ' Pin placed from the address.').trim()}); moved++; }
+        else updates.set(p.name, {geocoded: 'address'});
+      } else updates.set(p.name, {geocoded: 'none'});
       if(i % 5 === 0) await save();
     }
     await save();
@@ -6880,6 +6814,9 @@ function render(){
   const area = state.mode === 'nature' ? natureAreaHTML() : A.map((it,i)=>(A.length > 1 && i === 0 ? lvl('Right here') : A.length > 1 && i === A.length - 1 ? lvl('Wider area') : '') + areaHTML(it,i)).join('');
   morphHTML($('#areaWrap'), area ? `<h2>${MD().areaHead}</h2>${area}` : '');   // only what changed: photos stay put, rows keep their scroll
   const rows = [...state.items.values()]
+    // A matching Wikipedia or map card keeps its source coordinates in storage.
+    .map(it=>it.ai?.located?.startsWith('Placed at your pin.') && hasPos(it.ai) && it.src !== 'AI guide'
+      ? {...it, lat:it.ai.lat, lon:it.ai.lon} : it)
     .filter(it=>it.lat!=null && !excludedPlace(it)).map(it=>({it, d:hav(state.pos,it), b:bearing(state.pos,it)}))
     .filter(x=>mapScan ? inScan(x.it) : x.d <= state.radius).sort((a,b)=>a.d-b.d);
   const architects = new Map();

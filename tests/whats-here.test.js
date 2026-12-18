@@ -93,7 +93,29 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   await pg.waitForTimeout(2500);
   ok('…and the address lookup doesn’t move it off your pin', await pg.evaluate(a => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Shōfuku-ji'); return metres(it, a) < 5; }, AT));
   const else_ = await paste({name: 'Mount Fuji', kind: 'Mountain', atSpot: false, lat: 35.3606, lon: 138.7274, summary: 'Seen across the bay.'});
-  ok('a place the AI says is elsewhere (atSpot false) stays where it put it', /where the AI placed it/.test(else_.pop) && Math.abs(else_.it.lat - 35.3606) < 1e-4);
+  ok('even atSpot false and distant coordinates keep the exact dropped point', /at your pin/.test(else_.pop) &&
+    else_.it.lat === spotted.st.lat && else_.it.lon === spotted.st.lon);
+  const temple = {name:'Shogyo-in',localName:'正行院',atSpot:false,confidence:'low',address:'神奈川県横須賀市秋谷2-16-2',summary:'Buddhist temple.'};
+  const result = await paste(temple);
+  console.log(result);
+  ok('an address-only answer stays at the pin, even when marked elsewhere', /Added Shogyo-in at your pin/.test(result.pop) &&
+    result.it.lat === spotted.st.lat && result.it.lon === spotted.st.lon);
+  ok('a nearby guess also uses the exact pin', spotted.d < 2);
+  const repaired = await pg.evaluate(async temple=>{
+    const area = {name:'Akiya 1-chome',lat:35.240188,lon:139.608529};
+    const text = JSON.stringify({wander:1,by:'ChatGPT',mode:'history',area,places:[temple]});
+    const list = guidesFresh(), old = list.flatMap(g=>g.places).find(p=>p.name===temple.name);
+    Object.assign(old,{lat:null,lon:null,geocoded:'none',located:''});
+    await saveGuides(list);
+    await importGuide(text);
+    if(geocoding) await geocoding;
+    const found = loadGuides().flatMap(g=>g.places).filter(p=>p.name===temple.name);
+    const it = [...state.items.values()].find(i=>i.ai?.name===temple.name);
+    const pin = it && M.pins.get(it.key)?.getLatLng();
+    return found.length===1 && found[0].lat===area.lat && found[0].lon===area.lon &&
+      pin?.lat===area.lat && pin.lng===area.lon;
+  },temple);
+  ok('AI guide paste repairs an older missing pin at the original question coordinates', repaired);
   ok('the prompt asks whether the place is the thing at the spot', /"atSpot":true/.test(g) && /"atSpot" true if it is the thing at my spot/.test(g));
   ok('…and the offer is done (not shown again on coming back)', await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); return store.get('spotPending', 0) === 0; }));
 
@@ -189,32 +211,6 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   const gen0 = await pg.evaluate(() => state.gen);
   await pg.click('#settingsBtn'); await pg.waitForTimeout(400); await pg.click('#refreshBtn'); await pg.waitForTimeout(700);
   ok('Settings’ refresh button searches again and closes Settings so you see it', await pg.evaluate(g => state.gen > g && !$('#settings').open, gen0));
-  // Fictional lookup results, independent of the real temple's coordinates.
-  const queries = [];
-  let match = false;
-  await pg.route('**/nominatim.openstreetmap.org/search?*', r=>{
-    const q = new URL(r.request().url()).searchParams.get('q');
-    queries.push(q);
-    return J(r,q==='正行院' ? (match ? [{name:'正行院',lat:AT.lat+.001,lon:AT.lon}] : [])
-      : [{addresstype:'suburb',lat:AT.lat,lon:AT.lon}]);
-  });
-  const temple = {name:'Shogyo-in',localName:'正行院',address:'神奈川県横須賀市秋谷2-16-2',atSpot:false,confidence:'low',summary:'Buddhist temple.'};
-  await pg.evaluate(async ({temple,AT})=>{
-    store.set('spotAt',AT);
-    await navigator.clipboard.writeText(JSON.stringify({wander:1,by:'ChatGPT',mode:'history',area:{name:'Akiya 1-chome',...AT},places:[temple]}));
-    $('#spotPop').hidden=false;
-    await $('#spotPaste').onclick();
-  },{temple,AT});
-  ok('Missing coordinates: no invented pin or success message', await pg.evaluate(()=>
-    /Saved Shogyo-in without a pin/.test($('#spotPop').textContent) && ![...state.items.values()].some(x=>x.ai?.name==='Shogyo-in')));
-  ok('Search full Japanese address unchanged and try local name', queries.includes(temple.address) && queries.includes(temple.localName));
-  match = true;
-  await pg.evaluate(async ()=>{
-    guideLibrary();
-    await repairGuidePin($('#gList [data-repair]:not([data-manual])'));
-  });
-  ok('Retry places the saved guide entry at the exact local name match', await pg.evaluate(a=>
-    [...state.items.values()].some(x=>x.ai?.name==='Shogyo-in' && Math.abs(x.lat-a.lat-.001)<.00001), AT));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();

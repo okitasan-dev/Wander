@@ -710,7 +710,9 @@ function normalizeGuide(g){
     const id = typeof p.id === 'string' && /^Q\d+$/.test(p.id.trim()) ? p.id.trim() : null;
     const lat = num(p.lat, -90, 90), lon = num(p.lon, -180, 180);
     const address = str(p.address, 200);
-    if(!id && (lat == null || lon == null) && !address) return null;   // a new place needs a position, or an address Wander can look up
+    const spotAnswer = typeof p.atSpot === 'boolean' && g.places?.length === 1 && !topic &&
+      num(g.area?.lat,-90,90) != null && num(g.area?.lon,-180,180) != null;
+    if(!id && (lat == null || lon == null) && !address && !spotAnswer) return null;   // a new place needs a position, or an address Wander can look up
     const extra = topic === 'trips' ? {access: str(p.access, 400), season: str(p.season, 160), why: str(p.why, 300), time: str(p.time, 80)} : topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300),
       ...(topic === 'swimming' ? {water: str(p.water, 100), pool: str(p.pool, 300), flow: str(p.flow, 300), to: view(p.to, {lat, lon}) && metres(view(p.to, {lat, lon}), {lat, lon}) <= 3000 ? view(p.to, {lat, lon}) : null} : {})} : {};   // 3.57.0 swimming holes: the creek, the pool, good and bad flows, and a stretch's other end (within 3 km)
@@ -1020,7 +1022,10 @@ function addGuideTo(list, g){
 function foldGuide(base, g){
   const places = (base.places || []).slice(); let added = 0, updated = 0;
   for(const p of g.places){
-    const i = places.findIndex(q => samePlace(q, p));
+    // Re-pasting a spot answer can repair an older address-only entry.
+    const repair = p.geocoded === 'kept' && p.address && p.located?.startsWith('Placed at your pin.');
+    const i = places.findIndex(q => samePlace(q, p) || (repair && !hasPos(q) && q.address === p.address &&
+      q.name === p.name && !(q.id && p.id && q.id !== p.id)));
     if(i >= 0){ places[i] = mergeEntry(places[i], p); updated++; } else { places.push(p); added++; }
   }
   const area = mergeEntry(base.area || {}, g.area || {});
