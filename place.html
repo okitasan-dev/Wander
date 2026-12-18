@@ -406,12 +406,13 @@ async function main(){
     $('#summary').innerHTML = (pts.length >= 2
         ? `<h2>Key points</h2><ul class="points" lang="${L}">${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><details class="fullsum"><summary>Read the full summary</summary>${full}</details>`
         : full)
+      + listenHTML(article.extract)
       + (foreign ? `<p class="lang">From ${esc(langName(article.lang))} Wikipedia.</p>` + xlateHTML(article.extract, article.lang, {about: title, googleURL: translateLink(article.lang, article.title)}) : '');
     addLink(`<a target="_blank" rel="noopener" href="${esc(article.url)}">Wikipedia</a>`);
     $('#summary').dataset.wl = `a:${article.lang}:${article.title}`; delete $('#summary').dataset.wlDone;
     applyWikiLinks();
   } else {
-    $('#summary').innerHTML = item.desc ? '' : `<p class="gather">No article has been written about this ${event ? 'event' : 'place'} yet.</p>`;
+    $('#summary').innerHTML = item.desc ? listenHTML(item.desc) : `<p class="gather">No article has been written about this ${event ? 'event' : 'place'} yet.</p>`;
   }
   updatePageLang($('#page'), ul);
 
@@ -421,7 +422,7 @@ async function main(){
   const drawTrivia = () => { if(!wikiTrivia) return; const trivia = [...(gp ? gp.trivia.map(esc) : []), ...wikiTrivia];
     if(trivia.length) section('trivia', 'Did you know', `<ul class="factoids">${trivia.map(f=>`<li>${f}</li>`).join('')}</ul>`); };
   const drawGuide = () => { if(!gp) return;
-    let h = gp.summary ? `<p class="gh-sum">${esc(gp.summary)}</p>${voiceHTML(gp)}` : '';
+    let h = gp.summary ? `<p class="gh-sum">${esc(gp.summary)}</p>${voiceHTML(gp)}${listenHTML(gp.summary)}` : '';
     if(gp.indigenousName) h += `<p class="see"><b>Original name</b>${esc(gp.indigenousName)}</p>`;
     if(gp.seeToday) h += `<p class="see"><b>What to look for${gp.kind ? ` · ${esc(gp.kind)}` : ''}</b>${esc(gp.seeToday)}${gp.located ? `<small>Location: ${esc(gp.located)}</small>` : ''}</p>`;
     if(gp.keyPoints.length) h += `<ul class="points">${gp.keyPoints.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`;
