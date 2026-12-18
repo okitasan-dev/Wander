@@ -658,9 +658,6 @@ function endOf(s, i){
   }
   return s.length;
 }
-function validFurigana(value){
-  return typeof value === 'string' && value.length <= 180 && /^[ぁ-ゖゝゞー]+(?:[ 　・][ぁ-ゖゝゞー]+)*$/u.test(value);
-}
 function normalizeGuide(g){
   if(!g || typeof g !== 'object') throw new Error('Not a guide');
   const str = (v, n) => typeof v === 'string' ? v.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, n) : '';   // plain text only
@@ -719,7 +716,7 @@ function normalizeGuide(g){
     const extra = topic === 'trips' ? {access: str(p.access, 400), season: str(p.season, 160), why: str(p.why, 300), time: str(p.time, 80)} : topic ? {developed: typeof p.developed === 'boolean' ? p.developed : null, temperature: str(p.temperature, 80), access: str(p.access, 400), land: str(p.land, 200),
       season: str(p.season, 160), species: str(p.species, 300), rules: str(p.rules, 300), safety: str(p.safety, 300),
       ...(topic === 'swimming' ? {water: str(p.water, 100), pool: str(p.pool, 300), flow: str(p.flow, 300), to: view(p.to, {lat, lon}) && metres(view(p.to, {lat, lon}), {lat, lon}) <= 3000 ? view(p.to, {lat, lon}) : null} : {})} : {};   // 3.57.0 swimming holes: the creek, the pool, good and bad flows, and a stretch's other end (within 3 km)
-    return {id, name, localName: str(p.localName, 120), ...(validFurigana(p.furigana) ? {furigana: p.furigana} : {}), kind: str(p.kind, 60), type: kindFromType(gmode, p.type), themes: themesFrom(gmode, p.themes), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
+    return {id, name, localName: str(p.localName, 120), kind: str(p.kind, 60), type: kindFromType(gmode, p.type), themes: themesFrom(gmode, p.themes), seeToday: str(p.seeToday, 300), located: str(p.located, 200), address, folklore: p.folklore === true, lat, lon, ...(typeof p.atSpot === 'boolean' ? {atSpot: p.atSpot} : {}), confidence: ['high','medium','low'].includes(p.confidence) ? p.confidence : '',
       view: view(p.view, {lat, lon}), access: str(p.access, topic ? 400 : 300), notChecked: str(p.notChecked || p.unchecked, 240), ...hist(p, {lat, lon}), ...focus(p), ...body(p), ...extra};
   };
   const places = arr(g.places, topic ? 80 : 40, mkPlace);
@@ -729,7 +726,7 @@ function normalizeGuide(g){
     if(!t || typeof t !== 'object') return null; const name = str(t.name || t.title, 120); if(!name) return null;
     const stops = arr(t.stops, 30, x => { if(!x || typeof x !== 'object') return null; const n = str(x.name, 120), lat = num(x.lat, -90, 90), lon = num(x.lon, -180, 180);
       if(!n || lat == null || lon == null) return null;
-      return {name: n, localName: str(x.localName, 120), ...(validFurigana(x.furigana) ? {furigana: x.furigana} : {}), id: typeof x.id === 'string' && /^Q\d+$/.test(x.id.trim()) ? x.id.trim() : null, lat, lon, note: str(x.note, 220)}; });
+      return {name: n, localName: str(x.localName, 120), id: typeof x.id === 'string' && /^Q\d+$/.test(x.id.trim()) ? x.id.trim() : null, lat, lon, note: str(x.note, 220)}; });
     if(stops.length < 2) return null;
     return {name, source: str(t.source || t.by, 160), url: url(t.url), length: str(t.length || t.distance, 40), time: str(t.time || t.duration, 40), loop: t.loop === true,
       themes: themesFrom(gmode, t.themes), summary: str(t.summary, 500), stops};
@@ -930,12 +927,8 @@ function mergeGround(a, b){
 function mergeEntry(a, b){
   const pin = x => hasPos(x) && /^Placed at your pin\./.test(x.located || '');   // 3.50.1: a place you put a pin on stays there
   const better = pin(b) ? b : pin(a) ? a : (CONF[b.confidence]||0) >= (CONF[a.confidence]||0) && hasPos(b) ? b : hasPos(a) ? a : b;   // the more precisely located
-  const spelling = b.localName || a.localName || b.name || a.name;
-  const reading = p => (p.localName || p.name) === spelling && p.furigana;
   return {...a, ...b,
     id: a.id || b.id || null, name: b.name || a.name, localName: b.localName || a.localName, kind: b.kind || a.kind, type: b.type || a.type || '', themes: [...new Set([...(a.themes || []), ...(b.themes || [])])],
-    // A reading belongs only to the spelling it came with.
-    furigana: reading(b) || reading(a) || undefined,
     lat: better.lat ?? a.lat ?? null, lon: better.lon ?? a.lon ?? null, located: better.located || b.located || a.located || '', confidence: better.confidence || b.confidence || a.confidence || '',
     summary: b.summary || a.summary, seeToday: b.seeToday || a.seeToday, ...(a.voices || b.voices ? {voices: mergeVoices(a.voices, b.voices)} : {}), indigenousName: b.indigenousName || a.indigenousName || '',
     view: b.view || a.view || null, access: b.access || a.access || '', notChecked: b.notChecked || a.notChecked || '',
