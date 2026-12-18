@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.6
+
+- Audio tour asks ChatGPT to offer Continue and two local topics as tappable replies between sections, with a spoken question if suggestions are unavailable.
+
 ## 3.82.5
 
 - Choose Audio tour below Explore in the ChatGPT menu for a guided story in three replies. Use Read Aloud for each part, then pick a topic or say “keep going”.

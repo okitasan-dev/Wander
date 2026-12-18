@@ -1049,8 +1049,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.5">
-<link rel="stylesheet" href="tour.css?v=3.82.5">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.6">
+<link rel="stylesheet" href="tour.css?v=3.82.6">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1405,7 +1405,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.5"></script>
+<script src="common.js?v=3.82.6"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1414,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.5"></script>
+<script src="tour.js?v=3.82.6"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -6512,7 +6512,7 @@ ${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${ot
 
 Give me an interactive audio tour in ${langName(ul)} for ChatGPT Read Aloud. Speak directly to me like a knowledgeable local guide. Treat the questions above as research leads and choose what matters most. ${start}
 Plan three connected sections totalling 300–400 words. Send only the first section now, about 100–130 words. Give each section one memorable idea and a natural stopping point.
-End the first two replies with one brief spoken question offering two specific directions for this place. Then stop and wait for me. If I say “keep going”, choose the most natural next thread. If I pick a topic, follow it. Send just one new section per reply, without recapping. Let the third section close the story.
+After each of the first two sections, offer three tappable suggested replies in this chat so I can choose without typing. Use ChatGPT’s native suggestions if available. Label the first “Continue” and the other two with short, distinct topics specific to this place. Keep the buttons outside the narration. If suggestions are unavailable, ask one brief spoken question offering those two topics instead. Then stop and wait for me. If I choose “Continue” or say “keep going”, choose the most natural next thread. If I pick a topic, follow it. Send just one new section per reply, without recapping. Let the third section close the story.
 Use short, varied sentences and natural transitions. Make the story easy to follow with my eyes off the screen. Respect my location context and never invent details. Say when something is uncertain.
 Start straight into the narration. Use plain paragraphs without headings, lists, stage directions, coordinates or URLs. Write names, dates and measurements as people say them. Keep source links outside the spoken text. Only include authentic, sourced images after the story if they won’t interrupt Read Aloud. Otherwise omit them.`;
   }
