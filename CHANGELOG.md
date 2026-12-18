@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.0
+
+- Listen to card descriptions with Azure Speech. Choose a voice and speed in Settings, preview English and Japanese, and replay saved audio. The default voice is William Multilingual (Australia).
+
 ## 3.81.8
 
 - Dragging a desktop row sideways no longer opens an item when you release the mouse.
