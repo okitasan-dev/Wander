@@ -232,3 +232,6 @@ html.wide.has-map .speech-player{left:calc(var(--pgap) + var(--col) / 2)}
 .st-material .sheet .sub-fold>summary{background:var(--cell);padding:12px 18px;border-radius:20px;border-bottom:0}
 .st-material .sheet .sub-fold[open]>summary{border-radius:20px 20px 6px 6px;margin-bottom:2px}
 .st-material .sheet .sub-fold>.row:first-of-type{margin-top:0;border-radius:6px}
+/* 3.82.4: with a translation open, each Listen says its language, and the translation's sits inside the translation box */
+button.listen .listen-lang{font-weight:400;opacity:.8}
+.xl-out button.listen{display:flex;margin:8px 0 0;white-space:nowrap}

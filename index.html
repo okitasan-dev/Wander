@@ -1049,8 +1049,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.3">
-<link rel="stylesheet" href="tour.css?v=3.82.3">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.4">
+<link rel="stylesheet" href="tour.css?v=3.82.4">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1181,18 +1181,6 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
         <option value="160934">100 mi</option>
       </select>
     </div>
-    <div class="row nat-row">
-      <label for="ebirdKey">eBird key</label>
-      <input type="text" class="keyfield" id="ebirdKey" placeholder="Paste your eBird API key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="ebirdKeyOk">
-      <a class="mini" id="ebirdGet" target="_blank" rel="noopener" href="https://ebird.org/api/keygen">Get one</a>
-      <span class="key-ok" id="ebirdKeyOk" role="status" aria-live="polite"></span>
-    </div>
-    <div class="row nat-row">
-      <label for="npsKey">National Park Service key</label>
-      <input type="text" class="keyfield" id="npsKey" placeholder="Paste your NPS API key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="npsKeyOk">
-      <a class="mini" target="_blank" rel="noopener" href="https://www.nps.gov/subjects/developer/get-started.htm">Get one</a>
-      <span class="key-ok" id="npsKeyOk" role="status" aria-live="polite"></span>
-    </div>
     <div class="row">
       <label for="gptDepth">ChatGPT depth</label>
       <select id="gptDepth"></select>
@@ -1215,6 +1203,18 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="row">
       <label for="ulang">Your language</label>
       <select id="ulang"></select>
+    </div>
+    <div class="row nat-row">
+      <label for="ebirdKey">eBird key</label>
+      <input type="text" class="keyfield" id="ebirdKey" placeholder="Paste your eBird API key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="ebirdKeyOk">
+      <a class="mini" id="ebirdGet" target="_blank" rel="noopener" href="https://ebird.org/api/keygen">Get one</a>
+      <span class="key-ok" id="ebirdKeyOk" role="status" aria-live="polite"></span>
+    </div>
+    <div class="row nat-row">
+      <label for="npsKey">National Park Service key</label>
+      <input type="text" class="keyfield" id="npsKey" placeholder="Paste your NPS API key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="npsKeyOk">
+      <a class="mini" target="_blank" rel="noopener" href="https://www.nps.gov/subjects/developer/get-started.htm">Get one</a>
+      <span class="key-ok" id="npsKeyOk" role="status" aria-live="polite"></span>
     </div>
     <div class="row">
       <label for="translationEmail">Translation email</label>
@@ -1405,7 +1405,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.3"></script>
+<script src="common.js?v=3.82.4"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1414,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.3"></script>
+<script src="tour.js?v=3.82.4"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -6003,6 +6003,7 @@ function cardHTML(it, opts={}){
     actions += `<a class="btn" data-act="investigate" data-key="${k}" target="_blank" rel="noopener" href="https://chatgpt.com/">What was here before?</a>`;
   }
   if(!opts.area) actions += askButtons(k);
+  const origListen = !it.ai?.summary && full && bodyLang !== ul;   // a foreign summary: its Listen sits right under it, named for its language, above the translation
   const langNote = bodyLang!==ul ? ` <span class="lang">(${esc(langName(bodyLang))})</span>` : '';
   const num = opts.num ? `<span class="num ${pinClass(it)}">${opts.num}${seenOf(it) ? SEEN_DOT : ''}</span>` : '';
   return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}" data-key="${k}">
@@ -6017,8 +6018,8 @@ function cardHTML(it, opts={}){
     ${photoCaption(it,expanded)}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
     ${it.ai && it.ai.summary ? `<p class="text" lang="${esc(ul)}"${expanded && wlTerms(it.ai.terms) ? ` data-wl="t:${wlTerms(it.ai.terms)}"` : ''}>${esc(expanded ? it.ai.summary : trimText(it.ai.summary, limit))}</p>${expanded ? voiceHTML(it.ai) : ''}`
-      : text || !it.src ? `<p class="text" lang="${esc(bodyLang)}"${expanded && !it.src && /wikipedia\.org/.test(bodyV.url||'') ? ` data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}"` : ''}>${esc(text||'No summary available yet.')}${text?langNote:''}</p>` + (text ? xlateHTML(full, bodyLang, {about: head.title, googleURL: !it.src && lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}) : '') : ''}
-    ${listenHTML(it.ai?.summary || full || it.connection)}
+      : text || !it.src ? `<p class="text" lang="${esc(bodyLang)}"${expanded && !it.src && /wikipedia\.org/.test(bodyV.url||'') ? ` data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}"` : ''}>${esc(text||'No summary available yet.')}${text?langNote:''}</p>` + (text ? (origListen ? listenHTML(full, langName(bodyLang)) : '') + xlateHTML(full, bodyLang, {about: head.title, googleURL: !it.src && lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}) : '') : ''}
+    ${origListen ? '' : listenHTML(it.ai?.summary || full || it.connection)}
     ${it.connection ? `<p class="text">${esc(it.connection)}</p>` : ''}
     ${it._history?.vanished && it.ai?.standsNow && !expanded ? `<p class="text">Now · ${esc(it.ai.standsNow)}</p>` : ''}
     ${it.inscription?`<blockquote class="inscr" lang="${esc(it.inscrLang)}"><span class="cap">Inscription</span>${esc(it.inscription)}</blockquote>` + xlateHTML(it.inscription, it.inscrLang, {about: head.title}) :''}
@@ -6084,7 +6085,7 @@ function areaHTML(it, idx){
     ${headline}
     <div class="actions top">${toggle}</div>
     ${!intro && !ag?.summary ? listenHTML(d.desc) : ''}
-    ${intro?`<p class="text" lang="${esc(bodyLang)}" data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}">${esc(intro)}${bodyLang!==ul?` <span class="lang">(${esc(langName(bodyLang))})</span>`:''}</p>` + listenHTML(intro) + xlateHTML(intro, bodyLang, {about: head.title, googleURL: lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}):''}
+    ${intro?`<p class="text" lang="${esc(bodyLang)}" data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}">${esc(intro)}${bodyLang!==ul?` <span class="lang">(${esc(langName(bodyLang))})</span>`:''}</p>` + listenHTML(intro, bodyLang !== ul ? langName(bodyLang) : '') + xlateHTML(intro, bodyLang, {about: head.title, googleURL: lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}):''}
     ${facts?`<dl class="factgrid">${facts}</dl>`:''}
     ${loading}
     ${more?`<div class="more">${more}</div>`:''}

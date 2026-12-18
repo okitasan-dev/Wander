@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.82.3';
+const WANDER_VERSION = '3.82.4';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1063,7 +1063,7 @@ function xlateHTML(text, lang, opts = {}){
   const k = xlKey(lang, text); XL.texts.set(k, {text, lang, opts});
   const tr = XL.shown.has(k) && xlCache()[k];
   const google = opts.googleURL || `https://translate.google.com/?sl=${encodeURIComponent(lang)}&tl=${ul}&op=translate&text=${encodeURIComponent(text.slice(0, 1800))}`;
-  return `<div class="xl" data-xl="${k}">${tr ? `<p class="xl-out" lang="${esc(ul)}">${esc(tr)}<small>Machine translation · ${esc(langName(lang))}</small></p>${listenHTML(tr)}` : ''}<span class="xl-row">`
+  return `<div class="xl" data-xl="${k}">${tr ? `<p class="xl-out" lang="${esc(ul)}">${esc(tr)}<small>Machine translation · ${esc(langName(lang))}</small>${listenHTML(tr, langName(ul))}</p>` : ''}<span class="xl-row">`
     + `<button type="button" class="xl-b" data-xl-act="in">${tr ? 'Hide translation' : 'Translate'}</button>`
     + `<a class="xl-b" target="_blank" rel="noopener" href="${esc(google)}">Google</a>`
     + `<a class="xl-b" target="_blank" rel="noopener" href="${esc(claudeTranslateURL(text, lang, opts.about))}">Claude</a></span></div>`;
@@ -2547,8 +2547,9 @@ function bToastEl(){
 })();
 
 // Keep the key outside Wander's backup and restore namespace. Only a tap sends text.
-function listenHTML(text){
-  return text?.trim() ? `<button type="button" class="listen" data-speak="${esc(text)}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M16 9q2.5 3 0 6M18.8 6.5q5 5.5 0 11"/></svg>Listen</button>` : '';
+// label: the text's language, when a card shows the original and its translation, so the two Listen buttons differ
+function listenHTML(text, label = ''){
+  return text?.trim() ? `<button type="button" class="listen" data-speak="${esc(text)}"${label ? ` aria-label="Listen in ${esc(label)}"` : ''}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M16 9q2.5 3 0 6M18.8 6.5q5 5.5 0 11"/></svg>Listen${label ? `<span class="listen-lang">· ${esc(label)}</span>` : ''}</button>` : '';
 }
 (()=>{
   const field = name => document.getElementById('speech'+name);
