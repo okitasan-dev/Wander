@@ -1259,10 +1259,21 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
         <option value="ja-JP-NanamiNeural">Nanami · Japan</option>
       </select></div>
       <div class="row"><label for="speechSpeed">Speed</label><select id="speechSpeed"><option value="0.8">0.8×</option><option value="1" selected>Normal</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></div>
+      <div id="speechUsage" aria-live="polite">
+        <strong id="speechLeft"></strong>
+        <progress id="speechBar" aria-label="Monthly characters remaining"></progress>
+        <span id="speechEstimate"></span>
+        <strong id="speechWarning"></strong>
+        <small>Estimated from this browser only. Check Azure for actual usage across devices and Speech Studio.</small>
+      </div>
+      <div class="row"><label for="speechLimit">Characters per month</label>
+        <input type="number" inputmode="numeric" id="speechLimit" min="1" step="1" required>
+        <label class="chk"><input type="checkbox" id="speechCap"> Stop new recordings and previews before exceeding this estimate</label>
+      </div>
       <div class="row"><button type="button" class="mini" id="speechSave">Save</button><button type="button" class="mini" id="speechPreview">Save &amp; preview</button><button type="button" class="mini" id="speechForget">Remove key</button>
         <span class="key-ok" role="status" id="speechStatus"></span></div>
       <div class="row"><button type="button" class="mini" id="speechClear">Clear saved audio</button>
-        <span class="key-ok key-note" id="speechUsage"></span></div>
+        <span class="key-ok key-note">Up to 30 recordings stay in this browser. Saved audio still plays at the limit.</span></div>
     </details>
     <div class="row off-row">
       <span class="lbl">Offline</span>
