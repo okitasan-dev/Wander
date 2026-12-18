@@ -216,3 +216,19 @@ html.wide.has-map .speech-player{left:calc(var(--pgap) + var(--col) / 2)}
 #speechForget:disabled{color:var(--muted);opacity:.6;cursor:default}
 @media (prefers-color-scheme:dark){#speechWarning,#speechForget{color:#FF8A80}}
 #speechUsage:has(#speechWarning:not(:empty)) #speechBar::-webkit-progress-value{background:#B3261E}
+/* 3.82.3: Listen with Azure sits inside Search & display, after the keys and the translation email, as a small fold of its own:
+   one row with a chevron; opened, its rows follow in the same rounded group */
+.sub-fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--rule);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sub-fold>summary::-webkit-details-marker{display:none}
+.sub-fold>summary .sg-t{font-weight:500;font-size:15px}
+.sub-chev{flex:none;color:var(--muted);display:grid;place-items:center;transition:transform .2s}
+.sub-fold[open] .sub-chev{transform:rotate(90deg)}
+.st-ios .sheet .sub-fold{margin-top:14px}
+.st-ios .sheet .sub-fold>summary{background:var(--cell);padding:11px 16px;border-radius:12px;border-bottom:0}
+.st-ios .sheet .sub-fold[open]>summary{border-radius:12px 12px 0 0;border-bottom:.5px solid var(--rule)}
+.st-ios .sheet .sub-fold>summary:active{background:var(--fill)}
+.st-ios .sheet .sub-fold>.row:first-of-type{margin-top:0;border-radius:0}
+.st-material .sheet .sub-fold{margin-top:14px}
+.st-material .sheet .sub-fold>summary{background:var(--cell);padding:12px 18px;border-radius:20px;border-bottom:0}
+.st-material .sheet .sub-fold[open]>summary{border-radius:20px 20px 6px 6px;margin-bottom:2px}
+.st-material .sheet .sub-fold>.row:first-of-type{margin-top:0;border-radius:6px}
