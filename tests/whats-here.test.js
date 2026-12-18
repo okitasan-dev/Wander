@@ -93,7 +93,29 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   await pg.waitForTimeout(2500);
   ok('…and the address lookup doesn’t move it off your pin', await pg.evaluate(a => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Shōfuku-ji'); return metres(it, a) < 5; }, AT));
   const else_ = await paste({name: 'Mount Fuji', kind: 'Mountain', atSpot: false, lat: 35.3606, lon: 138.7274, summary: 'Seen across the bay.'});
-  ok('a place the AI says is elsewhere (atSpot false) stays where it put it', /where the AI placed it/.test(else_.pop) && Math.abs(else_.it.lat - 35.3606) < 1e-4);
+  ok('even atSpot false and distant coordinates keep the exact dropped point', /at your pin/.test(else_.pop) &&
+    else_.it.lat === spotted.st.lat && else_.it.lon === spotted.st.lon);
+  const temple = {name:'Shogyo-in',localName:'正行院',atSpot:false,confidence:'low',address:'神奈川県横須賀市秋谷2-16-2',summary:'Buddhist temple.'};
+  const result = await paste(temple);
+  console.log(result);
+  ok('an address-only answer stays at the pin, even when marked elsewhere', /Added Shogyo-in at your pin/.test(result.pop) &&
+    result.it.lat === spotted.st.lat && result.it.lon === spotted.st.lon);
+  ok('a nearby guess also uses the exact pin', spotted.d < 2);
+  const repaired = await pg.evaluate(async temple=>{
+    const area = {name:'Akiya 1-chome',lat:35.240188,lon:139.608529};
+    const text = JSON.stringify({wander:1,by:'ChatGPT',mode:'history',area,places:[temple]});
+    const list = guidesFresh(), old = list.flatMap(g=>g.places).find(p=>p.name===temple.name);
+    Object.assign(old,{lat:null,lon:null,geocoded:'none',located:''});
+    await saveGuides(list);
+    await importGuide(text);
+    if(geocoding) await geocoding;
+    const found = loadGuides().flatMap(g=>g.places).filter(p=>p.name===temple.name);
+    const it = [...state.items.values()].find(i=>i.ai?.name===temple.name);
+    const pin = it && M.pins.get(it.key)?.getLatLng();
+    return found.length===1 && found[0].lat===area.lat && found[0].lon===area.lon &&
+      pin?.lat===area.lat && pin.lng===area.lon;
+  },temple);
+  ok('AI guide paste repairs an older missing pin at the original question coordinates', repaired);
   ok('the prompt asks whether the place is the thing at the spot', /"atSpot":true/.test(g) && /"atSpot" true if it is the thing at my spot/.test(g));
   ok('…and the offer is done (not shown again on coming back)', await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); return store.get('spotPending', 0) === 0; }));
 

@@ -1049,8 +1049,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.6">
-<link rel="stylesheet" href="tour.css?v=3.82.6">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.7">
+<link rel="stylesheet" href="tour.css?v=3.82.7">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1405,7 +1405,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.6"></script>
+<script src="common.js?v=3.82.7"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1414,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.6"></script>
+<script src="tour.js?v=3.82.7"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4422,7 +4422,7 @@ My question: ${q}
 Answer my question first and fully. It may be about this exact spot or about the wider area (the neighbourhood, town or region): use the position and address above to know where I am, look at the map there, and search${loc ? ` in ${loc} as well as ${ul}` : ''}, including local sources (city and regional pages, local history and enthusiasts' pages, blogs and forums), not only general ones.
 ${photo ? `I've attached a photo with my question: read any sign or inscription in it and translate it, and use what it shows and says to answer, searching further on the names, people, dates and events it mentions.\n` : ''}${marks}If it helps the answer, or my question is about what is here, also say briefly what is right at this spot (within about 50 m). If you find nothing reliable, say so rather than guess.
 ${style} Write in ${ul}, as long as the question needs; link a source for every fact and don't invent details.
-If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block for my map, in exactly this shape (one place, your best coordinates for it, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know; ${spotTypes}); otherwise leave the block out:
+If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know; ${spotTypes}); otherwise leave the block out:
 ${shape}`;
   return `${where}
 If I add a question of my own at the end of this message, answer that first and fully (it may be about this spot or the wider area), and keep the rest short.
@@ -4430,7 +4430,7 @@ ${photo ? `I've attached a photo of what I'm looking at, or of its sign: read an
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
 It may be small and little known. Use the coordinates to see exactly what is at this spot on a map, and search by them and by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
 ${style} About 250 words, in ${ul}; link a source for every fact and don't invent details.
-Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, your best coordinates for the place itself, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}):
+Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}):
 ${shape}`;
 }
 function spotWire(el, lat, lon, label = 'this spot'){
@@ -4513,33 +4513,29 @@ function spotOffer(){
 }
 document.addEventListener('visibilitychange', spotOffer); addEventListener('pageshow', spotOffer);
 $('#spotClose').onclick = () => { store.set('spotPending', 0); $('#spotPop').hidden = true; };
+let spotConfirmationTimer;
 $('#spotPaste').onclick = async () => {
+  clearTimeout(spotConfirmationTimer);
   const pop = $('#spotPop'), say = t => { pop.querySelector('span').textContent = t; };
   let text = ''; try{ text = await navigator.clipboard.readText(); }catch(e){ say('Wander can’t read the clipboard here: paste it under AI guide instead.'); return; }
   try{
     const all = decodeGuidePayloads(text), names = all.flatMap(g => g.places.map(p => p.name)), spot = store.get('spotAt', null);
     await importGuide(text, {spot}); store.set('spotPending', 0);
-    const sp = importGuide.spotted || {};
-    say(`Added ${names.slice(0, 2).join(' and ') || 'it'} ${sp.snapped ? `at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}` : sp.kept ? `where the AI placed it, ${fmtDist(sp.kept)} from your pin` : 'to your map'}.`); pop.querySelector('#spotPaste').hidden = true;
-    setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
+    const sp = importGuide.spotted;
+    say(sp ? `Added ${names[0]} at your pin${sp.off > 60 ? ` (the AI had put it ${fmtDist(sp.off)} away)` : ''}.` : 'Saved to My guides.'); pop.querySelector('#spotPaste').hidden = true;
+    spotConfirmationTimer = setTimeout(() => { pop.hidden = true; say('Found out what it is?'); pop.querySelector('#spotPaste').hidden = false; }, 4000);
   }catch(e){ say(e.name === 'StoreError' ? e.message + ' It is still on the clipboard: try again once there is room.' : 'Tap Copy on the code block at the end of the answer first.'); }
 };
-/* 3.50.1 (the owner: a temple identified from a dropped pin near Yokosuka landed a distance away): an answer to What's here?
-   goes on the spot you asked about, as you put the pin on the thing itself. The AI's coordinates are often off, and the
-   address lookup that follows (geocodeGuide) can land on the middle of a whole chōme. Kept where the AI put it only when
-   it says the place is somewhere else ("atSpot": false), or, saying nothing, puts it over 500 m away; within 40 m of the
-   spot the AI's own position stands. "Placed at your pin" in located keeps the address lookup from moving it. */
-function spotSnap(guides, spot){
-  const out = {snapped: 0, off: 0, kept: 0};
-  for(const g of guides) for(const p of g.places){
-    const at = p.atSpot; delete p.atSpot;
-    const d = hasPos(p) ? metres(p, spot) : null;
-    if(at === false || (at !== true && d != null && d > 500)){ if(d != null) out.kept = d; continue; }
-    out.snapped++; out.off = d || 0;
-    if(d == null || d > 40){ p.lat = spot.lat; p.lon = spot.lon; }
-    p.located = ('Placed at your pin.' + (p.located ? ' ' + p.located : '')).slice(0, 200);
-  }
-  return out;
+// A single What's here? reply belongs to the point the reader chose. The AI's
+// location is useful for reporting a discrepancy, never for moving this marker.
+function spotSnap(place, spot){
+  const off = hasPos(place) ? metres(place, spot) : 0;
+  delete place.atSpot;
+  place.lat = spot.lat;
+  place.lon = spot.lon;
+  place.geocoded = 'kept';
+  place.located = ('Placed at your pin. ' + (place.located || '')).trim().slice(0, 200);
+  return {off};
 }
 function recenter(){
   if(!M.map || !state.pos) return;
@@ -5825,7 +5821,11 @@ async function copyText(text, btn){
 function importGuide(text, opts = {}){
   const last = store.get('guideByLast', null), recent = last && Date.now() - last.at < 3 * 3600e3;   // the writer named for part 1 a little earlier
   const all = decodeGuidePayloads(text).map(x => !x.by && x.part > 1 && recent ? guideBy(x, last.by) : x), incoming = all[0], n = x => `${x} place${x===1?'':'s'}`;   // one block, or several parts at once
-  const spotted = opts.spot ? spotSnap(all, opts.spot) : null;
+  const single = all.length === 1 && !incoming.topic && incoming.places.length === 1 && incoming.places[0];
+  // The AI guide paste box also accepts the original What's here? block. Its
+  // area is the question location. Never reuse a stale spot for other imports.
+  const spot = opts.spot || (single && typeof single.atSpot === 'boolean' && incoming.area);
+  const spotted = single && hasPos(spot) ? spotSnap(single, spot) : null;
   // 3.69.0: every part is folded in memory and saved once; if that fails nothing is changed (a StoreError says why)
   const list = guidesFresh(); let r = null, added = 0, updated = 0; const ids = [];
   for(const x of all){ r = addGuideTo(list, x); added += r.added; updated += r.updated; ids.push(r.guide.id); }
@@ -6814,6 +6814,9 @@ function render(){
   const area = state.mode === 'nature' ? natureAreaHTML() : A.map((it,i)=>(A.length > 1 && i === 0 ? lvl('Right here') : A.length > 1 && i === A.length - 1 ? lvl('Wider area') : '') + areaHTML(it,i)).join('');
   morphHTML($('#areaWrap'), area ? `<h2>${MD().areaHead}</h2>${area}` : '');   // only what changed: photos stay put, rows keep their scroll
   const rows = [...state.items.values()]
+    // A matching Wikipedia or map card keeps its source coordinates in storage.
+    .map(it=>it.ai?.located?.startsWith('Placed at your pin.') && hasPos(it.ai) && it.src !== 'AI guide'
+      ? {...it, lat:it.ai.lat, lon:it.ai.lon} : it)
     .filter(it=>it.lat!=null && !excludedPlace(it)).map(it=>({it, d:hav(state.pos,it), b:bearing(state.pos,it)}))
     .filter(x=>mapScan ? inScan(x.it) : x.d <= state.radius).sort((a,b)=>a.d-b.d);
   const architects = new Map();

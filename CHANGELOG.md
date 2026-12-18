@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.7
+
+- Single-place answers to “What’s here?” stay on your dropped pin even when the assistant gives a different location or only an address. Paste the original answer again under AI Guide to restore a missing marker.
+
 ## 3.82.6
 
 - Audio tour asks ChatGPT to offer Continue and two local topics as tappable replies between sections, with a spoken question if suggestions are unavailable.
