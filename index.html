@@ -55,7 +55,7 @@ svg{flex:none}
 #nearbyNotice ul{list-style:none;margin:0;padding:0}
 #nearbyNotice li{padding:3px 0;line-height:1.4}
 #nearbyNotice li b{color:var(--ink);font-weight:600}
-#nearbyNotice .nn-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px}
+#nearbyNotice .nn-foot{display:flex;justify-content:flex-end;margin-top:7px}
 #listWrap>.note{margin:8px 20px 0;padding:0}
 #status[hidden]{display:none}
 #status .place{font-weight:600;margin-right:6px}
@@ -1104,7 +1104,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="dialog" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
   </div>
-  <div id="nearbyNotice" hidden><button type="button" class="nn-sum" aria-expanded="false" aria-controls="nnMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span role="status"></span><svg class="nn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nn-more" id="nnMore" hidden><ul></ul><div class="nn-foot"><small>Retry asks them again.</small><button type="button" class="mini nn-retry">Retry</button></div></div></div>
+  <div id="nearbyNotice" hidden><button type="button" class="nn-sum" aria-expanded="false" aria-controls="nnMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span role="status"></span><svg class="nn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nn-more" id="nnMore" hidden><ul></ul><div class="nn-foot"><button type="button" class="mini nn-retry">Retry</button></div></div></div>
   <section id="areaWrap"></section>
   <div id="nearbyRange" hidden>
     <label><b id="nearbyCount"></b> · <span id="nearbyDistance"></span>
