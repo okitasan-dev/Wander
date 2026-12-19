@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.14
+
+- Removed the explanation beside Retry in the nearby error notice.
+
 ## 3.82.13
 
 - Removed furigana, its settings and the offline dictionary. Japanese names and original article text remain intact.
