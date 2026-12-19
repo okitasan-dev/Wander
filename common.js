@@ -33,7 +33,7 @@ function trimText(s, n){
   for(const p of ['. ','。','！','？','! ','? ','۔ ','। ']){ idx=Math.max(idx, slice.lastIndexOf(p)); }
   return idx > n*0.4 ? slice.slice(0,idx+1) : slice.replace(/\s+\S*$/,'')+'…';
 }
-async function fetchJSON(url, ms=15000, signal, cache="default"){
+async function fetchJSON(url, ms=15000, signal, cache="default", decode=null){
   const c=new AbortController(); const t=setTimeout(()=>c.abort(), ms);
   const abort = () => c.abort();
   if(signal?.aborted) abort();
@@ -41,7 +41,7 @@ async function fetchJSON(url, ms=15000, signal, cache="default"){
   try{
     const r=await fetch(url,{signal:c.signal,cache});
     if(!r.ok) throw Object.assign(new Error('HTTP '+r.status), {retryAfter:r.headers?.get('Retry-After')});
-    return await r.json();
+    return await (decode ? decode(r) : r.json());
   }
   finally{ clearTimeout(t); signal?.removeEventListener('abort', abort); }
 }

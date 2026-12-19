@@ -2018,15 +2018,44 @@ async function osmSection(q, cap, area, signal, followups){
   });
   return points(first.elements);
 }
+// Overpass normally sends JSON. Some responses are OSM XML or an XML
+// error page, even with HTTP 200. Never cache an error as an empty circle.
+async function readNearbyOSM(response){
+  const text = (await response.text()).trim();
+  const invalid = () => new Error('The map service returned an unreadable response.');
+  if(!text.startsWith('<')){
+    try{ return JSON.parse(text); }catch{ throw invalid(); }
+  }
+  if(/<!ENTITY/i.test(text)) throw invalid();
+  const root = new DOMParser().parseFromString(text,'application/xml').documentElement;
+  if(root.nodeName !== 'osm' || root.querySelector('parsererror, error')) throw invalid();
+  const remark = root.querySelector('remark')?.textContent.trim();
+  const elements = [];
+  for(const el of root.children){
+    const type = el.nodeName;
+    if(['note','meta','bounds','remark'].includes(type)) continue;
+    if(!['node','way','relation'].includes(type)) throw invalid();
+    const id = Number(el.getAttribute('id'));
+    const point = type === 'node' ? el : el.querySelector('center');
+    if(!Number.isSafeInteger(id) || id <= 0 || !point) throw invalid();
+    const lat = Number(point.getAttribute('lat')?.trim() || NaN);
+    const lon = Number(point.getAttribute('lon')?.trim() || NaN);
+    if(!(Math.abs(lat)<=90 && Math.abs(lon)<=180)) throw invalid();
+    const tags = Object.fromEntries([...el.querySelectorAll('tag')].map(t=>[t.getAttribute('k'),t.getAttribute('v')]));
+    elements.push({type,id,tags,...(type==='node' ? {lat,lon} : {center:{lat,lon}})});
+  }
+  if(!elements.length && !remark && !root.querySelector('meta')) throw invalid();
+  return {elements,remark};
+}
 let osmWhy = '';
 async function nearbyOSM(q, signal){
   osmWhy = '';
   for(const base of OVERPASS){
     if(signal?.aborted) return null;
     try{
-      const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal, 'no-store');
-      if(!Array.isArray(d.elements) || (d.remark && !d.elements.length)){
-        osmWhy = d.remark ? 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120) : 'Overpass sent an unreadable answer.';
+      const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal, 'no-store', readNearbyOSM);
+      if(!Array.isArray(d?.elements) || (d.remark && !d.elements.length)){
+        osmWhy = d?.remark ? 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120) : 'Overpass sent an unreadable answer.';
         continue;
       }
       if(d.remark) osmWhy = 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120);
@@ -4205,9 +4234,9 @@ const mapGestures = (() => {
    lowers it too, a push up on a lowered one raises it; a tap on the handle collapses or fully expands it; a tap on a pin
    brings it up at its card (rather than a popup). The map keeps what you're looking at in the part the panel leaves free (centreAt, visibleCentre).
    For exploring: Search this area once the map has moved from the searched spot; a card under the pointer lifts its pin and a pin
-   outlines its card. iPads (744 px and up, 600 px tall) and computers get it; phones, either way up, keep the phone layout. */
+   outlines its card. Allow shorter desktop windows with a mouse. Keep landscape phones on the phone layout. */
 const exploreLayout = (() => {
-  const mq = matchMedia('(min-width: 744px) and (min-height: 600px)');
+  const mq = matchMedia('(min-width: 744px) and (min-height: 600px), (min-width: 744px) and (min-height: 400px) and (any-pointer: fine)');
   const root = document.documentElement;
   let wired = false, hlPin = null, hlCard = null, pos = 'full', shown = 0, drag = null;
   const TOPS = {full: 'calc(env(safe-area-inset-top) + 12px)', half: '50dvh', peek: 'calc(100dvh - env(safe-area-inset-bottom) - 12px - 74px - 56px)'};
@@ -8036,6 +8065,9 @@ sugBox().addEventListener('click', e => { const x = e.target.closest('[data-sug-
 $('#placeForm').addEventListener('submit', () => { clearTimeout(SUG.timer); if(SUG.ctl) SUG.ctl.abort(); SUG.seq++; sugBox().hidden = true; }, true);
 // Reopening: show what Wander last showed, then bring it up to date
 if(restoreSession()){
+  // A failed empty search can be shared between the installed app and a tab.
+  // Retry manual locations now, GPS locations on the next permitted fix.
+  if(!state.items.size && missingSources.size && navigator.onLine !== false) state.lastLoadTime = 0;
   render(); updateStatus();
   if(state.mode === 'history') loadFacts();   // cards saved from an earlier visit get the newest checks (chains) without waiting for a search
   let y = 0; try{ y = +sessionStorage.getItem('wander.scroll') || 0; }catch(e){}
