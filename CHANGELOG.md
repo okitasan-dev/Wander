@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.16
+
+- Nearby defaults to 2 miles and remembers your chosen distance. Wander can read OpenStreetMap XML results and retries empty failed searches on reopening. Shorter desktop windows with a mouse keep the wide layout.
+
 ## 3.82.15
 
 - Audio tour asks ChatGPT to open with an evocative scene and follow a place through its history before returning to the present.

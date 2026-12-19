@@ -138,6 +138,8 @@ const GEO = ['Alex Theatre', 'Glendale Central Library', 'Brand Library', 'Casa 
   const asb = await box('#areaSearch'), panR = (await box('main')).r;
   ok('moving the map away shows Search this area over the free part', await pg.$eval('#areaSearch', e => !e.hidden) && asb.l > panR && asb.t > 40);
   const original = await pg.evaluate(() => state.pos);
+  // Exercise an uncached search even when the default two-mile circle covers this pan.
+  await pg.evaluate(() => footprints.clear());
   const c = await pg.evaluate(() => exploreLayout.visibleCentre()); geoAsks = [];
   await pg.click('#areaSearch', {timeout: 3000}).catch(() => {}); await pg.waitForTimeout(2500);
   const s = await pg.evaluate(() => ({centre: mapScan?.centre, pos: state.pos, hidden: $('#areaSearch').hidden, lib: JSON.parse(localStorage.getItem('wander.places') || '[]').map(e => e.name + ' [' + e.kinds + ']')}));
