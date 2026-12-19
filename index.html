@@ -6525,7 +6525,8 @@ ${known.length ? `What I know so far: ${known.join('; ')}.
 ${ask} Search local and primary sources, not only Wikipedia${others ? `, in ${others} as well as ${langName(ul)}` : ''}.`;
   if(gpt && depth === 'audio'){
     const start = exhibit
-      ? 'Open with a concrete detail that brings this place to life. Follow one compelling story through two or three connected details. In the final section, return to that first detail and what it reveals.'
+      ? `Open with a brief, evocative scene that puts me inside this place, now or at a revealing moment in its past. Ground me in time and space through a sight, sound or everyday activity the sources support. Let the story grow out of that detail.
+If this place has a long history, take me through two or three pivotal eras across the tour. Follow one feature through time, showing what changed, why it mattered and how life here felt different. Let each change lead into the next. Where the history is short or little is known, stay with one well-documented story. Close by bringing me back to the opening detail and what I could notice here today.`
       : 'Lead with essential safety information. Verify current access and rules with official sources and date conditions. Then guide me through what to expect here, saving a practical reminder for the final section.';
     return `${subject}
 

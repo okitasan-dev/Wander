@@ -152,6 +152,8 @@ const LAT = 35.0037, LON = 135.7788;
   await pg.waitForTimeout(150);
   const tour = new URL(opened.at(-1)).searchParams.get('q');
   ok('Audio tour opens a spoken story for the place and leaves Explore selected',
+    /evocative scene/.test(tour) && /sources support/.test(tour) &&
+    /pivotal eras across the tour/.test(tour) && /opening detail/.test(tour) &&
     /Temple 5/.test(tour) && /three connected sections totalling 300–400 words/.test(tour) &&
     /only the first section now/.test(tour) && /three tappable suggested replies/.test(tour) &&
     /first “Continue”/.test(tour) && /two with short, distinct topics specific to this place/.test(tour) &&
