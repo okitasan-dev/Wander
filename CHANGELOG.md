@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.15
+
+- Audio tour asks ChatGPT to open with an evocative scene and follow a place through its history before returning to the present.
+
 ## 3.82.14
 
 - Removed the explanation beside Retry in the nearby error notice.
