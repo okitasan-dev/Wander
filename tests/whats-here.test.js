@@ -71,7 +71,7 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   await pg.click('#spotPaste'); await pg.waitForTimeout(200);
   ok('…a clipboard with no block says to tap Copy on the code block first', /Tap Copy on the code block/.test(await pg.textContent('#spotPop')));
   const answer = 'This is Senpuku-ji (泉福寺), a small Jōdo temple… ```json\n' + JSON.stringify({wander: 1, by: 'ChatGPT', mode: 'history', area: {name: 'Akiya 1-chome', lat: AT.lat, lon: AT.lon},
-    places: [{id: null, name: 'Senpuku-ji', localName: '泉福寺', furigana:'せんぷくじ', kind: 'Buddhist temple', lat: 35.24024, lon: 139.60825, built: '1590', summary: 'A small temple of the Jōdo school beside the coast road.', seeToday: 'The stone Jizō by the gate.', sources: [{title: 'Yokosuka city', url: 'https://example.org/senpukuji'}], confidence: 'medium'}]}) + '\n```';
+    places: [{id: null, name: 'Senpuku-ji', localName: '泉福寺', kind: 'Buddhist temple', lat: 35.24024, lon: 139.60825, built: '1590', summary: 'A small temple of the Jōdo school beside the coast road.', seeToday: 'The stone Jizō by the gate.', sources: [{title: 'Yokosuka city', url: 'https://example.org/senpukuji'}], confidence: 'medium'}]}) + '\n```';
   await pg.evaluate(t => navigator.clipboard.writeText(t), answer);
   await pg.click('#spotPaste'); await pg.waitForTimeout(500);
   const added = await pg.evaluate(() => ({pop: $('#spotPop').textContent, it: [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'), guides: loadGuides().map(g => g.area.name + ':' + g.places.length + ':' + guideWriters(g).join())}));
@@ -79,16 +79,6 @@ const AT = {lat: 35.2404019, lon: 139.6078621};
   ok('…pasting the answer adds the temple to the map as a place, written by ChatGPT', /Added Senpuku-ji at your pin\./.test(added.pop) && !!added.it && added.guides.includes('Akiya 1-chome:1:chatgpt'));
   ok('…its card has the summary and what to look for', await pg.evaluate(() => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'); state.expanded.add(it.key); render();
     const el = document.querySelector(`article[data-key="${CSS.escape(it.key)}"]`); return !!el && /small temple of the Jōdo school/.test(el.innerText) && /stone Jizō/.test(el.innerText); }));
-  ok('Japanese prompts request readings from both assistants', [g,c].every(t=>t.includes('"furigana":"…"') && t.includes('hiragana')));
-  ok('the imported card and My guides show optional readings', await pg.evaluate(()=>{
-    guideLibrary();
-    const shown = selector=>document.querySelector(selector+' ruby rt')?.textContent === 'せんぷくじ';
-    if(!shown('article.card') || !shown('#gList')) return false;
-    $('#optFurigana').click();
-    const hidden = !shown('article.card') && !shown('#gList');
-    $('#optFurigana').click();
-    return hidden && shown('article.card') && shown('#gList');
-  }));
   // 3.50.1: the answer goes on the pin you dropped, not where the AI or the address lookup put it
   const spotted = await pg.evaluate(a => { const it = [...state.items.values()].find(i => i.ai && i.ai.name === 'Senpuku-ji'); return {d: Math.round(metres(it, a)), st: store.get('spotAt', null)}; }, AT);
   console.log('Senpuku-ji from the spot:', JSON.stringify(spotted));

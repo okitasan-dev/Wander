@@ -518,12 +518,6 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .card h3 a.ttl{color:inherit;text-decoration:none}
 .card h3 a.ttl::after{content:"";display:inline-block;width:.36em;height:.36em;border-top:2px solid var(--brass);border-right:2px solid var(--brass);transform:rotate(45deg);margin-left:.32em;vertical-align:.17em}
 @media (hover:hover){.card h3 a.ttl:hover{text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px}}
-ruby.estimated rt{text-decoration:underline dotted;text-underline-offset:1px}
-/* The reading sits centred over its word and may overhang the kana beside it,
-   rather than spreading the kanji apart as a native ruby does for a long reading */
-ruby[lang="ja"]{display:inline-block;position:relative;padding-top:.62em;line-height:1.25;text-indent:0}
-ruby[lang="ja"] rt{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);white-space:nowrap;font:normal max(.55em,10px)/1 var(--sans);letter-spacing:normal;text-align:center}
-ruby[lang="ja"]:first-child rt{left:0;transform:none}
 .card .sub{font-size:14px;color:var(--muted);margin-top:3px}
 .card .meta{font-size:13px;color:var(--brass);font-weight:500;margin-top:5px}
 .card .meta .walk{color:var(--muted);font-weight:400}
@@ -1055,8 +1049,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.12">
-<link rel="stylesheet" href="tour.css?v=3.82.12">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.13">
+<link rel="stylesheet" href="tour.css?v=3.82.13">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1130,7 +1124,6 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 <footer>
   Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). US listings link to the National Park Service's <a href="https://www.nps.gov/subjects/nationalregister/">National Register of Historic Places</a>; fire-insurance maps from the <a href="https://www.loc.gov/collections/sanborn-maps/">Library of Congress</a>. Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
   <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes, watersheds and stream flows (<a href="https://waterdata.usgs.gov/">USGS Water Data</a>) from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
-  Japanese readings from <a href="data/kana/NOTICE.txt">IPADIC via Kuromoji</a>.
   <span class="ver" id="ver"></span>
 </footer>
 
@@ -1268,8 +1261,6 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <span class="lbl">Show</span>
       <div class="srcs">
         <label class="chk"><input type="checkbox" id="optFeat"> Featured card at the top</label>
-        <label class="chk"><input type="checkbox" id="optFurigana"> Furigana above Japanese place names</label>
-        <small class="note" id="kanaNote">Dotted readings are dictionary guesses. <span id="kanaStatus"></span></small>
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
@@ -1414,7 +1405,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.12"></script>
+<script src="common.js?v=3.82.13"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1423,7 +1414,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.12"></script>
+<script src="tour.js?v=3.82.13"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1462,6 +1453,9 @@ const REGION_LANGS = {
 const UI_LANGS = ['en','es','fr','de','it','pt','nl','sv','da','no','fi','pl','cs','ru','uk','tr','el','he','ar','fa','hi','ja','zh','ko','vi','th','id'];
 
 /* ---------- state ---------- */
+// Retire the old reading preference and dictionary without touching guides or offline maps.
+try{ localStorage.removeItem('wander.furigana'); }catch{}
+if('caches' in window) caches.open('wander-static-v1').then(c=>c.delete(new URL('data/kana/names-v1.bin',location.href))).catch(()=>{});
 const store = {
   get(k,d){ try{ const v=localStorage.getItem('wander.'+k); return v==null?d:JSON.parse(v);}catch(e){return d} },
   set(k,v){ return wWrite(k, v); }   // true when saved (3.69.0: collections are never written over when unreadable)
@@ -3717,8 +3711,7 @@ function origNameOf(it){
 }
 async function factsFor(need, signal){
   // Independent branches avoid multiplying images by dates, names and architects.
-  const japanese = need.some(it=>it.versions?.ja);
-  const q = `SELECT ?item ${japanese ? '?jaName ?kana' : ''} ?typeLabel ?t ?p ?dateKind ?arch ?archLabel ?styleLabel ?herLabel ?image ?category ?successorLabel ?formerName ?useLabel WHERE {
+  const q = `SELECT ?item ?typeLabel ?t ?p ?dateKind ?arch ?archLabel ?styleLabel ?herLabel ?image ?category ?successorLabel ?formerName ?useLabel WHERE {
     VALUES ?item { ${need.map(i=>'wd:'+i.qid).join(' ')} }
     { ?item wdt:P31 ?type. }
     UNION {
@@ -3726,7 +3719,6 @@ async function factsFor(need, signal){
       ?item ?claim ?statement. ?statement wikibase:rank ?rank. FILTER(?rank != wikibase:DeprecatedRank)
       ?statement ?value [ wikibase:timeValue ?t; wikibase:timePrecision ?p ].
     }
-    ${japanese ? 'UNION { ?item wdt:P1814 ?kana; rdfs:label ?jaName. FILTER(LANG(?jaName)="ja") }' : ''}
     UNION { ?item wdt:P84 ?arch. }
     UNION { ?item wdt:P18 ?image. }
     UNION { ?item wdt:P373 ?category. }
@@ -3752,10 +3744,6 @@ async function factsFor(need, signal){
         f.arch.add(lab('archLabel'));
         if(b.arch) (f.architects ||= {})[b.arch.value.split('/').pop()] = lab('archLabel');
       }
-      if(b.jaName && b.kana){
-        const kana = readingKana(b.kana.value);
-        if(kana) f.jaReading ||= {name:b.jaName.value,kana};
-      }
       f.former ||= lab('formerName');
       f.use ||= lab('useLabel');
       f.image ||= b.image?.value;
@@ -3773,7 +3761,6 @@ async function factsFor(need, signal){
       const facts = [];
       const type=[...f.type][0]; if(type) facts.push(type.charAt(0).toUpperCase()+type.slice(1));
       facts.push(...f.dates);
-      if(f.jaReading) it.jaReading = f.jaReading;
       if(f.former) facts.push('Former name: '+f.former);
       if(f.use) facts.push('Previous use: '+f.use);
       if(f.successor) facts.push('Succeeded by: '+f.successor);
@@ -4422,10 +4409,7 @@ function spotKind(t){
   for(const k of ['historic', 'man_made', 'tourism', 'amenity', 'natural', 'building', 'landuse']) if(t[k] && t[k] !== 'yes') return `${t[k].replace(/_/g, ' ')}${k === 'historic' && t.historic !== 'memorial' ? ' (historic)' : ''}`;
   return 'feature';
 }
-const readingNote = ' For a Japanese place name containing kanji, give the full reading of localName (or name if localName is absent) in hiragana in "furigana". Omit it unless you can verify the reading.';
-const readingSchema = schema => schema.replaceAll('"localName":"…"','"localName":"…","furigana":"…"');
 function spotPrompt(s, ai, photo, q){
-  const japan = s.cc === 'jp' || s.local === 'ja' || s.histLangs?.includes('ja');
   const f = n => (+n).toFixed(6), ul = langName(state.userLang), loc = s.local ? langName(s.local) : '';
   const near = s.near.map(x => `${x.name ? x.name + (x.local ? ` (${x.local})` : '') + ', ' : ''}${x.kind}${x.name ? '' : ' with no name on the map'}, ${Math.round(x.d)} m ${x.dir}`);
   const hist = state.mode === 'history';
@@ -4441,16 +4425,16 @@ My question: ${q}
 Answer my question first and fully. It may be about this exact spot or about the wider area (the neighbourhood, town or region): use the position and address above to know where I am, look at the map there, and search${loc ? ` in ${loc} as well as ${ul}` : ''}, including local sources (city and regional pages, local history and enthusiasts' pages, blogs and forums), not only general ones.
 ${photo ? `I've attached a photo with my question: read any sign or inscription in it and translate it, and use what it shows and says to answer, searching further on the names, people, dates and events it mentions.\n` : ''}${marks}If it helps the answer, or my question is about what is here, also say briefly what is right at this spot (within about 50 m). If you find nothing reliable, say so rather than guess.
 ${style} Write in ${ul}, as long as the question needs; link a source for every fact and don't invent details.
-If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know; ${spotTypes}${japan ? '.' + readingNote : ''}); otherwise leave the block out:
-${japan ? readingSchema(shape) : shape}`;
+If you identified a specific ${hist ? 'place, building or thing' : 'natural feature, place or thing'} at or near this spot, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "by" is your own name as an assistant, "atSpot" true if it is the thing at my spot, false if it is somewhere else I asked about; leave out what you don't know; ${spotTypes}); otherwise leave the block out:
+${shape}`;
   return `${where}
 If I add a question of my own at the end of this message, answer that first and fully (it may be about this spot or the wider area), and keep the rest short.
 ${photo ? `I've attached a photo of what I'm looking at, or of its sign: read any sign or inscription in it and translate it. Then use what it says as leads (the place's name, and the people, dates and events it mentions): search further on them, with the coordinates and address above for context${loc ? ` and in ${loc}` : ''}, and say where the sign and your sources agree or differ.\n` : ''}${marks}
 What is here: the ${hist ? 'place, building or thing' : 'natural feature, place or thing'} right at this spot or within about 50 m? Tell me its name (in ${loc ? `${loc} and ` : ''}${ul}), what it is, ${hist ? 'its history (when and why it was made, who was involved, events and people tied to it, earlier and Indigenous history where it applies, folklore told as legend, kept apart from what is documented)' : 'how it formed, what lives there and how people have used it'}, and what to look for when I stand there.
 It may be small and little known. Use the coordinates to see exactly what is at this spot on a map, and search by them and by the address as well as any name${loc ? `, in ${loc} as well as ${ul}` : ''}: the town, its district or neighbourhood and block numbers. Look in city and regional lists of cultural properties and historical markers, pilgrimage routes, temple, shrine and church directories, local history society pages and walking maps, town histories, and local enthusiasts' own pages, blogs and forums. If there are several candidates, say which is closest to my spot. If you find nothing reliable, say so rather than guess.
 ${style} About 250 words, in ${ul}; link a source for every fact and don't invent details.
-Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}${japan ? '.' + readingNote : ''}):
-${japan ? readingSchema(shape) : shape}`;
+Finally, end with one \`\`\`json code block for my map, in exactly this shape (one place, keep the area coordinates unchanged, "atSpot" true if it is the thing at my spot, "by" is your own name as an assistant, leave out what you don't know; ${spotTypes}):
+${shape}`;
 }
 function spotWire(el, lat, lon, label = 'this spot'){
   if(!el) return;
@@ -5756,7 +5740,7 @@ function guideLibrary(list = loadGuides()){
     const writers = guideWriters(g).map(writerName).join(' & ');
     const tours = g.tours?.length || 0;
     if(query){
-      const text = [city,name,mode,kind,writers,...labels,tours && 'walking tours',...g.places.flatMap(p=>[p?.name,p?.localName,p?.furigana,p?.kind])].join(' ');
+      const text = [city,name,mode,kind,writers,...labels,tours && 'walking tours',...g.places.flatMap(p=>[p?.name,p?.localName,p?.kind])].join(' ');
       if(!normText(text).includes(query)) continue;
     }
     const row = {g,centre,distance,name,kind,labels,writers,log,tours};
@@ -5771,7 +5755,7 @@ function guideLibrary(list = loadGuides()){
     const pin = name === 'Dropped pin' || (g.places.length === 1 && g.places[0]?.located?.startsWith('Placed at your pin.'));
     const first = g.places[0], preview = pin && first;
     const title = preview ? (first.name || first.localName || name) + (g.places.length > 1 ? ' + '+(g.places.length-1)+' more' : '') : name;
-    const subtitle = preview && [first.localName && first.localName !== title && placeNameHTML(first.localName,first), esc(first.kind || '')].filter(Boolean).join(' · ');
+    const subtitle = preview && [first.localName !== title && first.localName, first.kind].filter(Boolean).join(' · ');
     const details = [kind,guidePlaceCount(g.places.length),tours && tours+' walking tour'+(tours===1?'':'s'),
       count>1 && 'from '+count+' guides',writers && 'by '+writers,guideDate(g.savedAt),isFinite(distance) && (distance < 5 ? 'Here' : fmtDist(distance)+' away')].filter(Boolean);
     const history = log.map(r=>{
@@ -5785,11 +5769,11 @@ function guideLibrary(list = loadGuides()){
     const places = preview ? g.places.map(p=>{
       const summary = p.summary || p.address || '';
       const short = summary.length > 160 ? summary.slice(0,157).replace(/\s+\S*$/, '')+'…' : summary;
-      const heading = g.places.length > 1 ? [p.name,p.localName,p.kind].filter(Boolean).map(n=>placeNameHTML(n,p)).join(' · ') : '';
-      return heading || short ? `<li>${heading ? '<b>'+heading+'</b>' : ''}<small>${esc(short)}</small></li>` : '';
+      const heading = g.places.length > 1 ? [p.name,p.localName,p.kind].filter(Boolean).join(' · ') : '';
+      return heading || short ? `<li>${heading ? '<b>'+esc(heading)+'</b>' : ''}<small>${esc(short)}</small></li>` : '';
     }).join('') : '';
     return `<details class="gentry" data-group="guide-${id}" ${open.has('guide-'+g.id)?'open':''}>
-      <summary>${placeNameHTML(title,preview)}${subtitle ? '<small>'+subtitle+'</small>' : ''}<small>${esc(details.join(' · '))}</small>
+      <summary>${esc(title)}${subtitle ? '<small>'+esc(subtitle)+'</small>' : ''}<small>${esc(details.join(' · '))}</small>
       ${labels.length ? `<span class="glabels">${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</span>` : ''}</summary>
       ${places ? '<ol>'+places+'</ol>' : ''}
       ${history ? '<ol>'+history+'</ol>' : ''}
@@ -5895,10 +5879,8 @@ function replyRules(schema, ul, deep, radius, kind, per = 8){   // 8 places a pa
   const research = {kind, focus:['land','trips','tours'].includes(kind) ? focusKey() || 'everything' : '',
     depth:deep ? 'deep' : 'quick', radius, lat:+point.lat.toFixed(5), lon:+point.lon.toFixed(5),
     locality:state.city || state.hood || '', region:state.region || '', country:state.cc || ''};
-  const japan = state.cc === 'jp' || state.langs?.includes('ja');
-  if(japan) schema = readingSchema(schema);
   const shape = schema.replace('{"wander":1', () => '{"wander":1,"by":"…","part":1,"parts":1,"research":'+JSON.stringify(research));
-  const by = `Copy the "research" object unchanged in every part. "by" is your own name as an assistant (for example "Claude", "ChatGPT" or "Gemini").` + (japan ? readingNote : '');
+  const by = `Copy the "research" object unchanged in every part. "by" is your own name as an assistant (for example "Claude", "ChatGPT" or "Gemini").`;
   if(store.get('guideReply', 'parts') === 'file') return `Don't build an artifact, canvas or web page: just the data, in ${langName(ul)}, as one file to download:
 - Do all the research first. Then use your code tool (Python) to write everything into one UTF-8 file named wander.json, and give me its download link. Do not paste the JSON into the chat.
 - Build the file in several steps if it is long (the area first, then a few places per step). Before giving me the link, load the finished file with json.load to check it is valid and holds every place.
@@ -5997,130 +5979,13 @@ function restoreFrom(s){
 addEventListener('pagehide', () => { try{ sessionStorage.setItem('wander.scroll', String(pageScrollY())); }catch(e){} saveSession(); });
 
 /* ---------- rendering ---------- */
-// Optional, local-only IPADIC title readings. The word list is sorted so a
-// phone can search it without building a large tokenizer or object per word.
-let kanaLines, kanaLoading, kanaRetry = 0;
-const kanaTitles = new Map();
-async function loadKana(){
-  const url = new URL('data/kana/names-v1.bin',location.href).href;
-  const status = $('#kanaStatus');
-  status.textContent = 'Loading dictionary…';
-  let cache, saved;
-  try{
-    cache = await caches.open('wander-static-v1');
-    saved = await cache.match(url);
-  }catch{} // Private browsing may allow this session only.
-  try{
-    const res = saved || await fetch(url);
-    if(!res.ok) throw Error();
-    const bytes = await res.arrayBuffer();
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const lines = (await new Response(stream).text()).split('\n');
-    if(lines.length !== 168052) throw Error();
-    kanaLines = lines;
-    if(!saved && cache){
-      try{ await cache.put(url,new Response(bytes)); saved = true; }catch{}
-    }
-    status.textContent = '';
-  }catch{
-    if(saved) await cache.delete(url).catch(()=>{});
-    kanaRetry = Date.now()+30000;
-    status.textContent = 'Needs a connection once to download.';
-    return;
-  }finally{ kanaLoading = null; }
-  if(store.get('furigana',true)){
-    render();
-    if($('#guide').open) guideLibrary();
-  }
-}
-function kanaLookup(word){
-  const prefix = word+'\t';
-  let lo = 0, hi = kanaLines.length;
-  while(lo < hi){
-    const mid = (lo+hi) >>> 1;
-    if(kanaLines[mid] < prefix) lo = mid+1;
-    else hi = mid;
-  }
-  return kanaLines[lo]?.startsWith(prefix) ? kanaLines[lo].slice(prefix.length) : '';
-}
-function automaticKana(name){
-  if(!kanaLines){
-    if(typeof DecompressionStream !== 'function'){
-      $('#kanaStatus').textContent = 'Not supported in this browser.';
-    }else if(!kanaLoading && Date.now() >= kanaRetry) kanaLoading = loadKana();
-    return esc(name);
-  }
-  if(kanaTitles.has(name)) return kanaTitles.get(name);
-  let html = '';
-  for(let i=0;i<name.length;){
-    const ch = String.fromCodePoint(name.codePointAt(i));
-    let word, reading;
-    if(/\p{Script=Han}/u.test(ch)){
-      // Two characters or more: a lone kanji's dictionary reading is usually
-      // not how it reads in a name (浄楽寺 came out きよ・しら・てら).
-      for(let end=Math.min(i+20,name.length);end>i+1;end--){
-        word = name.slice(i,end);
-        reading = kanaLookup(word);
-        if(reading) break;
-      }
-    }
-    if(reading){
-      html += `<ruby lang="ja" class="estimated" title="Estimated reading">${esc(word)}<rt>${esc(reading)}</rt></ruby>`;
-      i += word.length;
-    }else{ html += esc(ch); i += ch.length; }
-  }
-  if(kanaTitles.size >= 1000) kanaTitles.clear();
-  kanaTitles.set(name,html);
-  return html;
-}
-
 /* Titles with a Wikidata ID open the place page in a new tab */
-// Only annotate an exact spelling match, including on merged Wikipedia cards.
-function placeNameHTML(name, place, japanese = state.cc === 'jp' || state.langs?.includes('ja')){
-  const plain = esc(name);
-  if(!/\p{Script=Han}/u.test(name) || !store.get('furigana', true)) return plain;
-  if(!validFurigana(place?.furigana) || name !== (place.localName || place.name)){
-    return japanese ? automaticKana(name) : plain;
-  }
-  return `<ruby lang="ja">${plain}<rt>${esc(place.furigana)}</rt></ruby>`;
-}
-// Use only readings tied to this exact name. Wikipedia often appends a
-// municipality to the page title, outside the name spoken in its lead.
-function readingKana(value){
-  if(typeof value !== 'string') return '';
-  const text = value.normalize('NFKC').trim().replace(/[ァ-ヶ]/g, c=>String.fromCharCode(c.charCodeAt(0)-96));
-  return validFurigana(text) ? text : '';
-}
-function leadReading(name, extract){
-  const match = extract?.slice(0,450).match(/^\s*([^（(\n]+)[（(]\s*([^、，,）)\n]{1,180})[、，,）)]/);
-  return match && match[1].replace(/\s/g,'') === name.replace(/\s/g,'') ? readingKana(match[2]) : '';
-}
-function sourceReading(it, name){
-  const tags = it.tags || {};
-  if(name === tags.name || name === tags['name:ja']){
-    for(const key of ['name:ja-Hira','name:ja_kana','name:ja-Hrkt','name:ja-Kana','name:kana']){
-      const reading = readingKana(tags[key]);
-      if(reading) return reading;
-    }
-  }
-  return leadReading(name,it.versions?.ja?.extract) || (it.jaReading?.name === name && it.jaReading.kana);
-}
-function mapNameHTML(it, title){
-  if(!/\p{Script=Han}/u.test(title) || !store.get('furigana',true)) return esc(title);
-  const name = title.replace(/\s*[(（][^()（）]+[)）]$/, '') || title;
-  const reading = sourceReading(it,name);
-  if(reading) return placeNameHTML(name,{name,furigana:reading}) + esc(title.slice(name.length));
-  if(it.ai?.localName === name && validFurigana(it.ai.furigana)) return placeNameHTML(name,it.ai) + esc(title.slice(name.length));
-  const japanese = !!it.versions?.ja || !!it.tags?.['name:ja'] || state.cc === 'jp' || state.langs?.includes('ja');
-  return placeNameHTML(title,it.ai,japanese);
-}
 function titleLink(it, title, localLang, kind){
-  // In a span: the h3 is a flex box, which would make every ruby and bit of kana its own item
-  if(!it.qid) return `<span class="ttl-t">${mapNameHTML(it,title)}</span>`;
+  if(!it.qid) return esc(title);
   const q = new URLSearchParams({id: it.qid, lang: state.userLang, t: title});
   if(localLang) q.set('local', localLang);
   if(kind) q.set('kind', kind);
-  return `<a class="ttl" href="place.html?${esc(q.toString())}">${mapNameHTML(it,title)}</a>`;
+  return `<a class="ttl" href="place.html?${esc(q.toString())}">${esc(title)}</a>`;
 }
 function cardHTML(it, opts={}){
   const ul = state.userLang;
@@ -6163,7 +6028,7 @@ function cardHTML(it, opts={}){
   return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}" data-key="${k}">
     <div>
       <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
-      ${sub?`<div class="sub">${mapNameHTML(it,sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${placeNameHTML(nativeSub,it.ai)}</div>` : ''}
+      ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${esc(nativeSub)}</div>` : ''}
       ${state.mode === 'history' && it._history ? historyLabel(it._history) : ''}
       ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
     </div>
@@ -6306,7 +6171,7 @@ function farCardHTML(r){
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">${/wikipedia\.org/.test(it.url) ? 'Article' : 'Source'}</a>`;
   actions += askButtons(k);
   const th = trip ? themesOf(it).map(t => `<span class="src">${esc(themeLabel(state.mode, t))}</span>`).join('') : '';
-  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${placeNameHTML(it.name,it.ai)}</span></h3>${localNameOf(it, it.name) ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== state.userLang) || '')}">${placeNameHTML(localNameOf(it, it.name),it.ai)}</div>` : ''}`
+  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>${localNameOf(it, it.name) ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== state.userLang) || '')}">${esc(localNameOf(it, it.name))}</div>` : ''}`
     + (trip ? `<p class="tripkind">${esc(kindLabel(state.mode, kind))}${th}</p>` : '')
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
@@ -6753,7 +6618,7 @@ function toursHTML(){
     const st = tourStops(t), legs = tourLegs(t), seen = st.filter(x => x.it && seenOf(x.it)).length;
     const src = t.source ? (t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.source)}</a>` : esc(t.source)) : t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">Source</a>` : '';
     const stops = st.map((x, i) => { const k = x.it ? catOf(x.it) : '', lab = x.it ? CATS[state.mode === 'nature' ? 'nature' : 'history'].labels[k] : '';
-      return `<li><button type="button" data-tstop="${i}"><span class="sn">${i + 1}</span><span class="st">${placeNameHTML(x.s.name,x.s)}${x.s.localName && x.s.localName !== x.s.name ? ` <span lang="${esc(state.langs[0] || '')}">${placeNameHTML(x.s.localName,x.s)}</span>` : ''}<small>${esc([x.s.note, !x.s.note && lab].filter(Boolean).join(' · '))}${x.it && seenOf(x.it) ? `${x.s.note || lab ? ' · ' : ''}<i>Seen</i>` : ''}</small></span></button></li>`; }).join('');
+      return `<li><button type="button" data-tstop="${i}"><span class="sn">${i + 1}</span><span class="st">${esc(x.s.name)}${x.s.localName && x.s.localName !== x.s.name ? ` <span lang="${esc(state.langs[0] || '')}">${esc(x.s.localName)}</span>` : ''}<small>${esc([x.s.note, !x.s.note && lab].filter(Boolean).join(' · '))}${x.it && seenOf(x.it) ? `${x.s.note || lab ? ' · ' : ''}<i>Seen</i>` : ''}</small></span></button></li>`; }).join('');
     const walk = legs.map(l => `<a class="btn pri" target="_blank" rel="noopener" href="${esc(tourURL(l))}">${legs.length > 1 ? `Walk stops ${l.from}–${l.to}` : 'Walk this tour'}</a>`).join('');
     return `<section class="tour-open" data-key="tour-open"><p class="tk">Walking tour</p><h3>${esc(t.name)}</h3>
       <p class="tm">${esc(tourMeta(t, st.length))}${seen ? ` · ${seen} seen` : ''}${src ? ` · ${src}` : ''}</p>
@@ -6779,7 +6644,7 @@ function updateTourMap(){
   if(!t) return;
   const line = L.polyline(st.map(x => [x.at.lat, x.at.lon]), {color: cssv('--brass'), weight: 4, opacity: .85, dashArray: '2 9', lineCap: 'round', interactive: false, className: 'tour-line'});
   M.tourPins = st.map((x, i) => L.marker([x.at.lat, x.at.lon], {icon: L.divIcon({className: 'tstop', html: `<div class="tpin">${i + 1}${x.it && seenOf(x.it) ? SEEN_DOT : ''}</div>`, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14]}), zIndexOffset: 6000 - i})
-    .bindPopup(`<b>${i + 1}. ${placeNameHTML(x.s.name,x.s)}</b>${x.s.note ? `<br><span class="tpop">${esc(x.s.note)}</span>` : ''}${x.it ? `<br><button data-goto="${esc(x.it.key)}">Show details</button>` : ''}`));
+    .bindPopup(`<b>${i + 1}. ${esc(x.s.name)}</b>${x.s.note ? `<br><span class="tpop">${esc(x.s.note)}</span>` : ''}${x.it ? `<br><button data-goto="${esc(x.it.key)}">Show details</button>` : ''}`));
   M.tour = L.layerGroup([line, ...M.tourPins]).addTo(M.map);
 }
 function tourFit(){
@@ -7342,17 +7207,6 @@ nearbyRadius.onchange = $('#radius').onchange = e=>{
 };
 $('#optFeat').checked = showFeat();
 $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
-$('#optFurigana').checked = store.get('furigana', true);
-$('#kanaNote').hidden = !$('#optFurigana').checked;
-$('#optFurigana').onchange = e => {
-  store.set('furigana', e.target.checked);
-  $('#kanaNote').hidden = !e.target.checked;
-  kanaRetry = 0;
-  render(); guideLibrary();
-};
-window.addEventListener('online',()=>{
-  if(kanaRetry){ kanaRetry = 0; render(); if($('#guide').open) guideLibrary(); }
-});
 $('#optOrig').checked = showOrig();
 $('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.target.checked && state.mode === 'history') loadOrigNames([...state.items.values()].filter(it => !it.chain)).then(() => render()).catch(() => {}); render(); };
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
