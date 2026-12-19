@@ -24,6 +24,8 @@ const assert = require('node:assert/strict');
     const cdp=await ctx.newCDPSession(app);
     await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'display-mode',value:'standalone'}]});
     await app.goto(url);
+    const radius = p=>p.evaluate(()=>[state.radius,$('#radius').value,$('#nearbyRadius').value]);
+    assert.deepEqual(await radius(app),[3219,'3219','3219']);
     await app.evaluate(()=>localStorage.setItem('wander.session',JSON.stringify({
       v:1,manual:true,pos:{lat:34,lon:-118},savedAt:Date.now(),items:[],missingSources:['OpenStreetMap']
     })));
@@ -40,6 +42,9 @@ const assert = require('node:assert/strict');
     for(const p of [app,tab]){
       assert.equal(await p.evaluate(()=>document.documentElement.matches('html.wide.has-map') && M.pins.size>=2),true);
     }
+    await tab.selectOption('#nearbyRadius','805');
+    await tab.reload();
+    assert.deepEqual(await radius(tab),[805,'805','805']);
     assert.deepEqual(errors,[]);
     console.log('PASS shared search recovery, XML pins and short Chrome tab');
   }finally{await browser.close();server.close();}

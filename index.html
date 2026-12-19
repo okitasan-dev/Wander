@@ -1466,7 +1466,7 @@ const state = {
   pos:null, lastLoad:null, lastLoadTime:0, loading:false, gen:0, watchId:null, manual:false,
   items:new Map(), area:[], areaKey:'', place:'', langs:[],
   userLang: store.get('userLang', UI_LANGS.includes(navLang)?navLang:'en'),
-  radius: store.get('radius', 805), sight: store.get('sight', 152), nearby:[], cards:new Map(), hiddenSrc: new Set(store.get('hiddenSrc', [])), hiddenCat: new Set(store.get('hiddenCat', []).map(c => KIND_OLD[c] || c)), only: new Set(store.get('only', [])), lens: new Set(), tour: null,
+  radius: store.get('radius', 3219), sight: store.get('sight', 152), nearby:[], cards:new Map(), hiddenSrc: new Set(store.get('hiddenSrc', [])), hiddenCat: new Set(store.get('hiddenCat', []).map(c => KIND_OLD[c] || c)), only: new Set(store.get('only', [])), lens: new Set(), tour: null,
   expanded:new Set(), showOrig:new Set(),
   loads:0,
   useOsm: store.get('useOsm', true), useWd: store.get('useWd', true),
