@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.13
+
+- Removed furigana, its settings and the offline dictionary. Japanese names and original article text remain intact.
+
 ## 3.82.12
 
 - Furigana readings sit centred over their words without spreading the kanji apart, and kana such as の stays in line.
