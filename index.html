@@ -56,8 +56,12 @@ svg{flex:none}
 #nearbyNotice li{padding:3px 0;line-height:1.4}
 #nearbyNotice li b{color:var(--ink);font-weight:600}
 #osmDiag{margin-top:4px;font-size:13px;color:var(--muted)}
-#osmDiag summary{cursor:pointer;padding:5px 0}
-#osmReport{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;max-height:25vh;overflow:auto;user-select:text;-webkit-user-select:text}
+#osmDiag summary{cursor:pointer;padding:5px 0;list-style:none;display:inline-flex;align-items:center;gap:4px}
+#osmDiag summary::-webkit-details-marker{display:none}
+#osmDiag summary svg{width:13px;height:13px;transition:transform .2s}
+#osmDiag[open] summary svg{transform:rotate(180deg)}
+/* A quiet inset, so the report reads as a log rather than part of the message */
+#osmReport{white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums;background:var(--fill,var(--brass-soft));border-radius:10px;padding:8px 10px;margin-top:2px;max-height:25vh;overflow:auto;user-select:text;-webkit-user-select:text}
 #osmDiag button{font:inherit;background:none;border:none;color:var(--brass);padding:8px 12px 8px 0;cursor:pointer}
 #nearbyNotice .nn-foot{display:flex;justify-content:flex-end;margin-top:7px}
 #listWrap>.note{margin:8px 20px 0;padding:0}
@@ -1058,8 +1062,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.20">
-<link rel="stylesheet" href="tour.css?v=3.82.20">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.21">
+<link rel="stylesheet" href="tour.css?v=3.82.21">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1115,7 +1119,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
   </div>
   <div id="nearbyNotice" hidden><button type="button" class="nn-sum" aria-expanded="false" aria-controls="nnMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span role="status"></span><svg class="nn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nn-more" id="nnMore" hidden><ul></ul>
     <details id="osmDiag" hidden>
-      <summary>Map diagnostics</summary>
+      <summary>Map diagnostics<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div id="osmReport" aria-live="polite"></div>
       <button type="button" id="osmTest">Test servers</button>
       <button type="button" id="osmCopy">Copy diagnostics</button>
@@ -1421,7 +1425,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.20"></script>
+<script src="common.js?v=3.82.21"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1430,7 +1434,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.20"></script>
+<script src="tour.js?v=3.82.21"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
