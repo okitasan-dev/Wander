@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.21
+
+- Map diagnostics fit the app's look: the app's chevron on the fold, and the report in a light rounded box.
+
 ## 3.82.20
 
 - Map diagnostics now recognize ID-only XML test results, show HTTP status and response format when available, and explain missing details in saved searches.
