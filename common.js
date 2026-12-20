@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.82.19';
+const WANDER_VERSION = '3.82.20';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -33,14 +33,17 @@ function trimText(s, n){
   for(const p of ['. ','。','！','？','! ','? ','۔ ','। ']){ idx=Math.max(idx, slice.lastIndexOf(p)); }
   return idx > n*0.4 ? slice.slice(0,idx+1) : slice.replace(/\s+\S*$/,'')+'…';
 }
-async function fetchJSON(url, ms=15000, signal, cache="default", decode=null){
+async function fetchJSON(url, ms=15000, signal, cache="default", decode=null, onHttpError=null){
   const c=new AbortController(); const t=setTimeout(()=>c.abort(), ms);
   const abort = () => c.abort();
   if(signal?.aborted) abort();
   else signal?.addEventListener('abort', abort, {once:true});
   try{
     const r=await fetch(url,{signal:c.signal,cache});
-    if(!r.ok) throw Object.assign(new Error('HTTP '+r.status), {retryAfter:r.headers?.get('Retry-After')});
+    if(!r.ok){
+      if(onHttpError) await onHttpError(r);
+      throw Object.assign(new Error('HTTP '+r.status), {retryAfter:r.headers?.get('Retry-After')});
+    }
     return await (decode ? decode(r) : r.json());
   }
   finally{ clearTimeout(t); signal?.removeEventListener('abort', abort); }
