@@ -27,6 +27,7 @@ const assert = require('node:assert/strict');
       let calls = 0;
       const reset = (force=false) => {
         footprints.clear();
+        osmHealth.clear();
         missingSources.clear();
         osmProgress={sections:0,force};
         calls=0;
@@ -60,24 +61,26 @@ const assert = require('node:assert/strict');
       reset();
       fetchJSON=down;
       const now=Date.now();
-      Date.now=()=>now+2*OSM_DAY;
+      Date.now=()=>now+15*OSM_DAY;
       out.stale=[(await fetchOSM(34,-118,signal,[],400)).length,notice()];
       reset();
-      Date.now=()=>now+8*OSM_DAY;
+      Date.now=()=>now+31*OSM_DAY;
       out.expired=[(await fetchOSM(34,-118,signal,[],400)).length,notice()];
       return out;
     });
     const saved='Showing saved OpenStreetMap results', partial='Partial OpenStreetMap results', unavailable='OpenStreetMap unavailable';
-    assert.deepEqual(results,{reuse:[1,0,''],saved:[2,2,saved],wider:[0,2,unavailable],nature:[0,2,unavailable],
+    assert.deepEqual(results,{reuse:[1,0,''],saved:[2,3,saved],wider:[0,3,unavailable],nature:[0,3,unavailable],
       followup:[120,partial],split:[1,partial],stale:[1,saved],expired:[0,unavailable]});
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(async ()=>{
-      osmProgress={sections:0};
+      osmProgress={sections:0,force:true};
+      osmHealth.clear();
       window.probes=[];
       Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}});
       fetchJSON=async url=>{
         const query=new URL(url).searchParams.get('data');
         if(query.includes('node(1)')){
+          if(url.includes('maps.mail.ru') && !window.manualTest) throw Error('timeout');
           window.probes.push(query);
           return {elements:[]};
         }
@@ -96,9 +99,10 @@ const assert = require('node:assert/strict');
     assert.match(report,/Area 1 · No saved results[\s\S]+Rate limited[\s\S]+Timed out[\s\S]+Area 2[\s\S]+Server warning/);
     assert.doesNotMatch(report,/private 36|\.123|-118/);
     assert.deepEqual(await page.evaluate(()=>window.probes),[]);
+    await page.evaluate(()=>window.manualTest=true);
     await page.click('#osmTest');
     await page.click('#osmCopy');
-    assert.deepEqual(await page.evaluate(()=>window.probes),Array(2).fill('[out:json][timeout:5];node(1);out ids;'));
+    assert.deepEqual(await page.evaluate(()=>window.probes),Array(3).fill('[out:json][timeout:5];node(1);out ids;'));
     const copied=await page.evaluate(()=>window.copied);
     assert.equal(copied,await page.textContent('#osmReport'));
     assert.match(copied,/Server test[\s\S]+overpass-api.de · \d+ ms · OK[\s\S]+overpass.private.coffee · \d+ ms · OK/);
@@ -128,6 +132,41 @@ const assert = require('node:assert/strict');
     assert.match(details.log[3],/Invalid response .*<osm> <node>/);
     assert.match(details.log[4],/OK .*HTTP 200 .*JSON/);
     assert.doesNotMatch(details.log.join(' '),/secret|35\.123|>private/);
+    await page.reload();
+    const routing = await page.evaluate(async ()=>{
+      const calls=[];
+      let fail=true, clock=Date.now();
+      Date.now=()=>clock;
+      window.fetch=async url=>{
+        const u=new URL(url), test=u.searchParams.get('data').includes('node(1)');
+        calls.push(u.hostname+(test ? ' test':''));
+        if(u.hostname==='overpass-api.de' && fail) return new Response('timeout',{status:502});
+        if(u.hostname==='overpass.private.coffee') return new Response('<html><body><p>Busy</p></body></html>');
+        return Response.json({elements:[]});
+      };
+      const run=async (force=false)=>{
+        calls.length=0;
+        const attempt={log:[],force};
+        const data=await nearbyOSM('nearby',new AbortController().signal,attempt);
+        return {calls:[...calls],ok:!!data,log:attempt.log.join(' ')};
+      };
+      const first=await run(), preferred=await run();
+      markOSM(osmBackup,false);
+      const paused=await run();
+      fail=false;
+      const forced=await run(true);
+      markOSM(OVERPASS[0],false);
+      clock+=61000;
+      return {first,preferred,paused,forced,recovered:await run()};
+    });
+    assert.deepEqual(routing.first.calls,['overpass-api.de','overpass.private.coffee','maps.mail.ru test','maps.mail.ru']);
+    assert.match(routing.first.log,/HTTP 502.*timeout.*Invalid response.*HTML.*Server test/);
+    assert.ok(routing.first.ok);
+    assert.deepEqual(routing.preferred.calls,['maps.mail.ru']);
+    assert.deepEqual(routing.paused.calls,[]);
+    assert.match(routing.paused.log,/Paused/);
+    assert.deepEqual(routing.forced.calls,['overpass-api.de']);
+    assert.deepEqual(routing.recovered.calls,['overpass-api.de']);
     assert.deepEqual(errors,[]);
     console.log('PASS errors []');
   } finally { await browser.close(); server.close(); }

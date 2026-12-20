@@ -1062,8 +1062,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.21">
-<link rel="stylesheet" href="tour.css?v=3.82.21">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.22">
+<link rel="stylesheet" href="tour.css?v=3.82.22">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1425,7 +1425,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.21"></script>
+<script src="common.js?v=3.82.22"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1434,7 +1434,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.21"></script>
+<script src="tour.js?v=3.82.22"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1939,7 +1939,7 @@ function osmKind(t){
   return 'Historic place';
 }
 // Store only complete Nearby circles. Keep older copies for failed live requests.
-const OSM_CACHE = 'wander-osm-v1', OSM_DAY = 86400000;
+const OSM_CACHE = 'wander-osm-v1', OSM_DAY = 86400000, OSM_RETENTION = 30 * OSM_DAY, OSM_CIRCLES = 64;
 let osmWrites = Promise.resolve();
 function osmMeta(request){
   return JSON.parse(new URL(request.url).searchParams.get('circle'));
@@ -1951,7 +1951,7 @@ async function savedOSM(area){
     for(const request of keys.reverse()){
       const entry = osmMeta(request);
       const age = Date.now() - entry.time;
-      if(age < 0 || age >= 7 * OSM_DAY){ await cache.delete(request); continue; }
+      if(age < 0 || age >= OSM_RETENTION){ await cache.delete(request); continue; }
       if(entry.key !== area.key || hav(entry, area) + area.radius > entry.reach) continue;
       const response = await cache.match(request);
       if(!response) continue;
@@ -1975,7 +1975,7 @@ function rememberOSM(area, rows, signal){
     const keys = await cache.keys();
     for(const [i,request] of keys.entries()){
       const old = osmMeta(request);
-      if(i < keys.length - 32 || Date.now()-old.time >= 7*OSM_DAY ||
+      if(i < keys.length - OSM_CIRCLES || Date.now()-old.time >= OSM_RETENTION ||
           (request.url !== url.href && old.key === key && old.lat === lat && old.lon === lon && old.reach === reach)){
         await cache.delete(request);
       }
@@ -2012,12 +2012,14 @@ async function osmSection(q, cap, area, signal, followups){
   if(signal?.aborted) return [];
   if(saved && saved.age < OSM_DAY && !progress.force) return points(saved.rows);
 
-  const attempt = {log:section.log};
+  const attempt = {log:section.log, force:progress.force || progress.recheck};
   const first = await nearbyOSM(q, signal, attempt);
   if(signal?.aborted) return [];
   if(!first || first.remark){
     if(saved && (saved.rows.length || !first)){
-      section.cache = 'Using saved results';
+      const days = Math.floor(saved.age/OSM_DAY);
+      section.cache = 'Using saved results · '+(days ? days+(days===1 ? ' day' : ' days')+' old' : 'under 24 hours old');
+      progress.oldestDays = Math.max(progress.oldestDays || 0, days);
       progress.saved = true;
       missed('OpenStreetMap', signal, attempt.why && 'Live request: '+attempt.why);
       return points(saved.rows);
@@ -2119,7 +2121,7 @@ async function osmAttempt(base, q, signal, log, ms, probe = false){
     if(valid) result += ' · '+data.elements.length+' results';
     const why = warning ? 'Overpass: '+String(warning).replace(/\s+/g,' ').slice(0,120)
       : valid ? '' : 'Overpass sent an unreadable answer.';
-    return {data:valid && (!warning || data.elements.length) ? data : null, why};
+    return {data:valid && (!warning || data.elements.length) ? data : null, why, warning:!!warning};
   }catch(e){
     const status = /^HTTP (\d{3})\b/.exec(e.message || '')?.[1];
     result = status === '429' ? 'Rate limited (HTTP 429)' : status ? 'HTTP '+status
@@ -2133,14 +2135,57 @@ async function osmAttempt(base, q, signal, log, ms, probe = false){
     if(!signal?.aborted) log.push(new URL(base).hostname+' · '+Math.round(performance.now()-start)+' ms · '+result);
   }
 }
+// Global fallback listed by Overpass Turbo. Check browser access without
+// coordinates first. Health is per tab and expires without a storage write.
+const osmBackup = 'https://maps.mail.ru/osm/tools/overpass/api/interpreter';
+const nearbyHosts = [...OVERPASS, osmBackup];
+const osmHealth = new Map(), osmChecks = new Map();
+function markOSM(base, ok){
+  osmHealth.set(base, ok ? {success:Date.now()} : {pause:Date.now()+60000});
+}
+function recentOSM(base){
+  const time = osmHealth.get(base)?.success;
+  return time && Date.now()-time < 15*60000 ? time : 0;
+}
+function checkOSM(base){
+  if(!osmChecks.has(base)){
+    const log = [];
+    const check = osmAttempt(base, '[out:json][timeout:5];node(1);out ids;', null, log, 10000, true)
+      .then(({data})=>{
+        const ok = !!data && !data.remark;
+        // A tiny probe can clear a pause, but only a real search earns priority.
+        if(ok) osmHealth.set(base, {checked:Date.now(), success:osmHealth.get(base)?.success});
+        else markOSM(base, false);
+        return {ok,line:log[0]};
+      }).finally(()=>osmChecks.delete(base));
+    osmChecks.set(base,check);
+  }
+  return osmChecks.get(base);
+}
 async function nearbyOSM(q, signal, attempt){
   attempt.why = '';
-  for(const base of OVERPASS){
+  const hosts = [...nearbyHosts].sort((a,b)=>recentOSM(b)-recentOSM(a));
+  for(const base of hosts){
     if(signal?.aborted) break;
-    const {data,why} = await osmAttempt(base, q, signal, attempt.log, 25000);
+    const host = new URL(base).hostname;
+    if(!attempt.force && osmHealth.get(base)?.pause > Date.now()){
+      attempt.log.push(host+' · Paused after a recent failure');
+      continue;
+    }
+    if(base === osmBackup && !recentOSM(base) && !(osmHealth.get(base)?.checked > Date.now()-15*60000)){
+      const check = await checkOSM(base);
+      attempt.log.push('Server test · '+check.line);
+      if(signal?.aborted) break;
+      if(!check.ok) continue;
+    }
+    const {data,why,warning} = await osmAttempt(base, q, signal, attempt.log, 25000);
+    if(signal?.aborted) break;
     attempt.why = why;
+    // A query-specific warning does not establish a host outage.
+    if(!warning) markOSM(base, !!data);
     if(data) return data;
   }
+  attempt.why ||= 'Servers temporarily unavailable after recent failures.';
   return null;
 }
 // A mapped marker can be more specific than the article coordinate. Only accept one
@@ -3929,11 +3974,7 @@ $('#osmTest').onclick = async e=>{
   probing = button.disabled = true;
   button.textContent = 'Testing…';
   try{
-    const logs = await Promise.all(OVERPASS.map(async base=>{
-      const log = [];
-      await osmAttempt(base, '[out:json][timeout:5];node(1);out ids;', null, log, 10000, true);
-      return log[0];
-    }));
+    const logs = await Promise.all(nearbyHosts.map(base=>checkOSM(base).then(check=>check.line)));
     if(search === diagSearch){ probeLines = logs; renderDiagnostics(); }
   }finally{
     probing = button.disabled = false;
@@ -3967,7 +4008,12 @@ function showNearbyNotice(){
   const unavailable = [...sources].filter(s=>s !== 'OpenStreetMap');
   if(sources.has('OpenStreetMap')){
     const why = missingWhy.get('OpenStreetMap');
-    if(osmProgress.saved){ messages.push('Showing saved OpenStreetMap results'); rows.push(['OpenStreetMap', 'Showing results saved earlier.'+(why ? ' '+why : '')]); }
+    if(osmProgress.saved){
+      messages.push('Showing saved OpenStreetMap results');
+      const age = osmProgress.oldestDays;
+      const label = age ? 'Oldest saved results are '+age+(age===1 ? ' day' : ' days')+' old.' : 'Showing results saved earlier.';
+      rows.push(['OpenStreetMap', label+(why ? ' '+why : '')]);
+    }
     if(osmProgress.incomplete && osmProgress.sections){ messages.push('Partial OpenStreetMap results'); rows.push(['OpenStreetMap', 'Only some results came back.'+(why ? ' '+why : '')]); }
     else if(!osmProgress.saved) unavailable.push('OpenStreetMap');
   }
@@ -4084,7 +4130,8 @@ async function refresh(force = true, forceOSM = false){
   searchController = new AbortController(); checkedThisSearch = new WeakSet();
   const {signal} = searchController;
   const gen = ++state.gen, live = () => gen === state.gen;
-  osmProgress = {sections:0, force:forceOSM};
+  osmProgress = {sections:0, force:forceOSM,
+    recheck:force && nearbyHosts.every(base=>osmHealth.get(base)?.pause > Date.now())};
   const view = mapScan, {lat, lon} = discoveryPoint();
   state.loading = true; setBusy(true); retriedSources.clear(); missingSources.clear(); missingWhy.clear(); showNearbyNotice();
   setStatus('<span class="spin"></span>Looking around…');
