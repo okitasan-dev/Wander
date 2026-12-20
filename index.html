@@ -55,6 +55,10 @@ svg{flex:none}
 #nearbyNotice ul{list-style:none;margin:0;padding:0}
 #nearbyNotice li{padding:3px 0;line-height:1.4}
 #nearbyNotice li b{color:var(--ink);font-weight:600}
+#osmDiag{margin-top:4px;font-size:13px;color:var(--muted)}
+#osmDiag summary{cursor:pointer;padding:5px 0}
+#osmReport{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;max-height:25vh;overflow:auto;user-select:text;-webkit-user-select:text}
+#osmDiag button{font:inherit;background:none;border:none;color:var(--brass);padding:8px 12px 8px 0;cursor:pointer}
 #nearbyNotice .nn-foot{display:flex;justify-content:flex-end;margin-top:7px}
 #listWrap>.note{margin:8px 20px 0;padding:0}
 #status[hidden]{display:none}
@@ -1109,7 +1113,14 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     </div>
     <div class="legend" aria-label="Go somewhere, or filter the map and list"><span class="lg-tools" id="lgTools"></span><button type="button" class="lg-btn lg-filtbtn" aria-haspopup="dialog" aria-label="Filter" title="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lg-bt">Filter</span><i class="lg-dot" hidden></i></button></div>
   </div>
-  <div id="nearbyNotice" hidden><button type="button" class="nn-sum" aria-expanded="false" aria-controls="nnMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span role="status"></span><svg class="nn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nn-more" id="nnMore" hidden><ul></ul><div class="nn-foot"><button type="button" class="mini nn-retry">Retry</button></div></div></div>
+  <div id="nearbyNotice" hidden><button type="button" class="nn-sum" aria-expanded="false" aria-controls="nnMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span role="status"></span><svg class="nn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="nn-more" id="nnMore" hidden><ul></ul>
+    <details id="osmDiag" hidden>
+      <summary>Map diagnostics</summary>
+      <div id="osmReport" aria-live="polite"></div>
+      <button type="button" id="osmTest">Test servers</button>
+      <button type="button" id="osmCopy">Copy diagnostics</button>
+      <span id="osmFeedback" role="status"></span>
+    </details><div class="nn-foot"><button type="button" class="mini nn-retry">Retry</button></div></div></div>
   <section id="areaWrap"></section>
   <div id="nearbyRange" hidden>
     <label><b id="nearbyCount"></b> · <span id="nearbyDistance"></span>
@@ -1988,21 +1999,27 @@ async function osmSection(q, cap, area, signal, followups){
     progress.sections++;
     return area.osmPoints(rows);
   };
+  const section = {cache:'Memory cache',log:[]};
+  progress.startedAt ||= new Date().toISOString();
+  (progress.diagnostics ||= []).push(section);
   if(area.hit) return points(area.hit);
   const saved = await savedOSM(area);
+  section.cache = saved ? (saved.age < OSM_DAY ? 'Saved results available' : 'Older results available') : 'No saved results';
   if(signal?.aborted) return [];
   if(saved && saved.age < OSM_DAY && !progress.force) return points(saved.rows);
 
-  const first = await nearbyOSM(q, signal);
+  const attempt = {log:section.log};
+  const first = await nearbyOSM(q, signal, attempt);
   if(signal?.aborted) return [];
   if(!first || first.remark){
     if(saved && (saved.rows.length || !first)){
+      section.cache = 'Using saved results';
       progress.saved = true;
-      missed('OpenStreetMap', signal, osmWhy && 'Live request: '+osmWhy);
+      missed('OpenStreetMap', signal, attempt.why && 'Live request: '+attempt.why);
       return points(saved.rows);
     }
     progress.incomplete = true;
-    missed('OpenStreetMap', signal, osmWhy);
+    missed('OpenStreetMap', signal, attempt.why);
     return first ? points(first.elements) : [];
   }
   const complete = rows => {
@@ -2011,10 +2028,10 @@ async function osmSection(q, cap, area, signal, followups){
   };
   if(first.elements.length < cap) complete(first.elements);
   else followups.push(async () => {
-    const wider = await nearbyOSM(q.replace('tags '+cap+';', 'tags '+(cap*2)+';'), signal);
+    const wider = await nearbyOSM(q.replace('tags '+cap+';', 'tags '+(cap*2)+';'), signal, attempt);
     if(signal?.aborted) return [];
     const partial = !wider || wider.remark || wider.elements.length >= cap*2;
-    if(partial){ progress.incomplete = true; missed('OpenStreetMap', signal, osmWhy || 'More places than one request could return.'); }
+    if(partial){ progress.incomplete = true; missed('OpenStreetMap', signal, attempt.why || 'More places than one request could return.'); }
     if(!wider) return [];
     const ids = new Set(first.elements.map(el => el.type+'/'+el.id));
     const more = wider.elements.filter(el => !ids.has(el.type+'/'+el.id));
@@ -2052,20 +2069,36 @@ async function readNearbyOSM(response){
   if(!elements.length && !remark && !root.querySelector('meta')) throw invalid();
   return {elements,remark};
 }
-let osmWhy = '';
-async function nearbyOSM(q, signal){
-  osmWhy = '';
+async function osmAttempt(base, q, signal, log, ms){
+  const start = performance.now();
+  let result;
+  try{
+    const data = await fetchJSON(base + '?data=' + encodeURIComponent(q), ms, signal, 'no-store', readNearbyOSM);
+    const valid = Array.isArray(data?.elements);
+    const warning = data?.remark;
+    result = warning ? (/timed?\s*out/i.test(warning) ? 'Server timeout' : 'Server warning')
+      : valid ? 'OK' : 'Invalid response';
+    if(valid) result += ' · '+data.elements.length+' results';
+    const why = warning ? 'Overpass: '+String(warning).replace(/\s+/g,' ').slice(0,120)
+      : valid ? '' : 'Overpass sent an unreadable answer.';
+    return {data:valid && (!warning || data.elements.length) ? data : null, why};
+  }catch(e){
+    const status = /^HTTP (\d{3})\b/.exec(e.message || '')?.[1];
+    result = status === '429' ? 'Rate limited (HTTP 429)' : status ? 'HTTP '+status
+      : e.name === 'AbortError' ? 'Timed out' : e instanceof TypeError ? 'Network error' : 'Invalid response';
+    return {data:null, why:whyFailed(e)};
+  }finally{
+    // Keep only fixed labels and counts. URLs, response text and errors can contain coordinates.
+    if(!signal?.aborted) log.push(new URL(base).hostname+' · '+Math.round(performance.now()-start)+' ms · '+result);
+  }
+}
+async function nearbyOSM(q, signal, attempt){
+  attempt.why = '';
   for(const base of OVERPASS){
-    if(signal?.aborted) return null;
-    try{
-      const d = await fetchJSON(base + '?data=' + encodeURIComponent(q), 25000, signal, 'no-store', readNearbyOSM);
-      if(!Array.isArray(d?.elements) || (d.remark && !d.elements.length)){
-        osmWhy = d?.remark ? 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120) : 'Overpass sent an unreadable answer.';
-        continue;
-      }
-      if(d.remark) osmWhy = 'Overpass: '+String(d.remark).replace(/\s+/g,' ').slice(0, 120);
-      return d;
-    }catch(e){ osmWhy = whyFailed(e); /* try the other host */ }
+    if(signal?.aborted) break;
+    const {data,why} = await osmAttempt(base, q, signal, attempt.log, 25000);
+    attempt.why = why;
+    if(data) return data;
   }
   return null;
 }
@@ -3836,7 +3869,53 @@ function whyFailed(e){
   if(e instanceof TypeError) return navigator.onLine === false ? 'No connection.' : 'Couldn’t reach it (network error).';
   return String(e.message || e).slice(0, 140);
 }
+const diag = $('#osmDiag'), report = $('#osmReport');
+let diagSearch, probeLines = [], probing = false;
+function renderDiagnostics(){
+  const lines = ['Wander '+WANDER_VERSION+' · OpenStreetMap'];
+  if(diagSearch.startedAt) lines.push(diagSearch.startedAt);
+  else lines.push('No request details recorded');
+  for(const [i,section] of (diagSearch.diagnostics || []).entries()){
+    lines.push('Area '+(i+1)+' · '+section.cache, ...section.log);
+  }
+  if(probeLines.length) lines.push('Server test', ...probeLines);
+  report.textContent = lines.join('\n');
+}
+$('#osmTest').onclick = async e=>{
+  if(probing) return;
+  const button = e.currentTarget, search = diagSearch;
+  probing = button.disabled = true;
+  button.textContent = 'Testing…';
+  try{
+    const logs = await Promise.all(OVERPASS.map(async base=>{
+      const log = [];
+      await osmAttempt(base, '[out:json][timeout:5];node(1);out ids;', null, log, 10000);
+      return log[0];
+    }));
+    if(search === diagSearch){ probeLines = logs; renderDiagnostics(); }
+  }finally{
+    probing = button.disabled = false;
+    button.textContent = 'Test servers';
+  }
+};
+$('#osmCopy').onclick = async ()=>{
+  const feedback = $('#osmFeedback');
+  try{
+    await navigator.clipboard.writeText(report.textContent);
+    feedback.textContent = 'Copied';
+  }catch{
+    feedback.textContent = 'Select the report above to copy it.';
+  }
+  setTimeout(()=>feedback.textContent='', 3000);
+};
 function showNearbyNotice(){
+  if(diagSearch !== osmProgress){
+    diagSearch = osmProgress;
+    probeLines = [];
+    diag.open = false;
+  }
+  diag.hidden = state.loading || !missingSources.has('OpenStreetMap');
+  if(!diag.hidden) renderDiagnostics();
   const box = $('#nearbyNotice');
   const xl = xlLimitNow();
   box.hidden = !(missingSources.size && !state.loading) && !xl;
