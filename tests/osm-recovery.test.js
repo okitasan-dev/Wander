@@ -104,6 +104,30 @@ const assert = require('node:assert/strict');
     assert.match(copied,/Server test[\s\S]+overpass-api.de · \d+ ms · OK[\s\S]+overpass.private.coffee · \d+ ms · OK/);
     await page.evaluate(()=>{missingSources.delete('OpenStreetMap'); missingSources.add('Wikipedia'); showNearbyNotice();});
     assert.equal(await page.isVisible('#osmDiag'),false);
+    await page.reload();
+    const details=await page.evaluate(async ()=>{
+      restoreFrom({pos:{lat:35,lon:139},missingSources:['OpenStreetMap']});
+      const saved=$('#osmReport').textContent;
+      const log=[];
+      const run=async (body,status,type,probe=true)=>{
+        window.fetch=async ()=>new Response(body,{status,headers:{'Content-Type':type}});
+        await osmAttempt(OVERPASS[0],'node(1);out ids;',null,log,1000,probe);
+      };
+      const xml='<?xml version="1.0"?><osm><node id="1"/></osm>';
+      await run(xml,200,'application/xml');
+      await run(xml,200,'application/xml',false);
+      await run('<html><body>Access denied 35.123 secret</body></html>',403,'text/html');
+      await run('<osm><node id="1">private',200,'text/xml');
+      await run('{"elements":[]}',200,'application/json');
+      return {saved,log};
+    });
+    assert.match(details.saved,/Saved search without request details/);
+    assert.match(details.log[0],/OK .*HTTP 200 .*XML/);
+    assert.match(details.log[1],/Invalid response .*HTTP 200 .*XML/);
+    assert.match(details.log[2],/HTTP 403 .*HTML .*<html> <body> access denied/);
+    assert.match(details.log[3],/Invalid response .*<osm> <node>/);
+    assert.match(details.log[4],/OK .*HTTP 200 .*JSON/);
+    assert.doesNotMatch(details.log.join(' '),/secret|35\.123|>private/);
     assert.deepEqual(errors,[]);
     console.log('PASS errors []');
   } finally { await browser.close(); server.close(); }

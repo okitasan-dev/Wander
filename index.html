@@ -2042,8 +2042,29 @@ async function osmSection(q, cap, area, signal, followups){
 }
 // Overpass normally sends JSON. Some responses are OSM XML or an XML
 // error page, even with HTTP 200. Never cache an error as an empty circle.
-async function readNearbyOSM(response){
+// Reconstruct a short structural sample from a fixed vocabulary. Never copy
+// arbitrary text, attribute values or echoed queries into the report.
+function osmResponseInfo(response, text, info){
+  const prefix = text.slice(0,1024);
+  const mime = response.headers?.get('content-type')?.split(';')[0].toLowerCase();
+  const declared = ['text/html','text/plain','application/json','application/xml','text/xml','application/osm3s+xml'].includes(mime) ? mime : '';
+  const html = /<(?:!doctype\s+html|html|head|body)\b/i.test(prefix);
+  const format = !text ? 'Empty body' : html ? 'HTML' : prefix.startsWith('<') ? 'XML'
+    : /^[{\[]/.test(prefix) ? 'JSON' : 'Text';
+  info.format = format+(declared ? ' ('+declared+')' : '');
+  const tags = [...prefix.matchAll(/<(osm|node|way|relation|remark|error|html|head|title|body|h1|p|strong)\b/gi)];
+  const sample = tags.slice(0,5).map(m=>'<'+m[1].toLowerCase()+'>');
+  if(/too many requests|rate limit/i.test(prefix)) sample.push('rate limit');
+  else if(/timeout|timed out/i.test(prefix)) sample.push('timeout');
+  else if(/bad gateway/i.test(prefix)) sample.push('bad gateway');
+  else if(/access denied/i.test(prefix)) sample.push('access denied');
+  else if(/parse error/i.test(prefix)) sample.push('parse error');
+  info.sample = sample.join(' ') || (format === 'JSON' ? prefix[0]+'…' : text ? '[redacted]' : '');
+}
+async function readNearbyOSM(response, info = {}, probe = false){
+  info.status = response.status;
   const text = (await response.text()).trim();
+  osmResponseInfo(response, text, info);
   const invalid = () => new Error('The map service returned an unreadable response.');
   if(!text.startsWith('<')){
     try{ return JSON.parse(text); }catch{ throw invalid(); }
@@ -2060,6 +2081,8 @@ async function readNearbyOSM(response){
     const id = Number(el.getAttribute('id'));
     const point = type === 'node' ? el : el.querySelector('center');
     if(!Number.isSafeInteger(id) || id <= 0 || !point) throw invalid();
+    // The server test asks for IDs only. Nearby map pins still need coordinates.
+    if(probe && type === 'node' && id === 1){ elements.push({type,id}); continue; }
     const lat = Number(point.getAttribute('lat')?.trim() || NaN);
     const lon = Number(point.getAttribute('lon')?.trim() || NaN);
     if(!(Math.abs(lat)<=90 && Math.abs(lon)<=180)) throw invalid();
@@ -2069,11 +2092,22 @@ async function readNearbyOSM(response){
   if(!elements.length && !remark && !root.querySelector('meta')) throw invalid();
   return {elements,remark};
 }
-async function osmAttempt(base, q, signal, log, ms){
+async function osmAttempt(base, q, signal, log, ms, probe = false){
+  const info = {};
+  const inspectError = async response=>{
+    const reader = response.body?.getReader();
+    if(!reader) return;
+    try{
+      const {value} = await reader.read();
+      osmResponseInfo(response, new TextDecoder().decode(value?.subarray(0,1024)).trim(), info);
+    }catch{ /* Keep the HTTP status even when the body cannot be read. */ }
+    finally{ reader.cancel().catch(()=>{}); }
+  };
   const start = performance.now();
   let result;
   try{
-    const data = await fetchJSON(base + '?data=' + encodeURIComponent(q), ms, signal, 'no-store', readNearbyOSM);
+    const data = await fetchJSON(base + '?data=' + encodeURIComponent(q), ms, signal, 'no-store',
+      response=>readNearbyOSM(response, info, probe), inspectError);
     const valid = Array.isArray(data?.elements);
     const warning = data?.remark;
     result = warning ? (/timed?\s*out/i.test(warning) ? 'Server timeout' : 'Server warning')
@@ -2089,6 +2123,9 @@ async function osmAttempt(base, q, signal, log, ms){
     return {data:null, why:whyFailed(e)};
   }finally{
     // Keep only fixed labels and counts. URLs, response text and errors can contain coordinates.
+    if(info.status) result += ' · HTTP '+info.status;
+    if(info.format) result += ' · '+info.format;
+    if(info.sample && !result.startsWith('OK')) result += ' · '+info.sample;
     if(!signal?.aborted) log.push(new URL(base).hostname+' · '+Math.round(performance.now()-start)+' ms · '+result);
   }
 }
@@ -3874,7 +3911,8 @@ let diagSearch, probeLines = [], probing = false;
 function renderDiagnostics(){
   const lines = ['Wander '+WANDER_VERSION+' · OpenStreetMap'];
   if(diagSearch.startedAt) lines.push(diagSearch.startedAt);
-  else lines.push('No request details recorded');
+  else lines.push(diagSearch.restored ? 'Saved search without request details. Retry to record a new search.'
+    : 'No nearby request recorded. Retry to capture one.');
   for(const [i,section] of (diagSearch.diagnostics || []).entries()){
     lines.push('Area '+(i+1)+' · '+section.cache, ...section.log);
   }
@@ -3889,7 +3927,7 @@ $('#osmTest').onclick = async e=>{
   try{
     const logs = await Promise.all(OVERPASS.map(async base=>{
       const log = [];
-      await osmAttempt(base, '[out:json][timeout:5];node(1);out ids;', null, log, 10000);
+      await osmAttempt(base, '[out:json][timeout:5];node(1);out ids;', null, log, 10000, true);
       return log[0];
     }));
     if(search === diagSearch){ probeLines = logs; renderDiagnostics(); }
@@ -6079,7 +6117,7 @@ function restoreSession(){
 }
 function restoreFrom(s){
   missingSources.clear(); missingWhy.clear();
-  osmProgress = s.osmProgress || {sections:0};
+  osmProgress = {sections:0, ...s.osmProgress, restored:true};
   for(const source of s.missingSources || []) missingSources.add(source);
   for(const [src, why] of Array.isArray(s.missingWhy) ? s.missingWhy : []) if(typeof why === 'string') missingWhy.set(src, why);
   showNearbyNotice();
