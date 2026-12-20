@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.19
+
+- Expand an OpenStreetMap warning to check response times, test both servers and copy a report without location details.
+
 ## 3.82.18
 
 - On desktop, the handle at the top of Settings and other popups looks like the side panel's handle, with no grey pill on hover. Click it to close.

@@ -70,6 +70,40 @@ const assert = require('node:assert/strict');
     const saved='Showing saved OpenStreetMap results', partial='Partial OpenStreetMap results', unavailable='OpenStreetMap unavailable';
     assert.deepEqual(results,{reuse:[1,0,''],saved:[2,2,saved],wider:[0,2,unavailable],nature:[0,2,unavailable],
       followup:[120,partial],split:[1,partial],stale:[1,saved],expired:[0,unavailable]});
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(async ()=>{
+      osmProgress={sections:0};
+      window.probes=[];
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}});
+      fetchJSON=async url=>{
+        const query=new URL(url).searchParams.get('data');
+        if(query.includes('node(1)')){
+          window.probes.push(query);
+          return {elements:[]};
+        }
+        if(url.includes('api.de')) throw Error('HTTP 429');
+        if(query.includes('35.123')) throw new DOMException('Timed out','AbortError');
+        return {remark:'private 36.123',elements:[]};
+      };
+      const signal=new AbortController().signal;
+      await Promise.all([35.123,36.123].map(lat=>fetchOSM(lat,-118,signal,[],400)));
+      showNearbyNotice();
+    });
+    await page.click('.nn-sum',{timeout:3000});
+    assert.equal(await page.isVisible('#osmTest'),false);
+    await page.click('#osmDiag summary',{timeout:3000});
+    const report=await page.textContent('#osmReport');
+    assert.match(report,/Area 1 · No saved results[\s\S]+Rate limited[\s\S]+Timed out[\s\S]+Area 2[\s\S]+Server warning/);
+    assert.doesNotMatch(report,/private 36|\.123|-118/);
+    assert.deepEqual(await page.evaluate(()=>window.probes),[]);
+    await page.click('#osmTest');
+    await page.click('#osmCopy');
+    assert.deepEqual(await page.evaluate(()=>window.probes),Array(2).fill('[out:json][timeout:5];node(1);out ids;'));
+    const copied=await page.evaluate(()=>window.copied);
+    assert.equal(copied,await page.textContent('#osmReport'));
+    assert.match(copied,/Server test[\s\S]+overpass-api.de · \d+ ms · OK[\s\S]+overpass.private.coffee · \d+ ms · OK/);
+    await page.evaluate(()=>{missingSources.delete('OpenStreetMap'); missingSources.add('Wikipedia'); showNearbyNotice();});
+    assert.equal(await page.isVisible('#osmDiag'),false);
     assert.deepEqual(errors,[]);
     console.log('PASS errors []');
   } finally { await browser.close(); server.close(); }
