@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.18
+
+- On desktop, the handle at the top of Settings and other popups looks like the side panel's handle, with no grey pill on hover. Click it to close.
+
 ## 3.82.17
 
 - On desktop, click the handle at the top of Settings or another popup to close it.

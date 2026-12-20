@@ -663,8 +663,10 @@ body.looking{padding-bottom:calc(env(safe-area-inset-bottom) + 300px)}
   padding:10px 22px calc(env(safe-area-inset-bottom) + 22px);max-height:82vh;max-height:82dvh;overflow:auto}
 .sheet-body .grab{position:relative;width:38px;height:4px;border-radius:2px;background:var(--rule);margin:2px auto 12px}
 .grab button{display:none}
-html.wide .grab button{display:block;position:absolute;inset:-12px -16px;width:70px;height:28px;padding:0;border:0;border-radius:14px;background:transparent;cursor:pointer}
-html.wide .grab button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* Wide screens: a click on the handle closes the sheet, as one on the side panel's handle lowers it, so it looks like that one */
+html.wide .sheet-body .grab{width:40px;height:5px;border-radius:3px;background:var(--muted);opacity:.5;transition:opacity .15s}
+html.wide .grab:has(button:hover){opacity:.85}
+html.wide .grab button{display:block;position:absolute;inset:-12px -16px;width:72px;height:29px;padding:0;border:0;background:transparent;cursor:pointer}
 .sheet-body h3{font:600 24px/1.2 var(--serif);margin:0 0 6px}
 /* header stays at the top while the sheet scrolls: close button, and swipe down to dismiss */
 .sheet-head{position:sticky;top:-10px;z-index:3;background:var(--raise);margin:-10px -22px 0;padding:10px 22px 8px;border-radius:22px 22px 0 0;touch-action:none}
@@ -1052,8 +1054,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.17">
-<link rel="stylesheet" href="tour.css?v=3.82.17">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.82.18">
+<link rel="stylesheet" href="tour.css?v=3.82.18">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1408,7 +1410,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.17"></script>
+<script src="common.js?v=3.82.18"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1417,7 +1419,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.17"></script>
+<script src="tour.js?v=3.82.18"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
