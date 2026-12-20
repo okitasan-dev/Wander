@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.20
+
+- Map diagnostics now recognize ID-only XML test results, show HTTP status and response format when available, and explain missing details in saved searches.
+
 ## 3.82.19
 
 - Expand an OpenStreetMap warning to check response times, test both servers and copy a report without location details.
