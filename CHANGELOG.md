@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.82.22
+
+- Nearby searches prefer working OpenStreetMap servers and pause failing ones. Wander checks maps.mail.ru before sending it search coordinates as a fallback. Up to 64 saved areas remain available for 30 days during outages.
+
 ## 3.82.21
 
 - Map diagnostics fit the app's look: the app's chevron on the fold, and the report in a light rounded box.
