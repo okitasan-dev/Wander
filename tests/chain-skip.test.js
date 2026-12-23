@@ -75,7 +75,7 @@ const viaCurl = r => new Promise(res => require('child_process').execFile('curl'
       versions: {en: {title: 'Pacific Media Expo', extract: 'An anime convention.', url: '#'}}, facts: ['recurring event']});
     state.lastLoad = {...state.pos}; state.lastLoadTime = Date.now(); render(); saveSession(); });
   await pg.reload(); await pg.waitForTimeout(400);
-  await pg.waitForFunction(() => !document.querySelector('#listWrap article[data-key="Q7122554"]'), null, {timeout: 20000}).catch(() => {});
+  await pg.waitForFunction(() => state.items.get('Q7122554')?.chainChecked === 3 && !document.querySelector('#listWrap article[data-key="Q7122554"]'), null, {timeout: 20000}).catch(() => {});
   const pmx = await pg.evaluate(() => ({shown: !!document.querySelector('#listWrap article[data-key="Q7122554"]'), v: (state.items.get('Q7122554') || {}).chainChecked}));
   console.log('PMX checked by an older version, on reopening:', JSON.stringify(pmx));
   ok('a card checked under older rules is checked again on reopening (PMX hidden)', !pmx.shown && pmx.v === 3);
