@@ -35,7 +35,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   const b = await chromium.launch();
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, geolocation: {latitude: 34.18172, longitude: -118.31143}, permissions: ['geolocation']});
   // Data services answer emptily (requests made by the service worker go past this and fail quietly: fine here)
-  await ctx.route(/^https?:\/\/(?!localhost|cdnjs|fonts)/, r => { const h = new URL(r.request().url()).hostname;
+  await ctx.route(/^https?:\/\/(?!localhost|fonts)/, r => { const h = new URL(r.request().url()).hostname;
     if(h === 'nominatim.openstreetmap.org') return J(r, {address: {suburb: 'Magnolia Park', city: 'Burbank', country_code: 'us'}});
     if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
     if(/tile|arcgisonline/.test(h)) return r.fulfill({status: 200, contentType: 'image/png', body: fs.readFileSync(path.join(ROOT, 'icons/icon-192.png'))});
@@ -54,9 +54,19 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   let c = await caches(), st = await state();
   console.log('first visit:', JSON.stringify(st)); console.log('saved:', Object.entries(c).map(([k, v]) => k + ' ' + v.length).join(', '));
   ok('the app files are saved', ['/', '/index.html', '/place.html', '/common.js', '/tour.js', '/tour.css'].every(u => (c['wander-app-v' + BASE] || []).includes(u)));
-  ok('the map library is saved on the first visit', (c['wander-static-v1'] || []).filter(u => /leaflet\.min\.(js|css)$/.test(u)).length === 2);
+  ok('the map library is saved on the first visit', (c['wander-app-v' + BASE] || []).filter(u => /^\/vendor\/.*\.(js|css)$/.test(u)).length === 4);
   ok('no fonts to fetch: Wander\'s own are gone, nothing from Google Fonts saved', !(c['wander-static-v1'] || []).some(u => /fonts\.(gstatic|googleapis)\.com/.test(u)));
   ok('Settings → App: version, saved for offline', st.app === `Version ${BASE} · saved for offline` && !st.reload);
+
+  // 1b. A first visit with every other site blocked (the map library used to come from cdnjs, and nothing opened without it)
+  { const cx = await b.newContext({viewport: {width: 390, height: 844}, geolocation: {latitude: 34.18172, longitude: -118.31143}, permissions: ['geolocation'], serviceWorkers: 'block'});
+    const asked = new Set(); await cx.route(/^https?:\/\/(?!localhost)/, r => { asked.add(new URL(r.request().url()).hostname); return r.abort(); });
+    const p = await cx.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL0);
+    await p.waitForSelector('.leaflet-container', {timeout: 8000}).catch(() => {});
+    ok('first visit with every other site blocked: the map opens', await p.evaluate(() => typeof L === 'object' && !!L.markerClusterGroup && !!document.querySelector('.leaflet-container')));
+    ok('…and nothing is asked of cdnjs', !asked.has('cdnjs.cloudflare.com')); await cx.close(); }
+  // An older version's copy of the map library, to be cleared when the next version takes over (part 5)
+  await pg.evaluate(async () => (await window.caches.open('wander-static-v1')).put('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', new Response('old')));
 
   // 2. One bar of signal: the server takes 20 s
   S.slow = true; let t = Date.now();
@@ -94,6 +104,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   c = await caches(); st = await state();
   console.log('new version saved:', Object.keys(c).join(', '), JSON.stringify(st));
   ok('the new version is saved and the old copy removed', !!c['wander-app-v' + NEXT] && !c['wander-app-v' + BASE]);
+  ok('the older map library copies are cleared', !((await caches())['wander-static-v1'] || []).some(u => /cdnjs/.test(u)));
   ok('the running page is untouched (old version still shown)', st.ver === 'Wander ' + BASE);
   ok(`Settings → App: "Version ${NEXT} is ready" with Reload`, st.app === `Version ${NEXT} is ready` && st.reload);
   ok(`a pop-up over the bottom of the map: "Wander ${NEXT} is ready · Reload"`, st.pop.startsWith(`Wander ${NEXT} is ready Reload`));
