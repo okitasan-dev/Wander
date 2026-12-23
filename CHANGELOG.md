@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.83.0
+
+- Heritage listings load in cities with thousands of them, such as Rome, Paris and London, where the search used to time out.
+- In crowded cities, History adds up to 40 of the best-known places in the whole search radius when Wikipedia's nearest 40 articles run out before its edge.
+- An opened AI guide card keeps the details it loads, so its timeline shows again.
+- When a far better GPS fix shows the first search was in the wrong place, Wander searches the right spot at once.
+
 ## 3.82.22
 
 - Nearby searches prefer working OpenStreetMap servers and pause failing ones. Wander checks maps.mail.ru before sending it search coordinates as a fallback. Up to 64 saved areas remain available for 30 days during outages.

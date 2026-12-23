@@ -1062,8 +1062,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.82.22">
-<link rel="stylesheet" href="tour.css?v=3.82.22">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.83.0">
+<link rel="stylesheet" href="tour.css?v=3.83.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1425,7 +1425,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.82.22"></script>
+<script src="common.js?v=3.83.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1434,7 +1434,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.82.22"></script>
+<script src="tour.js?v=3.83.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1571,6 +1571,9 @@ function footprint(source, lat, lon, radius, ceiling, signal){
   return {hit, reach, save, osmPoints, key, lat, lon, radius};
 }
 
+// What a card needs from a Wikipedia article
+const WIKI_CARD = () => ({prop:'extracts|coordinates|pageprops|pageimages|langlinks|info', exintro:'1', explaintext:'1', exlimit:'20',
+  colimit:'max', ppprop:'wikibase_item', piprop:'thumbnail', pithumbsize:'250', pilimit:'max', lllang:state.userLang, lllimit:'max', inprop:'url'});
 async function geosearch(lang, lat, lon, radius, signal, followups = []){
   radius = Math.min(radius, 10000);
   const area = footprint('wiki:'+lang, lat, lon, radius, 10000, signal);
@@ -1579,10 +1582,7 @@ async function geosearch(lang, lat, lon, radius, signal, followups = []){
   async function request(params){
     const d = await nearbyJSON('Wikipedia', wikiURL(lang, {
       action:'query', generator:'geosearch', ggscoord:`${lat}|${lon}`, ggsradius:String(area.reach), ggslimit:'20',
-      prop:'extracts|coordinates|pageprops|pageimages|langlinks|info',
-      exintro:'1', explaintext:'1', exlimit:'20',
-      colimit:'max', ppprop:'wikibase_item', piprop:'thumbnail', pithumbsize:'250', pilimit:'max',
-      lllang:state.userLang, lllimit:'max', inprop:'url', ...params
+      ...WIKI_CARD(), ...params
     }), 15000, signal);
     if(!Array.isArray(d.query?.pages) && !('batchcomplete' in d)){
       missed('Wikipedia', signal, 'It answered without any results.');
@@ -1820,7 +1820,7 @@ function osmFacts(t, m){
 }
 async function loadPlaceDetails(it){
   if(it.more) return;
-  it.more = {loading:true}; render();
+  const box = it.more = {loading:true}; render();   // filled in place: an AI guide's card is rebuilt on every redraw and shares it
   const ul = state.userLang, m = {facts:[], hist:[], histLang:null, events:[], factoids:[], titles: Object.values(it.versions||{}).map(v=>v.title)};
   const jobs = [];
   if(it.commonsCategory) jobs.push(categoryPhotos(it).catch(()=>{}));
@@ -1836,7 +1836,7 @@ async function loadPlaceDetails(it){
   }
   await Promise.all(jobs);
   if(it.tags) osmFacts(it.tags, m);
-  it.more = m;
+  delete box.loading; Object.assign(box, m);
 }
 /* A card's timeline moments: Wikipedia's dated sentences, Wikidata's dates (founded, opened…) and milestones, the AI guide's
    timeline and old photos, merged into one list (tlMerge in common.js) */
@@ -1877,19 +1877,73 @@ async function loadNearby(lat, lon, live = () => true, signal, background){
   })));
   if(!live()) return 0;
   let added = await mergeWikiBatch(first, live, signal);
-  if(live() && followups.length){
-    const extend = async () => {
+  const extend = async () => {
+    let count = 0;
+    if(followups.length){
       const more = await Promise.allSettled(followups.map(run => run()));
       if(!live()) return 0;
-      const count = await mergeWikiBatch(more, live, signal);
+      count = await mergeWikiBatch(more, live, signal);
       if(live()){ matchPhotos(); render(); }
-      return count;
-    };
+    }
+    if(!live() || !crowded()) return count;
+    const best = await notablePages(lat, lon, discoveryRadius(), signal);
+    if(!live() || !best.length) return count;
+    count += await mergeWikiBatch(best, live, signal);
+    if(live()){ matchPhotos(); render(); }
+    return count;
+  };
+  if(live() && (followups.length || crowded())){
     if(background) background.push(extend);
     else { render(); added += await extend(); }
   }
   if(live()) state.loads++;
   return added;
+}
+/* Wikipedia answers with the nearest 40 articles a language at most. In a city those run out long before the search radius does (the
+   Colosseum was missing 1½ miles away in Trastevere), so when a language's list was cut off, the best-known places in the whole circle
+   are added: Wikidata's most-written-about items there, kept if heritage-listed or a kind of place worth seeing (NOTABLE_TYPES), not
+   something with a population (a city, a district) or in a collection. Two queries, as in fetchWDAround: ranking first, then the test
+   (joined in one, it never answers in a big city). */
+const NOTABLE_FIND = 250, NOTABLE_MAX = 40;
+// museum, cathedral, castle…: the day-trip types, plus park, bridge, church, square, theatre, temple, tower, fountain, monument,
+// memorial, statue, library, opera house, cinema, palace, cemetery
+const NOTABLE_TYPES = () => TRIP_TYPES + ' Q22698 Q12280 Q16970 Q174782 Q24354 Q44539 Q12518 Q483453 Q4989906 Q5003624 Q179700 Q7075 Q153562 Q41253 Q16560 Q39614';
+const crowded = () => state.useWd && state.langs.some(l => [...state.items.values()].filter(it => !it.src && it.versions[l]).length >= 38);
+async function notablePages(lat, lon, radius, signal){
+  radius = Math.min(radius, 5000);
+  const area = footprint('notable:'+state.langs.join(), lat, lon, radius, 5000, signal), wd = q => 'wd:'+q;
+  let found = area.hit;
+  try{
+    if(!found){
+      const top = await wikidataRows(`SELECT ?item ?links WHERE {
+    SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${radius/1000}". }
+    ?item wikibase:sitelinks ?links. FILTER(?links >= 5)
+  } ORDER BY DESC(?links) LIMIT ${NOTABLE_FIND}`, signal);
+      const rank = [...new Set(top.map(r => r.item.value.split('/').pop()))];
+      if(!rank.length) return [];
+      const rows = await wikidataRows(`SELECT ?item ?wiki ?name WHERE {
+    VALUES ?item { ${rank.map(wd).join(' ')} }
+    FILTER(EXISTS { ?item wdt:P1435 [] } || EXISTS { VALUES ?t { ${NOTABLE_TYPES().split(' ').map(wd).join(' ')} } ?item wdt:P31 ?t. })
+    FILTER NOT EXISTS { ?item wdt:P195 [] } FILTER NOT EXISTS { ?item wdt:P1082 [] }
+    VALUES ?wiki { ${state.langs.map(l => `<https://${l}.wikipedia.org/>`).join(' ')} }
+    ?art schema:about ?item; schema:isPartOf ?wiki; schema:name ?name.
+  }`, signal);
+      const by = new Map();
+      for(const r of rows){
+        const id = r.item.value.split('/').pop(), lang = /^https:\/\/([a-z-]+)\.wikipedia/.exec(r.wiki?.value)?.[1];
+        if(lang && r.name) by.set(id, {...by.get(id), [lang]: r.name.value});
+      }
+      found = rank.filter(id => by.has(id)).slice(0, NOTABLE_MAX).map(id => ({id, titles: by.get(id)}));
+      area.save(found, false);
+    }
+  }catch(e){ return []; }
+  return (await Promise.allSettled(state.langs.map(async lang => {
+    const titles = found.filter(f => f.titles[lang] && !state.items.get(f.id)?.versions[lang]).map(f => f.titles[lang]), parts = [];
+    for(let i = 0; i < titles.length; i += 20) parts.push(titles.slice(i, i + 20));
+    const got = await Promise.allSettled(parts.map(part => nearbyJSON('Wikipedia', wikiURL(lang, {action:'query', titles:part.join('|'), ...WIKI_CARD()}), 15000, signal)));
+    const pages = got.flatMap(x => x.value?.query?.pages || []);
+    return {lang, pages: pages.filter(p => p.coordinates?.length && hav(p.coordinates[0], {lat,lon}) <= radius)};
+  }))).filter(x => x.value?.pages.length);
 }
 async function mergeWikiBatch(results, live, signal){
   const ul = state.userLang;
@@ -2265,10 +2319,11 @@ function mergeOSM(elements, refine = true){
 }
 
 /* ---------- Wikidata: heritage-listed places and archaeological sites without a Wikipedia article ---------- */
+const wikidataRows = async (query, signal) =>
+  (await nearbyJSON('Wikidata', 'https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query), 25000, signal)).results.bindings;
 async function wikidataSection(area, query, limit, signal){
   if(area.hit) return area.hit;
-  const url = 'https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query);
-  const rows = (await nearbyJSON('Wikidata', url, 25000, signal)).results.bindings;
+  const rows = await wikidataRows(query, signal);
   area.save(rows, rows.length < limit);
   return rows;
 }
@@ -2336,11 +2391,34 @@ async function fetchWDAround(lat, lon, signal){
     OPTIONAL { ?item wdt:P31 ?type. }
     SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". }
   } LIMIT ${limit}`;
-    const rows = await wikidataSection(area, query, limit, signal).catch(() => []);
-    return rows.filter(row => {
-      const point = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(row.coord?.value);
-      return point && hav({lat,lon}, {lat:+point[2],lon:+point[1]}) <= radius;
-    });
+    return within(await wikidataSection(area, query, limit, signal).catch(() => []));
+  };
+  const within = rows => rows.filter(row => {
+    const point = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(row.coord?.value);
+    return point && hav({lat,lon}, {lat:+point[2],lon:+point[1]}) <= radius;
+  });
+  // Heritage listings in two steps: the nearest HERITAGE_FIND listed items by distance alone, then what each one is. In one query
+  // the details were worked out for every listing in range (4,900 around Westminster) and never finished in central Paris, Rome or London.
+  const listings = async match => {
+    const area = footprint('wd:her:'+langs, lat, lon, radius, 3000, signal);
+    if(area.hit) return within(area.hit);
+    try{
+      const near = await wikidataRows(`SELECT DISTINCT ?item ?dist WHERE {
+    SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral; wikibase:radius "${area.reach/1000}"; wikibase:distance ?dist. }
+    ?item wdt:P1435 [].
+  } ORDER BY ?dist LIMIT ${HERITAGE_FIND}`, signal);
+      const ids = [...new Set(near.map(row => row.item.value.split('/').pop()))], parts = [];
+      for(let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+      const got = await Promise.allSettled(parts.map(part => wikidataRows(`SELECT ?item ?itemLabel ?itemDescription ?coord ?typeLabel ?herLabel ?since ?nrhp WHERE {
+    VALUES ?item { ${part.map(q => 'wd:'+q).join(' ')} } ?item wdt:P625 ?coord.
+    ${match}
+    OPTIONAL { ?item wdt:P31 ?type. }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "${langs}". }
+  }`, signal)));
+      const rows = got.flatMap(x => x.value || []);
+      if(got.every(x => x.status === 'fulfilled')) area.save(rows, near.length < HERITAGE_FIND);
+      return within(rows);
+    }catch(e){ return []; }   // the notice over the list names Wikidata (nearbyJSON)
   };
   // Indigenous and ancient places that Wikidata doesn't class as archaeological sites (checked QIDs): petroglyph, rock art,
   // geoglyph, midden, earthworks, burial mound, kofun, pueblo, village site, marae, pā, heiau, ahu. Burial grounds such as urupā are left out.
@@ -2350,17 +2428,17 @@ async function fetchWDAround(lat, lon, signal){
   // is kept when it stands at its owner (within 500 m) and the owner is not a museum, so Tōdai-ji's Great Buddha and Hokkedō Kannon
   // stay, and a temple's scroll on deposit at the Nara National Museum goes. Museum buildings and what is part of them (Kuromon,
   // the gate at the Tokyo National Museum; the Musée Rodin's garden) have no collection and stay; so "located in a museum" (P276)
-  // is not a test. (A nested FILTER NOT EXISTS can't see ?coord here, hence the OPTIONAL and BOUND.) The limit counts rows (one per
-  // type and designation), not places, so it is set well above the number of places wanted (HERITAGE_MAX).
+  // is not a test. (A nested FILTER NOT EXISTS can't see ?coord here, hence the OPTIONAL and BOUND.) Because pieces are dropped in
+  // the second step, the first finds well over the number of places wanted (HERITAGE_FIND, HERITAGE_MAX).
   const atHome = 'OPTIONAL { ?item wdt:P195 ?col. OPTIONAL { ?col wdt:P625 ?colAt. } } FILTER(!BOUND(?col) || (BOUND(?colAt) && geof:distance(?coord, ?colAt) < 0.5)) '
     + 'FILTER NOT EXISTS { ?item wdt:P195/wdt:P31/wdt:P279* wd:Q33506. }';
-  const [her, arch, first] = await Promise.all([run('?item wdt:P1435 ?her. OPTIONAL { ?item p:P1435 [ps:P1435 ?her; pq:P580 ?since] } OPTIONAL { ?item wdt:P649 ?nrhp } ' + atHome, 500), run('?item wdt:P31/wdt:P279? wd:Q839954.', 80),
+  const [her, arch, first] = await Promise.all([listings('?item wdt:P1435 ?her. OPTIONAL { ?item p:P1435 [ps:P1435 ?her; pq:P580 ?since] } OPTIONAL { ?item wdt:P649 ?nrhp } ' + atHome), run('?item wdt:P31/wdt:P279? wd:Q839954.', 80),
     run(`VALUES ?cls { ${native} } ?item wdt:P31/wdt:P279? ?cls.`, 60)]);
   her.forEach(b => { b.heritageOnly = true; });
   return [...arch, ...first, ...her];
 }
 // In dense old centres Wikidata has hundreds of listings in range, in no particular order: the nearest ones become cards
-const HERITAGE_MAX = 120;
+const HERITAGE_MAX = 120, HERITAGE_FIND = 300;
 function mergeWD(rows){
   const ul = state.userLang;
   const seen = {};
@@ -3939,7 +4017,7 @@ async function factsFor(need, signal){
 
 /* ---------- refresh cycle ---------- */
 /* Each search has a number; starting a new one (refresh, or a settings change) makes the one in progress stale,
-   and a stale search writes nothing. GPS movement never interrupts a search (see onFix). */
+   and a stale search writes nothing. GPS movement never interrupts a search, only a far better first fix does (see onFix). */
 let searchController;
 const missingSources = new Set(), retriedSources = new Set();
 let osmProgress = {sections:0};
@@ -4133,6 +4211,7 @@ async function refresh(force = true, forceOSM = false){
   osmProgress = {sections:0, force:forceOSM,
     recheck:force && nearbyHosts.every(base=>osmHealth.get(base)?.pause > Date.now())};
   const view = mapScan, {lat, lon} = discoveryPoint();
+  if(!view) state.searchedFrom = {...state.pos};
   state.loading = true; setBusy(true); retriedSources.clear(); missingSources.clear(); missingWhy.clear(); showNearbyNotice();
   setStatus('<span class="spin"></span>Looking around…');
   try{
@@ -4234,8 +4313,12 @@ function onFix(lat, lon, acc){
   state.pos = {lat, lon, acc};
   if(mapScan){ renderSoon(); return; }
   const moved = state.lastLoad ? hav(state.lastLoad, state.pos) : Infinity;
-  const age = Date.now() - state.lastLoadTime;
-  if(!state.loading && (moved > Math.max(120, state.radius/4) || age > STALE) && age > 15000) refresh(false);   // never interrupts a search
+  const age = Date.now() - state.lastLoadTime, from = state.searchedFrom;
+  // The phone's first fix can be a kilometre or more out. When a much better one shows the search was in the wrong place, search
+  // again at once, even mid-search. Each time the accuracy has to have at least halved, so this can only happen a few times.
+  const wrongSpot = from && acc != null && from.acc > 200 && acc <= from.acc / 2 && hav(from, state.pos) > Math.max(120, state.radius/4);
+  if(wrongSpot) refresh(false);
+  else if(!state.loading && (moved > Math.max(120, state.radius/4) || age > STALE) && age > 15000) refresh(false);   // never interrupts a search
   else { updateStatus(); renderSoon(); }
   if($('#guide').open) updateGuideSheet();
 }
@@ -5359,7 +5442,8 @@ function applyGuides(){
   const guides = loadGuides(), ul = state.userLang;
   state.areaGuide = null;
   let best = mapScan?.radius ?? state.radius;
-  for(const k of [...state.items.keys()]) if(k.startsWith('guide:') || state.items.get(k).src === 'AI guide') state.items.delete(k);   // rebuilt below, so merged guides leave no stale copies
+  const details = new Map();   // the details an opened card has loaded (or is loading) stay with it
+  for(const [k, it] of [...state.items]) if(k.startsWith('guide:') || it.src === 'AI guide'){ if(it.more) details.set(k, it.more); state.items.delete(k); }   // rebuilt below, so merged guides leave no stale copies
   const byQid = new Map(); for(const it of state.items.values()){ if(it.qid) byQid.set(it.qid, it); delete it.ai; }
   applyFarGuides(guides);
   for(const g of guides){
@@ -5383,6 +5467,7 @@ function applyGuides(){
       const key = (!standalone && p.id) || `guide:${g.id}:${normText(p.name)}:${i}`;
       const it = state.items.get(key) || {key, qid:standalone ? undefined : p.id || undefined, lat:p.lat, lon:p.lon, src:'AI guide', facts:[], addedAt:0,
         versions:{[ul]:{title:p.name, extract:p.summary, url:(p.sources[0]||{}).url || ''}}};
+      if(!it.more && details.has(key)) it.more = details.get(key);
       it.pinQuality = standalone ? vanishedPin(p) : '';
       it.ai = p; state.items.set(key, it); if(it.qid) byQid.set(it.qid, it);
     });
@@ -7156,7 +7241,8 @@ document.addEventListener('click', e=>{
     opening ? state.expanded.add(key) : state.expanded.delete(key);
     render();
     if(!opening) backToCard(key);
-    if(opening && !it.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(it).then(render).catch(()=>{ it.more = {facts:[], hist:[], events:[], factoids:[]}; render(); });
+    const now = state.items.get(key) || it;   // the redraw above rebuilt an AI guide's card
+    if(opening && !now.more && !key.startsWith('area:') && !key.startsWith('far:')) loadPlaceDetails(now).then(render).catch(()=>{ const m = now.more ||= {}; delete m.loading; Object.assign(m, {facts:[], hist:[], events:[], factoids:[]}); render(); });
   }
   if(b.dataset.act==='map'){ showOnMap(it); }
   if(b.dataset.act==='investigate') gptLink(b, histPrompt(histTargetCard(it)), e);

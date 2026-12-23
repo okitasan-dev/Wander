@@ -14,7 +14,7 @@ const ARTICLES = {Q181900: 'https://en.wikipedia.org/wiki/Stan_Lee', Q103846: 'h
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
     if(/cdnjs|fonts/.test(h)) return r.continue();
     if(h === 'query.wikidata.org'){ const q = u.searchParams.get('query') || '';
-      if(/schema:about/.test(q)){ const ids = [...q.matchAll(/wd:(Q\d+)/g)].map(m => m[1]); lookups.push(ids);
+      if(/schema:about/.test(q) && !/wikibase:around/.test(q)){ const ids = [...q.matchAll(/wd:(Q\d+)/g)].map(m => m[1]); lookups.push(ids);
         return J(r, {results: {bindings: ids.map(id => ({x: {type: 'uri', value: 'http://www.wikidata.org/entity/' + id}, ...(ARTICLES[id] ? {e: {type: 'uri', value: ARTICLES[id]}} : {})}))}}); }
       return J(r, {results: {bindings: []}}); }
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Beverly Grove', addresstype: 'suburb', address: {suburb: 'Beverly Grove', city: 'Los Angeles', country: 'United States', country_code: 'us'}, extratags: {}});

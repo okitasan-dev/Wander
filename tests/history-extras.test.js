@@ -29,6 +29,7 @@ const GUIDE = {wander: 1, area: {name: 'Glendale', lat: C.lat, lon: C.lon, summa
     if(h === 'localhost' || /cdnjs|fonts\.|tile\.openstreetmap/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', state: 'California', country_code: 'us'}, extratags: {}});
     if(h === 'query.wikidata.org'){ const q = u.searchParams.get('query') || '';
+      if(/wdt:P1435 \[\]\./.test(q) && /SELECT DISTINCT \?item \?dist/.test(q)) return J(r, {results: {bindings: ['Q4718966', 'Q5568480'].map((id, i) => ({item: {value: 'http://www.wikidata.org/entity/' + id}, dist: {value: String(i / 10)}}))}});   // step 1: the nearest listed items
       if(/wdt:P1435 \?her\./.test(q) && /P649/.test(q)){ asked.her++; return J(r, {results: {bindings: [WDR('Q4718966', 'Alex Theatre', -118.25478, 34.14878, '1996-02-16T00:00:00Z', '96000102'),
         WDR('Q5568480', 'Hotel Glendale', -118.24687, 34.14654, '1994-10-07T00:00:00Z', '94001197')]}}); }
       return J(r, {results: {bindings: []}}); }

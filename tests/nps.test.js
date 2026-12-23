@@ -24,7 +24,7 @@ const LAT = 33.9858, LON = -116.0255, KEY = process.env.WANDER_NPS_KEY || 'DEMO_
     const sec = [...document.querySelectorAll('.layer')].find(x => /National parks nearby/.test(x.querySelector('h4').textContent));
     return {err: n.npsError, parks: n.nps && n.nps.parks.map(p => [p.name, Math.round(p.d / 1000) + ' km', p.alerts.length]), section: sec && sec.textContent.slice(0, 400),
       cards: [...state.items.values()].filter(i => i.src === 'National Park Service').map(i => (Object.values(i.versions)[0] || {}).title).slice(0, 8),
-      legend: !document.querySelector('.legend .g-nps').hidden}; });
+      legend: !document.querySelector('#filter .g-nps').hidden}; });
   console.log(JSON.stringify(r, null, 1), 'NPS requests:', nps);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   if(r.err && /too many/.test(r.err)){ console.log('skipped: the demo key is used up for this hour (set WANDER_NPS_KEY)'); await b.close(); srv.close(); process.exit(0); }

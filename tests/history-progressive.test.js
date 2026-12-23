@@ -14,6 +14,7 @@ const wdRow = (q, label, dLat) => ({item: {value: 'http://www.wikidata.org/entit
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
     if(h === 'query.wikidata.org'){ const q = u.searchParams.get('query') || '';
       if(!osmAnswered && q.includes('wd:Q5001') && q.includes('?archLabel')) earlyFacts = true;
+      if(/wdt:P1435 \[\]\./.test(q) && /SELECT DISTINCT \?item \?dist/.test(q)) return J(r, {results: {bindings: ['Q5001', 'Q5002'].map((id, i) => ({item: {value: 'http://www.wikidata.org/entity/' + id}, dist: {value: String(i / 10)}}))}});   // step 1: the nearest listed items
       if(/wdt:P1435 \?her\./.test(q)) return J(r, {results: {bindings: [wdRow('Q5001', 'Alex Theatre', .002), wdRow('Q5002', 'Glendale Main Post Office', .004)]}});
       return J(r, {results: {bindings: []}}); }
     if(/overpass/.test(h)){ await new Promise(res => setTimeout(res, 12000)); osmAnswered = Date.now();

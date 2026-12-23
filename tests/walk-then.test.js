@@ -13,7 +13,7 @@ const LAT = 34.1425, LON = -118.2551;
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Glendale', addresstype: 'city', address: {city: 'Glendale', country_code: 'us'}, extratags: {}});
     if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
     return r.abort(); });
-  await pg.goto('http://localhost:8784/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8784/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.radius', '805'); }); await pg.reload(); await pg.waitForTimeout(300);
   await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]); await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 30000});
   // 14 places in a ring around you, every other one a Wikipedia article, with founding years; one undated; one 2 km out (beyond ½ mi)
   await pg.evaluate(([la, lo]) => {
