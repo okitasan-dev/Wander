@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.84.0
+
+- History shows vanished places from OpenHistoricalMap, up to 40 per search, with their dates and a link to the source. They feed Then and now and have their own Filter entry, "Vanished place".
+- Renamed buildings that still stand are left out, and guessed closing dates show as "First recorded" instead.
+- Approximate years on cards read "≈ 1967" rather than "≈ around 1967".
+
 ## 3.83.0
 
 - Heritage listings load in cities with thousands of them, such as Rome, Paris and London, where the search used to time out.
