@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
       const {hostname}=new URL(r.request().url());
       if(/localhost|cdnjs/.test(hostname)) return r.continue();
       const send=body=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*'},body});
+      if(hostname.includes('openhistoricalmap')) return send('{"elements":[]}');
       if(hostname.includes('overpass')){
         hosts.push(hostname);
         return send(hosts.length===1 ? '<?xml version="1.0"?><html><body>Busy</body></html>' :
