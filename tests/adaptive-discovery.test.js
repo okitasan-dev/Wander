@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
     const page = await browser.newPage({serviceWorkers:'block'});
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route(/^http/, r => r.request().url().startsWith('http://localhost:8896/') ? r.continue() : r.abort());
+    await page.route(/^http/, r => /^http:\/\/localhost:8896\/|cdnjs/.test(r.request().url()) ? r.continue() : r.abort());
     await page.goto('http://localhost:8896/index.html');
     const report = await page.evaluate(async () => {
       const pos = {lat:34,lon:-118};
@@ -124,8 +124,8 @@ const assert = require('node:assert/strict');
     });
     console.log(report);
     assert.equal(report.first,20);
-    assert.deepEqual(report.dense,[2,39,39]);
-    assert.equal(report.retrace,2);
+    assert.deepEqual(report.dense,[3,39,39]);   // two Wikipedia pages, then the best-known places further out
+    assert.equal(report.retrace,3);
     assert.deepEqual(report.walk,[[5,1],[5,2],[10,2],[10,1]]);
     assert.equal(report.isolation,14);
     assert.equal(report.failureThenEmpty,2);

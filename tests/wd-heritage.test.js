@@ -15,10 +15,11 @@ const row = (q, label, dLat, type, her) => ({item: {value: 'http://www.wikidata.
     if(h === 'localhost' || /cdnjs/.test(h)) return r.continue();
     if(h === 'nominatim.openstreetmap.org') return J(r, {name: 'Gion', addresstype: 'quarter', address: {quarter: 'Gion', city: 'Kyoto', country_code: 'jp'}, extratags: {}});
     if(h === 'query.wikidata.org'){ const q = u.searchParams.get('query') || ''; queries.push(q);
+      if(/wdt:P1435 \[\]\./.test(q) && /SELECT DISTINCT \?item \?dist/.test(q)) return J(r, {results: {bindings: [...Array(200).keys()].map(i => 'Q' + (9000 + i)).map((id, i) => ({item: {value: 'http://www.wikidata.org/entity/' + id}, dist: {value: String(i / 10)}}))}});   // step 1: the nearest listed items
       if(/wdt:P1435 \?her\./.test(q)){   // 200 listed places, each in two rows (two designations), spread out from 10 m to 2 km
-        const rows = []; for(let i = 0; i < 200; i++){ const d = (10 + i * 10) / 111320; rows.push(row('Q' + (9000 + i), 'Listed temple ' + i, d, 'Buddhist temple', 'Important Cultural Property'), row('Q' + (9000 + i), 'Listed temple ' + i, d, 'Buddhist temple', 'National Treasure')); }
+        const rows = []; for(let i = 0; i < 200; i++){ if(!q.includes('wd:Q' + (9000 + i) + ' ')) continue; const d = (10 + i * 10) / 111320; rows.push(row('Q' + (9000 + i), 'Listed temple ' + i, d, 'Buddhist temple', 'Important Cultural Property'), row('Q' + (9000 + i), 'Listed temple ' + i, d, 'Buddhist temple', 'National Treasure')); }
         return J(r, {results: {bindings: rows}}); }
-      if(/Q839954/.test(q)) return J(r, {results: {bindings: [row('Q8001', 'Far shell mound', 4000 / 111320, 'Archaeological site')]}});
+      if(/Q839954/.test(q)) return J(r, {results: {bindings: [row('Q8001', 'Far shell mound', 2900 / 111320, 'Archaeological site')]}});
       return J(r, {results: {bindings: []}}); }
     return r.abort(); });
   await pg.goto('http://localhost:8776/index.html');
@@ -33,7 +34,9 @@ const row = (q, label, dLat, type, her) => ({item: {value: 'http://www.wikidata.
   ok('the heritage query keeps a collection item only at its owner, within 500 m', /wdt:P195 \?col\. OPTIONAL \{ \?col wdt:P625 \?colAt\. \}/.test(her) && /geof:distance\(\?coord, \?colAt\) < 0\.5/.test(her));
   ok('…and never when the owner is a museum', /\?item wdt:P195\/wdt:P31\/wdt:P279\* wd:Q33506/.test(her));
   ok('being located in a museum (P276) is no reason to leave a listing out (its gate, its garden)', !/P276/.test(her));
-  ok('its row limit is 500', /LIMIT 500\s*$/.test(her.trim()));
+  const first = queries.find(q => /SELECT DISTINCT \?item \?dist/.test(q)) || '';
+  ok('two steps: the nearest 300 by distance alone, then their details by ID, 100 at a time, with no location search', /ORDER BY \?dist LIMIT 300\s*$/.test(first.trim()) && !/P195|SERVICE wikibase:label/.test(first)
+    && /VALUES \?item \{ wd:Q/.test(her) && !/wikibase:around/.test(her) && queries.filter(q => /wdt:P1435 \?her\./.test(q) && /P649/.test(q)).length === 2);
   ok('the nearest 120 listings become cards, the rest are left out', r.listed === 120 && r.max === 119);
   ok('an archaeological site is added whatever the cap', r.arch);
   ok('both designations of one place are kept as facts', r.facts && r.facts.includes('Important Cultural Property') && r.facts.includes('National Treasure'));

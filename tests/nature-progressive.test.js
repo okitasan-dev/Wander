@@ -10,7 +10,7 @@ const root = 'http://localhost:8895/';
     const page = await browser.newPage({serviceWorkers:'block', viewport:{width:390,height:844}});
     page.setDefaultTimeout(5000);
     page.on('pageerror', e => errors.push(e.message));
-    await page.route(/^https?:/, r => r.request().url().startsWith(root) ? r.continue() : r.abort());
+    await page.route(/^https?:/, r => r.request().url().startsWith(root) || /cdnjs/.test(r.request().url()) ? r.continue() : r.abort());
     await page.goto(root+'index.html');
     await page.evaluate(() => {
       Object.assign(state, {mode:'nature', cc:'', useOsm:false});
