@@ -8,7 +8,7 @@ const TAXA = {'Anas penelope': {id: 7004, name: 'Mareca penelope', matched_term:
   'Turdus eunomus': {id: 7006, name: 'Turdus eunomus', matched_term: 'Turdus eunomus', preferred_common_name: 'Dusky Thrush'},
   'Fringilla montifringilla': {id: 7007, name: 'Fringilla montifringilla', preferred_common_name: 'Brambling'}};
 (async () => {
-  const srv = await require('./serve.js')(8778);
+  const srv = await require('./serve.js')(8961);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); const asked = [];
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url());
@@ -16,7 +16,7 @@ const TAXA = {'Anas penelope': {id: 7004, name: 'Mareca penelope', matched_term:
     if(u.hostname === 'api.inaturalist.org' && u.pathname === '/v1/taxa'){ const q = u.searchParams.get('q'); asked.push({q, t: Date.now()});
       const t = TAXA[q]; return J(r, {results: t ? [{...t, iconic_taxon_name: 'Aves', default_photo: {square_url: 'https://example.org/' + t.id + '.jpg'}}] : []}); }
     return r.abort(); });
-  await pg.goto('http://localhost:8778/index.html');
+  await pg.goto('http://localhost:8961/index.html');
   // the phone remembers an earlier miss for Anas penelope (from before synonyms were accepted)
   await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.taxa', JSON.stringify({'en|Anas penelope': {}})); }); await pg.reload(); await pg.waitForTimeout(300);
   const r = await pg.evaluate(async () => {

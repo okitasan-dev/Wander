@@ -3,7 +3,7 @@
 const {chromium} = require('playwright');
 const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
 (async () => {
-  const srv = await require('./serve.js')(8783);
+  const srv = await require('./serve.js')(8964);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   let asks = 0;
@@ -14,7 +14,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
         return J(r, {results: {bindings: [row('Q1624932', 'b', 754), row('Q1624932', 'f', 3), row('Q2926090', 'f', 2), row('Q575901', 'f', 1)]}}); }
       return J(r, {results: {bindings: []}}); }
     return r.abort(); });
-  await pg.goto('http://localhost:8783/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.userLang', JSON.stringify('en')); }); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8964/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.userLang', JSON.stringify('en')); }); await pg.reload(); await pg.waitForTimeout(300);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   const P = [['Q1624932', 'Hollywood Forever Cemetery', 'A cemetery.'], ['Q2926090', 'Bronson Caves', 'A cave.'], ['Q575901', 'Griffith Observatory', 'An observatory.'], ['Q99', 'Plain House', 'A house.']];
   const r = await pg.evaluate(async P => {

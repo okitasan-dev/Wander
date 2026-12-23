@@ -11,7 +11,7 @@ const fs = require('fs');
 const {chromium} = require('playwright');
 const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
 (async () => {
-  const srv = await require('./serve.js')(8781); const b = await chromium.launch();
+  const srv = await require('./serve.js')(8958); const b = await chromium.launch();
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'}); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   let nPhoto = 0;
@@ -21,7 +21,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
     if(/localhost|cdnjs|fonts|query\.wikidata\.org|tile\.openstreetmap|nominatim|api\.inaturalist/.test(h)) return r.continue();
     if(h === 'www.wikidata.org') return J(r, {entities: {}}); if(/wikipedia/.test(h)) return J(r, {query: {pages: []}}); if(/overpass/.test(h)) return J(r, {elements: []});
     return J(r, {}); });
-  await pg.goto('http://localhost:8781/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.mode', '"nature"'); }); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8958/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.mode', '"nature"'); }); await pg.reload(); await pg.waitForTimeout(300);
   await pg.evaluate(() => setManual(34.1366, -118.2942));
   await pg.waitForFunction(() => state.nature && !state.nature.loading, null, {timeout: 90000}); await pg.waitForTimeout(2500);
   await pg.evaluate(() => { state.expanded.add('nature'); render(); });
