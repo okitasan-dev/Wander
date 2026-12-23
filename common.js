@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.83.0';
+const WANDER_VERSION = '3.84.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -2117,7 +2117,7 @@ function placeDates(facts, keys, extract, cc, guide){
   const events = [];
   function add(kind, date, source, rank){
     if(!date) return;
-    const d = String(date).trim(), parsed = tlYearOf(/^\d{3}$/.test(d) ? 'in '+d : d, cc);
+    const d = String(date).trim(), parsed = tlYearOf(/^(?:around )?\d{3}$/.test(d) ? 'in '+d.slice(-3) : d, cc);
     if(!parsed || parsed.y > TL_NOW || parsed.y <= -12000) return;
     const approximate = /\b(?:by|around|about|circa|approx\w*|century|\d{3,4}s|early|late|mid)\b|\bc\.|[~?]|\d\s*[-–]\s*\d/i.test(d) || !/\d/.test(d);
     events.push({kind, date:d.replace(/^in /i,''), y:parsed.y, approximate, source, rank});

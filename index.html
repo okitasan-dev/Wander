@@ -460,6 +460,7 @@ svg{flex:none}
 .lg.osm{background:var(--patina);box-shadow:inset 0 0 0 2px var(--brass)}
 .lg.wd{background:var(--ink);box-shadow:inset 0 0 0 2px var(--brass)}
 .lg.voy{background:#3B7EA1}
+.lg.ohm{background:#8A7560}
 .lg.ebird{background:#B8862F}
 .lg.ai{background:var(--raise);box-shadow:inset 0 0 0 2px var(--brass)}
 .leaflet-container{font-family:var(--sans)}
@@ -1062,8 +1063,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.83.0">
-<link rel="stylesheet" href="tour.css?v=3.83.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.84.0">
+<link rel="stylesheet" href="tour.css?v=3.84.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1142,7 +1143,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 </main>
 
 <footer>
-  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). US listings link to the National Park Service's <a href="https://www.nps.gov/subjects/nationalregister/">National Register of Historic Places</a>; fire-insurance maps from the <a href="https://www.loc.gov/collections/sanborn-maps/">Library of Congress</a>. Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
+  Place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Text from <a href="https://www.wikipedia.org/">Wikipedia</a> (CC BY-SA). Facts from <a href="https://www.wikidata.org/">Wikidata</a>. Listings from <a href="https://www.wikivoyage.org/">Wikivoyage</a> (CC BY-SA). Photos from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. Heritage registers: <a href="https://historicengland.org.uk/listing/the-list/">National Heritage List for England</a>, <a href="https://www.historicenvironment.scot/">Historic Environment Scotland</a> and Canmore, <a href="https://www.communities-ni.gov.uk/topics/historic-environment">Northern Ireland's Historic Environment Division</a> (Open Government Licence); Ireland's <a href="https://www.buildingsofireland.ie/">NIAH</a> and <a href="https://www.archaeology.ie/">Sites and Monuments Record</a> (CC BY 4.0). US listings link to the National Park Service's <a href="https://www.nps.gov/subjects/nationalregister/">National Register of Historic Places</a>; fire-insurance maps from the <a href="https://www.loc.gov/collections/sanborn-maps/">Library of Congress</a>. Vanished places from <a href="https://www.openhistoricalmap.org/">OpenHistoricalMap</a> contributors (CC0). Old maps: air photos from the <a href="https://maps.gsi.go.jp/">Geospatial Information Authority of Japan</a> and the USGS <a href="https://www.usgs.gov/programs/national-geospatial-program/historical-topographic-maps-preserving-past">Historical Topographic Map Collection</a> (via Esri). Address search by <a href="https://nominatim.openstreetmap.org/">Nominatim</a> and <a href="https://photon.komoot.io/">Photon</a> (komoot). Translations by <a href="https://mymemory.translated.net/">MyMemory</a>.
   <span class="nat-only">Geology from <a href="https://macrostrat.org/">Macrostrat</a> (CC BY 4.0). National parks from the <a href="https://www.nps.gov/subjects/developer/">National Park Service</a> (with your key). Species from <a href="https://www.inaturalist.org/">iNaturalist</a>, <a href="https://www.gbif.org/">GBIF.org</a> and, with your key, <a href="https://ebird.org/">eBird</a>. Elevation and climate from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0; ERA5 reanalysis, Copernicus Climate Change Service). Soil from <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> (CC BY 4.0). Earthquakes, watersheds and stream flows (<a href="https://waterdata.usgs.gov/">USGS Water Data</a>) from the <a href="https://www.usgs.gov/">USGS</a>. National geologic maps: <a href="https://www.bgs.ac.uk/">British Geological Survey</a> (UKRI, Open Government Licence), <a href="https://gbank.gsj.jp/seamless/">Geological Survey of Japan</a> (AIST, CC BY 4.0), <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0) and <a href="https://www.brgm.fr/">BRGM</a>. US hot springs from NOAA's Thermal Springs List (Berry, Grim &amp; Ikelman 1980, via <a href="https://doi.org/10.1594/PANGAEA.981233">PANGAEA</a>, CC BY 4.0).</span>
   <span class="ver" id="ver"></span>
 </footer>
@@ -1328,7 +1329,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <h4 class="flt-h">Show only</h4>
     <div class="flt-list" id="fltOnly" role="group" aria-label="Show only"></div>
     <h4 class="flt-h">Sources<span class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></span></h4>
-    <div class="flt-list" id="lgMenu" role="group" aria-label="Sources"><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div>
+    <div class="flt-list" id="lgMenu" role="group" aria-label="Sources"><button type="button" data-src="wiki" aria-pressed="true"><i class="lg wiki"></i><span class="lg-t">Wikipedia</span><span class="lg-n"></span></button><button type="button" data-src="osm" aria-pressed="true"><i class="lg osm"></i><span class="lg-t">Plaque or landmark</span><span class="lg-n"></span></button><button type="button" data-src="wd" aria-pressed="true"><i class="lg wd"></i><span class="lg-t">Heritage site</span><span class="lg-n"></span></button><button type="button" class="g-voy" data-src="voy" aria-pressed="true" hidden><i class="lg voy"></i><span class="lg-t">Wikivoyage</span><span class="lg-n"></span></button><button type="button" class="g-ohm" data-src="ohm" aria-pressed="true" hidden><i class="lg ohm"></i><span class="lg-t">Vanished place</span><span class="lg-n"></span></button><button type="button" class="g-ebird" data-src="ebird" aria-pressed="true" hidden><i class="lg ebird"></i><span class="lg-t">Birding hotspot</span><span class="lg-n"></span></button><button type="button" class="g-nps" data-src="nps" aria-pressed="true" hidden><i class="lg nps"></i><span class="lg-t">National park</span><span class="lg-n"></span></button><button type="button" class="g-ai" data-src="ai" aria-pressed="true" hidden><i class="lg ai"></i><span class="lg-t">AI guide</span><span class="lg-n"></span></button></div>
     <button type="button" class="flt-done" id="fltDone">Done</button>
   </div>
 </details>
@@ -1425,7 +1426,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.83.0"></script>
+<script src="common.js?v=3.84.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1434,7 +1435,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.83.0"></script>
+<script src="tour.js?v=3.84.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -2377,6 +2378,148 @@ async function discoverLost(){
     }
     if(added.size){ matchPhotos(); render(); await loadFacts([...added],signal); }
   }catch(e){ if(gen === state.gen && !signal?.aborted) showNearbyNotice(); }
+}
+/* ---------- OpenHistoricalMap (3.84.0): places that are gone, for Then and now ----------
+   Volunteers map what used to be there, each entry with a start and an end. An end date there closes that entry, not always the
+   place: Sears Tower ends in 2009 because it was renamed, and many ends are fillers so the entry disappears from their map. So:
+   - Entries for one place are folded together (same name or article within 300 m, or the next entry on the same spot starting as
+     this one ends). If any of them is still open, or the note says it was only renamed, nothing here says the place is gone.
+   - An end marked arbitrary, or "1947 or later" (EDTF "[1947..]"), is shown as when it was recorded, never as a closing date.
+   - A place with a Wikipedia article is shown only if the article speaks of it in the past ("was a theatre"): Rome's Curia Julia
+     has an end date and still stands. A place that already has a card gets no second one.
+   Roads, routes, borders, bridges and squares are not asked for, nor entries placed only roughly. */
+const OHM = 'https://overpass-api.openhistoricalmap.org/api/interpreter', OHM_SRC = 'OpenHistoricalMap', OHM_MAX = 40;
+const OHM_KEYS = ['amenity','shop','tourism','leisure','historic','railway','man_made','office','craft','industrial','military','healthcare','club','place','building'];
+const OHM_MINOR = /^(shed|pit|garages?|roof|hut|outbuilding|carport|toilets|parking|bench|room|fountain)$/;
+const OHM_WORDS = {yes: 'Building', fuel: 'Filling station', clothes: 'Clothes shop', books: 'Bookshop', laundry: 'Laundry', drinking_water: 'Water supply', grave_yard: 'Burial ground', works: 'Factory or works'};
+// the first verb of an article's opening: past or present
+const OHM_VERBS = {en: ['was|were', 'is|are'], fr: ['était|étaient|fut|furent', 'est|sont'], de: ['war|waren', 'ist|sind'], it: ['era|erano|fu|furono', 'è|sono'],
+  es: ['era|eran|fue|fueron', 'es|son'], nl: ['was|waren', 'is|zijn'], pt: ['era|eram|foi|foram', 'é|são']};
+function pastTense(lead, lang){
+  const v = OHM_VERBS[lang], text = String(lead || '').replace(/\([^)]*\)/g, ' ').slice(0, 400); if(!v) return false;
+  const at = words => { const m = new RegExp('(?<![\\p{L}])(?:' + words + ')(?![\\p{L}])', 'iu').exec(text); return m ? m.index : Infinity; };
+  return at(v[0]) < at(v[1]);
+}
+function ohmDate(s){   // "1911-06-30", "0080", "-0752" (ISO counts a year 0, so 753 BCE)
+  const m = /^(-?)(\d{1,4})(?:-(\d\d)(?:-(\d\d))?)?/.exec(String(s || '').trim()); if(!m) return null;
+  const y = m[1] || +m[2] === 0 ? -(+m[2] + 1) : +m[2];
+  const day = m[4] && +m[2] > 100 && !m[1] ? Date.UTC(+m[2], +m[3] - 1, +m[4]) / 864e5 : null;
+  return {y, day, text: y < 1 ? `${-y} BCE` : y < 100 ? tlCentName(y) : String(y)};
+}
+function ohmEntry(el, ul, local){
+  const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  const kind = OHM_KEYS.find(k => t[k] && t[k] !== 'no' && (k !== 'building' || t[k] !== 'yes')) || (t.building ? 'building' : '');
+  const name = String(t.name || '').trim();
+  if(!Number.isFinite(lat) || !Number.isFinite(lon) || !kind || name.length < 2 || !/\p{L}/u.test(name) || /^\p{Ll}/u.test(name) || t.indoor || OHM_MINOR.test(t[kind])) return null;
+  const notes = [t.note, t.fixme, t.geometry_note].filter(Boolean).join(' '), sNote = [t['start_date:fixme'], t['start_date:note'], notes].join(' '), eNote = [t['end_date:fixme'], t['end_date:note'], notes].join(' ');
+  if(/(locat|position)\w*[^.;]{0,20}(approx|unknown|uncertain|guess)|(approx|uncertain)\w* (locat|position)/i.test(notes + ' ' + (t['location:note'] || ''))) return null;
+  const vague = /arbitrary|filler|render|accurate|unknown|not (sure|clear)|guess|start & end dates|start date, end date|overlap/i;
+  const se = t['start_date:edtf'] || '', ee = t['end_date:edtf'] || '';
+  const start = ohmDate(t.start_date), end = ohmDate(t.end_date);
+  const endOpen = vague.test(eNote) || /\.\.\]?$|\/$/.test(ee);   // that year or later
+  return {el, t, lat, lon, kind, val: t[kind], name, start, end, gone: !!end && end.y <= TL_NOW, endOpen,
+    // known only to have existed by then; with a filler end, a bare start year is usually the year of the map it was drawn from
+    startBy: vague.test(sNote) || (endOpen && !(start && start.day != null)) || /^\[?\.\.|^\//.test(se),
+    startAbout: /[~?/]|\.\./.test(se) || /approx/i.test(sNote),
+    endAbout: /[~?/]|\.\./.test(ee) || /approx/i.test(eNote),
+    noYears: /start_date[^.]*render/i.test(eNote),
+    renamed: /renam|name change|signifies/i.test(t['end_date:note'] || ''),
+    green: t.project === 'Negro Motorist Green Book',
+    wiki: t.wikidata || t.wikipedia || '', title: t['name:' + ul] || '', ul, local};
+}
+function ohmPlaces(elements, centre, radius){
+  const ul = state.userLang, local = state.langs.find(l => l !== ul) || ul;
+  const seen = new Set(), list = [];
+  for(const el of elements || []){ const id = el.type + '/' + el.id; if(seen.has(id)) continue; seen.add(id); const e = ohmEntry(el, ul, local); if(e) list.push(e); }
+  // one place's entries: a small union-find over near neighbours (sorted by latitude, so only close pairs are compared)
+  list.sort((a, b) => a.lat - b.lat);
+  const up = list.map((_, i) => i), root = i => { while(up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  const norm = list.map(e => normText(e.name));
+  const next = (a, b) => a.end && b.start && a.kind === b.kind && (a.val === b.val || a.kind === 'building') &&
+    (a.end.day != null && b.start.day != null ? Math.abs(b.start.day - a.end.day) <= 45 : b.start.y - a.end.y >= 0 && b.start.y - a.end.y <= 1);
+  for(let i = 0; i < list.length; i++) for(let j = i + 1; j < list.length && (list[j].lat - list[i].lat) * 111000 <= 300; j++){
+    const a = list[i], b = list[j], d = hav(a, b);
+    if((d <= 300 && (norm[i] === norm[j] || (a.wiki && a.wiki === b.wiki))) || (d <= 30 && (next(a, b) || next(b, a)))) up[root(j)] = root(i);
+  }
+  const groups = new Map(); list.forEach((e, i) => { const r = root(i); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(e); });
+  const out = [], names = new Map(), spots = new Map(), spot = e => e.lat.toFixed(4) + ',' + e.lon.toFixed(4);
+  for(const e of list) if(e.green) spots.set(spot(e), (spots.get(spot(e)) || 0) + 1);   // Green Book entries piled on one point were never placed
+  for(const g of groups.values()){
+    if(g.some(e => !e.gone)) continue;   // still open on the map: renamed, rebuilt or simply standing
+    const span = e => (e.start ? e.end.y - e.start.y : 0) + (e.wiki ? .5 : 0) + (e.kind !== 'building' ? .4 : 0);
+    const main = g.reduce((a, b) => span(b) > span(a) ? b : a), last = g.reduce((a, b) => b.end.y > a.end.y ? b : a), first = g.filter(e => e.start).reduce((a, b) => !a || b.start.y < a.start.y ? b : a, null);
+    if(last.renamed || (main.noYears && last.endOpen) || (main.green && spots.get(spot(main)) > 2)) continue;
+    const n = normText(main.name); names.set(n, (names.get(n) || 0) + 1);
+    const d = hav(centre, main); if(d > radius) continue;
+    out.push({...main, d, first, last, other: [...new Set(g.map(e => e.name))].filter(x => normText(x) !== n)});
+  }
+  // a name on three or more separate spots says what it was ("Chinese Laundry", "Coal Shed"), not which one
+  return out.filter(e => names.get(normText(e.name)) < 3);
+}
+function ohmFacts(e){
+  const t = e.t, facts = [OHM_WORDS[e.val] || cap(String(e.val).replace(/_/g, ' '))], f = e.first, l = e.last;
+  if(e.green && e.start) return [...facts, 'First recorded ' + e.start.text, `In the ${e.start.text} Green Book, the guide for Black travellers`];
+  if(f && !f.noYears && (l.endOpen || f.start.y !== l.end.y)) facts.push((f.startBy ? 'First recorded ' : 'Est. ') + (f.startAbout && !f.startBy ? 'around ' : '') + f.start.text);
+  if(!l.endOpen) facts.push('Closed or demolished ' + (l.endAbout ? 'around ' : '') + l.end.text);
+  if(e.other.length) facts.push('Former name: ' + e.other.slice(0, 2).join(', '));
+  if(t.architect) facts.push('Architect: ' + t.architect);
+  return facts;
+}
+async function discoverGone(after){
+  if(state.mode !== 'history' || !state.useOsm || !state.pos || !navigator.onLine) return;
+  const gen = state.gen, signal = searchController?.signal, live = () => gen === state.gen && !signal?.aborted;
+  const centre = discoveryPoint(), radius = Math.min(discoveryRadius(), 3000), area = footprint('ohm', centre.lat, centre.lon, radius, 3000, signal);
+  const at = `(around:${area.reach},${centre.lat},${centre.lon})[name]`;
+  const q = `[out:json][timeout:20];(nwr${at}[~"^(amenity|shop|tourism|leisure|historic|building|office|craft|industrial|military|healthcare|club)$"~"."];`
+    + `nwr${at}[railway=station];nwr${at}[man_made~"^(works|pier|lighthouse|windmill|watermill|tower|gasometer|observatory)$"];nwr${at}[place~"^(village|hamlet|isolated_dwelling)$"];)->.a;`
+    + `nwr.a[end_date]->.g;.g out tags center 2000;nwr.a[!end_date](around.g:150);out tags center 2000;`;
+  try{
+    const rows = area.hit || (await nearbyJSON(OHM_SRC, OHM + '?data=' + encodeURIComponent(q), 25000, signal)).elements || [];
+    if(!area.hit) area.save(rows, true);
+    await after;   // Wikidata's closed places first, so a place both know is one card
+    if(!live()) return;
+    let found = ohmPlaces(rows, centre, radius);
+    // what already has a card: fill in a missing opening date if that card says the place is gone, and leave the rest alone
+    const cards = [...state.items.values()].filter(it => it.lat != null && it.src !== OHM_SRC);
+    const sameName = new Map(); for(const it of cards) for(const w of new Set(dupNames(it).flatMap(s => [...s]))){ if(!sameName.has(w)) sameName.set(w, []); sameName.get(w).push(it); }
+    found = found.filter(e => {
+      const wt = String(e.t.wikipedia || '').replace(/_/g, ' '), probe = {versions: {a: {title: e.name}, b: {title: e.title}, c: {title: e.t['name:en'] || ''}}}, sets = dupNames(probe);
+      const near = new Set(sets.flatMap(s => [...s]).flatMap(w => sameName.get(w) || []));
+      const it = cards.find(c => (e.t.wikidata && c.qid === e.t.wikidata) || (wt && Object.entries(c.versions || {}).some(([l, v]) => wt === l + ':' + v.title)))
+        || [...near].find(c => hav(c, e) <= 150 && dupMatch(dupNames(c), sets) === 2);
+      if(!it) return true;
+      const f = e.first;
+      if(f && !f.startBy && !f.noYears && isVanished(it) && (!firstYear(it) || firstYear(it).endOnly)) it.facts = [...(it.facts || []), 'Est. ' + (f.startAbout ? 'around ' : '') + f.start.text];
+      return false;
+    });
+    // the nearest, a place with an article counting as closer, and those too recent for Then and now's date rule last
+    const cut = histCut(), score = e => e.d * (e.wiki ? .6 : 1) + (cut != null && e.first && e.first.start.y >= cut ? 1e5 : 0);
+    found.sort((a, b) => score(a) - score(b)); found = found.slice(0, OHM_MAX * 2);
+    const leads = {}, byLang = {};
+    for(const e of found){ const m = /^([a-z-]+):(.+)$/.exec(e.t.wikipedia || ''); if(m && OHM_VERBS[m[1]]) (byLang[m[1]] ||= []).push(m[2].replace(/_/g, ' ').replace(/#.*/, '')); }
+    await Promise.all(Object.entries(byLang).map(([l, titles]) => extractsFor(l, [...new Set(titles)]).then(x => { leads[l] = x; }).catch(() => {})));
+    if(!live()) return;
+    const added = [];
+    for(const e of found){
+      if(added.length >= OHM_MAX) break;
+      const id = e.el.type + '/' + e.el.id, key = 'ohm:' + id, page = 'https://www.openhistoricalmap.org/' + id;
+      let art = null, lang = '';
+      if(e.wiki){
+        const m = /^([a-z-]+):(.+)$/.exec(e.t.wikipedia || ''); lang = m ? m[1] : ''; art = m && leads[lang] && leads[lang][m[2].replace(/_/g, ' ').replace(/#.*/, '')];
+        if(!art || !pastTense(art.extract, lang)) continue;
+        if(cards.some(c => Object.values(c.versions || {}).some(v => v.url === art.url))) continue;
+      }
+      if(state.items.has(key)) continue;
+      const versions = {}, about = e.t['description:' + e.ul] || e.t.description || '';
+      if(art) versions[lang] = {title: art.title, extract: art.extract, url: art.url};
+      else { versions[e.local] = {title: e.name, extract: about, url: page};
+        if(e.title && e.title !== e.name) versions[e.ul] = {title: e.title, extract: about, url: page}; }
+      const it = {key, qid: art && /^Q\d+$/.test(e.t.wikidata || '') ? e.t.wikidata : undefined, src: OHM_SRC, versions, lat: e.lat, lon: e.lon, facts: ohmFacts(e), lostSite: true,
+        thumb: art?.thumb, isNew: state.loads > 1, addedAt: Date.now(), factsLoaded: true};
+      state.items.set(key, it); added.push(it);
+    }
+    if(added.length) matchPhotos(); render();
+  }catch(err){ if(live()) showNearbyNotice(); }
 }
 async function fetchWDAround(lat, lon, signal){
   const radius = Math.min(discoveryRadius(), 3000);
@@ -4303,7 +4446,7 @@ async function refresh(force = true, forceOSM = false){
   }
   if(!live()) return;
   state.loading = false; setBusy(false);
-  updateStatus(); showNearbyNotice(); render(); discoverLost();
+  updateStatus(); showNearbyNotice(); render(); discoverGone(discoverLost());
 }
 /* A place the user picked (Go box, Places, Back to me) cancels the search in progress, so the new spot is searched at once. */
 function cancelSearch(){ searchController?.abort(); state.gen++; state.loading = false; setBusy(false); missingSources.clear(); missingWhy.clear(); showNearbyNotice(); }
@@ -4379,7 +4522,7 @@ function catOf(it){
   let cat = it.ai && it.ai.type && CATS[mode].labels[it.ai.type] ? it.ai.type : null;
   if(cat);
   else if(it.src === 'eBird') cat = 'wild';
-  else if(mode === 'history' && it.ai && (it.ai.lost || it.ai.gone)) cat = 'ruin';
+  else if(mode === 'history' && (it.src === 'OpenHistoricalMap' || (it.ai && (it.ai.lost || it.ai.gone)))) cat = 'ruin';
   else { const [strong, weak] = catText(it); cat = catFromText(mode, strong, weak); }
   it._cat = cat; it._catSig = sig; return cat;
 }
@@ -4393,7 +4536,7 @@ function themesOf(it){
   const C = CATS[fm], set = new Set(), ai = it.ai || {};
   for(const t of ai.themes || []) if(C.themes[t]) set.add(t);
   if(far && FAR_THEME[it.topic]) set.add(FAR_THEME[it.topic]);
-  if(fm === 'history'){ if(ai.folklore) set.add('ghosts'); if(ai.lost || ai.gone) set.add('lost'); if((ai.people || []).length) set.add('people'); }
+  if(fm === 'history'){ if(ai.folklore) set.add('ghosts'); if(ai.lost || ai.gone || it.src === 'OpenHistoricalMap') set.add('lost'); if((ai.people || []).length) set.add('people'); }
   const [strong, weak] = catText(it);
   for(const t of themesFromText(fm, strong + (ai.summary ? ' | ' + ai.summary : '') + (it.summary ? ' | ' + it.summary : ''), weak)) set.add(t);
   if(it.src === 'eBird') set.add('birding');
@@ -4404,7 +4547,7 @@ function themesOf(it){
   it._th = th; it._thSig = sig; return th;
 }
 const pinClass = it => 'c-' + catOf(it) + (srcClass(it) === 'ai' ? ' src-ai' : '');
-const srcClass = it => !it.src ? 'wiki' : it.src==='OpenStreetMap' ? 'osm' : it.src==='AI guide' ? 'ai' : it.src==='Wikivoyage' ? 'voy' : it.src==='eBird' ? 'ebird' : it.src==='National Park Service' ? 'nps' : 'wd';
+const srcClass = it => !it.src ? 'wiki' : it.src==='OpenStreetMap' ? 'osm' : it.src==='AI guide' ? 'ai' : it.src==='Wikivoyage' ? 'voy' : it.src==='OpenHistoricalMap' ? 'ohm' : it.src==='eBird' ? 'ebird' : it.src==='National Park Service' ? 'nps' : 'wd';
 function placeGoBox(){
   const f = $('#placeForm'), lg = document.querySelector('.legend'), onMap = $('#mapWrap').classList.contains('show');
   if(onMap && f.parentElement !== lg) lg.prepend(f);
@@ -5090,8 +5233,8 @@ document.addEventListener('click', e => { if(!$('#layerMenu').hidden && !e.targe
 const MODES = {
   history: {hero: 'Explore the history around you.', areaHead: 'About this area', theme: ['#E6E9E4', '#0C2123'],
     legend: {wiki: 'Wikipedia', osm: 'Plaque or landmark', wd: 'Heritage site', voy: 'Wikivoyage', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes', trip: 'Day trips worth the drive'},
-    names: {wiki: 'Wikipedia', osm: 'plaques and landmarks', wd: 'heritage and archaeological sites', voy: 'Wikivoyage sights', ai: 'AI guide places'},
-    srcs: ['Street plaques and landmarks', 'Heritage registers and archaeological sites'], checking: 'Checking plaques and heritage registers…',
+    names: {wiki: 'Wikipedia', osm: 'plaques and landmarks', wd: 'heritage and archaeological sites', voy: 'Wikivoyage sights', ohm: 'vanished places', ai: 'AI guide places'},
+    srcs: ['Street plaques, landmarks and vanished places', 'Heritage registers and archaeological sites'], checking: 'Checking plaques and heritage registers…',
     empty: 'Nothing with a Wikipedia article within {r}. Try a bigger radius in Settings.'},
   nature: {hero: 'Explore the land around you.', areaHead: 'About this land', theme: ['#E9F2EA', '#122019'],
     legend: {wiki: 'Wikipedia', osm: 'Natural feature', wd: 'Wikidata', voy: 'Wikivoyage', ebird: 'Birding hotspot', nps: 'National park', ai: 'AI guide', spring: 'Hot springs', fish: 'Fishing', swim: 'Swimming holes', trip: 'Day trips worth the drive'},
@@ -5507,7 +5650,7 @@ function dupMatch(A, B){   // the closest of two cards' names: nearly the same w
   }
   return best;
 }
-const dupRank = it => it.src === 'AI guide' ? 1 : it.src === 'Wikivoyage' ? 2 : it.src === 'OpenStreetMap' ? 3 : it.src ? 4 : 5;
+const dupRank = it => it.src === 'AI guide' ? 1 : it.src === 'Wikivoyage' ? 2 : it.src === OHM_SRC ? 2.5 : it.src === 'OpenStreetMap' ? 3 : it.src ? 4 : 5;
 function samePlaceCard(a, b){
   const ai = a.src === 'AI guide' || b.src === 'AI guide';
   if(a.qid && b.qid && !ai) return a.qid === b.qid;   // an AI guide's ID is a guess: names decide
@@ -5517,7 +5660,7 @@ function samePlaceCard(a, b){
   if(state.mode === 'history'){
     const x = historyOf(a), y = historyOf(b);
     if((a.lostSite || b.lostSite) && a.osmSource && b.osmSource && a.osmSource !== b.osmSource) return false;
-    if((x.vanished || y.vanished) && (x.vanished !== y.vanished || hav(a,b) > 25 || m !== 2)) return false;
+    if((x.vanished || y.vanished) && (x.vanished !== y.vanished || hav(a,b) > (a.src === OHM_SRC || b.src === OHM_SRC ? 150 : 25) || m !== 2)) return false;
     if(x.end?.y <= y.start?.y || y.end?.y <= x.start?.y) return false;
   }
   const text = [...Object.values(a.versions || {}), ...Object.values(b.versions || {})].map(v => v.title).join(' ') + ' ' + (a.facts || []).concat(b.facts || []).join(' ');
@@ -6299,7 +6442,7 @@ function cardHTML(it, opts={}){
   const k = esc(it.key);
   let actions = (opts.area ? '' : seenBtnHTML(it)) + `<button data-act="more" data-key="${k}" aria-expanded="${expanded}">${expanded?'Less':'More'}</button>`;
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?'Show '+esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
-  actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">${REG_SRC.test(it.src || '') ? 'Listing' : it.src === 'Wikivoyage' ? 'Wikivoyage' : 'Article'}</a>`;
+  actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">${REG_SRC.test(it.src || '') ? 'Listing' : it.src === 'Wikivoyage' ? 'Wikivoyage' : /openhistoricalmap\.org\//.test(bodyV.url||head.url||'') ? OHM_SRC : 'Article'}</a>`;
   if(it.lat!=null && !opts.area && M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
   if(it.lat!=null && !opts.area) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsFor(it))}">Google Maps</a>`;
   if(it.heLink && !REG_SRC.test(it.src || '')) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.heLink)}">Listing</a>`;
@@ -6968,7 +7111,7 @@ function historyOf(it){
 }
 function historyLabel(h){
   const dates = [h.start, h.end].filter(Boolean).map(e =>
-    (e.kind === 'Ended' ? 'Closed or demolished' : e.kind) + ' ' + (e.approximate ? '≈ ' : '') + e.date);
+    (e.kind === 'Ended' ? 'Closed or demolished' : e.kind) + ' ' + (e.approximate ? '≈ ' + e.date.replace(/^(around|about|circa|c\.) /i, '') : e.date));
   const closure = h.events.find(e => e.kind === 'Closed' || e.kind === 'Moved away');
   if(closure && closure !== h.end) dates.splice(1, 0, closure.kind + ' ' + closure.date);
   if(h.vanished && !h.end) dates.push(closure ? 'Former use' : 'Date lost unknown');
@@ -7193,6 +7336,7 @@ function render(){
   updatePageLang(document.querySelector('main'), state.userLang);
   const lg = document.querySelector('#filter .g-ai'); if(lg) lg.hidden = !present.has('ai');
   const lv = document.querySelector('#filter .g-voy'); if(lv) lv.hidden = !present.has('voy');
+  const lo = document.querySelector('#filter .g-ohm'); if(lo) lo.hidden = !present.has('ohm');
   const le = document.querySelector('#filter .g-ebird'); if(le) le.hidden = !present.has('ebird');
   const ln = document.querySelector('#filter .g-nps'); if(ln) ln.hidden = !present.has('nps');
   document.querySelectorAll('#filter [data-src]').forEach(b=>{ b.setAttribute('aria-pressed', String(!state.hiddenSrc.has(b.dataset.src)));
@@ -7519,7 +7663,7 @@ $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(
 $('#optOrig').checked = showOrig();
 $('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.target.checked && state.mode === 'history') loadOrigNames([...state.items.values()].filter(it => !it.chain)).then(() => render()).catch(() => {}); render(); };
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
-$('#srcOsm').onchange = e=>{ state.useOsm=e.target.checked; store.set('useOsm',state.useOsm); if(!state.useOsm) for(const [k,it] of state.items) if(it.src==='OpenStreetMap') state.items.delete(k); state.lastLoadTime=0; refresh(); };
+$('#srcOsm').onchange = e=>{ state.useOsm=e.target.checked; store.set('useOsm',state.useOsm); if(!state.useOsm) for(const [k,it] of state.items) if(it.src==='OpenStreetMap' || it.src===OHM_SRC) state.items.delete(k); state.lastLoadTime=0; refresh(); };
 $('#srcWd').onchange = e=>{ state.useWd=e.target.checked; store.set('useWd',state.useWd); if(!state.useWd) for(const [k,it] of state.items) if(it.src&&it.src.startsWith('Wikidata')) state.items.delete(k); state.lastLoadTime=0; refresh(); };
 /* MyMemory email: works like the key fields above (saved once typing pauses, on leaving the field and when the app goes to the
    background; deleting the text removes it), with a check mark once saved or a cross when it isn't an email address. */
