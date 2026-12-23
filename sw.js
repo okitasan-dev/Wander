@@ -5,26 +5,16 @@
      is complete, and the switch shows on the next open (Settings offers a Reload sooner).
    - Place data (Wikipedia, Wikidata, OpenStreetMap, Commons): fresh when the network answers within a few
      seconds, otherwise the copy kept from last time.
-   - Libraries, fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
-     The map library and fonts are saved with the app, so the first visit is enough. */
-const APP = 'wander-app-v3.84.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
+   - Fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
+     The map library is one of Wander's own files, so the first visit is enough. */
+const APP = 'wander-app-v3.84.1', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED, 'wander-osm-v1'];
-const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'styles.css', 'tour.js', 'tour.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-// Loaded by the pages before they can draw: saved with the app. (Wander's own fonts went with its look in 3.47.0; Material's
-// Google Sans Flex is saved on first use like any font.)
-const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css'];   // grouped pins
+const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'styles.css', 'tour.js', 'tour.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'vendor/leaflet-1.9.4/leaflet.js', 'vendor/leaflet-1.9.4/leaflet.css', 'vendor/markercluster-1.5.3/leaflet.markercluster.js', 'vendor/markercluster-1.5.3/MarkerCluster.css'];   // the map library, kept with Wander (cdnjs before 3.84.1)
 const LIMITS = {[DATA]: 400, [TILES]: 600, [IMAGES]: 150};
 
-async function saveOnce(cache, url){
-  if(await cache.match(url, {ignoreVary: true})) return;
-  const res = await fetch(url, {cache: 'reload'});
-  if(!res.ok) throw new Error(url + ' ' + res.status);
-  await cache.put(url, res.clone());
-  return res;
-}
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     // Fetch this version's files past every cache (?v= gets past GitHub's 10-minute server cache), check they really
@@ -39,13 +29,12 @@ self.addEventListener('install', e => {
     if(!js.includes(`WANDER_VERSION = '${VERSION}'`)) throw new Error('common.js is not version ' + VERSION + ' yet');
     const app = await caches.open(APP);
     await Promise.all(got.map(([u, res]) => app.put(u, res)));
-    const lib = await caches.open(STATIC);
-    await Promise.all(LIBS.map(u => saveOnce(lib, u)));
     await self.skipWaiting();
   })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('wander-') && !KEEP.includes(k)).map(k => caches.delete(k))))
+    .then(async () => { const c = await caches.open(STATIC); await Promise.all((await c.keys()).filter(r => new URL(r.url).hostname === 'cdnjs.cloudflare.com').map(r => c.delete(r))); })   // the map library's old copies
     .then(() => self.clients.claim())
     .then(() => self.clients.matchAll()).then(cs => cs.forEach(c => c.postMessage({wanderVersion: VERSION}))));
 });
@@ -123,7 +112,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(cacheFirst(IMAGES, req));
   } else if(/^(tile\.openstreetmap\.org|[abc]\.tile\.opentopomap\.org|server\.arcgisonline\.com)$/.test(host)){
     e.respondWith(cacheFirst(TILES, req));
-  } else if(/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(host)){
+  } else if(/^(fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(host)){
     e.respondWith(cacheFirst(STATIC, req));
   }
 });

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 (async()=>{
-  const server = await require('./serve.js')(8878);
+  const server = await require('./serve.js')(8951);
   const browser = await chromium.launch();
   try{
     const page = await browser.newPage({viewport:{width:375,height:812},serviceWorkers:'block'});
@@ -20,7 +20,7 @@ const {chromium} = require('playwright');
       }
       return /localhost|cdnjs/.test(host)?r.continue():r.abort();
     });
-    await page.goto('http://localhost:8878/');
+    await page.goto('http://localhost:8951/');
     await page.evaluate(()=>{
       const extract='京都駅 & <test> '+ 'A long description. '.repeat(20)+'End.';
       const versions={[state.userLang]:{title:'Kyoto',extract,url:'https://example.org'}};

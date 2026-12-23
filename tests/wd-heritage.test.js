@@ -8,7 +8,7 @@ const LAT = 35.0037, LON = 135.7788;
 const row = (q, label, dLat, type, her) => ({item: {value: 'http://www.wikidata.org/entity/' + q}, itemLabel: {value: label, 'xml:lang': 'en'}, coord: {value: `Point(${LON} ${LAT + dLat})`},
   ...(type ? {typeLabel: {value: type}} : {}), ...(her ? {herLabel: {value: her}} : {})});
 (async () => {
-  const srv = await require('./serve.js')(8776);
+  const srv = await require('./serve.js')(8965);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); const queries = [];
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname;
@@ -22,7 +22,7 @@ const row = (q, label, dLat, type, her) => ({item: {value: 'http://www.wikidata.
       if(/Q839954/.test(q)) return J(r, {results: {bindings: [row('Q8001', 'Far shell mound', 2900 / 111320, 'Archaeological site')]}});
       return J(r, {results: {bindings: []}}); }
     return r.abort(); });
-  await pg.goto('http://localhost:8776/index.html');
+  await pg.goto('http://localhost:8965/index.html');
   await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.radius', '4828'); localStorage.setItem('wander.useOsm', 'false'); }); await pg.reload(); await pg.waitForTimeout(300);
   await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]);
   await pg.waitForFunction(() => !state.loading && state.loads > 0, null, {timeout: 60000}); await pg.waitForTimeout(1500);

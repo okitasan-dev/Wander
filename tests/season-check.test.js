@@ -9,7 +9,7 @@ const taxon = (id, name, common) => ({id, name, preferred_common_name: common, i
 const SP = {101: ['Visitor wintering', 'Winter warbler'], 102: ['Resident common', 'Town sparrow'], 103: ['Rarus rarus', 'Rare wanderer'], 104: ['Resident few', 'Quiet dove'], 105: ['Resident lumpy', 'Patchy woodpecker'], 106: ['Buteo duplex', 'Twice-counted hawk'], 107: ['Partly here', 'Partial migrant']};
 const NOWC = {101: 40, 102: 30, 103: 3, 104: 6, 105: 7, 106: 2, 107: 20}, OPPC = {101: 0, 102: 28, 103: 0, 104: 3, 105: 0, 106: 0, 107: 6};
 (async () => {
-  const srv = await require('./serve.js')(8775);
+  const srv = await require('./serve.js')(8960);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); const asked = [];
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname, P = u.searchParams;
@@ -26,7 +26,7 @@ const NOWC = {101: 40, 102: 30, 103: 3, 104: 6, 105: 7, 106: 2, 107: 20}, OPPC =
       const counts = opp ? [{name: 'Resident lumpy Smith, 1900', count: 10}] : [{name: 'Gbifus hiemalis Jones, 1850', count: 20}, {name: 'Resident lumpy Smith, 1900', count: 6}, {name: 'Buteo duplex L.', count: 2}];
       return J(r, {count: opp ? 4000 : 2000, facets: [{counts}]}); }   // a much busier summer in GBIF
     return r.abort(); });
-  await pg.goto('http://localhost:8775/index.html');
+  await pg.goto('http://localhost:8960/index.html');
   await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.mode', '"nature"'); }); await pg.reload(); await pg.waitForTimeout(300);
   const out = await pg.evaluate(async () => {
     const s = await loadSeason(34.1425, -118.2551, 800);

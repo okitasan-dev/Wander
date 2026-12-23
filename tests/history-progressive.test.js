@@ -6,7 +6,7 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
 const LAT = 34.1425, LON = -118.2551;
 const wdRow = (q, label, dLat) => ({item: {value: 'http://www.wikidata.org/entity/' + q}, itemLabel: {value: label, 'xml:lang': 'en'}, coord: {value: `Point(${LON} ${LAT + dLat})`}, typeLabel: {value: 'Building'}, herLabel: {value: 'National Register of Historic Places listed place'}});
 (async () => {
-  const srv = await require('./serve.js')(8781);
+  const srv = await require('./serve.js')(8956);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); let osmAnswered = 0, earlyFacts = false;
   await pg.route(/^https?:\/\//, async r => { const u = new URL(r.request().url()), h = u.hostname;
@@ -22,7 +22,7 @@ const wdRow = (q, label, dLat) => ({item: {value: 'http://www.wikidata.org/entit
         {type: 'node', id: 2, lat: LAT + .002, lon: LON, tags: {historic: 'building', name: 'Alex Theatre', wikidata: 'Q5001', start_date: '1925'}}]}); }
     if(/wikipedia|wikivoyage|commons/.test(h)) return J(r, {query: {pages: [], geosearch: []}});
     return r.abort(); });
-  await pg.goto('http://localhost:8781/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8956/index.html'); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
   const t0 = Date.now();
   await pg.evaluate(([la, lo]) => setManual(la, lo), [LAT, LON]);
   await pg.waitForFunction(() => document.querySelector('#listWrap article[data-key="Q5001"]'), null, {timeout: 30000}).catch(() => {});

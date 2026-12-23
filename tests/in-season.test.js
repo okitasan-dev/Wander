@@ -3,7 +3,7 @@ const {chromium}=require('playwright'); const fs=require('fs'); const SP=OUT;
 const J=(r,body)=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
 const REAL=/^(localhost|macrostrat\.org|tiles\.macrostrat\.org|api\.inaturalist\.org|api\.open-meteo\.com|gbank\.gsj\.jp|map\.bgs\.ac\.uk|services\.ga\.gov\.au|overpass-api\.de|query\.wikidata\.org|nominatim\.openstreetmap\.org|tile\.openstreetmap\.org|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org|geoservices\.brgm\.fr)$/;
 const ALL=[['Los Angeles',34.1366,-118.2942],['London',51.4993,-0.1273],['Kyoto',35.0037,135.7788],['Sydney',-33.8688,151.2093],['Paris',48.8575,2.3600]]; const PLACES0=process.env.ONLY?ALL.filter(p=>process.env.ONLY.split(',').includes(p[0])):ALL;
-(async()=>{ const srv = await require('./serve.js')(8772);
+(async()=>{ const srv = await require('./serve.js')(8953);
   const b=await chromium.launch();
   const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,serviceWorkers:'block'});
   const pg=await ctx.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message)); const fails={};
@@ -15,7 +15,7 @@ const ALL=[['Los Angeles',34.1366,-118.2942],['London',51.4993,-0.1273],['Kyoto'
     if(/wikipedia\.org$/.test(h)){ const titles=(u.searchParams.get('titles')||'').split('|').filter(Boolean);
       return J(r,{query:{pages:titles.map(t=>({title:t,extract:`${t} (stand-in text).`,fullurl:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t)}))}}); }
     return r.abort(); });
-  await pg.goto('http://localhost:8772/index.html'); await pg.waitForTimeout(400);
+  await pg.goto('http://localhost:8953/index.html'); await pg.waitForTimeout(400);
   await pg.evaluate(()=>{ localStorage.clear(); localStorage.setItem('wander.mode','"nature"'); localStorage.setItem('wander.mapLayer','"geo"'); localStorage.setItem('wander.radius','805'); });
   await pg.reload(); await pg.waitForTimeout(500);
   for(const [name,lat,lon] of PLACES0){

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.84.1
+
+- The map library (Leaflet and its grouped pins) is stored with Wander in `vendor/` rather than loaded from cdnjs, so a first visit no longer fails when that site is down or blocked.
+- Tests each use their own port, so they can run at the same time.
+
 ## 3.84.0
 
 - History shows vanished places from OpenHistoricalMap, up to 40 per search, with their dates and a link to the source. They feed Then and now and have their own Filter entry, "Vanished place".

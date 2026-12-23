@@ -1,7 +1,7 @@
 const {ROOT, FIX, OUT} = require('./paths');
 const {chromium}=require('playwright'); const fs=require('fs');
 const SP=OUT;
-(async()=>{ const srv = await require('./serve.js')(8766);
+(async()=>{ const srv = await require('./serve.js')(8950);
   const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:390,height:844}, deviceScaleFactor:2, geolocation:{latitude:34.18172, longitude:-118.31143}, permissions:['geolocation'], serviceWorkers:'block'});
   const pg=await ctx.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   const J = (r, body) => r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:JSON.stringify(body)});
@@ -16,7 +16,7 @@ const SP=OUT;
     }
     return r.abort();
   });
-  await pg.goto('http://localhost:8766/index.html'); await pg.waitForTimeout(5000); console.log('status', await pg.$eval('#status', e=>e.textContent), errs);
+  await pg.goto('http://localhost:8950/index.html'); await pg.waitForTimeout(5000); console.log('status', await pg.$eval('#status', e=>e.textContent), errs);
   const lib = () => pg.evaluate(()=>JSON.parse(localStorage.getItem('wander.places')||'[]').map(e=>`${e.name} [${e.kinds}]${e.pinned?' *':''}`));
   const info = async t => console.log(t, JSON.stringify(await lib()), '| pill:', '(no bar since 3.48.1)', '| remote', await pg.evaluate(()=>state.remote));
   await info('after GPS');

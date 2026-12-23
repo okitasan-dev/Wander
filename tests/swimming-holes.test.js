@@ -24,7 +24,7 @@ const IV = {value: {timeSeries: [ts('10260500', 'DEEP C NR HESPERIA CA', 34.343,
 const STAT = `# test\nagency_cd\tsite_no\tparameter_cd\tts_id\tloc_web_ds\tmonth_nu\tday_nu\tbegin_yr\tend_yr\tcount_nu\tp50_va\n5s\t15s\t5s\t10n\t15s\t3n\t3n\t6n\t6n\t8n\t12s\n`
   + `USGS\t10260500\t00060\t7271\t\t${now.getMonth() + 1}\t${now.getDate()}\t1905\t2026\t115\t9.1\nUSGS\t10260500\t00060\t7271\t\t1\t1\t1905\t2026\t115\t12\n`;
 (async () => {
-  const srv = await require('./serve.js')(8781);
+  const srv = await require('./serve.js')(8959);
   const b = await chromium.launch(); const pg = await (await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'})).newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   let ivAsks = 0, statAsks = [];
@@ -36,7 +36,7 @@ const STAT = `# test\nagency_cd\tsite_no\tparameter_cd\tts_id\tloc_web_ds\tmonth
     if(h === 'waterservices.usgs.gov' && u.pathname.includes('/stat')){ statAsks.push(u.searchParams.get('sites')); return r.fulfill({status: 200, contentType: 'text/plain', headers: {'access-control-allow-origin': '*'}, body: STAT}); }
     if(h === 'query.wikidata.org') return J(r, {results: {bindings: []}});
     return r.abort(); });
-  await pg.goto('http://localhost:8781/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.mode', JSON.stringify('nature')); localStorage.setItem('wander.userLang', JSON.stringify('en')); }); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8959/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.mode', JSON.stringify('nature')); localStorage.setItem('wander.userLang', JSON.stringify('en')); }); await pg.reload(); await pg.waitForTimeout(300);
   let fails = 0; const ok = (t, c) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if(!c) fails++; };
   await pg.evaluate(([la, lo]) => setManual(la, lo), HERE);
   await pg.waitForFunction(() => [...state.far.values()].some(x => x.topic === 'swim'), null, {timeout: 25000}).catch(() => {});

@@ -26,7 +26,7 @@ const SAMPLES = {
   none: `Springfield is a town (stand-in).\n== History ==\nThe town was founded in 1850 by settlers from Ohio, who built a mill by the river.\nThe railroad arrived in 1871 and the town grew quickly after that.`
 };
 (async () => {
-  const srv = await require('./serve.js')(8781); const b = await chromium.launch();
+  const srv = await require('./serve.js')(8957); const b = await chromium.launch();
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, serviceWorkers: 'block'}); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.route(/^https?:\/\//, r => { const u = new URL(r.request().url()), h = u.hostname, sp = u.searchParams;
@@ -40,7 +40,7 @@ const SAMPLES = {
     if(/wikipedia|wikivoyage|commons/.test(h)) return J(r, {query: {pages: []}});
     if(/overpass/.test(h)) return J(r, {elements: []});
     return J(r, {}); });
-  await pg.goto('http://localhost:8781/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.radius', '805'); }); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.goto('http://localhost:8957/index.html'); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('wander.radius', '805'); }); await pg.reload(); await pg.waitForTimeout(300);
 
   // 1. Reading the sections out of article text
   const units = await pg.evaluate(S => Object.fromEntries(Object.entries(S).map(([k, t]) => [k, {early: earlyPeoples(t), name: nameOrigin(t), timeline: timeline(t).map(r => r.label)}])), SAMPLES);
