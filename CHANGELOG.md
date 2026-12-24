@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.85.0
+
+- Satellite images are sharper on phones and other high-resolution screens: each square is drawn from the next zoom level's images, still from Esri with no key. A view downloads about four times as much image data.
+- Satellite zooms one step closer. Where Esri has no close-up, or with no signal, the wider image is enlarged instead of a grey "Map data not yet available" square.
+- Up to 1,200 map images are kept for offline (600 before), and satellite ones are saved at their real size.
+
 ## 3.84.1
 
 - The map library (Leaflet and its grouped pins) is stored with Wander in `vendor/` rather than loaded from cdnjs, so a first visit no longer fails when that site is down or blocked.
