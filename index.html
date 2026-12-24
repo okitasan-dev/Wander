@@ -127,6 +127,7 @@ svg{flex:none}
 .leaflet-popup-content button.lookhere{display:inline-flex;align-items:center;height:32px;margin-top:0;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--surface);font-size:13px;font-weight:600}
 #mapWrap.collapsed #map{display:none}
 #map .leaflet-tile-pane{filter:grayscale(.8) contrast(.92) brightness(1.04)}
+#map .sat-tile{overflow:hidden;mix-blend-mode:plus-lighter}
 .look-cone{filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}   /* the Look cone on the map */
 @media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.55) brightness(.78) contrast(1.08)}}
 /* satellite and terrain keep their own colours (only dimmed a little at night) */
@@ -1063,8 +1064,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.84.1">
-<link rel="stylesheet" href="tour.css?v=3.84.1">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.85.0">
+<link rel="stylesheet" href="tour.css?v=3.85.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1426,7 +1427,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.84.1"></script>
+<script src="common.js?v=3.85.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1435,7 +1436,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.84.1"></script>
+<script src="tour.js?v=3.85.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -5172,7 +5173,7 @@ const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const DEFAULT_LAYER = 'sat';
 const LAYERS = {
   street: {url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o: {maxZoom: 19, attribution: '© OpenStreetMap'}},
-  sat: {url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', o: {maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'},
+  sat: {url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', sharp: true, o: {maxZoom: 20, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'},
     labels: [ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']},
   topo: {url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', o: {maxZoom: 19, maxNativeZoom: 17, subdomains: 'abc', attribution: '© OpenStreetMap, SRTM · style © OpenTopoMap (CC-BY-SA)'}},
   geo: {},   // the street map with a geologic map on top: the national survey's where Wander knows one, Macrostrat elsewhere
@@ -5194,6 +5195,24 @@ function geoOverlays(){
                            : L.tileLayer(nat.xyz, {...o, maxNativeZoom: nat.maxNativeZoom, attribution: nat.attribution}));
   return out;
 }
+/* Satellite tiles (3.85.0): on a sharp screen (every phone) each square is drawn from the four of the next zoom level, so it looks
+   sharp, and Esri's closest images are used (level 20 where it has them, 19 in most places). Where Esri has no image that close
+   (blankTile=false: "not found" rather than a grey "Map data not yet available" square), or with no signal and only a wider one
+   saved, the wider image is enlarged instead. */
+function satTiles(url, o){
+  const x = L.Browser.retina ? 1 : 0, layer = L.tileLayer(url + '?blankTile=false', {...o, tileSize: 256 >> x, zoomOffset: x, maxNativeZoom: 20 - x});
+  layer.createTile = function(c, done){
+    const box = document.createElement('div'), img = new Image(), z = this._getZoomForUrl(); let up = 0;
+    box.className = 'sat-tile'; img.alt = ''; box.append(img);
+    const load = () => { const n = 2 ** up;   // up: how many levels wider; then only this square's part of that image shows
+      img.style.cssText = `position:absolute;width:${n * 100}%;height:${n * 100}%;left:${-(c.x % n) * 100}%;top:${-(c.y % n) * 100}%`;
+      img.src = L.Util.template(this._url, {z: z - up, x: c.x >> up, y: c.y >> up}); };
+    img.onload = () => { box.complete = true; done(null, box); };   // complete: Leaflet drops unfinished tiles when the zoom changes
+    img.onerror = e => { if(up < 6 && z - up > 1){ up++; load(); } else { img.remove(); box.complete = true; done(e, box); } };
+    load(); return box;
+  };
+  return layer;
+}
 function setLayer(k){
   if(!Object.hasOwn(LAYERS, k)) k = DEFAULT_LAYER;
   const map = $('#map'); Object.keys(LAYERS).forEach(x => map.classList.toggle('lay-' + x, x === k));
@@ -5201,7 +5220,7 @@ function setLayer(k){
   if(!M.map) return;
   (M.base || []).forEach(l => l.remove());
   const def = k === 'geo' || k === 'old' ? LAYERS.street : LAYERS[k];
-  M.base = [L.tileLayer(def.url, def.o), ...(def.labels || []).map((u, i) => L.tileLayer(u, {maxZoom: 19, maxNativeZoom: 18, zIndex: 2 + i})), ...(k === 'geo' ? geoOverlays() : []), ...(k === 'old' ? oldOverlays() : [])];
+  M.base = [(def.sharp ? satTiles : L.tileLayer)(def.url, def.o), ...(def.labels || []).map((u, i) => L.tileLayer(u, {maxZoom: 20, maxNativeZoom: 18, zIndex: 2 + i})), ...(k === 'geo' ? geoOverlays() : []), ...(k === 'old' ? oldOverlays() : [])];
   M.base.forEach(l => l.addTo(M.map));
 }
 /* Old map: Japan's survey agency's air photos (US Army 1945–50 over 1961–69, so the oldest there is shows), or in the US the USGS

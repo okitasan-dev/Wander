@@ -40,7 +40,7 @@ const LAT = 34.1425, LON = -118.2551;
   ok('the area is listed as saved, with its places', r.list.length === 1 && r.list[0].places === 6 && /Glendale/.test(r.list[0].name));
   ok('its cards are saved (the snapshot)', r.keys.some(k => /__saved\/a.+\.json$/.test(k)));
   ok("the card's photo is saved, at both sizes", r.keys.some(k => /250px-Example/.test(k)) && r.keys.some(k => /960px-Example/.test(k)));
-  ok('map tiles already seen here are kept, and none are fetched ahead', r.keys.includes(fake) && r.list[0].tiles >= 1 && r.keys.filter(k => /tile\.openstreetmap/.test(k)).length === r.list[0].tiles);
+  ok('map tiles already seen here are kept, and none are fetched ahead', r.keys.includes(fake) && r.list[0].tiles >= 1 && r.keys.filter(k => /tile\.openstreetmap|arcgisonline/.test(k)).length === r.list[0].tiles);
   ok('Settings lists it (name, when, places, tiles) and offers to update it', /Update the saved copy here/.test(r.btn) && /Saved Glendale.* for offline: 6 places/.test(r.status)
     && /1 area saved/.test(r.box) && /Glendale/.test(r.box) && /saved (just now|today|\d+ min)/i.test(r.box) && /6 places/.test(r.box) && /map tiles/.test(r.box));
   console.log(JSON.stringify(r.box));
@@ -70,7 +70,7 @@ const LAT = 34.1425, LON = -118.2551;
   pg.once('dialog', d => d.accept()); await pg.click('[data-off-del]'); await pg.waitForTimeout(800);
   const gone = await pg.evaluate(async () => ({list: JSON.parse(localStorage.getItem('wander.savedAreas') || '[]').length, keys: (await (await caches.open('wander-saved-v1')).keys()).map(k => k.url)}));
   ok('Settings shows nothing saved any more', await pg.evaluate(() => !document.querySelector('[data-off-del]') && /Keep this spot/.test($('#offBox').innerText)));
-  ok('Delete removes it and its tiles', gone.list === 0 && !gone.keys.some(k => /__saved\//.test(k)) && !gone.keys.some(k => /tile\.openstreetmap/.test(k)));
+  ok('Delete removes it and its tiles', gone.list === 0 && !gone.keys.some(k => /__saved\//.test(k)) && !gone.keys.some(k => /tile\.openstreetmap|arcgisonline/.test(k)));
   console.log(fails ? 'FAIL' : 'PASS', 'errors', errs);
   await b.close(); srv.close(); process.exit(fails ? 1 : 0);
 })();
