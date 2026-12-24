@@ -1064,8 +1064,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.85.0">
-<link rel="stylesheet" href="tour.css?v=3.85.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.86.0">
+<link rel="stylesheet" href="tour.css?v=3.86.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1286,6 +1286,12 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
+    <div class="row">
+      <span class="lbl">Low data</span>
+      <div class="srcs">
+        <label class="chk"><input type="checkbox" id="optLow"> Softer satellite map, smaller photos</label>
+      </div>
+    </div>
     </details></div>
     <h4>Your journal</h4>
     <div class="jtiles" role="tablist" aria-label="Your journal" id="jTabsA"></div>
@@ -1427,7 +1433,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.85.0"></script>
+<script src="common.js?v=3.86.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1436,7 +1442,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.85.0"></script>
+<script src="tour.js?v=3.86.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3905,8 +3911,8 @@ function thenNowFor(it){
 function thenNowHTML(it){
   const tn = thenNowFor(it); if(!tn) return '';
   const cut = TN.cut.has(it.key) ? TN.cut.get(it.key) : 50, k = esc(it.key);
-  return `<div class="tn" style="--cut:${cut}%"><h4>Then and now</h4><div class="tn-frame"><img alt="Today" src="${esc(bigThumb(tn.now.src))}" loading="lazy">`
-    + `<img class="tn-then" alt="${esc(String(tn.old.year))}" src="${esc(bigThumb(tn.old.thumb))}" loading="lazy"><span class="tn-y tn-y1">${tn.old.year}</span><span class="tn-y tn-y2">${tn.now.year || 'Today'}</span></div>`
+  return `<div class="tn" style="--cut:${cut}%"><h4>Then and now</h4><div class="tn-frame"><img alt="Today" src="${esc(bigThumb(tn.now.src))}"${orSmall(tn.now.src)} loading="lazy">`
+    + `<img class="tn-then" alt="${esc(String(tn.old.year))}" src="${esc(bigThumb(tn.old.thumb))}"${orSmall(tn.old.thumb)} loading="lazy"><span class="tn-y tn-y1">${tn.old.year}</span><span class="tn-y tn-y2">${tn.now.year || 'Today'}</span></div>`
     + `<input type="range" min="0" max="100" value="${cut}" data-tn="${k}" aria-label="Fade between ${tn.old.year} and today">`
     + `<p class="tn-src">Nearby views · <a target="_blank" rel="noopener" href="${esc(tn.old.url)}">${tn.old.year} photo</a>${tn.now.url ? ` · <a target="_blank" rel="noopener" href="${esc(tn.now.url)}">${tn.now.year} photo</a>` : ''} · Wikimedia Commons</p></div>`;
 }
@@ -5195,12 +5201,15 @@ function geoOverlays(){
                            : L.tileLayer(nat.xyz, {...o, maxNativeZoom: nat.maxNativeZoom, attribution: nat.attribution}));
   return out;
 }
+/* Low data (3.86.0, Settings → Search & display, off until switched on): satellite images at the ordinary size (about a quarter of
+   the data on a phone) and the large photos at 500 px rather than 960. */
+const lowData = () => store.get('lowData', false);
 /* Satellite tiles (3.85.0): on a sharp screen (every phone) each square is drawn from the four of the next zoom level, so it looks
    sharp, and Esri's closest images are used (level 20 where it has them, 19 in most places). Where Esri has no image that close
    (blankTile=false: "not found" rather than a grey "Map data not yet available" square), or with no signal and only a wider one
    saved, the wider image is enlarged instead. */
 function satTiles(url, o){
-  const x = L.Browser.retina ? 1 : 0, layer = L.tileLayer(url + '?blankTile=false', {...o, tileSize: 256 >> x, zoomOffset: x, maxNativeZoom: 20 - x});
+  const x = L.Browser.retina && !lowData() ? 1 : 0, layer = L.tileLayer(url + '?blankTile=false', {...o, tileSize: 256 >> x, zoomOffset: x, maxNativeZoom: 20 - x});
   layer.createTile = function(c, done){
     const box = document.createElement('div'), img = new Image(), z = this._getZoomForUrl(); let up = 0;
     box.className = 'sat-tile'; img.alt = ''; box.append(img);
@@ -7236,7 +7245,8 @@ function toolIconsHTML(rows){
 }
 /* ---------- Featured card: the most notable place within a short walk that has a photo, large at the top (Settings → Show) ---------- */
 const showFeat = () => store.get('featured', true);
-const bigThumb = u => String(u || '').replace(/\/(\d+)px-/, (m, w) => +w < 960 ? '/960px-' : m).replace(/([?&]width=)\d+/, '$1960');   // Wikimedia's standard 960 px width
+const bigThumb = (u, px = lowData() ? 500 : 960) => String(u || '').replace(/\/(\d+)px-/, (m, w) => +w < px ? `/${px}px-` : m).replace(/([?&]width=)\d+/, (m, w) => w + px);   // Wikimedia's standard widths
+const orSmall = u => ` data-small="${esc(u)}" onerror="this.onerror=null;this.src=this.dataset.small"`;   // the large size missing (or not saved for offline): the card's own
 function featuredHTML(rows){
   if(!showFeat() || !rows.length || (state.mode === 'history' && state.hist.status === 'vanished')) return '';   // not in the Vanished view
   const near = Math.max(WALK, state.sight), pool = rows.filter(r => r.it.thumb && r.it.photo?.rank !== 1 && r.d <= state.radius);
@@ -7246,7 +7256,7 @@ function featuredHTML(rows){
   const line = trimText(String((it.ai && it.ai.summary) || (v && v.extract) || ''), 170);
   const CL = CATS[state.mode === 'nature' ? 'nature' : 'history'], cat = CL.labels[catOf(it)] || '';
   return `<section class="feat" data-key="feat:${esc(it.key)}" aria-label="Featured place"><button type="button" class="feat-img" data-feat="${esc(it.key)}" aria-label="Show ${esc(title)} in the list">`
-    + `<img alt="" src="${esc(bigThumb(it.thumb))}" onerror="this.src='${esc(it.thumb)}';this.onerror=null"><span class="feat-tag">Featured${cat && cat !== 'Other' ? ' · ' + esc(cat) : ''}</span></button>`
+    + `<img alt="" src="${esc(bigThumb(it.thumb))}"${orSmall(it.thumb)}><span class="feat-tag">Featured${cat && cat !== 'Other' ? ' · ' + esc(cat) : ''}</span></button>`
     + `<div class="feat-body"><h3 lang="${esc(lang || state.userLang)}"><span class="num ${pinClass(it)}">${n}</span>${titleLink(it, title)}</h3>`
     + `<div class="meta">${fmtDist(pick.d)}<span class="dir">${arrowSVG(pick.b)}<span class="dl">${compassName(pick.b)}</span></span></div>`
     + (line ? `<p>${esc(line)}</p>${listenHTML(it.ai?.summary || v?.extract)}` : '') + `</div></section>`;
@@ -7633,7 +7643,7 @@ $('#settingsBtn').onclick = ()=>{ $('#settings').open = !$('#settings').open; };
 /* Settings: "Search & display" (search radius down to Show) folds away, so Your journal comes first; closed until opened, and
    remembered (wander.setOpen). Closed, its heading sums up the main choices. */
 const optText = id => { const e = $(id); return e && e.selectedIndex >= 0 ? e.options[e.selectedIndex].text.replace(/ \(.*\)$/, '') : ''; };
-function setSummary(){ const el = $('#setSum'); if(el) el.textContent = [optText('#radius'), optText('#sight') + ' sight', optText('#uiStyle')].filter(Boolean).join(' · '); }
+function setSummary(){ const el = $('#setSum'); if(el) el.textContent = [optText('#radius'), optText('#sight') + ' sight', optText('#uiStyle'), lowData() && 'low data'].filter(Boolean).join(' · '); }
 $('#setMain').open = !!store.get('setOpen', false);
 $('#setMain').addEventListener('toggle', () => store.set('setOpen', $('#setMain').open));
 $('#setMain').addEventListener('change', setSummary);
@@ -7679,6 +7689,8 @@ nearbyRadius.onchange = $('#radius').onchange = e=>{
 };
 $('#optFeat').checked = showFeat();
 $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
+$('#optLow').checked = lowData();
+$('#optLow').onchange = e => { store.set('lowData', e.target.checked); if(M.map && store.get('mapLayer', DEFAULT_LAYER) === 'sat') setLayer('sat'); render(); };
 $('#optOrig').checked = showOrig();
 $('#optOrig').onchange = e => { store.set('origLabels', e.target.checked); if(e.target.checked && state.mode === 'history') loadOrigNames([...state.items.values()].filter(it => !it.chain)).then(() => render()).catch(() => {}); render(); };
 $('#srcOsm').checked = state.useOsm; $('#srcWd').checked = state.useWd;
@@ -7798,7 +7810,7 @@ function libGo(r){
 const SAVED_CACHE = 'wander-saved-v1', SAVED_KEY = 'savedAreas';   // no limit since 3.69.0 (ten before, the oldest dropped from the list with its files left behind)
 const SAVED_MISSING = new Set();   // areas listed here whose saved copy isn't in the cache (checked when Settings opens)
 // The photos a saved copy keeps: listed since 3.69.0, else read from its cards
-const docPhotos = doc => doc.savedPhotos || (doc.items || []).flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []);
+const docPhotos = doc => doc.savedPhotos || (doc.items || []).flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb, 960)] : []);
 const savedList = () => { const v = store.get(SAVED_KEY, []); return Array.isArray(v) ? v : []; };
 const savedHere = () => state.pos ? savedList().find(a => a.mode === state.mode && metres(a, state.pos) <= 300) : null;
 const canSave = () => typeof caches !== 'undefined' && window.isSecureContext;
@@ -7822,8 +7834,8 @@ async function saveArea(){
   // (Codex's review: an index at one latitude pointing to a snapshot of another)
   const ver = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const text = JSON.stringify({...sessionSnapshot(), savedOffline: id, savedVer: ver});
-  const photos = [...new Set([...state.items.values()].flatMap(it => it.thumb ? [it.thumb, bigThumb(it.thumb)] : []).concat(((state.photos || {}).list || []).map(x => x.thumb))
-    .filter(u => /^https:\/\/upload\.wikimedia\.org\//.test(u)))].slice(0, 160);   // the cards' photos (Wikimedia allows the app to keep them), both sizes
+  const photos = [...new Set([...state.items.values()].flatMap(it => it.thumb ? [it.thumb, ...(lowData() ? [] : [bigThumb(it.thumb)])] : []).concat(((state.photos || {}).list || []).map(x => x.thumb))
+    .filter(u => /^https:\/\/upload\.wikimedia\.org\//.test(u)))].slice(0, 160);   // the cards' photos (Wikimedia allows the app to keep them), both sizes (Low data: the small one)
   area.places = state.items.size; area.ver = ver;
   saving = {done: 0, total: 0}; render();
   let c = null, wrote = false;

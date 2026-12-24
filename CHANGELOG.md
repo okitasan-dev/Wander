@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.86.0
+
+- Low data, a new switch at the end of Settings → Search & display, off by default. It uses ordinary-size satellite images (about a quarter of the data), smaller versions of large photos, and keeps only the small photos when saving an area offline.
+
 ## 3.85.0
 
 - Satellite images are sharper on phones and other high-resolution screens: each square is drawn from the next zoom level's images, still from Esri with no key. A view downloads about four times as much image data.
