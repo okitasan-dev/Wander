@@ -7,13 +7,13 @@
      seconds, otherwise the copy kept from last time.
    - Fonts, map tiles (street, satellite, terrain) and photos: kept copy first, since they rarely change.
      The map library is one of Wander's own files, so the first visit is enough. */
-const APP = 'wander-app-v3.84.1', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
+const APP = 'wander-app-v3.85.0', DATA = 'wander-data-v1', STATIC = 'wander-static-v1', TILES = 'wander-tiles-v2', IMAGES = 'wander-img-v2';   // v2: saved in CORS form (see cacheFirst); the v1 copies are deleted on activate
 const VERSION = APP.replace('wander-app-v', '');
 const SAVED = 'wander-saved-v1';   // areas saved for offline (the page writes it; never trimmed)
 const KEEP = [APP, DATA, STATIC, TILES, IMAGES, SAVED, 'wander-osm-v1'];
 const SHELL = ['./', 'index.html', 'place.html', 'common.js', 'styles.css', 'tour.js', 'tour.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/leaflet-1.9.4/leaflet.js', 'vendor/leaflet-1.9.4/leaflet.css', 'vendor/markercluster-1.5.3/leaflet.markercluster.js', 'vendor/markercluster-1.5.3/MarkerCluster.css'];   // the map library, kept with Wander (cdnjs before 3.84.1)
-const LIMITS = {[DATA]: 400, [TILES]: 600, [IMAGES]: 150};
+const LIMITS = {[DATA]: 400, [TILES]: 1200, [IMAGES]: 150};
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -62,13 +62,16 @@ async function networkFirst(name, req, opts = {}){
 }
 // Map tiles and photos are requested by <img> tags without CORS, so their answers are "opaque", and Chrome counts each saved
 // opaque answer as about 7 MB of storage, whatever its real size (600 tiles: about 4 GB). For hosts that allow CORS (checked:
-// OpenStreetMap tiles, Macrostrat tiles, Wikimedia uploads) the copy is fetched in CORS form, which counts at its real size and
-// can still answer the <img>. Other hosts (Esri, OpenTopoMap and the national surveys, not checkable from the sandbox) as before.
-const CORS_OK = /^(tile\.openstreetmap\.org|tiles\.macrostrat\.org|upload\.wikimedia\.org|cyberjapandata\.gsi\.go\.jp|historical1\.arcgis\.com)$/;
+// OpenStreetMap tiles, Macrostrat tiles, Wikimedia uploads, Esri imagery) the copy is fetched in CORS form, which counts at its real size and
+// can still answer the <img>. Other hosts (OpenTopoMap and the national surveys, not checkable from the sandbox) as before.
+const CORS_OK = /^(tile\.openstreetmap\.org|tiles\.macrostrat\.org|upload\.wikimedia\.org|cyberjapandata\.gsi\.go\.jp|historical1\.arcgis\.com|server\.arcgisonline\.com)$/;
 async function cacheFirst(name, req){
   const c = await caches.match(req, {cacheName: name, ignoreVary: true}) || await caches.match(req, {cacheName: SAVED, ignoreVary: true}); if(c) return c;
   if(req.mode === 'no-cors' && CORS_OK.test(new URL(req.url).hostname)){
     try{ const res = await fetch(req.url, {mode: 'cors', credentials: 'omit'}); if(res.ok){ put(name, req, res.clone()); return res; } }catch(e){ /* fall back to the plain request */ }
+    // Not saved: the answer can't be read, and may be Esri's "no image this close". With no connection, a satellite tile saved
+    // before 3.85.0 (without ?blankTile=false in its address) still answers.
+    try{ return await fetch(req); }catch(e){ return (await caches.match(req.url.split('?')[0], {ignoreVary: true})) || Response.error(); }
   }
   const res = await fetch(req); if(res.ok || res.type === 'opaque') put(name, req, res.clone()); return res;
 }
