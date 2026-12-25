@@ -525,9 +525,12 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .card{display:grid;grid-template-columns:1fr auto;gap:0 16px;padding:18px 20px 20px;border-top:1px solid var(--rule);position:relative}
 .card.flash{background:var(--brass-soft);transition:background .4s}
 .card h3{margin:0;font:600 21px/1.25 var(--serif);letter-spacing:-.005em;display:flex;align-items:flex-start}
-.card h3 a.ttl{color:inherit;text-decoration:none}
-.card h3 a.ttl::after{content:"";display:inline-block;width:.36em;height:.36em;border-top:2px solid var(--brass);border-right:2px solid var(--brass);transform:rotate(45deg);margin-left:.32em;vertical-align:.17em}
-@media (hover:hover){.card h3 a.ttl:hover{text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px}}
+/* a card's heading opens and closes it (an open tour's closes it) */
+.head-tap{cursor:pointer}
+.ttl-btn{letter-spacing:inherit;text-align:left;padding:0;margin:0}
+.ttl-btn::after{content:"";display:inline-block;width:.36em;height:.36em;border-top:2px solid var(--brass);border-right:2px solid var(--brass);transform:rotate(135deg);margin-left:.5em;vertical-align:.22em}
+.ttl-btn[aria-expanded="true"]::after{transform:rotate(-45deg);vertical-align:-.02em}
+.card.area.closed .ttl-btn::after{display:none}   /* its round button has the arrow */
 .card .sub{font-size:14px;color:var(--muted);margin-top:3px}
 .card .meta{font-size:13px;color:var(--brass);font-weight:500;margin-top:5px}
 .card .meta .walk{color:var(--muted);font-weight:400}
@@ -549,7 +552,6 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
   font:400 15px/1.55 var(--serif);letter-spacing:.02em;box-shadow:inset 0 0 0 3px var(--ground),inset 0 0 0 4px color-mix(in srgb,var(--brass) 45%,transparent)}
 .inscr .cap{display:block;font:500 11px/1 var(--sans);color:var(--brass);letter-spacing:.04em;margin-bottom:8px}
 .actions{grid-column:1 / -1;display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.actions.top{margin-top:8px}   /* Show less, right under an open area card's heading */
 .actions button,.actions a{font-size:13.5px;font-weight:500;color:var(--brass);padding:4px 0}
 /* Ask Claude / Ask ChatGPT: two round icon buttons side by side */
 /* ChatGPT depth: a small menu by the card's arrow (3.65.1), like the badge window; a tap outside or Escape closes it */
@@ -1064,8 +1066,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.86.0">
-<link rel="stylesheet" href="tour.css?v=3.86.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.87.0">
+<link rel="stylesheet" href="tour.css?v=3.87.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1433,7 +1435,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.86.0"></script>
+<script src="common.js?v=3.87.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1442,7 +1444,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.86.0"></script>
+<script src="tour.js?v=3.87.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -5327,7 +5329,8 @@ function natureAreaHTML(){
   const teaser = [svc ? [label(svc), svc.age].filter(Boolean).join(', ') : ai ? [ai.name || first(ai.rock), ai.age].filter(Boolean).join(', ') : '',
     n.elev != null ? `${fmtElev(n.elev)} above sea level` : '', n.speciesTotal ? `${n.speciesTotal.toLocaleString()} species seen nearby` : n.gbif?.species ? `${gbifCount(n.gbif)} species in GBIF` : ''].filter(Boolean).join(' · ');
   const toggle = `<button data-act="areatoggle" data-key="nature">${open ? 'Show less' : 'More about the land here'}</button>`;
-  const head = `<div><h3>${esc(state.hood || state.city || ag && ag.name || 'The land here')}</h3>${teaser ? `<div class="sub">${esc(teaser)}</div>` : n.loading ? `<div class="sub"><span class="spin"></span>Reading the ground…</div>` : ''}</div>`;
+  const place = state.hood || state.city || ag && ag.name || 'The land here';
+  const head = `<div${HEAD_TAP}><h3>${headTitle(place, open)}</h3>${teaser ? `<div class="sub">${esc(teaser)}</div>` : n.loading ? `<div class="sub"><span class="spin"></span>Reading the ground…</div>` : ''}</div>`;
   if(!open) return `<article class="card area nat closed" data-key="nature">${head}${areaMore('nature', 'More about the land here', false)}</article>`;
   const AI = '<span class="aitag">AI guide · for this area</span>';
   const unitHTML = u => `<p class="lname">${esc(u.name || cap(u.rock || ''))}</p>${u.rock && u.name ? `<p class="lrock">${esc(cap(u.rock))}</p>` : ''}`
@@ -5451,7 +5454,7 @@ function natureAreaHTML(){
   if(!n.loading && !ag && !svc) layers += `<p class="lsrc">No geologic map answered for this spot. Make an AI guide to fill in the bedrock from local surveys.</p>`;
   const intro = ag && ag.summary ? `<p class="text" lang="${esc(state.userLang)}"${wlTerms(ag.terms) ? ` data-wl="t:${wlTerms(ag.terms)}"` : ''}>${esc(ag.summary)}</p>${voiceHTML(ag)}${listenHTML(ag.summary)}` : '';
   const more = ag ? guideHTML(ag) : '';
-  return `<article class="card area nat open" data-key="nature">${head}<div class="actions top">${toggle}</div>${intro}<div class="layers">${layers}</div>${more ? `<div class="more">${more}</div>` : ''}`
+  return `<article class="card area nat open" data-key="nature">${head}${intro}<div class="layers">${layers}</div>${more ? `<div class="more">${more}</div>` : ''}`
     + `<div class="actions">${toggle}<button data-act="guide" data-key="nature">AI guide</button></div></article>`;
 }
 
@@ -6160,17 +6163,18 @@ function nearbyResearch(list, topic, radius){
       const full = d + radius <= r.radius + 1;
       const prev = found.get(label);
       if(!prev || (full && !prev.full) || (full === prev.full && r.at > prev.at))
-        found.set(label,{at:r.at, label, full});
+        found.set(label,{at:r.at, label, full, by: prev?.by || new Set()});
+      if(r.by) found.get(label).by.add(r.by);
     }
   }
   const rows = [...found.values()].sort((a,b)=>b.at-a.at);
   const box = $('#gNearby');
   box.hidden = !rows.length;
   box.innerHTML = rows.length ? '<summary>Previously researched nearby · '+rows.length+'</summary>'+
-    rows.map(r=>`<p>${esc(r.label)}<small>${guideDate(r.at)} · ${r.full ? 'Requested area includes this one' : 'Partial overlap'}</small></p>`).join('') : '';
+    rows.map(r=>`<p>${esc(r.label)}<small>${r.by.size ? esc([...r.by].map(writerName).join(' & ')) + ' · ' : ''}${guideDate(r.at)} · ${r.full ? 'Requested area includes this one' : 'Partial overlap'}</small></p>`).join('') : '';
   for(const option of $('#gFocus').options){
     const label = researchLabel({mode:state.mode},{kind:topic,focus:option.value || 'everything'});
-    option.textContent = (option.dataset.name ||= option.textContent) + (found.has(label) ? ' ✓' : '');
+    option.textContent = (option.dataset.name ||= option.textContent) + (found.has(label) ? ' •' : '');   // a dot, not a ✓: phones draw their own ✓ on the picked one
   }
 }
 const guidePlaceCount = n => n + (n === 1 ? ' place' : ' places');
@@ -6438,12 +6442,19 @@ addEventListener('pagehide', () => { try{ sessionStorage.setItem('wander.scroll'
 
 /* ---------- rendering ---------- */
 /* Titles with a Wikidata ID open the place page in a new tab */
+/* 3.87.0 (the owner's request): a tap on a card's heading (the title, distance and lines under it) opens and closes it; the place's
+   own page, which the title used to open, is the Full page link among an open card's buttons */
+const HEAD_TAP = ' class="head-tap" data-act="toggle"';   // no data-key: morphHTML would take it for a new element and fade it in
+const headTitle = (title, open) => `<button type="button" class="ttl-btn" aria-expanded="${!!open}">${esc(title)}</button>`;
+const pageLink = (it, title, localLang, kind) => it.qid ? `<a class="btn" href="${placeHref(it, title, localLang, kind)}">Full page</a>` : '';
 function titleLink(it, title, localLang, kind){
-  if(!it.qid) return esc(title);
+  return it.qid ? `<a class="ttl" href="${placeHref(it, title, localLang, kind)}">${esc(title)}</a>` : esc(title);
+}
+function placeHref(it, title, localLang, kind){
   const q = new URLSearchParams({id: it.qid, lang: state.userLang, t: title});
   if(localLang) q.set('local', localLang);
   if(kind) q.set('kind', kind);
-  return `<a class="ttl" href="place.html?${esc(q.toString())}">${esc(title)}</a>`;
+  return 'place.html?' + esc(q.toString());
 }
 function cardHTML(it, opts={}){
   const ul = state.userLang;
@@ -6468,7 +6479,7 @@ function cardHTML(it, opts={}){
   const isNew = it.isNew && Date.now()-it.addedAt < 180000;
   const facts = (it.facts||[]).map(f=>`<span>${esc(f)}</span>`).join('');
   const k = esc(it.key);
-  let actions = (opts.area ? '' : seenBtnHTML(it)) + `<button data-act="more" data-key="${k}" aria-expanded="${expanded}">${expanded?'Less':'More'}</button>`;
+  let actions = (opts.area ? '' : seenBtnHTML(it)) + `<button data-act="more" data-key="${k}" aria-expanded="${expanded}">${expanded?'Less':'More'}</button>` + (expanded ? pageLink(it, head.title, localLang) : '');
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?'Show '+esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">${REG_SRC.test(it.src || '') ? 'Listing' : it.src === 'Wikivoyage' ? 'Wikivoyage' : /openhistoricalmap\.org\//.test(bodyV.url||head.url||'') ? OHM_SRC : 'Article'}</a>`;
   if(it.lat!=null && !opts.area && M.map) actions += `<button data-act="map" data-key="${k}">Map</button>`;
@@ -6484,8 +6495,8 @@ function cardHTML(it, opts={}){
   const langNote = bodyLang!==ul ? ` <span class="lang">(${esc(langName(bodyLang))})</span>` : '';
   const num = opts.num ? `<span class="num ${pinClass(it)}">${opts.num}${seenOf(it) ? SEEN_DOT : ''}</span>` : '';
   return `<article class="card${opts.area?' area':''}${opts.band>=2?' far':''}" data-key="${k}">
-    <div>
-      <h3 lang="${esc(localLang||ul)}">${num}${titleLink(it, head.title, localLang)}</h3>
+    <div${HEAD_TAP}>
+      <h3 lang="${esc(localLang||ul)}">${num}${headTitle(head.title, expanded)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${esc(nativeSub)}</div>` : ''}
       ${state.mode === 'history' && it._history ? historyLabel(it._history) : ''}
       ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
@@ -6518,15 +6529,15 @@ function areaHTML(it, idx){
   const sub = lv && uv && uv.title!==lv.title ? uv.title : '';
   const k = esc(it.key), d = it.details || {};
   const open = state.expanded.has(it.key);
-  const headline = `<div>
-      <h3 lang="${esc(localLang||ul)}">${titleLink(it, head.title, localLang, 'area')}</h3>
+  const headline = `<div${HEAD_TAP}>
+      <h3 lang="${esc(localLang||ul)}">${headTitle(head.title, true)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}
       ${open && d.desc?`<div class="desc">${esc(cap(d.desc))}</div>`:''}
     </div>
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}`;
   const toggle = `<button data-act="areatoggle" data-key="${k}">${open?'Show less':'More about '+esc(sub||head.title)}${!open && idx===0 && state.areaGuide ? '<span class="agtag">AI guide</span>' : ''}</button>`;   // closed: say the AI guide waits inside
   // Collapsed: just the name and picture
-  if(!open) return `<article class="card area closed${idx>0?' secondary':''}" data-key="${k}"><div><h3 lang="${esc(localLang||ul)}">${titleLink(it, head.title, localLang, 'area')}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>`
+  if(!open) return `<article class="card area closed${idx>0?' secondary':''}" data-key="${k}"><div${HEAD_TAP}><h3 lang="${esc(localLang||ul)}">${headTitle(head.title, false)}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>`
     + areaMore(k, 'More about ' + (sub||head.title), idx===0 && state.areaGuide) + `</article>`;
   const orig = state.showOrig.has(it.key);
   const bodyV = (uv && uv.extract && !orig) ? uv : (lv || uv);
@@ -6555,12 +6566,11 @@ function areaHTML(it, idx){
   if(idx === 0) more += listsHTML();
   if(idx === 0) more += oldMapsHTML(ag);   // 3.40.0: old maps of this town (Library of Congress) and the AI guide's
   const loading = d.loading ? skelHTML(`Gathering facts about ${head.title}…`, 4) : '';
-  let actions = toggle + (idx===0 ? `<button data-act="guide" data-key="${k}">AI guide</button>` : '');
+  let actions = toggle + pageLink(it, head.title, localLang, 'area') + (idx===0 ? `<button data-act="guide" data-key="${k}">AI guide</button>` : '');
   if(lv && uv && uv.extract && lv.extract) actions += `<button data-act="orig" data-key="${k}">${orig?esc(langName(ul)):'Original ('+esc(langName(localLang))+')'}</button>`;
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(bodyV.url||head.url)}">Article</a>`;
   return `<article class="card area open${idx>0?' secondary':''}" data-key="${k}">
     ${headline}
-    <div class="actions top">${toggle}</div>
     ${!intro && !ag?.summary ? listenHTML(d.desc) : ''}
     ${intro?`<p class="text" lang="${esc(bodyLang)}" data-wl="a:${esc(bodyLang)}:${esc(bodyV.title)}">${esc(intro)}${bodyLang!==ul?` <span class="lang">(${esc(langName(bodyLang))})</span>`:''}</p>` + listenHTML(intro, bodyLang !== ul ? langName(bodyLang) : '') + xlateHTML(intro, bodyLang, {about: head.title, googleURL: lv && bodyLang===localLang ? translateLink(localLang, lv.title) : ''}):''}
     ${facts?`<dl class="factgrid">${facts}</dl>`:''}
@@ -6629,7 +6639,7 @@ function farCardHTML(r){
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">${/wikipedia\.org/.test(it.url) ? 'Article' : 'Source'}</a>`;
   actions += askButtons(k);
   const th = trip ? themesOf(it).map(t => `<span class="src">${esc(themeLabel(state.mode, t))}</span>`).join('') : '';
-  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span><span>${esc(it.name)}</span></h3>${localNameOf(it, it.name) ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== state.userLang) || '')}">${esc(localNameOf(it, it.name))}</div>` : ''}`
+  return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div${it.ai ? HEAD_TAP : ''}><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span>${it.ai ? headTitle(it.name, open) : `<span>${esc(it.name)}</span>`}</h3>${localNameOf(it, it.name) ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== state.userLang) || '')}">${esc(localNameOf(it, it.name))}</div>` : ''}`
     + (trip ? `<p class="tripkind">${esc(kindLabel(state.mode, kind))}${th}</p>` : '')
     + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
@@ -7079,7 +7089,7 @@ function toursHTML(){
     const stops = st.map((x, i) => { const k = x.it ? catOf(x.it) : '', lab = x.it ? CATS[state.mode === 'nature' ? 'nature' : 'history'].labels[k] : '';
       return `<li><button type="button" data-tstop="${i}"><span class="sn">${i + 1}</span><span class="st">${esc(x.s.name)}${x.s.localName && x.s.localName !== x.s.name ? ` <span lang="${esc(state.langs[0] || '')}">${esc(x.s.localName)}</span>` : ''}<small>${esc([x.s.note, !x.s.note && lab].filter(Boolean).join(' · '))}${x.it && seenOf(x.it) ? `${x.s.note || lab ? ' · ' : ''}<i>Seen</i>` : ''}</small></span></button></li>`; }).join('');
     const walk = legs.map(l => `<a class="btn pri" target="_blank" rel="noopener" href="${esc(tourURL(l))}">${legs.length > 1 ? `Walk stops ${l.from}–${l.to}` : 'Walk this tour'}</a>`).join('');
-    return `<section class="tour-open" data-key="tour-open"><p class="tk">Walking tour</p><h3>${esc(t.name)}</h3>
+    return `<section class="tour-open" data-key="tour-open"><div class="head-tap" data-tour-close><p class="tk">Walking tour</p><h3>${headTitle(t.name, true)}</h3></div>
       <p class="tm">${esc(tourMeta(t, st.length))}${seen ? ` · ${seen} seen` : ''}${src ? ` · ${src}` : ''}</p>
       ${t.summary ? `<p class="tsum">${esc(t.summary)}</p>${listenHTML(t.summary)}` : ''}${(t.themes || []).length ? `<div class="ttags">${t.themes.map(x => `<span>${esc(themeLabel(state.mode, x))}</span>`).join('')}</div>` : ''}
       <ol class="stops">${stops}</ol>
@@ -7402,14 +7412,15 @@ function findItem(key){ return key === 'nature' ? state.nature : key.startsWith(
 /* ---------- events ---------- */
 document.addEventListener('click', e=>{
   const b = e.target.closest('[data-act]'); if(!b) return;
-  const key = b.dataset.key, it = findItem(key); if(!it) return;
-  if(b.dataset.act==='areatoggle'){
+  const key = b.dataset.key ?? b.closest('article[data-key]')?.dataset.key, it = key && findItem(key); if(!it) return;
+  const act = b.dataset.act !== 'toggle' ? b.dataset.act : b.closest('#areaWrap') ? 'areatoggle' : 'more';   // a tap on a card's heading
+  if(act==='areatoggle'){
     const closing = state.expanded.has(key);
     closing ? state.expanded.delete(key) : state.expanded.add(key); render();
     if(closing){ const card = document.querySelector(`#areaWrap article[data-key="${CSS.escape(key)}"]`);   // closed from the bottom: go back up to its heading
       if(card && card.getBoundingClientRect().top < 0) card.scrollIntoView({block: 'start', behavior: 'smooth'}); }
   }
-  if(b.dataset.act==='more'){
+  if(act==='more'){
     const opening = !state.expanded.has(key);
     opening ? state.expanded.add(key) : state.expanded.delete(key);
     render();

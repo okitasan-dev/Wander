@@ -31,6 +31,18 @@ const assert = require('node:assert/strict');
     assert.deepEqual(info,[2,2,[['vanished','quick','claude',2,0],['film','deep','claude',0,1]],3]);
     assert.match(await page.textContent('#gNearby'),/Vanished places/);
     assert.match(await page.textContent('#gNearby'),/Film & TV/);
+    // 3.87.0: a small dot on a focus already researched here (which AI is in the list below); the phone's own checkmark is only for the picked one
+    const dots = () => page.evaluate(()=>[...document.querySelectorAll('#gFocus option')].map(o=>o.textContent).filter(t=>/[^\x00-\x7f]/.test(t)));
+    assert.deepEqual((await dots()).map(t=>t.replace(/^.* /,'')),['•','•']);
+    assert.match(await page.textContent('#gNearby'),/Claude · /);
+    const kept = await page.evaluate(()=>localStorage['wander.guides']);
+    await page.evaluate(()=>{ const l = loadGuides(), g = l.find(x=>x.area.name==='North End'), f = g.imports.find(r=>r.focus==='film');
+      g.imports.push({...f, by:'chatgpt', at: f.at-1}); nearbyResearch(l,'land',800); });
+    assert.ok((await dots()).includes('Film & TV locations •'), (await dots()).join('|'));
+    assert.match(await page.textContent('#gNearby'),/Claude & ChatGPT · /);
+    assert.equal(await page.evaluate(()=>localStorage['wander.guides']),kept);
+    await page.evaluate(()=>{ document.querySelector('#gNearby').open = true; }); await page.locator('#gNearby').screenshot({path: __dirname+'/out/focus-nearby.png'});
+    await page.locator('#gFocusRow').screenshot({path: __dirname+'/out/focus-row.png'});
     await page.evaluate(()=>{state.pos.lat=34.01; updateGuideSheet();});
     assert.match(await page.textContent('#gNearby'),/Partial overlap/);
     await page.evaluate(()=>{state.pos.lat=34; updateGuideSheet();});

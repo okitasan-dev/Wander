@@ -1,4 +1,4 @@
-// Open area cards have a "Show less" right under the heading; closing from the bottom one scrolls back up to the card.
+// Open cards close with a tap on their heading (3.87.0; area cards had a "Show less" there before); closing from the bottom button scrolls back up to the card.
 // Place cards too (3.42.2): Less at the bottom of an open card brings you back to its top; closing one whose top is on screen doesn't scroll.
 const {OUT} = require('./paths');
 const {chromium} = require('playwright');
@@ -21,14 +21,15 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
     const sel = `#areaWrap article[data-key="${key}"]`;
     await pg.click(`${sel} [data-act="areatoggle"]`); await pg.waitForTimeout(200);
     const open = await pg.evaluate(s => { const c = document.querySelector(s); const t = [...c.querySelectorAll('[data-act="areatoggle"]')];
-      return {open: c.classList.contains('open'), labels: t.map(x => x.textContent), topFirst: t[0] && t[0].closest('.actions.top') && t[0].getBoundingClientRect().top - c.getBoundingClientRect().top}; }, sel);
+      return {open: c.classList.contains('open'), labels: t.map(x => x.textContent), title: c.querySelector('h3 .ttl-btn')?.getAttribute('aria-expanded'), page: [...c.querySelectorAll('.actions a')].some(a => a.textContent === 'Full page' && /place\.html/.test(a.href))}; }, sel);
     console.log(name, 'open:', JSON.stringify(open));
-    ok(`${name}: Show less at the top and the bottom`, open.open && open.labels.join('|') === 'Show less|Show less' && open.topFirst < 150);
+    ok(`${name}: one Show less, at the bottom; the title is a button; its own page among the buttons`, open.open && open.labels.join('|') === 'Show less' && open.title === 'true' && open.page === (key !== 'nature'));
     if(key === 'nature') await pg.screenshot({path: OUT + '/show-less.png', clip: await pg.$eval(sel, e => { const r = e.getBoundingClientRect(); return {x: 0, y: r.y + scrollY - 40, width: 390, height: 320}; }), fullPage: true});
-    await pg.click(`${sel} .actions.top [data-act="areatoggle"]`); await pg.waitForTimeout(200);
-    ok(`${name}: top Show less closes it`, await pg.evaluate(s => !document.querySelector(s).classList.contains('open'), sel));
-    await pg.click(`${sel} [data-act="areatoggle"]`); await pg.waitForTimeout(200);
-    const bottom = `${sel} .actions:not(.top) [data-act="areatoggle"]`;
+    await pg.click(`${sel} .ttl-btn`); await pg.waitForTimeout(200);
+    ok(`${name}: a tap on the title closes it`, await pg.evaluate(s => !document.querySelector(s).classList.contains('open'), sel));
+    await pg.click(`${sel} .ttl-btn`); await pg.waitForTimeout(200);
+    ok(`${name}: a tap on the closed card's name opens it`, await pg.evaluate(s => document.querySelector(s).classList.contains('open'), sel));
+    const bottom = `${sel} .actions [data-act="areatoggle"]`;
     await pg.$eval(bottom, e => e.scrollIntoView({block: 'center'})); await pg.waitForTimeout(100);
     await pg.click(bottom); await pg.waitForTimeout(900);
     const after = await pg.evaluate(s => { const c = document.querySelector(s), r = c.getBoundingClientRect(); return {open: c.classList.contains('open'), top: Math.round(r.top), inView: r.top >= -2 && r.top < innerHeight}; }, sel);
@@ -55,5 +56,30 @@ const J = (r, body) => r.fulfill({status: 200, contentType: 'application/json', 
   ok('place card: closing from the bottom brings its top back on screen, near the top', r.opened > 1500 && !r.open && r.top >= 0 && r.top < 40);
   r = await lessAt('top'); console.log('place card closed with its top on screen:', JSON.stringify(r));
   ok('place card: closing with its top already on screen doesn\'t scroll', !r.open && r.moved === 0 && r.top === 120);
+  // 3.87.0: a tap on the heading
+  const st = s => pg.evaluate(s => { const c = document.querySelector(s); return {less: c.querySelector('.ttl-btn').getAttribute('aria-expanded') === 'true', more: c.querySelector('[data-act="more"]').textContent, page: [...c.querySelectorAll('.actions a')].some(a => a.textContent === 'Full page'), y: scrollY, on: document.activeElement?.className === 'ttl-btn' && c.contains(document.activeElement)}; }, s);
+  const c0 = await st(card);
+  ok('closed place card: no Full page link', !c0.less && !c0.page);
+  await pg.click(`${card} .ttl-btn`); await pg.waitForTimeout(250); const c1 = await st(card);
+  ok('a tap on the title opens a place card, Full page among the buttons', c1.less && c1.page && c1.more === 'Less');
+  await pg.$eval(card, e => window.scrollBy(0, e.getBoundingClientRect().top - 120)); const y1 = await pg.evaluate(() => scrollY);
+  await pg.screenshot({path: OUT + '/title-close.png'});
+  await pg.click(`${card} .ttl-btn`); await pg.waitForTimeout(400); const c2 = await st(card);
+  console.log('title tap:', y1, JSON.stringify(c2), pg.url());
+  ok('a tap on the title closes it, without moving the list or leaving the page', !c2.less && c2.more === 'More' && Math.abs(c2.y - y1) < 2 && /index\.html/.test(pg.url()));
+  await pg.click(`${card} .head-tap .meta`, {position: {x: 5, y: 5}}); await pg.waitForTimeout(250);
+  ok('a tap on the distance line opens it too', (await st(card)).less);
+  await pg.click(`${card} .ttl-btn`); await pg.waitForTimeout(250);
+  await pg.click(`${card} [data-act="more"]`); await pg.waitForTimeout(250);
+  await pg.focus(`${card} .ttl-btn`); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250); const c3 = await st(card);
+  ok('Enter on the title closes it and stays on the card', !c3.less && c3.on);
+  // a day trip card
+  const far = await pg.evaluate(async long => { state.farRadius = 80467; await importGuide(JSON.stringify({wander: 1, by: 'Claude', mode: 'history', topic: 'trips', area: {name: 'Trips', lat: 34.18172, lon: -118.31143}, places: [
+    {name: 'Old Fort', type: 'building', lat: 34.4, lon: -118.31143, why: 'A fort.', summary: long}]})); render();
+    return [...document.querySelectorAll('#listWrap .card.far')].find(a => /Old Fort/.test(a.textContent))?.dataset.key; }, long);
+  const fc = `#listWrap article[data-key="${far}"]`;
+  if(far){ await pg.click(`${fc} .ttl-btn`); await pg.waitForTimeout(200); const a = await st(fc); await pg.click(`${fc} .ttl-btn`); await pg.waitForTimeout(300); const z = await st(fc);
+    ok('a day trip opens and closes from its title too', a.less && a.more === 'Less' && !z.less && z.more === 'More'); }
+  else ok('the day trip card is shown', false);
   console.log(fails ? 'FAIL' : 'PASS'); console.log('errors', errs); await b.close(); process.exit(fails ? 1 : 0);
 })();

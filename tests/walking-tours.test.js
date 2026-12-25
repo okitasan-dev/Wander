@@ -65,7 +65,11 @@ const guide = {wander: 1, by: 'Claude', mode: 'history', area: {name: 'Hollywood
   await pg.click('.stops li:nth-child(3) button'); await pg.waitForTimeout(400);
   ok('tapping a stop opens it on the map', await pg.evaluate(() => /3\. Hollywood Roosevelt Hotel/.test((document.querySelector('.leaflet-popup-content') || {}).innerText || '')));
   // the ghost tour, through the lens; Done
-  await pg.click('[data-tour-close]'); await pg.waitForTimeout(200);
+  await pg.$eval('.tour-open', e => e.scrollIntoView()); await pg.screenshot({path: OUT + '/tour-title.png'});
+  await pg.click('.tour-open h3 .ttl-btn'); await pg.waitForTimeout(200);
+  ok('a tap on the tour\'s title closes it (3.87.0)', await pg.evaluate(() => !document.querySelector('.tour-open') && !!document.querySelector('.tours-sec')));
+  await pg.click('.tcard[data-tour="tour:hollywood boulevard landmarks"]'); await pg.waitForTimeout(400);
+  await pg.click('.tour-btns [data-tour-close]'); await pg.waitForTimeout(200);
   const done = await pg.evaluate(() => ({panel: !!document.querySelector('.tour-open'), row: !!document.querySelector('.tours-sec'), touring: document.querySelector('#map').classList.contains('touring'), tpins: document.querySelectorAll('.tstop').length, walk: document.querySelector('[data-tool="walk"]').getAttribute('aria-label')}));
   ok('Done: the row back, the route and stops gone, the Walk icon a loop again', !done.panel && done.row && !done.touring && done.tpins === 0 && /^Walk a loop/.test(done.walk));
   await pg.evaluate(() => setLens(new Set(['ghosts'])));
