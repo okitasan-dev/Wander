@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.87.0
+
+- Tap a card's title, or the lines under it, to open or close it: places, area cards and day trips with an AI guide. An open walking tour closes from its title too.
+- A place's own page, which the title used to open, is now **Full page** among an open card's buttons. The extra Show less at the top of open area cards is gone.
+- AI guide → Focus marks topics already researched nearby with a plain dot instead of a second checkmark, and "Previously researched nearby" names the AIs.
+
 ## 3.86.0
 
 - Low data, a new switch at the end of Settings → Search & display, off by default. It uses ordinary-size satellite images (about a quarter of the data), smaller versions of large photos, and keeps only the small photos when saving an area offline.
