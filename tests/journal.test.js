@@ -30,7 +30,7 @@ const P = (name, kind, km, deg, more) => ({name, kind, ...at(km, deg), summary: 
     P('Hill Temple', 'Temple', .45, 240), P('Old Town Hall', 'Building', .5, 300, {facts: ['Built 1887']}), P('Pioneer Monument', 'Monument', .25, 30)];
   await pg.evaluate(t => importGuide(t), JSON.stringify({wander: 1, area: {name: 'Burbank', lat: C.lat, lon: C.lon, summary: 'Stand-in.'}, places}));
   await pg.evaluate(() => { document.querySelectorAll('details.sheet').forEach(x => x.open = false); render(); }); await pg.waitForTimeout(300);
-  const card = n => `#listWrap article[data-key]:has(h3:text-is("${n}"))`;
+  const card = n => `#listWrap article[data-key]:has(h3 :text-is("${n}"))`;
   const cardState = n => pg.evaluate(n => { const a = [...document.querySelectorAll('#listWrap article[data-key]')].find(x => x.querySelector('h3').textContent.replace(/^\d+/, '').trim() === n); if(!a) return null;
     const b = a.querySelector('[data-seen]'), it = findItem(a.dataset.key), p = M.pins.get(a.dataset.key);
     return {btn: b && b.textContent.trim(), pressed: b && b.getAttribute('aria-pressed'), first: a.querySelector('.actions').firstElementChild === b, dot: !!a.querySelector('.num .seen-dot'),
