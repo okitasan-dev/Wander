@@ -41,6 +41,20 @@ const zOf = u => +/tile\/(\d+)/.exec(u)[1];
   r = await at(rural, 19); ok('zoom 19: the right part of level 18, no gaps', r.loaded && r.levels.join() === '18' && r.right, JSON.stringify(r));
   await rural.evaluate(async () => { for(const z of [15, 19, 16, 18]){ M.map.setZoom(z); await new Promise(r => setTimeout(r, 120)); } }); await rural.waitForTimeout(1200);
   ok('quick zooming leaves no unfinished or stray tiles', await rural.evaluate(() => Object.values(M.base[0]._tiles).every(t => t.current && t.loaded) && document.querySelectorAll('.sat-tile').length === Object.keys(M.base[0]._tiles).length));
+  // 3.87.1: no light lines between the squares, at a whole zoom and part-way through one (all-dark pictures; anything light is a gap)
+  const sp = await b.newPage({viewport: {width: 393, height: 700}, deviceScaleFactor: 3}); sp.on('pageerror', e => errs.push(e.message));
+  const DARK = Buffer.from((await sp.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#203020'; x.fillRect(0, 0, 256, 256); return c.toDataURL(); })).split(',')[1], 'base64');
+  await sp.route(/^https?:\/\//, q => /World_Imagery/.test(q.request().url()) ? q.fulfill({contentType: 'image/png', body: DARK}) : q.abort());
+  await sp.goto('file://' + ROOT + '/index.html');
+  await sp.addStyleTag({content: '.leaflet-map-pane>*:not(.leaflet-tile-pane),.leaflet-map-pane>*:not(.leaflet-tile-pane) *,.leaflet-control-container,#mapWrap>*:not(#map){visibility:hidden!important}'});
+  await sp.evaluate(() => { state.pos = {lat: 34.18172, lon: -118.31143}; state.manual = true; state.loading = false; state.lastLoadTime = Date.now(); render(); setLayer('sat'); $('#map').style.background = '#fff'; }); await sp.waitForTimeout(1000);
+  for(const f of [0, .33, .5]){
+    await sp.evaluate(f => { M.map._move(M.map.getCenter(), 16 + f, {pinch: true, round: false}); document.querySelector('.leaflet-map-pane').style.marginLeft = f * .7 + 'px'; }, f); await sp.waitForTimeout(250);
+    const box = await sp.locator('#map').boundingBox(), shot = (await sp.screenshot({clip: {x: 0, y: box.y + 70, width: 300, height: box.height - 120}})).toString('base64');
+    const light = await sp.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for(let k = 0; k < d.length; k += 4) if(d[k] > 45) n++; return n; }, shot);
+    ok(`no lines between the squares at zoom 16 + ${f}`, light === 0, light + ' light pixels'); }
+  await sp.close();
   const plain = await open(1, 20);
   r = await at(plain, 16); ok('ordinary screen: level 16 at 256 px', r.loaded && r.levels.join() === '16' && r.size === '256px' && r.right, JSON.stringify(r));
   // Low data (3.86.0): the ordinary size on a sharp screen, switched at once, smaller photos, remembered

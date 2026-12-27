@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.87.1
+
+- The satellite map no longer shows thin white lines between its squares, most visible part-way through a zoom.
+
 ## 3.87.0
 
 - Tap a card's title, or the lines under it, to open or close it: places, area cards and day trips with an AI guide. An open walking tour closes from its title too.

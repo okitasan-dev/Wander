@@ -127,7 +127,9 @@ svg{flex:none}
 .leaflet-popup-content button.lookhere{display:inline-flex;align-items:center;height:32px;margin-top:0;padding:0 12px;border-radius:999px;background:var(--brass);color:var(--surface);font-size:13px;font-weight:600}
 #mapWrap.collapsed #map{display:none}
 #map .leaflet-tile-pane{filter:grayscale(.8) contrast(.92) brightness(1.04)}
-#map .sat-tile{overflow:hidden;mix-blend-mode:plus-lighter}
+/* 3.87.1 (the owner saw white lines between the squares): each square reaches half a pixel over its neighbours, on a dark ground */
+#map .sat-tile{overflow:hidden;box-sizing:content-box;padding:0 .5px .5px 0}
+#map.lay-sat{background:#2b352b}
 .look-cone{filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}   /* the Look cone on the map */
 @media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.55) brightness(.78) contrast(1.08)}}
 /* satellite and terrain keep their own colours (only dimmed a little at night) */
@@ -1066,8 +1068,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.87.0">
-<link rel="stylesheet" href="tour.css?v=3.87.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.87.1">
+<link rel="stylesheet" href="tour.css?v=3.87.1">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1435,7 +1437,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.87.0"></script>
+<script src="common.js?v=3.87.1"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1444,7 +1446,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.87.0"></script>
+<script src="tour.js?v=3.87.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
