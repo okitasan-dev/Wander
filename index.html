@@ -1068,8 +1068,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.87.1">
-<link rel="stylesheet" href="tour.css?v=3.87.1">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.87.2">
+<link rel="stylesheet" href="tour.css?v=3.87.2">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1437,7 +1437,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.87.1"></script>
+<script src="common.js?v=3.87.2"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1446,7 +1446,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.87.1"></script>
+<script src="tour.js?v=3.87.2"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -7004,7 +7004,8 @@ Give me an interactive audio tour in ${langName(ul)} for ChatGPT Read Aloud. Spe
 Plan three connected sections totalling 300–400 words. Send only the first section now, about 100–130 words. Give each section one memorable idea and a natural stopping point.
 After each of the first two sections, offer three tappable suggested replies in this chat so I can choose without typing. Use ChatGPT’s native suggestions if available. Label the first “Continue” and the other two with short, distinct topics specific to this place. Keep the buttons outside the narration. If suggestions are unavailable, ask one brief spoken question offering those two topics instead. Then stop and wait for me. If I choose “Continue” or say “keep going”, choose the most natural next thread. If I pick a topic, follow it. Send just one new section per reply, without recapping. Let the third section close the story.
 Use short, varied sentences and natural transitions. Make the story easy to follow with my eyes off the screen. Respect my location context and never invent details. Say when something is uncertain.
-Start straight into the narration. Use plain paragraphs without headings, lists, stage directions, coordinates or URLs. Write names, dates and measurements as people say them. Keep source links outside the spoken text. Only include authentic, sourced images after the story if they won’t interrupt Read Aloud. Otherwise omit them.`;
+Start straight into the narration. Use plain paragraphs without headings, lists, stage directions, coordinates or URLs. Write names, dates and measurements as people say them. Only include authentic, sourced images after the story if they won’t interrupt Read Aloud. Otherwise omit them.
+Read Aloud speaks everything in your reply, so research as usual but leave every source out of it: no citations, footnotes, links, site names in brackets or list of sources, neither within the narration nor after it. Give sources only if I ask for them.`;
   }
   return `${subject} ${scope}, in ${langName(ul)}.${gpt && !exhibit && !quick ? ' Date conditions and verify current access with official sources.' : ''}
 ${quick ? brief : (ASK_SHOW[ai] || ASK_SHOW.claude)({focus: exhibit ? exhibitionFocus(it) : '', kind: spring ? 'spring' : fish ? 'fish' : swim ? 'swim' : nat ? 'nature' : 'history', pins: near.length > 0, langs: others})}
