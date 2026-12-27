@@ -160,7 +160,7 @@ const LAT = 35.0037, LON = 135.7788;
     /If suggestions are unavailable, ask one brief spoken question/.test(tour) &&
     /stop and wait for me/.test(tour) && /keep going/.test(tour) &&
     /one new section per reply/.test(tour) && !/or follow-up questions/.test(tour) && /Read Aloud/.test(tour) &&
-    /images after the story/.test(tour) && !/interactive map|museum exhibition/.test(tour) &&
+    /images after the story/.test(tour) && /leave every source out of it: no citations/.test(tour) && !/Keep source links/.test(tour) && !/interactive map|museum exhibition/.test(tour) &&
     await pg.evaluate(()=>savedDepth()==='explore'));
   const variants = await pg.evaluate(async ()=>{
     const it = state.items.get('Q905'), {remote,manual,watchId} = state;
