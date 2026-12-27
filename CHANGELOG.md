@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.87.2
+
+- Audio tour asks ChatGPT to leave sources out of its replies, so Read Aloud no longer speaks them. Ask for them in the chat if you want them.
+
 ## 3.87.1
 
 - The satellite map no longer shows thin white lines between its squares, most visible part-way through a zoom.
