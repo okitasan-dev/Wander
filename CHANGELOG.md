@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.88.2
+
+- Place and day trip cards show what the place is, with a dot in its pin's color, and its themes, in the same words as the filters. Settings → Show can hide it.
+- Ruins & lost places is now dark red and Public art & oddities magenta, so they are easy to tell from Ancient & archaeological.
+
 ## 3.88.1
 
 - In My guides, swipe an import left (or tap it) to delete just that import. Places another import also found stay.
