@@ -198,7 +198,9 @@ svg{flex:none}
 .lg-farh{margin-top:10px}
 /* Day trips (3.60.0): worth the drive, coloured by kind */
 .fi.trip,.fpin.trip{color:#fff}
-.card.trip .tripkind{margin:2px 0 4px;font-size:12.5px;font-weight:600;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.card .kind{margin:5px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}   /* what it is, in its pin's colour, then what it's about (3.88.2) */
+.card .kind b{font-weight:600;color:var(--ink)}
+.card .kind .lg{width:9px;height:9px;margin-right:6px}
 .farrange{margin:0 16px 10px}
 .tripgrp{margin:14px 20px 4px;font:600 13px var(--sans);color:var(--muted);display:flex;gap:8px;align-items:baseline}.tripgrp span{font-weight:500;font-size:12px}
 .lg.trip{background:#8E8E93;border-radius:50%}
@@ -863,7 +865,6 @@ select,input[type=text],input[type=email],input[type=password]{font:inherit;font
 .card .src.gtag{color:var(--brass);font-weight:500}
 .card .src.lost{color:#8A4B2E;font-weight:600}
 @media (prefers-color-scheme:dark){.card .src.lost{color:#E7A585}}
-.card .src.folk{font-style:italic}
 .gd{grid-column:1 / -1}
 .agtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--brass);border:1px solid color-mix(in srgb,var(--brass) 55%,transparent);vertical-align:1px}
 .gd .gh{font:600 12px/1.3 var(--sans);color:var(--brass);letter-spacing:.03em;text-transform:uppercase;margin:20px 0 0}
@@ -1081,8 +1082,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.88.1">
-<link rel="stylesheet" href="tour.css?v=3.88.1">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.88.2">
+<link rel="stylesheet" href="tour.css?v=3.88.2">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1300,6 +1301,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <span class="lbl">Show</span>
       <div class="srcs">
         <label class="chk"><input type="checkbox" id="optFeat"> Featured card at the top</label>
+        <label class="chk"><input type="checkbox" id="optKind"> Type and themes on cards</label>
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
@@ -1452,7 +1454,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.88.1"></script>
+<script src="common.js?v=3.88.2"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1461,7 +1463,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.88.1"></script>
+<script src="tour.js?v=3.88.2"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -6566,7 +6568,8 @@ function cardHTML(it, opts={}){
       <h3 lang="${esc(localLang||ul)}">${num}${headTitle(head.title, expanded)}</h3>
       ${sub?`<div class="sub">${esc(sub)}</div>`:''}${nativeSub ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== ul) || '')}">${esc(nativeSub)}</div>` : ''}
       ${state.mode === 'history' && it._history ? historyLabel(it._history) : ''}
-      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.ai && it.ai.folklore?'<span class="src gtag folk">Folklore</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
+      ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
+      ${opts.area ? '' : kindLine(it, expanded)}
     </div>
     ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
@@ -6705,10 +6708,8 @@ function farCardHTML(r){
   actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(mapsFor(it))}">Google Maps</a>`;
   if(it.url) actions += `<a class="btn" target="_blank" rel="noopener" href="${esc(it.url)}">${/wikipedia\.org/.test(it.url) ? 'Article' : 'Source'}</a>`;
   actions += askButtons(k);
-  const th = trip ? themesOf(it).map(t => `<span class="src">${esc(themeLabel(state.mode, t))}</span>`).join('') : '';
   return `<article class="card far${trip ? ' trip' : ''}${it.possible ? ' maybe' : ''}" data-key="${k}">${trip && it.thumb ? `<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">` : ''}<div${it.ai ? HEAD_TAP : ''}><h3><span class="fi ${it.topic}${dev === true && it.topic === 'spring' ? ' dev' : ''}${trip ? ' c-' + kind : ''}">${FAR_ICON[it.topic]}${seenOf(it) ? SEEN_DOT : ''}</span>${it.ai ? headTitle(it.name, open) : `<span>${esc(it.name)}</span>`}</h3>${localNameOf(it, it.name) ? `<div class="sub native" lang="${esc(state.langs.find(l => l !== state.userLang) || '')}">${esc(localNameOf(it, it.name))}</div>` : ''}`
-    + (trip ? `<p class="tripkind">${esc(kindLabel(state.mode, kind))}${th}</p>` : '')
-    + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div></div>`
+    + `<div class="meta">${fmtDist(r.d)} ${compassName(r.b)}${driveText(r.d) ? `<span class="walk"> · ${driveText(r.d)}</span>` : ''}${temp ? ` · ${esc(temp)}` : ''}${tag}<span class="src${it.ai ? ' gtag' : ''}">via ${esc(src)}</span>${ai.confidence ? `<span class="src">${esc(ai.confidence)} confidence</span>` : ''}</div>${trip ? kindLine(it, open) : ''}</div>`
     + `${facts ? `<div class="facts">${facts}</div>` : ''}${ai.summary ? `<p class="text">${esc(open ? ai.summary : trimText(ai.summary, 200))}</p>${open ? voiceHTML(ai) : ''}` : it.summary ? `<p class="text">${esc(it.summary)}</p>` : ''}`
     + listenHTML(ai.summary || it.summary)
     + (it.statusNote && !(it.summary || '').includes(it.statusNote.replace(/^Wikipedia: /, '').replace(/…$/, '')) ? `<p class="fnote">${esc(it.statusNote)}</p>` : '')   // the reason, unless the summary already says it
@@ -7325,6 +7326,15 @@ function toolIconsHTML(rows){
 const showFeat = () => store.get('featured', true);
 const bigThumb = (u, px = lowData() ? 500 : 960) => String(u || '').replace(/\/(\d+)px-/, (m, w) => +w < px ? `/${px}px-` : m).replace(/([?&]width=)\d+/, (m, w) => w + px);   // Wikimedia's standard widths
 const orSmall = u => ` data-small="${esc(u)}" onerror="this.onerror=null;this.src=this.dataset.small"`;   // the large size missing (or not saved for offline): the card's own
+/* 3.88.2: a card's kind (the pin's colour) and its themes, in the words of Filter and the theme chips. Closed, up to three themes, any
+   picked chip first; "Lost places" isn't repeated beside the kind Ruins & lost places. */
+const showKind = () => store.get('kindLine', true);   // Settings → Show
+function kindLine(it, open){
+  if(!showKind()) return '';
+  const k = catOf(it), all = themesOf(it).filter(t => !(t === 'lost' && k === 'ruin')).sort((a, b) => state.lens.has(b) - state.lens.has(a)), th = open ? all : all.slice(0, 3);
+  const bits = [k && k !== 'other' ? `<b><i class="lg c-${k}"></i>${esc(kindLabel(state.mode, k))}</b>` : '', ...th.map(t => esc(themeLabel(state.mode, t))), all.length > th.length ? '+' + (all.length - th.length) : ''].filter(Boolean);
+  return bits.length ? `<p class="kind">${bits.join(' · ')}</p>` : '';
+}
 function featuredHTML(rows){
   if(!showFeat() || !rows.length || (state.mode === 'history' && state.hist.status === 'vanished')) return '';   // not in the Vanished view
   const near = Math.max(WALK, state.sight), pool = rows.filter(r => r.it.thumb && r.it.photo?.rank !== 1 && r.d <= state.radius);
@@ -7787,6 +7797,8 @@ nearbyRadius.onchange = $('#radius').onchange = e=>{
   refresh(false);
 };
 $('#optFeat').checked = showFeat();
+$('#optKind').checked = showKind();
+$('#optKind').onchange = e => { store.set('kindLine', e.target.checked); render(); };
 $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
 $('#optLow').checked = lowData();
 $('#optLow').onchange = e => { store.set('lowData', e.target.checked); if(M.map && store.get('mapLayer', DEFAULT_LAYER) === 'sat') setLayer('sat'); render(); };
