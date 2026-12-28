@@ -1068,8 +1068,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.87.2">
-<link rel="stylesheet" href="tour.css?v=3.87.2">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.88.0">
+<link rel="stylesheet" href="tour.css?v=3.88.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1337,6 +1337,8 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="flt-list lg-cats" role="group" aria-label="Kinds of place"></div>
     <h4 class="flt-h lg-farh" hidden>Day trips</h4>
     <div class="flt-list lg-far" role="group" aria-label="Day trips"><button type="button" class="g-far" data-src="trip" aria-pressed="true" hidden><i class="lg trip"></i><span class="lg-t">Worth the drive</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="spring" aria-pressed="true" hidden><i class="lg spring"></i><span class="lg-t">Hot springs</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="fish" aria-pressed="true" hidden><i class="lg fish"></i><span class="lg-t">Fishing</span><span class="lg-n"></span></button><button type="button" class="g-far" data-src="swim" aria-pressed="true" hidden><i class="lg swim"></i><span class="lg-t">Swimming holes</span><span class="lg-n"></span></button></div>
+    <h4 class="flt-h" id="fltAiH" hidden>From my AI guides</h4>
+    <div class="flt-list" id="fltAi" role="group" aria-label="Show only places from my AI guides" hidden></div>
     <h4 class="flt-h">Show only</h4>
     <div class="flt-list" id="fltOnly" role="group" aria-label="Show only"></div>
     <h4 class="flt-h">Sources<span class="lg-all"><button type="button" data-all="src" data-show="1">Show all</button><button type="button" data-all="src">Hide all</button></span></h4>
@@ -1437,7 +1439,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.87.2"></script>
+<script src="common.js?v=3.88.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1446,7 +1448,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.87.2"></script>
+<script src="tour.js?v=3.88.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -5582,7 +5584,21 @@ function lookApply(force){
 /* ---------- AI guides ---------- */
 /* Guide entries attach to the places Wander already shows (by Wikidata ID) and add the ones it was missing. */
 // Hot-springs and fishing guides: each place joins a live one it matches (adding the guide's details), or stands on its own
-function applyFarGuides(guides){
+/* 3.88.0: what Filter's "From my AI guides" goes by, on each guide place as it reaches its card: the searches that found it (_asked)
+   and whether it came with the latest import (_last; the newest guide of this mode, and any imported with it). */
+const TAGS = new Map();   // worked out once per saved guide, not on every redraw
+function guideTagsFor(guides){
+  const mine = guides.filter(g => (g.mode || 'history') === state.mode), newest = Math.max(0, ...mine.map(g => g.savedAt || 0)), out = new Map();
+  for(const g of mine){
+    const sig = [g.savedAt, g.count, g.places?.length, g.imports?.length].join(); let t = TAGS.get(g.id);
+    if(t?.sig !== sig) TAGS.set(g.id, t = {sig, tags: guideTags(g)});
+    out.set(g, {tags: t.tags, latest: newest - (g.savedAt || 0) < 1000});
+  }
+  return out;
+}
+const tagAi = (p, prev) => !prev ? p : {...p, _asked: [...new Set([...(prev._asked || []), ...(p._asked || [])])], _last: !!(prev._last || p._last)};   // a place two guides have
+const tagged = (T, g, i, p) => { const t = T.get(g); return {...p, _asked: t?.tags[i]?.asked || [], _last: !!(t?.latest && t.tags[i]?.last)}; };
+function applyFarGuides(guides, T = guideTagsFor(guides)){
   for(const [k, it] of [...state.far]){ if(it.src === 'AI guide') state.far.delete(k); else { delete it.ai; if(it._guess) it.possible = true; } }
   for(const g of guides){
     if(!g.topic) continue;
@@ -5591,9 +5607,9 @@ function applyFarGuides(guides){
     (g.places || []).forEach((p0, i) => {
       if(p0.lat == null || p0.lon == null) return;
       if(topic === 'swim' && !p0.water && NOT_SWIM.test(`${p0.name} ${p0.kind || ''}`)) return;   // a lake or a beach the AI slipped in: swimming holes are running water
-      const p = voiced(p0), same = x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5));
+      const p = tagged(T, g, i, voiced(p0)), same = x => x.topic === topic && x.src !== 'AI guide' && ((p.id && x.qid === p.id) || hav(x, p) < 150 || (hav(x, p) < 1500 && nameOverlap(x.name, p.name).cont >= .5));
       const far = [...state.far.values()], live = far.find(x => !x.possible && same(x)) || far.find(x => x.possible && hav(x, p) < 400 && same(x));
-      if(live){ live.ai = p; if(live.possible){ live.possible = false; live._guess = true; }   /* a guess the guide confirmed is a swimming hole now */ if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
+      if(live){ live.ai = tagAi(p, live.ai); if(live.possible){ live.possible = false; live._guess = true; }   /* a guess the guide confirmed is a swimming hole now */ if(live.developed == null && p.developed != null) live.developed = p.developed; return; }
       const key = `far:guide:${g.id}:${i}`;
       state.far.set(key, {key, topic, name: p.name, lat: p.lat, lon: p.lon, src: 'AI guide', developed: p.developed, ai: p, facts: p.kind ? [p.kind] : [], ...(p.id ? {qid: p.id} : {})});
     });
@@ -5621,13 +5637,14 @@ function applyGuides(){
   const details = new Map();   // the details an opened card has loaded (or is loading) stay with it
   for(const [k, it] of [...state.items]) if(k.startsWith('guide:') || it.src === 'AI guide'){ if(it.more) details.set(k, it.more); state.items.delete(k); }   // rebuilt below, so merged guides leave no stale copies
   const byQid = new Map(); for(const it of state.items.values()){ if(it.qid) byQid.set(it.qid, it); delete it.ai; }
-  applyFarGuides(guides);
+  const T = guideTagsFor(guides);
+  applyFarGuides(guides, T);
   for(const g of guides){
     if((g.mode || 'history') !== state.mode || g.topic) continue;   // nature guides show in Nature mode, the rest in History; hot springs and fishing go in Excursions
     const a = g.area || {};
     if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(discoveryPoint(), a); if(d <= best && (!mapScan || inScan(a))){ best = d; state.areaGuide = voiced(a); } }
     (g.places || []).forEach((p0, i)=>{
-      const p = voiced(p0), known = p.id && byQid.get(p.id);
+      const p = tagged(T, g, i, voiced(p0)), known = p.id && byQid.get(p.id);
       if(p.lost || p.gone){
         // A guessed guide ID or the first geocoder hit cannot identify a former occupant.
         if(known){
@@ -5637,7 +5654,7 @@ function applyGuides(){
           if(quality === 'unplaced' || (quality === 'uncertain' && !state.hist.uncertain)) return;
         }
       }
-      if(known){ known.ai = p; return; }
+      if(known){ known.ai = tagAi(p, known.ai); return; }
       if(p.lat == null || p.lon == null) return;
       const standalone = (p.lost || p.gone) && vanishedPin(p) !== 'high';
       const key = (!standalone && p.id) || `guide:${g.id}:${normText(p.name)}:${i}`;
@@ -5645,7 +5662,7 @@ function applyGuides(){
         versions:{[ul]:{title:p.name, extract:p.summary, url:(p.sources[0]||{}).url || ''}}};
       if(!it.more && details.has(key)) it.more = details.get(key);
       it.pinQuality = standalone ? vanishedPin(p) : '';
-      it.ai = p; state.items.set(key, it); if(it.qid) byQid.set(it.qid, it);
+      it.ai = tagAi(p, it.ai); state.items.set(key, it); if(it.qid) byQid.set(it.qid, it);
     });
   }
 }
@@ -5757,6 +5774,7 @@ function mergeDupes(){
       into.thumb = it.thumb;
       into.photo = it.photo;
     }
+    if(into.ai && it.ai) into.ai = tagAi(into.ai, it.ai);
     for(const [k, v] of Object.entries(it)){
       if(['thumb', 'photo', 'key', 'lat', 'lon', 'src', 'versions', 'facts', 'isNew', 'addedAt', 'factsLoaded', 'checking', 'chain', 'chainChecked'].includes(k) || k.startsWith('_')) continue;
       if(k === 'qid' && it.src === 'AI guide') continue;   // an AI guide's ID is a guess: never fetch facts by it
@@ -6268,7 +6286,26 @@ function guidePanel(saved){
 $('#gCreateBtn').onclick = () => guidePanel(false);
 $('#gSavedBtn').onclick = () => guidePanel(true);
 $('#gSearch').oninput = $('#gOrder').onchange = () => guideLibrary();
+/* 3.88.0: Show only these, right after an import: everything else in Filter goes back to showing, the sheet closes, and if some of
+   the places are out of range the map goes to them (as Explore on map). */
+function showLatest(){
+  const mine = loadGuides().filter(g => (g.mode || 'history') === state.mode), T = guideTagsFor(mine);
+  const places = mine.flatMap(g => (g.places || []).filter((p, i) => hasPos(p) && T.get(g).latest && T.get(g).tags[i].last).map(p => ({p, reach: g.topic ? state.farRadius : state.radius})));
+  state.lens = new Set(); store.set('lens.' + state.mode, []);
+  state.only = new Set(['last']); store.set('only', ['last']);
+  $('#guide').open = false; showEverything();
+  const c = guideCentre({places: places.map(x => x.p)}); if(!c) return;
+  if(state.pos && !mapScan && places.every(x => hav(state.pos, x.p) <= x.reach)){ pageScroller().scrollTo({top: 0}); return; }
+  if(!state.pos){ state.manual = true; state.remote = true; state.pos = {lat: c.lat, lon: c.lon}; }
+  initMap();
+  if(M.map) exploreLayout.exploreGuide({places: places.map(x => x.p)}, c); else setManual(c.lat, c.lon);
+}
+function latestButton(){
+  if(!importGuide.got?.some(g => g.places.length)) return;
+  $('#gMsg').insertAdjacentHTML('beforeend', ' <button type="button" class="undo" data-latest>Show only these</button>');
+}
 $('#gList').onclick = $('#gMsg').onclick = e => {
+  if('latest' in e.target.dataset) return showLatest();
   const id = e.target.dataset.guideMap || e.target.dataset.guideExport;
   if(!id) return;
   const g = loadGuides().find(x=>x.id===id);
@@ -7328,6 +7365,7 @@ function render(){
   const present = new Set(rows.map(r=>srcClass(r.it))), perSrc = {}, perCat = {};
   rows.forEach(r=>{ const c = srcClass(r.it); perSrc[c] = (perSrc[c] || 0) + 1; r.cat = catOf(r.it); perCat[r.cat] = (perCat[r.cat] || 0) + 1; });
   const isHidden = r => state.hiddenSrc.has(srcClass(r.it)) || state.hiddenCat.has(r.cat) || !onlyOK(r.it);
+  const aiPool = rows.map(r => r.it).filter(it => it.ai);
   const hiddenCount = rows.filter(isHidden).length;
   if(hiddenCount) rows.splice(0, rows.length, ...rows.filter(r=>!isHidden(r)));
   state.histPool = state.mode === 'history' ? rows.map(r => r.it) : [];   // what the Then and now sheet counts: everything Filter leaves
@@ -7388,7 +7426,7 @@ function render(){
   const cw = document.querySelector('.lg-cats'); if(cw && cw.dataset.sig !== chips){ cw.innerHTML = chips || '<p class="lg-mh">No places in range yet</p>'; cw.dataset.sig = chips; }
   const anyOff = [...state.hiddenSrc].some(x=>present.has(x)) || [...state.hiddenCat].some(c=>perCat[c]) || farOff.length > 0 || onlyKeys().length > 0;
   const dot = document.querySelector('.lg-filtbtn .lg-dot'); if(dot) dot.hidden = !anyOff;   // a dot while anything in Filter that has places in range is off
-  filterSheetDraw(anyOff, offCount);
+  filterSheetDraw(anyOff, offCount, [...aiPool, ...far.filter(r => r.it.ai && farFilterOK(r)).map(r => r.it)]);
   const fh = document.querySelector('.lg-farh'); if(fh) fh.hidden = !far.length;
   const fl = document.querySelector('#filter .lg-far'); if(fl) fl.hidden = !far.length;
   // Excursion chips count what the list shows (after the Wild/Developed filter); they stay visible while any exist in range
@@ -7492,16 +7530,23 @@ function setHiddenSrc(set){ state.hiddenSrc = set; store.set('hiddenSrc', [...se
 function setHiddenCat(set){ state.hiddenCat = set; store.set('hiddenCat', [...set]); render(); }
 const showEverything = () => { state.hiddenCat = new Set(); store.set('hiddenCat', []); setHiddenSrc(new Set()); };
 /* ---------- Filter (3.59.0): one sheet for kinds, Excursions, Show only and sources; and the theme lens over the list ---------- */
-const ONLY = {unseen: 'Not seen yet', photo: 'With a photo', ai: 'Found by my AI guides'};
-const onlyKeys = () => [...state.only].filter(k => ONLY[k]);
-const onlyNames = () => onlyKeys().map(k => ONLY[k] + ' only');
+const ONLY = {unseen: 'Not seen yet', photo: 'With a photo'};
+/* 3.88.0: "From my AI guides", in the Focus menu's own words: all of them, the latest import, and one row per search that found
+   something here ("ask:film"). Picking several shows places from any of them. */
+const askKeys = () => ['everything', ...Object.keys(FOCUS[state.mode === 'nature' ? 'nature' : 'history']), 'tours', ...(state.mode === 'nature' ? ['springs', 'fishing', 'swimming'] : []), 'trips'];
+const askLabel = k => k === 'everything' ? 'No particular focus' : FOCUS[state.mode === 'nature' ? 'nature' : 'history'][k]?.label || guideKindName[k];
+const aiKeys = () => ['ai', 'last', ...askKeys().map(k => 'ask:' + k)];
+const aiLabel = k => k === 'ai' ? 'All my AI guides' : k === 'last' ? 'Latest import' : askLabel(k.slice(4));
+const aiHas = (it, k) => !!it.ai && (k === 'ai' || (k === 'last' ? !!it.ai._last : (it.ai._asked || []).includes(k.slice(4))));
+const onlyKeys = () => { const A = aiKeys(); return [...state.only].filter(k => ONLY[k] || A.includes(k)); };
+const onlyNames = () => onlyKeys().map(k => (ONLY[k] || (k.startsWith('ask:') ? 'AI guides: ' : '') + aiLabel(k)) + ' only');
 function onlyOK(it){
   for(const k of onlyKeys()){
     if(k === 'unseen' && seenOf(it)) return false;
     if(k === 'photo' && !it.thumb) return false;
-    if(k === 'ai' && !it.ai) return false;
   }
-  return true;
+  const A = aiKeys().filter(k => state.only.has(k));
+  return !A.length || A.some(k => aiHas(it, k));
 }
 // the lens is per mode, remembered (so a walk "only film locations" stays so); keys a mode doesn't have are ignored
 const lensKeys = () => [...state.lens].filter(t => CATS[state.mode === 'nature' ? 'nature' : 'history'].themes[t]);
@@ -7516,10 +7561,15 @@ function lensHTML(per, lens, shown, total){
   return `<div class="lens" data-key="lens"><div class="lens-row" role="group" aria-label="Themes: show only places about">${keys.map(chip).join('')}${lens.length ? '<button type="button" class="lens-x" data-lens-clear>Clear</button>' : ''}</div>`
     + (lens.length ? `<p class="lens-line"><b>${shown} of ${total}</b> place${total === 1 ? '' : 's'} · ${esc(lens.map(t => C.themes[t]).join(' or '))}</p>` : '') + '</div>';
 }
-function filterSheetDraw(anyOff, offCount){
+function filterSheetDraw(anyOff, offCount, pool = []){
   const o = $('#fltOnly'); if(!o) return;
   const html = Object.keys(ONLY).map(k => `<button type="button" data-only="${k}" aria-pressed="${state.only.has(k)}"><span class="lg-t">${ONLY[k]}</span></button>`).join('');
   if(o._html !== html){ o._html = html; o.innerHTML = html; }
+  // counts are what's in range, whatever is switched off; a picked row stays even with nothing here, so it can be switched off
+  const box = $('#fltAi'), count = k => pool.filter(it => aiHas(it, k)).length, rows = aiKeys().map(k => [k, count(k)]).filter(([k, n]) => n || state.only.has(k));
+  const ai = rows.map(([k, n]) => `<button type="button" data-only="${k}" aria-pressed="${state.only.has(k)}"><span class="lg-t">${esc(aiLabel(k))}</span><span class="lg-n">${n}</span></button>`).join('');
+  if(box._html !== ai){ box._html = ai; box.innerHTML = ai; }
+  box.hidden = $('#fltAiH').hidden = !ai;
   $('#fltReset').hidden = !anyOff;
   $('#fltNote').textContent = offCount ? `${offCount} place${offCount === 1 ? '' : 's'} hidden.` : 'Everything in range is showing.';
 }
@@ -7544,7 +7594,9 @@ $('#filter').addEventListener('click', e=>{
 document.addEventListener('click', e=>{
   const ob = e.target.closest('[data-only]');
   if(ob){ const set = new Set(state.only);
-    set.has(ob.dataset.only) ? set.delete(ob.dataset.only) : set.add(ob.dataset.only);
+    const k = ob.dataset.only;
+    if(set.has(k)) set.delete(k);
+    else { if(k === 'ai') aiKeys().forEach(x => set.delete(x)); else if(!ONLY[k]) set.delete('ai'); set.add(k); }   // all of them, or some
     setHiddenOnly(set);
   }
   const fr = e.target.closest('[data-farr]'); if(fr){ const sel = $('#farRadius'); sel.value = fr.dataset.farr; sel.onchange({target: sel}); return; }   // Day trips' range, as in Settings
@@ -7618,6 +7670,7 @@ function importStart(){ importGuide.got = []; importGuide.ids = new Set(); byAsk
 function importDone(msg, before){
   $('#gMsg').textContent = msg; updateGuideSheet();
   const got = importGuide.got || [];
+  latestButton();
   if(importGuide.ids?.size === 1 && got.some(g=>g.places.some(p=>p.lost || p.gone))){
     const [id] = importGuide.ids;
     const guide = loadGuides().find(g=>g.id === id);
@@ -7649,7 +7702,7 @@ $('#gAsk').addEventListener('click', async e => {
   byAsk = null;
   store.set('guideByLast', {by, at: Date.now()});
   for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k);
-  $('#gAsk').hidden = true; $('#gMsg').textContent = `Saved as written by ${writerName(by)}.`;
+  $('#gAsk').hidden = true; $('#gMsg').textContent = `Saved as written by ${writerName(by)}.`; latestButton();
   render(); updateGuideSheet(); if(r) geocodeGuide(r.guide.id);
 });
 $('#guideBtn').onclick = ()=>{ $('#guide').open ? ($('#guide').open = false) : openGuide(); };

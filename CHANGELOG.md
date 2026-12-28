@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.88.0
+
+- Filter has a new section, From my AI guides: all your guides, the latest import, and a row for each Focus that found places here, in the Focus menu's words.
+- After importing a guide, Show only these shows just that import.
+- Older guide places are listed under a Focus only where it's certain which search found them.
+
 ## 3.87.2
 
 - Audio tour asks ChatGPT to leave sources out of its replies, so Read Aloud no longer speaks them. Ask for them in the chat if you want them.
