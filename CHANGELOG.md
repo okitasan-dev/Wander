@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.88.1
+
+- In My guides, swipe an import left (or tap it) to delete just that import. Places another import also found stay.
+- Undo stays in view while you scroll the guide list.
+
 ## 3.88.0
 
 - Filter has a new section, From my AI guides: all your guides, the latest import, and a row for each Focus that found places here, in the Focus menu's words.

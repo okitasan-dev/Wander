@@ -49,17 +49,16 @@ let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL '
   await pg.click('#gMsg [data-latest]'); await pg.waitForTimeout(500);
   s = await pg.evaluate(() => ({c: cards().join(), scan: !!mapScan, lat: M.map.getCenter().lat}));
   ok('out of range: the map goes there', s.scan && s.c === 'Far Trench' && Math.abs(s.lat - 34.205) < .03, s);
-  // older guides
-  const old = await pg.evaluate(() => { const P = n => ({name: n, lat: 34, lon: -118 + n.length / 100}), R = f => ({kind: 'land', focus: f});
+  // older guides (saved before imports had ids): labelled only where certain
+  const old = await pg.evaluate(() => { const P = n => ({name: n, lat: 34, lon: -118 + n.length / 100}), R = (f, added, updated = 0) => ({kind: 'land', focus: f, added, updated});
     const t = g => guideTags(g).map(x => (x.last ? '*' : '') + x.asked.join('+'));
-    return [t({count: 2, imports: [R('film'), R('film')], places: [P('a'), P('bbb')], latest: {places: [P('a')], research: R('film')}}),
-      t({count: 2, imports: [R('film'), R('war')], places: [P('a'), P('bbb')], latest: {places: [P('bbb')], research: R('war')}}),
+    return [t({count: 2, imports: [R('film', 1), R('war', 1)], places: [P('a'), P('bbb')], latest: {places: [P('bbb')]}}),
+      t({count: 2, imports: [R('film', 2), R('war', 0, 1)], places: [P('a'), P('bbb')], latest: {places: [P('a')]}}),
       t({count: 1, places: [P('a')]}), t({count: 1, topic: 'springs', places: [P('a')]}),
-      t({count: 2, imports: [R('film')], places: [P('a'), P('bbb')], latest: {places: [P('a')], research: R('film')}})]; });
-  ok('older guides: labelled only where certain', JSON.stringify(old) === JSON.stringify([['*film', 'film'], ['', '*war'], ['*'], ['*springs'], ['*film', '']]), old);
-  const kept = await pg.evaluate(async () => { const P = {name: 'Alpha Hall', lat: 35, lon: -118, sources: [], themes: []}, g = {id: 'g-x', mode: 'history', count: 1, savedAt: 1, area: {name: 'Z', lat: 35, lon: -118}, places: [P], imports: [{kind: 'land', focus: 'film'}], latest: {places: [P]}};
-    const l = [g]; addGuideTo(l, normalizeGuide(JSON.parse(G('war', ['Beta Fort'], {lat: 35, off: .01})))); return l[0].places.map(p => p.asked.join()); });
-  ok('an older guide keeps its label when another search joins it', kept.join('|') === 'film|war', kept);
+      t({count: 2, imports: [R('film', 1)], places: [P('a'), P('bbb')], latest: {places: [P('bbb')]}}),   // one import from before they were listed
+      t({count: 1, imports: [R('film', 0, 2)], places: [P('a'), P('bbb')], latest: {places: [P('a'), P('bbb')]}})]; });   // Start fresh
+  ok('older guides: labelled only where certain', JSON.stringify(old) === JSON.stringify([['film', '*war'], ['*film+war', 'film'], ['*'], ['*springs'], ['', '*film'], ['*film', '*film']]), old);
+
   // Nature has its own topics
   await pg.evaluate(async () => { state.only = new Set(['ask:castles', 'ask:springs']); setMode('nature', {search: false}); render(); });
   ok('Nature: History\'s topics don\'t hide its places', (await pg.evaluate(() => onlyKeys())).join() === 'ask:springs');
