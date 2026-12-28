@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.88.3
+
+- Photo credit links on cards, and any other link without a color of its own, are readable in dark mode.
+
 ## 3.88.2
 
 - Place and day trip cards show what the place is, with a dot in its pin's color, and its themes, in the same words as the filters. Settings → Show can hide it.
