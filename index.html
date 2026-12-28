@@ -1301,6 +1301,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
       <span class="lbl">Show</span>
       <div class="srcs">
         <label class="chk"><input type="checkbox" id="optFeat"> Featured card at the top</label>
+        <label class="chk"><input type="checkbox" id="optKind"> Type and themes on cards</label>
         <label class="chk hist-only"><input type="checkbox" id="optOrig"> Original names on the map</label>
       </div>
     </div>
@@ -7327,7 +7328,9 @@ const bigThumb = (u, px = lowData() ? 500 : 960) => String(u || '').replace(/\/(
 const orSmall = u => ` data-small="${esc(u)}" onerror="this.onerror=null;this.src=this.dataset.small"`;   // the large size missing (or not saved for offline): the card's own
 /* 3.88.2: a card's kind (the pin's colour) and its themes, in the words of Filter and the theme chips. Closed, up to three themes, any
    picked chip first; "Lost places" isn't repeated beside the kind Ruins & lost places. */
+const showKind = () => store.get('kindLine', true);   // Settings → Show
 function kindLine(it, open){
+  if(!showKind()) return '';
   const k = catOf(it), all = themesOf(it).filter(t => !(t === 'lost' && k === 'ruin')).sort((a, b) => state.lens.has(b) - state.lens.has(a)), th = open ? all : all.slice(0, 3);
   const bits = [k && k !== 'other' ? `<b><i class="lg c-${k}"></i>${esc(kindLabel(state.mode, k))}</b>` : '', ...th.map(t => esc(themeLabel(state.mode, t))), all.length > th.length ? '+' + (all.length - th.length) : ''].filter(Boolean);
   return bits.length ? `<p class="kind">${bits.join(' · ')}</p>` : '';
@@ -7794,6 +7797,8 @@ nearbyRadius.onchange = $('#radius').onchange = e=>{
   refresh(false);
 };
 $('#optFeat').checked = showFeat();
+$('#optKind').checked = showKind();
+$('#optKind').onchange = e => { store.set('kindLine', e.target.checked); render(); };
 $('#optFeat').onchange = e => { store.set('featured', e.target.checked); render(); };
 $('#optLow').checked = lowData();
 $('#optLow').onchange = e => { store.set('lowData', e.target.checked); if(M.map && store.get('mapLayer', DEFAULT_LAYER) === 'sat') setLayer('sat'); render(); };

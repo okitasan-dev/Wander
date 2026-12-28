@@ -33,6 +33,14 @@ let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL '
     ok(t + 'kind colours well apart', r.near[0] > 50, r.near);
     const m = await pg.evaluate(() => { state.lens = new Set(['war']); render(); const c = line('Studio'); state.lens = new Set(); state.nearby.forEach(x => state.expanded.add(x.it.key)); render(); const o = line('Studio'); state.expanded.clear(); render(); return [c, o]; });
     ok(t + 'a picked chip comes first; opened, all of them', /streets · War & conflict/.test(m[0]) && m[1].split(' · ').length === 6, m);
+    const count = () => pg.evaluate(() => [document.querySelectorAll('#listWrap .kind').length, $('#optKind').checked].join());
+    const seq = [await count()]; await pg.evaluate(() => { $('#settings').open = true; $('#setMain').open = true; });
+    await pg.locator('label:has(#optKind)').click(); seq.push(await count());
+    if(!dark) { await pg.waitForTimeout(400); await pg.screenshot({path: OUT + '/kind-line-setting.png'}); }
+    await pg.reload(); seq.push(await pg.evaluate(() => $('#optKind').checked + ',' + kindLine({key: 'x', facts: ['Church'], versions: {}}, false).length));
+    await pg.evaluate(() => { Object.assign(state, {pos: {lat: 34, lon: -118}, manual: true, mode: 'history', langs: ['en'], loading: false, lastLoadTime: Date.now()}); $('#settings').open = true; $('#setMain').open = true; render(); });
+    await pg.locator('label:has(#optKind)').click(); seq.push(await count()); await pg.evaluate(() => $('#settings').open = false);
+    ok(t + 'Settings hides the line at once, remembers it, and brings it back', seq.join('|') === '6,true|0,false|false,0|6,true', seq);
     await pg.evaluate(() => scrollTo(0, document.querySelector('#listWrap article').getBoundingClientRect().top + scrollY - 80)); await pg.waitForTimeout(700);
     await pg.screenshot({path: OUT + `/kind-line-${style}.png`}); await pg.close();
   }
