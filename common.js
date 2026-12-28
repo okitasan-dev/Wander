@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.87.2';
+const WANDER_VERSION = '3.88.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -949,6 +949,7 @@ function mergeEntry(a, b){
     sources: unionBy([...(b.sources||[]), ...(a.sources||[])], s => s.url, 12),
     terms: unionBy([...(b.terms||[]), ...(a.terms||[])], t => t.text.toLowerCase(), 10),
     ...(a.ground || b.ground ? {ground: mergeGround(a.ground, b.ground)} : {}),
+    ...(a.asked || b.asked ? {asked: [...new Set([...(a.asked || []), ...(b.asked || [])])]} : {}),   // 3.88.0
     ...(a.checked || b.checked ? {checked: unionBy([...(b.checked||[]), ...(a.checked||[])], c => c.lat.toFixed(3) + ',' + c.lon.toFixed(3), 30)} : {}),
     ...('developed' in a || 'developed' in b ? {developed: b.developed ?? a.developed ?? null,
       ...Object.fromEntries(['temperature', 'access', 'land', 'season', 'species', 'rules', 'safety'].map(k => [k, b[k] || a[k] || '']))} : {}),
@@ -1000,7 +1001,25 @@ function importHistory(host, g, cont, added, updated, at){
   log.push(row);
   return log;
 }
+/* 3.88.0: which search found a place, for Filter's "From my AI guides": a Focus key ("film", "everything") and, for the other kinds
+   of guide, the kind ("tours", "trips", "springs"…). Each place keeps its own (asked). A place saved before that gets one only
+   where it is certain: every import into its guide was the same search, or it came in the newest reply. */
+function askedOf(topic, r){
+  const kind = topic || r?.kind || '', out = kind && kind !== 'land' ? [kind] : [];
+  if(r?.focus && (r.focus !== 'everything' || !out.length)) out.push(r.focus);
+  return out;
+}
+const sameGuidePlace = (a, b) => !!(a.id && a.id === b.id) || normText(a.name) === normText(b.name) || samePlace(a, b);
+function guideTags(g){   // for each place, in order: {asked, last: in the newest reply}
+  const log = Array.isArray(g.imports) ? g.imports : [], keys = [...new Set(log.map(r => askedOf(g.topic, r).join()))];
+  const sure = keys.length === 1 && log.length >= (g.count || 1) ? askedOf(g.topic, log[0]) : askedOf(g.topic);
+  const L = g.latest, now = L ? askedOf(g.topic, L.research) : [], only = !L || (g.count || 1) === 1;
+  return (g.places || []).map(p => { const last = only || (L.places || []).some(q => sameGuidePlace(p, q));
+    return {last, asked: p.asked || (sure.length || !last ? sure : now)}; });
+}
 function addGuideTo(list, g){
+  const asked = askedOf(g.topic, g.research);
+  if(asked.length) g = {...g, places: g.places.map(p => ({...p, asked}))};
   const c = guideCentre(g);
   const mode = g.mode || 'history', topic = g.topic || '';   // history, nature, hot-springs and fishing guides for the same spot stay separate
   const reach = topic ? 8000 : GUIDE_AREA_M;   // regional guides merge when centred within five miles
@@ -1011,7 +1030,8 @@ function addGuideTo(list, g){
     const saved = {...g, id: newGuideId(list), savedAt: at, count: 1, latest: first, imports:importHistory(null,g,false,g.places.length,0,at)};
     list.push(saved); return {guide: saved, merged: false, added: g.places.length, updated: 0};
   }
-  const {area, places, added, updated, tours} = foldGuide(host, g);
+  const tags = guideTags(host), known = {...host, places: (host.places || []).map((p, i) => p.asked || !tags[i].asked.length ? p : {...p, asked: tags[i].asked})};
+  const {area, places, added, updated, tours} = foldGuide(known, g);
   // the next part of the same reply: not another guide, and "keep only the newest" keeps every part of it
   const L = host.latest, cont = !!(g.parts && L && L.parts === g.parts && !(L.partsSeen || []).includes(g.part) &&
     (!L.research || !g.research || JSON.stringify(L.research) === JSON.stringify(g.research)));
