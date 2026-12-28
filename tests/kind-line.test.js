@@ -1,14 +1,16 @@
 // 3.88.2: each place card names its kind (with its pin's colour) and its themes, in the words Filter and the theme chips use;
 // the kinds' colours are easy to tell apart. Synthetic places, no network.
-const {ROOT, OUT} = require('./paths');
+const {OUT} = require('./paths');
 const {chromium} = require('playwright');
 let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL ') + t, c ? '' : JSON.stringify(x)); if(!c) fails++; };
 (async () => {
+  // over http: from file://, Chromium now and then loses everything a page saved when it reloads (nothing in the app clears it)
+  const srv = await require('./serve')(0), base = 'http://localhost:' + srv.address().port;
   const b = await chromium.launch(), errs = [];
   for(const [style, dark] of [['ios', true], ['material', false]]){
     const pg = await b.newPage({viewport: {width: 390, height: 1500}, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light'}); pg.on('pageerror', e => errs.push(e.message));
     await pg.addInitScript(s => localStorage['wander.style'] = JSON.stringify(s), style);
-    await pg.route(/^https?:/, r => r.abort()); await pg.goto('file://' + ROOT + '/index.html');
+    await pg.route(u => !u.href.startsWith(base), r => r.abort()); await pg.goto(base + '/index.html');
     const r = await pg.evaluate(async () => {
       Object.assign(state, {pos: {lat: 34, lon: -118}, manual: true, city: 'Example City', cc: 'us', mode: 'history', langs: ['en'], loading: false, lastLoadTime: Date.now()});
       const P = (name, k, type, themes, o = {}) => ({name, lat: 34 + k * .002, lon: -118.001, summary: 'A local place.', type, themes, ...o});

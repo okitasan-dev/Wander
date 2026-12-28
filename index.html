@@ -537,6 +537,9 @@ h2.band b{font:600 20px/1.2 var(--serif);color:var(--ink)}
 .card.area.closed .ttl-btn::after{display:none}   /* its round button has the arrow */
 .card .sub{font-size:14px;color:var(--muted);margin-top:3px}
 .card .meta{font-size:13px;color:var(--brass);font-weight:500;margin-top:5px}
+a{color:var(--brass)}   /* 3.88.3: any link with no colour of its own (the browser's blue can't be read in the dark) */
+.card .meta.by{font-size:12px;font-weight:400;color:var(--muted)}   /* a photo's credit */
+.card .meta.by a{color:inherit;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
 .card .meta .walk{color:var(--muted);font-weight:400}
 .card .meta .dir{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:400;margin-left:8px}
 .arw{transform:rotate(var(--r,0deg));flex:none}
@@ -1082,8 +1085,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.88.2">
-<link rel="stylesheet" href="tour.css?v=3.88.2">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.88.3">
+<link rel="stylesheet" href="tour.css?v=3.88.3">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1454,7 +1457,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.88.2"></script>
+<script src="common.js?v=3.88.3"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1463,7 +1466,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.88.2"></script>
+<script src="tour.js?v=3.88.3"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -3993,7 +3996,7 @@ function photoCaption(it, expanded){
   const old = it.archive, x = it.photo;
   let html = x ? photoCredit(x,old?.thumb === x.thumb ? 'Historical photograph' : x.label) : '';
   if(expanded && old && old.thumb !== it.thumb) html += `<div><img class="thumb" loading="lazy" alt="" src="${esc(old.thumb)}">${photoCredit(old,'Historical photograph')}</div>`;
-  return html ? '<div class="meta">'+html+'</div>' : '';
+  return html ? '<div class="meta by">'+html+'</div>' : '';
 }
 
 /* Not places: articles about a chain, company, organization, agency, sports team or tournament (Acapulco, In-N-Out, the
