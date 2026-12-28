@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.88.0';
+const WANDER_VERSION = '3.88.1';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -949,7 +949,7 @@ function mergeEntry(a, b){
     sources: unionBy([...(b.sources||[]), ...(a.sources||[])], s => s.url, 12),
     terms: unionBy([...(b.terms||[]), ...(a.terms||[])], t => t.text.toLowerCase(), 10),
     ...(a.ground || b.ground ? {ground: mergeGround(a.ground, b.ground)} : {}),
-    ...(a.asked || b.asked ? {asked: [...new Set([...(a.asked || []), ...(b.asked || [])])]} : {}),   // 3.88.0
+    ...(a.found || b.found ? {found: [...new Set([...(a.found || []), ...(b.found || [])])]} : {}),   // 3.88.1: the imports that found it
     ...(a.checked || b.checked ? {checked: unionBy([...(b.checked||[]), ...(a.checked||[])], c => c.lat.toFixed(3) + ',' + c.lon.toFixed(3), 30)} : {}),
     ...('developed' in a || 'developed' in b ? {developed: b.developed ?? a.developed ?? null,
       ...Object.fromEntries(['temperature', 'access', 'land', 'season', 'species', 'rules', 'safety'].map(k => [k, b[k] || a[k] || '']))} : {}),
@@ -992,52 +992,93 @@ function guidesRepair(){ const r = wRead('guides'); if(!r.ok || !Array.isArray(r
 // The same, onto a list in memory (an import of several parts is saved once, at the end)
 // Keep only a compact record per import. The combined guide and latest
 // reply still own the text, photos and places.
-function importHistory(host, g, cont, added, updated, at){
+function importHistory(host, g, cont, added, updated, at, id){
   const log = Array.isArray(host?.imports) ? host.imports.slice() : [];
   const previous = cont && log.length ? log.pop() : null;
-  const row = {...(g.research || previous || {}), at:previous?.at || at,
+  const row = {...(g.research || previous || {}), id, at:previous?.at || at,
     by:g.by || previous?.by || '', added:(previous?.added || 0)+added,
     updated:(previous?.updated || 0)+updated};
   log.push(row);
   return log;
 }
-/* 3.88.0: which search found a place, for Filter's "From my AI guides": a Focus key ("film", "everything") and, for the other kinds
-   of guide, the kind ("tours", "trips", "springs"…). Each place keeps its own (asked). A place saved before that gets one only
-   where it is certain: every import into its guide was the same search, or it came in the newest reply. */
+/* Which search found a place (3.88.0, for Filter's "From my AI guides"; by import since 3.88.1, so one import can be removed from a
+   merged guide). Each import row has an id, and each place (and tour) lists the imports that found it (found). askedOf: a row's
+   Focus key ("film", "everything") and, for the other kinds of guide, the kind ("tours", "trips", "springs"…). */
 function askedOf(topic, r){
   const kind = topic || r?.kind || '', out = kind && kind !== 'land' ? [kind] : [];
   if(r?.focus && (r.focus !== 'everything' || !out.length)) out.push(r.focus);
   return out;
 }
 const sameGuidePlace = (a, b) => !!(a.id && a.id === b.id) || normText(a.name) === normText(b.name) || samePlace(a, b);
-function guideTags(g){   // for each place, in order: {asked, last: in the newest reply}
-  const log = Array.isArray(g.imports) ? g.imports : [], keys = [...new Set(log.map(r => askedOf(g.topic, r).join()))];
-  const sure = keys.length === 1 && log.length >= (g.count || 1) ? askedOf(g.topic, log[0]) : askedOf(g.topic);
-  const L = g.latest, now = L ? askedOf(g.topic, L.research) : [], only = !L || (g.count || 1) === 1;
-  return (g.places || []).map(p => { const last = only || (L.places || []).some(q => sameGuidePlace(p, q));
-    return {last, asked: p.asked || (sure.length || !last ? sure : now)}; });
+/* A guide saved before 3.88.1, with ids and found filled in from what is certain: new places were always added at the end, so each
+   row's "added" count says which places it brought; the newest reply is kept whole; a walking tour's stops came with the only tours
+   import; and a writer's words on another's place came with the only import of theirs that updated any. A place from before imports were listed keeps none. */
+const importRows = g => (Array.isArray(g.imports) ? g.imports : []).filter(r => r && typeof r === 'object').map((r, i) => r.id ? r : {...r, id: 'i' + (+r.at || 0).toString(36) + '-' + i});
+function stampGuide(g){
+  const places = g.places || [], old = Array.isArray(g.imports) ? g.imports : [];
+  if(old.every(r => r?.id) && places.every(p => p.found) && old.length) return g;
+  const rows = importRows(g), n = rows.length, L = g.latest;
+  const whole = n >= (g.count || 1), from = places.map(() => new Set());
+  let at = places.length - rows.reduce((s, r) => s + (+r.added || 0), 0);
+  if(at >= 0 && n){
+    if(whole && at <= (+rows[0].updated || 0)) for(let i = 0; i < at; i++) from[i].add(rows[0].id);   // Start fresh kept its places without counting them again
+    for(const r of rows) for(let k = 0; k < (+r.added || 0); k++) from[at++].add(r.id);
+  }
+  const walks = rows.filter(r => r.kind === 'tours'), walk = whole && walks.length === 1 ? walks[0].id : null;
+  const by = (w, f) => { const x = rows.filter(r => r.by === w); if(x.some(r => f.has(r.id))) return null; const u = x.filter(r => +r.updated); return whole && u.length === 1 ? u[0].id : null; };   // the only one of theirs that added to a place already here
+  const out = places.map((p, i) => { const f = from[i], {asked, ...rest} = p; if(p.found) return p;
+    if(n && L && (L.places || []).some(q => sameGuidePlace(p, q))) f.add(rows[n-1].id);
+    if(walk && (g.tours || []).some(t => t.stops.some(q => sameGuidePlace(p, q)))) f.add(walk);
+    for(const w of Object.keys(p.voices || {})) { const id = by(w, f); if(id) f.add(id); }
+    for(const k of asked || []) if(!rows.some(r => f.has(r.id) && askedOf(g.topic, r).includes(k))) rows.filter(r => askedOf(g.topic, r).includes(k)).forEach(r => f.add(r.id));
+    return {...rest, found: rows.map(r => r.id).filter(id => f.has(id))}; });
+  const tours = g.tours && g.tours.map(t => t.found ? t : {...t, found: walk ? [walk] : L && n && (L.tours || []).some(x => normText(x.name) === normText(t.name)) ? [rows[n-1].id] : []});
+  return {...g, places: out, imports: rows, ...(tours ? {tours} : {})};
+}
+function guideTags(g){   // for each place, in order: {asked, last: in the newest import}
+  const s = stampGuide(g), rows = s.imports || [], last = rows[rows.length - 1];
+  return (s.places || []).map(p => { const mine = rows.filter(r => (p.found || []).includes(r.id));
+    return {last: !last || mine.includes(last), asked: [...new Set([...askedOf(g.topic), ...mine.flatMap(r => askedOf(g.topic, r))])]}; });
+}
+/* Take one import back out of a merged guide ('early': those from before imports were listed). A place only it found goes; one that
+   another import found too stays. Its writer's words go when nothing else here is by that writer. null: nothing left of the guide. */
+function guideWithout(g, id){
+  const s = stampGuide(g), row = s.imports.find(r => r.id === id), early = id === 'early', extra = Math.max(0, (g.count || 1) - s.imports.length);
+  if(!row && !(early && extra)) return s;
+  const imports = s.imports.filter(r => r !== row); if(!imports.length && (early || !extra)) return null;
+  const left = new Set(imports.map(r => r.by).filter(Boolean)), gone = row?.by && !left.has(row.by) && !extra ? row.by : '';
+  const tours = (s.tours || []).map(t => ({...t, found: t.found.filter(x => x !== id)})).filter((t, i) => t.found.length || (!s.tours[i].found.includes(id) && !(early && !s.tours[i].found.length)));
+  const stop = p => tours.some(t => t.stops.some(q => sameGuidePlace(p, q)));
+  const words = e => { if(!gone || !e?.voices?.[gone]) return e; const {[gone]: v, ...voices} = e.voices, ks = Object.keys(voices), k = ks[ks.length - 1]; if(!k) return e;
+    const own = f => new Set((v[f] || []).map(normText)), others = f => new Set(ks.flatMap(x => (voices[x][f] || []).map(normText))), cut = f => { const a = own(f), b = others(f); return (e[f] || []).filter(x => !a.has(normText(x)) || b.has(normText(x))); };
+    return {...e, voices, summary: e.summary === v.summary ? voices[k].summary || '' : e.summary, seeToday: e.seeToday === v.seeToday ? voices[k].seeToday || '' : e.seeToday, keyPoints: cut('keyPoints'), trivia: cut('trivia')}; };
+  const places = s.places.filter(p => { if(early ? p.found.length : !p.found.includes(id) || p.found.length > 1) return true;
+    return stop(p) || (!early && Object.keys(p.voices || {}).some(w => w !== row.by && left.has(w))); })   // words by another writer: one of theirs found it too
+    .map(p => words({...p, found: imports.length === 1 && !(extra && !early) ? [imports[0].id] : p.found.filter(x => x !== id)}));   // one import left: everything here is its
+  if(!places.length && !tours.length) return null;
+  const last = row && row === s.imports[s.imports.length - 1], {latest, ...rest} = s;
+  return {...rest, ...(last ? {} : {latest}), area: words(s.area), places, imports, count: Math.max(1, (g.count || 1) - (early ? extra : 1)), ...(s.tours ? {tours} : {})};
 }
 function addGuideTo(list, g){
-  const asked = askedOf(g.topic, g.research);
-  if(asked.length) g = {...g, places: g.places.map(p => ({...p, asked}))};
   const c = guideCentre(g);
   const mode = g.mode || 'history', topic = g.topic || '';   // history, nature, hot-springs and fishing guides for the same spot stay separate
   const reach = topic ? 8000 : GUIDE_AREA_M;   // regional guides merge when centred within five miles
   const host = c && list.slice().reverse().find(x => { const xc = guideCentre(x); return (x.mode || 'history') === mode && (x.topic || '') === topic && xc && metres(xc, c) <= reach; });
   const at = Date.now();
+  // the next part of the same reply: not another guide, and "keep only the newest" keeps every part of it
+  const L = host?.latest, cont = !!(host && g.parts && L && L.parts === g.parts && !(L.partsSeen || []).includes(g.part) &&
+    (!L.research || !g.research || JSON.stringify(L.research) === JSON.stringify(g.research)));
+  const known = host && stampGuide(host), rows = known?.imports || [], id = cont && rows.length ? rows[rows.length - 1].id : newGuideId(rows);
+  g = {...g, places: g.places.map(p => ({...p, found: [id]})), ...(g.tours ? {tours: g.tours.map(t => ({...t, found: [id]}))} : {})};
   const first = g.part ? {...g, partsSeen: [g.part]} : g;
   if(!host){
-    const saved = {...g, id: newGuideId(list), savedAt: at, count: 1, latest: first, imports:importHistory(null,g,false,g.places.length,0,at)};
+    const saved = {...g, id: newGuideId(list), savedAt: at, count: 1, latest: first, imports:importHistory(null,g,false,g.places.length,0,at,id)};
     list.push(saved); return {guide: saved, merged: false, added: g.places.length, updated: 0};
   }
-  const tags = guideTags(host), known = {...host, places: (host.places || []).map((p, i) => p.asked || !tags[i].asked.length ? p : {...p, asked: tags[i].asked})};
   const {area, places, added, updated, tours} = foldGuide(known, g);
-  // the next part of the same reply: not another guide, and "keep only the newest" keeps every part of it
-  const L = host.latest, cont = !!(g.parts && L && L.parts === g.parts && !(L.partsSeen || []).includes(g.part) &&
-    (!L.research || !g.research || JSON.stringify(L.research) === JSON.stringify(g.research)));
   const latest = cont ? {...L, ...foldGuide(L, g), partsSeen: [...L.partsSeen, g.part]} : first;
   delete latest.added; delete latest.updated;
-  const merged = {...host, area, places, ...(tours ? {tours} : {}), count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: at, latest, imports:importHistory(host,g,cont,added,updated,at)};
+  const merged = {...host, area, places, ...(tours ? {tours} : {}), count: cont ? (host.count || 1) : (host.count || 1) + 1, savedAt: at, latest, imports:importHistory(known,g,cont,added,updated,at,id)};
   list.splice(list.indexOf(host), 1); list.push(merged);
   return {guide: merged, merged: true, added, updated, cont};
 }
@@ -1058,7 +1099,7 @@ function foldGuide(base, g){
 }
 /* 3.61.0: walking tours of two guides for the same spot: the same tour (by name) takes the newer copy */
 function foldTours(a, b){ const out = (a || []).slice();
-  for(const t of b || []){ const i = out.findIndex(x => normText(x.name) === normText(t.name)); if(i >= 0) out[i] = t; else out.push(t); }
+  for(const t of b || []){ const i = out.findIndex(x => normText(x.name) === normText(t.name)); if(i >= 0) out[i] = {...t, found: [...new Set([...(out[i].found || []), ...(t.found || [])])]}; else out.push(t); }
   return out.slice(-12); }
 /* Keep only the newest guide imported for that area */
 function guideStartFresh(id){ const list = guidesFresh(); const i = list.findIndex(g => g.id === id); if(i < 0 || !list[i].latest) return true;

@@ -980,11 +980,24 @@ select,input[type=text],input[type=email],input[type=password]{font:inherit;font
 .glabels{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .glabel{font-size:12px;font-weight:600;line-height:1;padding:5px 9px;border-radius:999px;background:var(--fill,var(--surface));color:var(--ink)}
 .gentry ol{list-style:none;padding:2px 12px;margin:0 0 10px;border-radius:10px;background:var(--fill,var(--surface))}
-.gentry li{padding:9px 0;font-size:13.5px;color:var(--ink)}
+.gentry li{position:relative;padding:9px 0;font-size:13.5px;color:var(--ink)}
 .gentry li+li{border-top:.5px solid var(--rule)}
 .gentry li b{display:block;font-weight:600}
 .gentry li small{display:block;margin-top:1px;font-size:12.5px;color:var(--muted);line-height:1.45}
 .gentry .note{margin:0 0 10px;font-size:12.5px}
+/* Swipe an import left (or tap it) for Delete, 3.88.1 */
+.gentry ol:has(.gcut){padding:0;overflow:clip}
+.gentry li:has(.gcut){padding:0;overflow:clip;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.gentry li:has(.gcut)+li{border-top:0}
+.gentry li:has(.gcut)+li::before{content:"";position:absolute;left:12px;right:0;top:0;border-top:.5px solid var(--rule)}
+.gslide{padding:9px 12px}
+.gslide,.gcut{transition:transform .22s ease}
+.gcut{position:absolute;right:0;top:0;bottom:0;width:84px;border:0;border-radius:0;padding:0;background:#D93A2B;color:#fff;font:600 14px/1 var(--sans);transform:translateX(100%)}
+.gentry li.cutting :is(.gslide,.gcut){transition:none}
+.gentry li:is(.cut,:has(.gcut:focus-visible)) .gslide{transform:translateX(-84px)}
+.gentry li:is(.cut,:has(.gcut:focus-visible)) .gcut{transform:none}
+@media (prefers-reduced-motion:reduce){.gslide,.gcut{transition:none}}
+#gMsg:has(#gUndo){position:sticky;top:54px;z-index:2;margin:0;padding:8px 0;background:var(--sheet,var(--raise))}   /* Undo stays in reach down the list */
 .gacts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .gacts button{display:inline-flex;align-items:center;height:32px;padding:0 13px;border:0;border-radius:999px;background:var(--fill,var(--surface));color:var(--brass);font-size:13.5px;font-weight:600}
 .gacts [data-rm]{color:#D93A2B}
@@ -1068,8 +1081,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.88.0">
-<link rel="stylesheet" href="tour.css?v=3.88.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.88.1">
+<link rel="stylesheet" href="tour.css?v=3.88.1">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1439,7 +1452,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.88.0"></script>
+<script src="common.js?v=3.88.1"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1448,7 +1461,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.88.0"></script>
+<script src="tour.js?v=3.88.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -6207,7 +6220,7 @@ function guideLibrary(list = loadGuides()){
   const groups = new Map();
   for(const g of list){
     const centre = guideCentre(g), distance = point && centre ? hav(point,centre) : Infinity;
-    const log = guideLog(g).slice().reverse(), place = log.find(r => r.locality || r.region);
+    const log = importRows(g).reverse(), place = log.find(r => r.locality || r.region);
     const name = g.area?.name || 'Unnamed guide';
     const city = place ? [...new Set([place.locality,place.region,String(place.country || '').toUpperCase()].filter(Boolean))].join(', ') : name;
     const mode = g.mode === 'nature' ? 'Nature' : 'History';
@@ -6240,13 +6253,15 @@ function guideLibrary(list = loadGuides()){
     const subtitle = preview && [first.localName !== title && first.localName, first.kind].filter(Boolean).join(' · ');
     const details = [kind,guidePlaceCount(g.places.length),tours && tours+' walking tour'+(tours===1?'':'s'),
       count>1 && 'from '+count+' guides',writers && 'by '+writers,guideDate(g.savedAt),isFinite(distance) && (distance < 5 ? 'Here' : fmtDist(distance)+' away')].filter(Boolean);
+    // 3.88.1: each import can be taken out again when there are several (one is just Remove)
+    const split = count > 1 && log.length, cut = (r, label) => `<button type="button" class="gcut" data-cut="${id}" data-row="${esc(r)}" aria-label="Delete this import: ${esc(label)}">Delete</button>`;
     const history = log.map(r=>{
       const settings = [guideDate(r.at),r.by && writerName(r.by),r.depth && (r.depth==='deep'?'Deep dive':'Quick'),
         r.radius && fmtDist(r.radius)+' around'].filter(Boolean);
       const changed = [+r.added && r.added+' added', +r.updated && r.updated+' updated'].filter(Boolean).join(' · ') || 'Nothing new';
       const label = researchLabel(g,r);
       if(preview && label === 'Focus unknown') return '';
-      return `<li><b>${esc(label)}</b><small>${esc(settings.join(' · '))}<br>${esc(changed)}</small></li>`;
+      return `<li><div class="${split ? 'gslide' : ''}"><b>${esc(label)}</b><small>${esc(settings.join(' · '))}<br>${esc(changed)}</small></div>${split ? cut(r.id, label) : ''}</li>`;
     }).join('');
     const places = preview ? g.places.map(p=>{
       const summary = p.summary || p.address || '';
@@ -6259,11 +6274,11 @@ function guideLibrary(list = loadGuides()){
       ${labels.length ? `<span class="glabels">${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</span>` : ''}</summary>
       ${places ? '<ol>'+places+'</ol>' : ''}
       ${history ? '<ol>'+history+'</ol>' : ''}
-      ${count>log.length ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
+      ${count>log.length && !split ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
       <div class="gacts">${centre ? `<button data-guide-map="${id}">Explore on map</button>` : ''}
       <button data-guide-export="${id}">Export backup</button>
       ${count>1 && g.latest ? `<button data-fresh="${id}">Start fresh</button>` : ''}
-      <button data-rm="${id}">Remove</button></div></details>`;
+      <button data-rm="${id}">${split ? 'Remove all' : 'Remove'}</button></div></details>`;
   }
   root.innerHTML = sorted.map(([city,rows],i)=>{
     const key = 'city-'+city, expand = query || (reset ? i === 0 : open.has(key));
@@ -6303,6 +6318,19 @@ function showLatest(){
 function latestButton(){
   if(!importGuide.got?.some(g => g.places.length)) return;
   $('#gMsg').insertAdjacentHTML('beforeend', ' <button type="button" class="undo" data-latest>Show only these</button>');
+}
+/* 3.88.1: an import in a guide's list slides left under the finger (or the mouse) to show Delete; a tap shows or hides it too */
+{ let d = null;
+  const L = $('#gList'), row = e => e.target.closest('li:has(.gcut)'), shut = but => L.querySelectorAll('li.cut').forEach(x => x !== but && x.classList.remove('cut'));
+  const at = (li, x) => { li.children[0].style.transform = x == null ? '' : `translateX(${x}px)`; li.children[1].style.transform = x == null ? '' : `translateX(${84 + x}px)`; };
+  const end = keep => { if(!d) return; const {li, on, x} = d; if(on){ li.classList.remove('cutting'); at(li, null); if(keep) li.classList.toggle('cut', x < -42); } d = on ? {done: true} : null; };
+  L.addEventListener('pointerdown', e => { const li = row(e); d = null; if(!li) return shut(); if(e.target.closest('.gcut') || e.button) return;
+    shut(li); d = {li, x0: e.clientX, y0: e.clientY, from: li.classList.contains('cut') ? -84 : 0, x: 0, on: false}; });
+  L.addEventListener('pointermove', e => { if(!d?.li) return; const dx = e.clientX - d.x0;
+    if(!d.on){ if(Math.abs(e.clientY - d.y0) > 10){ d = null; return; } if(Math.abs(dx) < 8) return; d.on = true; d.li.classList.add('cutting'); L.setPointerCapture(e.pointerId); }
+    d.x = Math.max(-84, Math.min(0, d.from + dx)); at(d.li, d.x); });
+  L.addEventListener('pointerup', () => end(true)); L.addEventListener('pointercancel', () => end(false));
+  L.addEventListener('click', e => { const li = row(e); if(li && !e.target.closest('.gcut') && !d?.done) li.classList.toggle('cut'); d = null; });
 }
 $('#gList').onclick = $('#gMsg').onclick = e => {
   if('latest' in e.target.dataset) return showLatest();
@@ -7611,7 +7639,7 @@ $('#ver').textContent = 'Wander ' + WANDER_VERSION;
 $('#guideDone').onclick = ()=>{ $('#guide').open = false; };
 $('#guide').addEventListener('click', async e=>{
   if(e.target===$('#guide')) $('#guide').open = false;
-  const rm = e.target.closest('[data-rm]'), fresh = e.target.closest('[data-fresh]'), all = e.target.closest('#gRemoveAll'), undo = e.target.closest('#gUndo');
+  const rm = e.target.closest('[data-rm]'), one = e.target.closest('[data-cut]'), fresh = e.target.closest('[data-fresh]'), all = e.target.closest('#gRemoveAll'), undo = e.target.closest('#gUndo');
   const refresh = () => { for(const [k,it] of state.items) if(it.src==='AI guide') state.items.delete(k); render(); updateGuideSheet(); };
   // Every change here can be undone: keep the guides as they were, and offer Undo for a while. 3.69.0: Undo puts back only the
   // guides it changed, so a guide added since (here or in another tab) stays; a change that couldn't be saved says so
@@ -7624,6 +7652,10 @@ $('#guide').addEventListener('click', async e=>{
   try{
     if(undo && guideUndo){ const u = guideUndo; if(!await saveGuides(guidesRevert(guidesFresh(), u.before, u.ids, u.after))) return failed();
       guideUndo = null; clearTimeout(guideUndoTimer); refresh(); $('#gMsg').textContent = 'Restored.'; return; }
+    if(one){ const before = guidesFresh(), g = before.find(x => x.id === one.dataset.cut), next = g && guideWithout(g, one.dataset.row); if(!g) return refresh();
+      if(!await saveGuides(before.flatMap(x => x !== g ? [x] : next ? [next] : []))) return failed();
+      const n = g.places.length - (next ? next.places.length : 0), had = stampGuide(g).places.filter(p => one.dataset.row === 'early' ? !p.found.length : p.found.includes(one.dataset.row)).length;
+      after(before, [g.id], `Import removed: ${n} place${n === 1 ? '' : 's'} gone${had > n ? `, ${had - n} kept as other imports found ${had - n === 1 ? 'it' : 'them'} too` : ''}.`); }
     if(rm){ const before = guidesFresh(); if(!await saveGuides(before.filter(g=>g.id !== rm.dataset.rm))) return failed(); after(before, [rm.dataset.rm], 'Guide removed.'); }
     if(fresh){ const before = guidesFresh(); if(!await guideStartFresh(fresh.dataset.fresh)) return failed(); after(before, [fresh.dataset.fresh], 'Kept only the newest guide for that area.'); }
     if(all){ const before = guidesFresh(), n = before.length; if(confirm(`Remove all ${n} AI guide${n===1?'':'s'} from this device?`)){ if(!await saveGuides([])) return failed(); after(before, before.map(g => g.id), 'All guides removed.'); } }
