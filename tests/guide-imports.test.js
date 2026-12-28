@@ -61,5 +61,18 @@ let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL '
     ok(tag + 'one import left: just Remove', s.n === 'Granite Bank,Harbor Fort' && !s.cuts && s.rm === 'Remove' && !s.latest && s.last, s);
     await pg.close();
   }
+  // earlier imports, from before searches were listed; and a real touch swipe
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, serviceWorkers: 'block'}), pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
+  await pg.route(/^https?:/, r => r.abort()); await pg.goto('file://' + ROOT + '/index.html');
+  await pg.evaluate(async () => { const P = (n, k) => ({name: n, lat: 34 + k * .002, lon: -118, sources: [], themes: []});
+    await saveGuides([{id: 'g-old', mode: 'history', count: 3, savedAt: 5, area: {name: 'Example', lat: 34, lon: -118}, places: [P('Old Mill', 1), P('Old Kiln', 2), P('New Fort', 3)], imports: [{kind: 'land', focus: 'war', added: 1, at: 5}], latest: {places: [P('New Fort', 3)], area: {name: 'Example'}}}]);
+    openGuide(); guidePanel(true); document.querySelectorAll('#gList details').forEach(d => d.open = true); });
+  const li = pg.locator('#gList li', {hasText: 'Earlier imports'}); await li.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300);
+  const r = await li.boundingBox(), cdp = await ctx.newCDPSession(pg), t = (type, x) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: x == null ? [] : [{x, y: r.y + 20}]});
+  await t('touchStart', 260); for(let x = 250; x >= 170; x -= 10) await t('touchMove', x); await t('touchEnd'); await pg.waitForTimeout(300);
+  ok('a finger\'s swipe shows Delete', await li.evaluate(l => l.classList.contains('cut')));
+  await li.locator('.gcut').tap(); await pg.waitForTimeout(300);
+  const e = await pg.evaluate(() => [loadGuides()[0].places.map(p => p.name).join(), loadGuides()[0].count].join());
+  ok('earlier imports out: only the listed search\'s place stays', e === 'New Fort,1', e);
   await b.close(); console.log((fails ? 'FAIL' : 'PASS') + ' errors', errs); process.exit(fails || errs.length ? 1 : 0);
 })();

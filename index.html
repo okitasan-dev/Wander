@@ -6273,7 +6273,7 @@ function guideLibrary(list = loadGuides()){
       <summary>${esc(title)}${subtitle ? '<small>'+esc(subtitle)+'</small>' : ''}<small>${esc(details.join(' · '))}</small>
       ${labels.length ? `<span class="glabels">${labels.map(x=>`<span class="glabel">${esc(x)}</span>`).join('')}</span>` : ''}</summary>
       ${places ? '<ol>'+places+'</ol>' : ''}
-      ${history ? '<ol>'+history+'</ol>' : ''}
+      ${history ? '<ol>'+history+(split && count > log.length ? `<li><div class="gslide"><b>Earlier imports</b><small>${count - log.length} without search details</small></div>${cut('early', 'earlier imports')}</li>` : '')+'</ol>' : ''}
       ${count>log.length && !split ? '<p class="note">Earlier imports · '+(count-log.length)+' without search details</p>' : ''}
       <div class="gacts">${centre ? `<button data-guide-map="${id}">Explore on map</button>` : ''}
       <button data-guide-export="${id}">Export backup</button>
