@@ -37,8 +37,9 @@
 :root:is(.st-ios,.st-material) .c-relig{background:#8944AB}
 :root:is(.st-ios,.st-material) .c-monu{background:#00829B}
 :root:is(.st-ios,.st-material) .c-anc{background:#C93400}
-:root:is(.st-ios,.st-material) .c-ruin{background:#D70015}
-:root:is(.st-ios,.st-material) :is(.c-art,.c-camp){background:#D30F45}
+:root:is(.st-ios,.st-material) .c-ruin{background:#9B0A20}   /* 3.88.2: dark red and magenta, as ancient, ruins and art were three near-identical reds */
+:root:is(.st-ios,.st-material) .c-art{background:#D6219B}
+:root:is(.st-ios,.st-material) .c-camp{background:#D30F45}
 :root:is(.st-ios,.st-material) .c-museum{background:#0064E0}
 :root:is(.st-ios,.st-material) .c-grave{background:#3634A3}
 :root:is(.st-ios,.st-material) .c-water{background:#0071A4}

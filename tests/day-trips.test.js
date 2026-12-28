@@ -38,13 +38,13 @@ function answer(url){
   await pg.waitForTimeout(300);
   ok('one query per distance ring (4 for 100 mi), each asking heritage or the day-trip types, ranked by sitelinks', asked.length === 4 && asked.every(q => /P1435/.test(q) && /Q1564373/.test(q) && /ORDER BY DESC\(\?links\)/.test(q)));
   const look = await pg.evaluate(() => ({band: (document.querySelector('[data-key="daytrips"]') || {}).innerText, range: [...document.querySelectorAll('[data-farr]')].map(x => x.textContent + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '),
-    order: [...document.querySelectorAll('.tripgrp, .card.trip h3')].map(e => e.innerText.replace(/\s+/g, ' ').trim()), kinds: [...document.querySelectorAll('.card.trip')].map(a => a.querySelector('.fi').className + ' / ' + a.querySelector('.tripkind').innerText.replace(/\s+/g, ' ')),
+    order: [...document.querySelectorAll('.tripgrp, .card.trip h3')].map(e => e.innerText.replace(/\s+/g, ' ').trim()), kinds: [...document.querySelectorAll('.card.trip')].map(a => a.querySelector('.fi').className + ' / ' + (a.querySelector('.kind')?.innerText || '').replace(/\s+/g, ' ')),
     excursions: /Excursions/.test(document.querySelector('#listWrap').innerText), pins: M.far ? [...M.far.values()].map(p => (/class="fpin ([^"]+)"/.exec(p.options.icon.options.html) || [])[1]) : []}));
   console.log(JSON.stringify(look, null, 1));
   ok('History has Day trips (no Excursions) with the range chips, 100 mi picked', /Day trips/.test(look.band) && /within 100 mi/.test(look.band) && /100 mi\*/.test(look.range) && !look.excursions);
   ok('grouped by drive time, nearest first in each group', look.order.join('|').startsWith('Under 30 min 2|Westwood Village Memorial Park Cemetery|Getty Center') && look.order.join('|').includes('Under an hour 2|Mission San Gabriel Arcángel|The Huntington Library') && /A long drive 1\|Point Hueneme Light/.test(look.order.join('|')));
   ok('an arena and an office tower are left out', !look.order.some(x => /Kia Forum|Union Bank/.test(x)));
-  ok('cards carry the kind (colour and label) and themes', look.kinds.some(k => /c-museum/.test(k) && /Museums/.test(k)) && look.kinds.some(k => /c-grave/.test(k)) && look.kinds.some(k => /c-ruin/.test(k) && /Lost places/.test(k)) && look.kinds.some(k => /c-relig/.test(k)));
+  ok('cards carry the kind (colour and label) and themes', look.kinds.some(k => /c-museum/.test(k) && /Museums/.test(k)) && look.kinds.some(k => /c-grave/.test(k)) && look.kinds.some(k => /c-ruin/.test(k) && /Ruins & lost places/.test(k) && !/Lost places/.test(k)) && look.kinds.some(k => /c-relig/.test(k)));
   ok('pins in the kind\'s colour', look.pins.length === 7 && look.pins.some(c => /trip c-museum/.test(c)));
   await pg.evaluate(() => document.querySelector('[data-key="daytrips"]').scrollIntoView({block: 'start'})); await pg.waitForTimeout(150);
   await pg.screenshot({path: OUT + '/day-trips.png'});
