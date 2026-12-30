@@ -5,6 +5,9 @@ let fails = 0;
 const check = (name, code) => { try{ new Function(code); console.log('ok   ' + name); }catch(e){ fails++; console.log('FAIL ' + name + ': ' + e.message); } };
 for(const f of ['index.html', 'place.html']){
   const h = fs.readFileSync(path.join(root, f), 'utf8');
+  // 3.89.0: a name declared in both common.js and the page's script stops the whole page, so they must parse together too
+  const page = /<script[^>]*id="?wanderPage"?[^>]*>([\s\S]*?)<\/script>/.exec(h);
+  check(`${f} with common.js (no name declared twice)`, page ? fs.readFileSync(path.join(root, 'common.js'), 'utf8') + '\n' + page[1] : 'missing(');
   [...h.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m, i) => check(`${f} inline script ${i + 1}`, m[1]));
 }
 for(const f of ['common.js', 'tour.js', 'sw.js']) check(f, fs.readFileSync(path.join(root, f), 'utf8'));

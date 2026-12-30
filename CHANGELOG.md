@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.89.0
+
+- The AI guide's Focus has Notable events: famous visits, concerts, protests, crashes, firsts and more, tied to a spot. Everything now makes a separate search for them.
+- Events show their date and why they mattered on the card, and have their own theme chip.
+- An event no longer folds into the card of the place it happened at. The syntax test also catches a name declared in both common.js and a page.
+
 ## 3.88.3
 
 - Photo credit links on cards, and any other link without a color of its own, are readable in dark mode.

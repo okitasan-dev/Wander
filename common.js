@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.88.3';
+const WANDER_VERSION = '3.89.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -704,7 +704,7 @@ function normalizeGuide(g){
   const gmode = g.mode === 'nature' || (topic && topic !== 'trips') ? 'nature' : 'history';
   /* 3.62.0 focused searches (step 5 of the tags redesign): why a place is included, since when, the films shot there, notable
      graves, a plaque's inscription, its architect and style, and when to go */
-  const focus = p => ({why: str(p.why, 300), since: str(p.since, 40), season: str(p.season, 160), inscription: str(p.inscription, 600), architect: str(p.architect, 120), style: str(p.style, 80),
+  const focus = p => ({why: str(p.why, 300), since: str(p.since, 40), happened: str(p.happened, 60), season: str(p.season, 160), inscription: str(p.inscription, 600), architect: str(p.architect, 120), style: str(p.style, 80),
     films: arr(p.films, 10, x => { const title = str(x && x.title, 120); return title ? {title, year: str(x.year, 12), scene: str(x.scene, 200), url: url(x.url)} : null; }),
     graves: arr(p.graves, 20, x => { const name = str(x && x.name, 100); return name ? {name, role: str(x.role, 120), years: str(x.years, 40), where: str(x.where, 160), url: url(x.url)} : null; })});
   const mkPlace = p => {
@@ -857,7 +857,15 @@ const nameSim = (a, b) => nameOverlap(a, b).jac;
 const hasPos = p => p && p.lat != null && p.lon != null;
 /* Same place? Same Wikidata ID: yes. Different IDs: no. Otherwise similar names close together
    (a stricter name match when only one of them has an ID, so "City Hall" and "First City Hall site" stay apart). */
+/* 3.89.0: something that happened somewhere (happened: its date) isn't the place it happened at, nor another event there, however
+   alike the names ("The Beatles at Hobby Airport" / "Kennedy at Hobby Airport"): the same date, or nearly the same name. */
+const eventDay = p => normText(p.happened).split(' ').filter(Boolean).sort().join(' '), eventYear = p => (/\b\d{4}\b/.exec(p.happened || '') || [''])[0];
+const eventLike = p => !!p.happened || themesFromText('history', String(p.kind || ''), '').includes('events');   // older guides have no date, only a kind such as "Site of a presidential visit"
+const otherEvent = (a, b, close) => { const x = eventLike(a), y = eventLike(b); if(!x && !y) return false; if(!x || !y) return !close;
+  return !!(a.happened && b.happened) && (eventYear(a) !== eventYear(b) || (eventDay(a) !== eventDay(b) && !close)); };
 function samePlace(a, b){
+  if(otherEvent(a, b, nameSim(a.name, b.name) >= .8)) return false;
+  if(a.happened && b.happened && hasPos(a) && hasPos(b) && eventDay(a) === eventDay(b) && metres(a, b) <= GUIDE_PLACE_M && nameOverlap(a.name, b.name).shared >= 2) return true;   // the same day there, whatever ID it was given
   if(a.id && b.id) return a.id === b.id;
   if(!hasPos(a) || !hasPos(b)) return false;
   const d = metres(a, b), o = nameOverlap(a.name, b.name);
@@ -940,7 +948,7 @@ function mergeEntry(a, b){
     designations: unionBy([...(b.designations||[]), ...(a.designations||[])], d => normText(d.name), 6),
     people: unionBy([...(b.people||[]), ...(a.people||[])], x => normText(x.name), 8),
     photos: unionBy([...(b.photos||[]), ...(a.photos||[])], x => x.url, 4),
-    ...Object.fromEntries(['why', 'since', 'season', 'inscription', 'architect', 'style'].map(k => [k, b[k] || a[k] || ''])),   // 3.62.0
+    ...Object.fromEntries(['why', 'since', 'happened', 'season', 'inscription', 'architect', 'style'].map(k => [k, b[k] || a[k] || ''])),   // 3.62.0
     films: unionBy([...(b.films||[]), ...(a.films||[])], x => normText(x.title), 10), graves: unionBy([...(b.graves||[]), ...(a.graves||[])], x => normText(x.name), 20),
     ...(a.oldMaps || b.oldMaps ? {oldMaps: unionBy([...(b.oldMaps||[]), ...(a.oldMaps||[])], m => m.url, 8)} : {}),
     keyPoints: unionBy([...(b.keyPoints||[]), ...(a.keyPoints||[])], normText, 40),   // 3.42.1: every distinct point (was 8), as the owner asked
@@ -2021,12 +2029,13 @@ const CATS = {
     // the AI guides' "type" (one word from the prompt's list) → kind
     types: {building: 'bldg', street: 'bldg', religious: 'relig', monument: 'monu', marker: 'monu', ancient: 'anc', archaeological: 'anc', cemetery: 'grave', grave: 'grave', ruin: 'ruin', lost: 'ruin', art: 'art', oddity: 'art', museum: 'museum', other: 'other'},
     themes: {film: 'Film & TV', ghosts: 'Ghosts & folklore', food: 'Old shops & local food', people: 'Notable people', architecture: 'Architecture', indigenous: 'Indigenous',
-      war: 'War & conflict', crime: 'Disasters & crime', roads: 'Old roads & pilgrimage', industry: 'Industry & transport', lost: 'Lost places'},
+      war: 'War & conflict', crime: 'Disasters & crime', events: 'Notable events', roads: 'Old roads & pilgrimage', industry: 'Industry & transport', lost: 'Lost places'},
     themeRules: [
       ['film', W('film(?:ing)? locations?|filmed (?:here|at|in)|film studios?|movie studios?|studio lots?|movie ranch\\p{L}*|movie palaces?|film sets?|shooting locations?', 'ロケ地|撮影地')],
       ['ghosts', W('haunted|ghosts?|hauntings?|legends?|legendary|folklore|folk ?tales?|myths?|mythical|yōkai|yokai|curse[ds]?|miracles?|apparitions?|witch\\p{L}*|fair(?:y|ies) (?:tree|hill|fort|ring)s?', '妖怪|伝説|幽霊')],
       ['war', W('battle\\p{L}*|war memorials?|wars?|military|siege\\p{L}*|massacres?|bombings?|bombed|air raids?|bunkers?|pillboxes?|fortifications?|barracks|internment|prisoner of war|uprisings?|rebellions?|veterans?|soldiers?', '戦争|戦跡|空襲')],
       ['crime', W('murders?|murdered|assassinat\\p{L}*|crimes?|criminals?|gangsters?|outlaws?|robber(?:y|ies)|heists?|disasters?|earthquakes?|great fire|fires? of|burned down|floods?|tsunamis?|shipwrecks?|wrecks?|explosions?|riots?|plague|epidemic|executions?|gallows|prisons?|jails?')],
+      ['events', W('(?:site|scene) of (?:an?|the) (?:[\\p{L}-]+ ){0,4}?(?:visits?|arrivals?|homecomings?|speech(?:es)?|concerts?|performances?|mobs?|riots?|protests?|demonstrations?|strikes?|sit-ins?|rall(?:y|ies)|crash(?:es)?|explosions?|shootings?|assassinations?|robber(?:y|ies)|hijackings?|kidnappings?|duels?|landings?|first flights?|world records?)')],
       ['roads', W('pilgrim\\p{L}*|old roads?|post towns?|post stations?|shukuba|kaidō|kaido|tōkaidō|tokaido|nakasendō|nakasendo|camino|stagecoach\\p{L}*|toll roads?|turnpikes?|toll ?houses?|coaching inns?|waystations?|route 66|mission trail|el camino real|wagon roads?|trading posts?|ichirizuka', '宿場|街道')],
       ['industry', W('mills?|factor(?:y|ies)|mines?|mining|collier(?:y|ies)|quarr(?:y|ies)|kilns?|furnaces?|foundr(?:y|ies)|ironworks|gasworks|waterworks|pumping stations?|power stations?|railway\\p{L}*|railroad\\p{L}*|railway stations?|train stations?|depots?|tramways?|streetcars?|canals?|docks?|wharf|wharves|harbou?rs?|lighthouses?|airfields?|aviation|industrial|warehouses?|signal box|roundhouses?|viaducts?|aqueducts?')],
       ['food', W('oldest (?:restaurant|bar|pub|inn|shop|store|bakery|café|cafe|tavern|saloon|brewery|confectioner\\p{L}*|tea ?house)s?|first (?:restaurant|bar|shop)|birthplace of the|where the first|legacy business\\p{L}*|botteghe storiche|bottega storica|negozi storici|royal warrant', '老舗|元祖|百年企業')],

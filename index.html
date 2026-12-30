@@ -1085,8 +1085,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.88.3">
-<link rel="stylesheet" href="tour.css?v=3.88.3">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.89.0">
+<link rel="stylesheet" href="tour.css?v=3.89.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1457,7 +1457,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.88.3"></script>
+<script src="common.js?v=3.89.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1466,7 +1466,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.88.3"></script>
+<script src="tour.js?v=3.89.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -4561,13 +4561,13 @@ const kindOf = catOf;
 const FAR_THEME = {spring: 'soaking', fish: 'fishing', swim: 'swimming'};
 function themesOf(it){
   const mode = state.mode === 'nature' ? 'nature' : 'history', far = String(it.key || '').startsWith('far:');
-  const sig = [mode, (it.facts || []).length, it.ai ? (it.ai.themes || []).join() + it.ai.kind + (it.ai.folklore ? '!' : '') + (it.ai.lost ? 'L' : '') + ((it.ai.people || []).length ? 'P' : '') + (it.ai.films || []).length + '/' + (it.ai.graves || []).length : '', it.src || '', Object.keys(it.versions || {}).length, it.tags ? 1 : 0, it.wdTh ? JSON.stringify(it.wdTh) : ''].join('|');
+  const sig = [mode, (it.facts || []).length, it.ai ? (it.ai.themes || []).join() + it.ai.kind + (it.ai.folklore ? '!' : '') + (it.ai.lost ? 'L' : '') + ((it.ai.people || []).length ? 'P' : '') + (it.ai.films || []).length + '/' + (it.ai.graves || []).length + (it.ai.happened ? 'E' : '') : '', it.src || '', Object.keys(it.versions || {}).length, it.tags ? 1 : 0, it.wdTh ? JSON.stringify(it.wdTh) : ''].join('|');
   if(it._thSig === sig) return it._th;
   const fm = far && it.topic !== 'trip' ? 'nature' : mode;   // a day trip has its mode's themes; hot springs, fishing and swimming holes Nature's
   const C = CATS[fm], set = new Set(), ai = it.ai || {};
   for(const t of ai.themes || []) if(C.themes[t]) set.add(t);
   if(far && FAR_THEME[it.topic]) set.add(FAR_THEME[it.topic]);
-  if(fm === 'history'){ if(ai.folklore) set.add('ghosts'); if(ai.lost || ai.gone || it.src === 'OpenHistoricalMap') set.add('lost'); if((ai.people || []).length) set.add('people'); }
+  if(fm === 'history'){ if(ai.folklore) set.add('ghosts'); if(ai.happened) set.add('events'); if(ai.lost || ai.gone || it.src === 'OpenHistoricalMap') set.add('lost'); if((ai.people || []).length) set.add('people'); }
   const [strong, weak] = catText(it);
   for(const t of themesFromText(fm, strong + (ai.summary ? ' | ' + ai.summary : '') + (it.summary ? ' | ' + it.summary : ''), weak)) set.add(t);
   if(it.src === 'eBird') set.add('birding');
@@ -5662,7 +5662,9 @@ function applyGuides(){
     const a = g.area || {};
     if(a.lat != null && a.lon != null && (a.summary || (a.keyPoints||[]).length)){ const d = hav(discoveryPoint(), a); if(d <= best && (!mapScan || inScan(a))){ best = d; state.areaGuide = voiced(a); } }
     (g.places || []).forEach((p0, i)=>{
-      const p = tagged(T, g, i, voiced(p0)), known = p.id && byQid.get(p.id);
+      const p = tagged(T, g, i, voiced(p0)); let known = p.id && byQid.get(p.id);
+      // 3.89.0: an event given its venue's ID stays a card of its own, unless that item is the event's own site (a battlefield)
+      const apart = !!(p.happened && known && dupMatch(dupNames(known), dupNames({ai: p})) !== 2 && !themesOf(known).some(t => ['events', 'war', 'crime'].includes(t))); if(apart) known = null;
       if(p.lost || p.gone){
         // A guessed guide ID or the first geocoder hit cannot identify a former occupant.
         if(known){
@@ -5674,12 +5676,12 @@ function applyGuides(){
       }
       if(known){ known.ai = tagAi(p, known.ai); return; }
       if(p.lat == null || p.lon == null) return;
-      const standalone = (p.lost || p.gone) && vanishedPin(p) !== 'high';
+      const uncertain = (p.lost || p.gone) && vanishedPin(p) !== 'high', standalone = uncertain || apart;
       const key = (!standalone && p.id) || `guide:${g.id}:${normText(p.name)}:${i}`;
       const it = state.items.get(key) || {key, qid:standalone ? undefined : p.id || undefined, lat:p.lat, lon:p.lon, src:'AI guide', facts:[], addedAt:0,
         versions:{[ul]:{title:p.name, extract:p.summary, url:(p.sources[0]||{}).url || ''}}};
       if(!it.more && details.has(key)) it.more = details.get(key);
-      it.pinQuality = standalone ? vanishedPin(p) : '';
+      it.pinQuality = uncertain ? vanishedPin(p) : '';
       it.ai = tagAi(p, it.ai); state.items.set(key, it); if(it.qid) byQid.set(it.qid, it);
     });
   }
@@ -5725,6 +5727,7 @@ function samePlaceCard(a, b){
   if(a.inscription && b.inscription && normText(a.inscription) !== normText(b.inscription)) return false;
   const dLat = Math.abs(a.lat - b.lat) * 111000; if(dLat > 5000) return false;
   const m = dupMatch(dupNames(a), dupNames(b)); if(!m) return false;
+  const ev = it => (it.src === 'AI guide' && it.ai || {}); if(otherEvent(ev(a), ev(b), m === 2)) return false;   // 3.89.0
   if(state.mode === 'history'){
     const x = historyOf(a), y = historyOf(b);
     if((a.lostSite || b.lostSite) && a.osmSource && b.osmSource && a.osmSource !== b.osmSource) return false;
@@ -5744,7 +5747,7 @@ function mergeDupes(){
   for(const it of state.items.values()){
     if(it.lat == null || (mapScan && !inScan(it)) || excludedPlace(it)) continue;
     const sig = JSON.stringify([state.mode, state.userLang, state.langs, state.cc, state.sub, it.lat, it.lon, it.src, it.qid,
-      it.inscription, it._cat, it.facts, it.ai?.name, it.ai?.localName, it.ai?.built, it.ai?.gone,
+      it.inscription, it._cat, it.facts, it.ai?.name, it.ai?.localName, it.ai?.built, it.ai?.gone, it.ai?.happened,
       it.more?.keys, Object.entries(it.versions || {}).map(([lang,v]) => [lang, v.title, v.extract?.slice(0,600)])]);
     if(duplicateInputs.get(it) !== sig) changed.add(it);
     next.set(it, sig);
@@ -5851,7 +5854,7 @@ const TYPE_TEXT = {
   history: 'building (also streets, bridges, shops and restaurants), religious, monument (also plaques and markers), ancient (archaeological and prehistoric sites), cemetery (also single graves and tombs), ruin (ruins, and places that are gone), art (public art, murals, statues of characters, oddities), museum, other',
   nature: 'water, peak (and other landforms), rock, tree (and plants), wildlife, park (and reserves), viewpoint, trail (and camps), other'};
 const THEME_TEXT = {
-  history: 'film (film and TV locations, studios), ghosts (ghost stories, folklore, legends), food (old shops and food places, see below), people (where notable people lived, worked, died or are buried), architecture, indigenous, war (war and conflict), crime (disasters and crime), roads (old roads, trails and pilgrimage routes), industry (industry and transport), lost (lost places)',
+  history: 'film (film and TV locations, studios), ghosts (ghost stories, folklore, legends), food (old shops and food places, see below), people (where notable people lived, worked, died or are buried), architecture, indigenous, war (war and conflict), crime (disasters and crime), events (something notable happened at this spot, whatever kind of event), roads (old roads, trails and pilgrimage routes), industry (industry and transport), lost (lost places)',
   nature: 'soaking, swimming, fishing, birding, geology, wildflowers, film (film and TV locations), indigenous'};
 // 3.67.2 (the owner): one country's examples only where they apply, and the rule said once in each prompt
 const here = m => m[state.cc] || m.def || '';
@@ -6001,6 +6004,9 @@ const FOCUS = {
     film: {label: 'Film & TV locations', theme: 'film', what: 'places used as filming locations for films, TV series, music videos and anime (and the spots anime fans visit), studios and their old lots, where famous scenes were shot, and cinemas with history',
       where: 'IMDb filming locations, movie-locations sites and guides, film commissions\' location pages, fans\' sites and blogs that compare a scene with today, and local news', here: {jp: '聖地巡礼 and ロケ地 pages'},
       schema: '"films":[{"title":"…","year":"…","scene":"…","url":"https://…"}],', note: 'films lists each film or show shot there, with its year and the scene (what to line up to match the shot).'},
+    events: {label: 'Notable events', theme: 'events', what: 'spots where something notable happened, famous or known only locally: visits by famous people, concerts and performances, speeches and meetings, protests and strikes, firsts and records, sports moments, crashes, fires and other disasters, crimes that made the news, and battles',
+      where: 'local newspapers\' archives and history columns, local radio and TV retrospectives, library and university photo collections, historical-marker databases, concert and air-accident databases, and biographies and published diaries, looking up the main venues, stations, airports, hotels, squares and streets here by name', here: {us: 'presidential daily diaries and hmdb.org'},
+      schema: '"happened":"…","why":"…",', note: 'happened is the date it happened, as exactly as the sources give it. why says in one line why it mattered. If a source names only the venue, use a public spot at the venue, say so in located and lower the confidence. Tell deaths and crimes with respect, and leave out private homes and people who were never in public life unless the event is widely documented.', events: true},
     ghosts: {label: 'Ghosts & folklore', theme: 'ghosts', what: 'ghost stories, haunted buildings, local legends and folk tales tied to a spot, curses, and sacred trees, stones and wells with a story',
       where: 'local folklore collections, old newspapers, folklore and paranormal societies, ghost-tour companies\' routes and local history books', whatHere: {jp: 'yōkai and kaidan spots'}, here: {jp: '怪談, 伝説 and 妖怪 pages and the 怪異・妖怪伝承データベース'},
       schema: '', note: 'Set folklore to true. Tell each story as legend ("said to…"), with the oldest source you can find for it, never as fact. Leave out private homes that are not already public landmarks.'},
@@ -6059,7 +6065,7 @@ function focusOptions(){
 function applyFocus(prompt){
   const F = FOCUS[state.mode === 'nature' ? 'nature' : 'history'], f = F[focusKey()]; if(!f) return prompt;
   const wh = f.whatHere && here(f.whatHere), hr = f.here && here(f.here);
-  const block = `FOCUS: ${f.label}. Find only places about this: ${f.what}.${wh ? ` Here, look especially for ${wh}.` : ''} Search especially ${f.where}${hr ? `, and here ${hr}` : ''}. ${f.theme ? `Give each place the theme "${f.theme}" (and any others that fit). ` : ''}${f.type ? `Most places here are type "${f.type}". ` : ''}Leave out places that aren't about this, even well-known ones; if few turn up, give fewer rather than padding.${f.food ? ' Food rule: ' + foodRule() + '.' : ''}\n\n`;
+  const block = `FOCUS: ${f.label}. Find only places about this: ${f.what}.${wh ? ` Here, look especially for ${wh}.` : ''} Search especially ${f.where}${hr ? `, and here ${hr}` : ''}. ${f.theme ? `Give each place the theme "${f.theme}" (and any others that fit). ` : ''}${f.type ? `Most places here are type "${f.type}". ` : ''}Leave out places that aren't about this, even well-known ones; if few turn up, give fewer rather than padding.${f.events ? ' ' + eventRule : ''}${f.food ? ' Food rule: ' + foodRule() + '.' : ''}\n\n`;
   let out = f.food ? prompt.replace(' ' + foodRule() + '.', ' food follows the food rule in FOCUS above.') : prompt;
   out = out.replace(/\n\nRESEARCH\n/, m => '\n\n' + block + 'RESEARCH\n');
   // Around me already has the historical fields. Tours and trips need them added.
@@ -6127,6 +6133,8 @@ REPLY
 ${replyRules(schema, ul, deep, radius, 'swimming')}
 Notes: plain text only, no HTML or markdown. The area summary is 2–4 sentences on the region's creeks and rivers and where people swim, with 3–5 key points. For each place: summary at most 50 words, at most 4 key points and 3 trivia; kind is a short label such as "Plunge pool", "Swimming hole", "River bend", "Potholes", "Slickrock pool" or "Creek stretch". ${typeNote('nature')} water is the creek or river's name as maps give it (for example "Deep Creek"); located says how precisely the spot is known and from what source; address is the nearest road, trailhead or access point, from a source where you can. view is the trailhead or parking spot to start from, with coordinates and a short note. to is the other end of a stretch (leave it out for a single pool), with a short note such as "the footbridge". notChecked says what has not been confirmed recently (for example "pool may have filled with sand after the 2023 floods") and what comes only from old reports. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
+// 3.89.0: an event gets its own entry, apart from the place it happened at (Everything's bullet and the Notable events focus)
+const eventRule = 'Give each event its own entry, named for the event rather than the venue, with id null, even when several happened at one place or the venue is already in my list.';
 function guidePrompt(deep, radius){
   if(state.mode === 'nature') return naturePrompt(deep, radius);
   const p = discoveryPoint(), f = n => n.toFixed(5), ul = state.userLang, size = GUIDE_SIZES[radius] || GUIDE_SIZES[1609];
@@ -6135,7 +6143,7 @@ function guidePrompt(deep, radius){
     return `${r.it.qid || '-'} | ${v ? v.title : ''} | ${f(r.it.lat)}, ${f(r.it.lon)}`; });
   const areas = state.area.map(a=>`${a.qid} | ${(bestVersion(a).v||{}).title || ''} (the area itself)`);
   const schema = '{"wander":1,"area":{"name":"…","lat":0,"lon":0,"indigenousName":"…","summary":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"oldMaps":[{"title":"…","year":"…","url":"https://…"}],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}]},'
-    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","type":"…","themes":["…"],"lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…","built":"…","lost":false,"gone":"…","standsNow":"…","designations":[{"name":"…","year":"…","url":"https://…"}],"people":[{"name":"…","role":"…","years":"…","url":"https://…"}],"photos":[{"title":"…","year":"…","url":"https://…","lat":0,"lon":0,"facing":"…","note":"…"}],"conflicts":[{"what":"…","claims":[{"value":"…","source":"…","url":"https://…"}]}],"folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
+    + '"places":[{"id":"Q123 or null","name":"…","localName":"…","indigenousName":"…","kind":"…","type":"…","themes":["…"],"lat":0,"lon":0,"located":"…","address":"…","view":{"lat":0,"lon":0,"note":"…"},"access":"…","notChecked":"…",' + (focusKey() === 'events' ? '' : '"happened":"…",') + '"built":"…","lost":false,"gone":"…","standsNow":"…","designations":[{"name":"…","year":"…","url":"https://…"}],"people":[{"name":"…","role":"…","years":"…","url":"https://…"}],"photos":[{"title":"…","year":"…","url":"https://…","lat":0,"lon":0,"facing":"…","note":"…"}],"conflicts":[{"what":"…","claims":[{"value":"…","source":"…","url":"https://…"}]}],"folklore":false,"summary":"…","seeToday":"…","keyPoints":["…"],"timeline":[{"date":"…","text":"…"}],"trivia":["…"],"sources":[{"title":"…","url":"https://…"}],"terms":[{"text":"…","wiki":"…","lang":"en"}],"confidence":"high|medium|low"}]}';
   return `I'm standing at ${f(p.lat)}, ${f(p.lon)}${state.place ? ` (${state.place})` : ''}. Find the history around me, within about ${size[0]} (${radius} m), and give it to me as data I can load into my map.
 
 RESEARCH
@@ -6145,7 +6153,7 @@ RESEARCH
 ${size[5] === 'near' ? `- This is a close-up guide for a few minutes' walk: dig for the small details on these streets rather than famous sights further away.\n` : ''}${size[5] === 'town' ? `- This is a town-wide guide: favour the most notable places, spread them across the whole area rather than clustering them near me, and keep each entry brief.\n` : ''}- Every place must be a spot I can walk to. Mix the big landmarks with the small, easy-to-miss things a local would point out:
 ${!focusKey() ? '  • Make a brief search for vanished places. Include a well-documented example if you can verify its exact site and cite what replaced it.\n' : ''}  • Landmarks: buildings, temples, shrines, churches, monuments, plaques and markers, bridges, gates, walls, gardens, old streets, former sites.
   • Small and quirky things: statues and sculptures (pop-culture ones too, like a film character), murals and public art, old signs and neon, film and TV locations, long-running shops, bars and restaurants with a story, time capsules, notable trees, odd corners.
-  • Where something notable happened: battles, assassinations, crimes, disasters, famous meetings or speeches, scenes from well-known stories. Include these whenever a source — obscure or not — ties the event to a specific spot (an address, coordinates, or a clear description such as "the corner of X and Y"), even if nothing marks it today. Dig for such sources.
+  • Where something notable happened: battles, assassinations, crimes, disasters and crashes, visits by famous people, concerts, protests and strikes, famous meetings or speeches, firsts and records, scenes from well-known stories. Include these whenever a source — obscure or not — ties the event to a specific spot (an address, coordinates, or a clear description such as "the corner of X and Y"), even if nothing marks it today. Dig for such sources.${!focusKey() ? ` Make a separate search for these: look up the main venues, stations, airports, hotels, squares and streets here by name in local newspapers' archives and history columns, and include about ${deep ? '6–8' : '3–5'} if the sources support that. ${eventRule}` : ''}
   • Deep human history: the Indigenous peoples of this place (use the names they use for themselves, and their own place names where known, citing tribal, community or academic sources), their villages, trails, gathering and trading places, and publicly acknowledged sacred places, and what happened to them (missions, treaties, removals) as well as their presence today; and prehistoric archaeology (early settlements, shell middens, burials, rock art, ancient roads and earthworks). Do not give the precise location of unprotected or sensitive archaeological or sacred sites: describe them at the level of the area, or by a public marker or museum display, and say so.
   • Folklore and legend: spots tied to myths, folk tales, local gods and spirits, ghost stories, curses and miracles, sacred stones, trees, springs and wells, and places from origin legends or festivals. Include them whenever a source ties the story to a spot. Set "folklore": true, tell the story as legend ("according to local legend…"), and keep it separate from what is documented about the place.
   Only history that cannot be pinned to a spot goes in the area overview and timeline.
@@ -6157,7 +6165,7 @@ ${[...areas, ...near].join('\n') || '(none yet)'}
 ${guideKnown('history', '', Math.max(radius * 1.5, radius + 800))}
 REPLY
 ${replyRules(schema, ul, deep, radius, 'land', size[5] === 'town' ? 12 : 8)}
-Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination". ${typeNote('history')} seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can. view is a public spot to see the place from when it is not where a walker stands (a garden from its gate, a ruin from the road, a site across the river), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "temple grounds, 9–5", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site, for example "whether the plaque is still on the wall is unconfirmed"; leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. ${focusKey() === 'vanished' ? '' : 'built is when the place was built or founded ("1925", "c. 1870"). For a place that has disappeared, set lost to true, gone to the date of removal if known and standsNow to what occupies the site today. '}designations lists its listings by their official names and numbers (national, regional and local registers and landmark lists${state.cc === 'us' ? ', such as "Glendale Register of Historic Resources, No. 31" or "Los Angeles Historic-Cultural Monument No. 910"' : ''}), with the year and a link. people lists people tied to this exact address or spot, from directories, censuses, nominations or obituaries (who built, owned, designed, lived or worked there), with their role and years. photos lists up to 2 old photographs of the spot whose viewpoint can be matched today: the photo's page (not the image file), its year, the spot to stand on (coordinates) and the direction it faces. conflicts lists facts on which good sources disagree (a date, an architect, an original use), each claim with its source and link, rather than quietly picking one. For the area, oldMaps lists the old maps that show this area (fire-insurance maps, plat maps, old city atlases and bird's-eye views), each with its year and a link to its page. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
+Notes: plain text only, no HTML or markdown. The area summary is 3–5 sentences; give the area 3–5 key points and its major moments as the timeline, starting with the earliest human presence and the Indigenous peoples' history (not with colonial founding), with dates like "c. 8,000 years ago" where that is what sources give. indigenousName (for the area and for each place) is its Indigenous or earliest known name: the name, the people or language it comes from, and what it means where a source says, e.g. "Tāmaki Makaurau (Māori): Tāmaki desired by many"; leave it empty unless a source gives one. For each place: ${size[5] === 'town' ? 'summary at most 40 words, at most 3 key points, 3 timeline items and 2 trivia' : 'summary at most 60 words, at most 4 key points and 6 timeline items'}. kind is a short label such as "Shrine", "Bronze statue", "Mural", "Film location", "Merchant house", "Village site", "Shell midden", "Ancient trail" or "Site of an assassination". ${typeNote('history')} seeToday says in one sentence what is there to look at now (or that nothing marks the spot); located says how precisely the spot is known and from what source; address is the street address or the nearest cross streets, with the city, taken from a source where you can. view is a public spot to see the place from when it is not where a walker stands (a garden from its gate, a ruin from the road, a site across the river), with its coordinates and a short note; leave it out when you stand at the place itself. access says who lets you in and how, in a few words ("public park, dawn to dusk", "temple grounds, 9–5", "seen from the road only", "private, view from the sidewalk"). notChecked says what has not been confirmed on site, for example "whether the plaque is still on the wall is unconfirmed"; leave it empty when recent photos or reports confirm what is there. terms lists up to 5 notable people, events, groups or ideas named in that entry's text, each with the exact words you used (text) and the title of the matching Wikipedia article (wiki) in the language you write in — or in the local language (lang) if only that has one; include only articles you are sure exist. ${focusKey() === 'events' ? '' : 'happened is the date of the event, only for a place included because something happened there. '}${focusKey() === 'vanished' ? '' : 'built is when the place was built or founded ("1925", "c. 1870"). For a place that has disappeared, set lost to true, gone to the date of removal if known and standsNow to what occupies the site today. '}designations lists its listings by their official names and numbers (national, regional and local registers and landmark lists${state.cc === 'us' ? ', such as "Glendale Register of Historic Resources, No. 31" or "Los Angeles Historic-Cultural Monument No. 910"' : ''}), with the year and a link. people lists people tied to this exact address or spot, from directories, censuses, nominations or obituaries (who built, owned, designed, lived or worked there), with their role and years. photos lists up to 2 old photographs of the spot whose viewpoint can be matched today: the photo's page (not the image file), its year, the spot to stand on (coordinates) and the direction it faces. conflicts lists facts on which good sources disagree (a date, an architect, an original use), each claim with its source and link, rather than quietly picking one. For the area, oldMaps lists the old maps that show this area (fire-insurance maps, plat maps, old city atlases and bird's-eye views), each with its year and a link to its page. Use the id from my list when a place is one of mine; use null for new places, with your best coordinates.`;
 }
 function updateGuideSheet(){
   const has = !!discoveryPoint(), deep = document.querySelector('input[name="gDepth"]:checked').value === 'deep';
@@ -6574,7 +6582,7 @@ function cardHTML(it, opts={}){
       ${meta?`<div class="meta">${meta}${isNew?'<span class="new">New</span>':''}${it.src?`<span class="src${it.src==='AI guide'?' gtag':''}">via ${esc(it.src)}</span>`:''}${it.ai && it.src!=='AI guide'?'<span class="src gtag">AI guide</span>':''}${it.wdTh && it.wdTh.f ? `<span class="src wdth">On screen${it.wdTh.f > 1 ? ' · ' + it.wdTh.f : ''}</span>` : ''}${it.wdTh && it.wdTh.b ? `<span class="src wdth">Notable burials${it.wdTh.b > 1 ? ' · ' + it.wdTh.b : ''}</span>` : ''}${it.ai && it.ai.lost?`<span class="src lost">Lost place</span>`:''}${it.pinQuality ? `<span class="src undated">${it.pinQuality === 'uncertain' ? 'Uncertain' : 'Approximate'} location</span>` : ''}${opts.undated?`<span class="src undated">${opts.undated}</span>`:''}${!expanded && thenNowFor(it)?'<span class="src tntag">Then &amp; now</span>':''}</div>`:''}
       ${opts.area ? '' : kindLine(it, expanded)}
     </div>
-    ${it.ai && (it.ai.why || it.ai.since) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
+    ${it.ai && (it.ai.why || it.ai.since || it.ai.happened) ? `<p class="why">${it.ai.since ? `<b>Since ${esc(it.ai.since)}</b>` : it.ai.happened ? `<b>${esc(cap(it.ai.happened))}</b>` : ''}${esc(it.ai.why || '')}</p>` : ''}
     ${it.thumb?`<img class="thumb" loading="lazy" alt="" src="${esc(it.thumb)}">`:''}
     ${photoCaption(it,expanded)}
     ${facts && !(expanded && it.more && it.more.facts && it.more.facts.length)?`<div class="facts">${facts}</div>`:''}
