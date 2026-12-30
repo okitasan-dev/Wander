@@ -118,9 +118,12 @@ const N = [
   await pg.click('#filter [data-only="photo"]'); await pg.waitForTimeout(150);
   console.log('photo only:', await pg.evaluate(() => [document.querySelectorAll('#listWrap article[data-key]').length, (document.querySelector('.hidden-note')||{}).innerText, localStorage.getItem('wander.only')]));
   ok('Show only With a photo', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 1 && /With a photo only/.test(document.querySelector('.hidden-note').innerText) && /photo/.test(localStorage.getItem('wander.only'))));
-  await pg.click('#filter [data-only="photo"]'); await pg.click('#filter [data-only="ai"]'); await pg.waitForTimeout(150);
-  ok('Show only Found by my AI guides', await pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length === 2));
-  await pg.click('#filter [data-only="ai"]'); await pg.waitForTimeout(150);
+  await pg.click('#filter [data-only="photo"]'); await pg.waitForTimeout(150);
+  const shownNow = () => pg.evaluate(() => document.querySelectorAll('#listWrap article[data-key]').length), withAi = await shownNow(), fromAi = await pg.evaluate(() => state.nearby.filter(r => r.it.src === 'AI guide').length);
+  await pg.click('#filter [data-all="ask"]:not([data-show])'); await pg.waitForTimeout(150);
+  ok('From my AI guides, Hide all: only the guides\' own places go', fromAi > 0 && await shownNow() === withAi - fromAi);
+  await pg.click('#filter [data-all="ask"][data-show]'); await pg.waitForTimeout(150);
+  ok('and Show all brings them back', await shownNow() === withAi);
   ok('Filter no longer has Still standing (Then and now has it)', await pg.evaluate(() => !document.querySelector('#filter [data-only="standing"]')));
   await pg.evaluate(() => setHist({status: 'standing'})); await pg.waitForTimeout(150);
   ok('Then and now: Still here leaves out ruins and lost places', await pg.evaluate(([n0]) => { const t = [...document.querySelectorAll('#listWrap article[data-key] h3')].map(h => h.textContent); return t.length < n0 && !t.some(x => /Tintern|Garden of Allah/.test(x)); }, [n0]));
