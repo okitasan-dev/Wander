@@ -20,7 +20,7 @@ const guide = {wander: 1, by: 'Claude', mode: 'history', area: {name: 'Hollywood
   let fails = 0; const ok = (what, cond) => { if(!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + what); };
   await pg.evaluate(P => { localStorage.clear(); state.pos = P; state.manual = true; state.langs = ['en']; state.place = 'Hollywood'; state.loading = false; render(); openGuide(); }, P);
   const sheet = await pg.evaluate(() => ({opts: [...$('#gFocus').options].map(o => o.textContent), shown: !$('#gFocusRow').hidden, p: $('#gPrompt').value}));
-  ok('History: Focus shown for Around me, Everything plus 12 focuses', sheet.shown && sheet.opts.length === 13 && sheet.opts[0] === 'Everything' && sheet.opts.includes('Film & TV locations') && sheet.opts.includes('Old shops & local food') && sheet.opts.includes('Graves & notable burials') && sheet.opts.includes('Battlefields & war'));
+  ok('History: Focus shown for Around me, Everything plus 13 focuses', sheet.shown && sheet.opts.length === 14 && sheet.opts[0] === 'Everything' && sheet.opts.includes('Film & TV locations') && sheet.opts.includes('Old shops & local food') && sheet.opts.includes('Graves & notable burials') && sheet.opts.includes('Battlefields & war'));
   ok('Everything: brief vanished-site search without a focus', /brief search for vanished places/.test(sheet.p) && !/FOCUS:/.test(sheet.p) && /"films"/.test(sheet.p) === false);
   const pick = async v => pg.evaluate(v => { const s = $('#gFocus'); s.value = v; s.dispatchEvent(new Event('change')); return $('#gPrompt').value; }, v);
   const vanished = await pick('vanished');
