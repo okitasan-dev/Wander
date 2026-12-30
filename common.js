@@ -860,8 +860,8 @@ const hasPos = p => p && p.lat != null && p.lon != null;
 /* 3.89.0: something that happened somewhere (happened: its date) isn't the place it happened at, nor another event there, however
    alike the names ("The Beatles at Hobby Airport" / "Kennedy at Hobby Airport"): the same date, or nearly the same name. */
 const eventDay = p => normText(p.happened).split(' ').filter(Boolean).sort().join(' '), eventYear = p => (/\b\d{4}\b/.exec(p.happened || '') || [''])[0];
-const isEvent = p => !!p.happened || themesFromText('history', String(p.kind || ''), '').includes('events');   // older guides have no date, only a kind such as "Site of a presidential visit"
-const otherEvent = (a, b, close) => { const x = isEvent(a), y = isEvent(b); if(!x && !y) return false; if(!x || !y) return !close;
+const eventLike = p => !!p.happened || themesFromText('history', String(p.kind || ''), '').includes('events');   // older guides have no date, only a kind such as "Site of a presidential visit"
+const otherEvent = (a, b, close) => { const x = eventLike(a), y = eventLike(b); if(!x && !y) return false; if(!x || !y) return !close;
   return !!(a.happened && b.happened) && (eventYear(a) !== eventYear(b) || (eventDay(a) !== eventDay(b) && !close)); };
 function samePlace(a, b){
   if(otherEvent(a, b, nameSim(a.name, b.name) >= .8)) return false;
