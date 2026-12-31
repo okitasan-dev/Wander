@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.91.1
+
+- Closed everyday businesses from OpenStreetMap, such as a chain restaurant, no longer show in History unless something says they matter: a date, a listing, an article, a description or a notable former use.
+
 ## 3.91.0
 
 - Badges for notable events: I was there and Decade hopper, plus two surprises.
