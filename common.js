@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.89.0';
+const WANDER_VERSION = '3.90.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -1043,10 +1043,10 @@ function stampGuide(g){
   const tours = g.tours && g.tours.map(t => t.found ? t : {...t, found: walk ? [walk] : L && n && (L.tours || []).some(x => normText(x.name) === normText(t.name)) ? [rows[n-1].id] : []});
   return {...g, places: out, imports: rows, ...(tours ? {tours} : {})};
 }
-function guideTags(g){   // for each place, in order: {asked, last: in the newest import}
+function guideTags(g){   // for each place, in order: {asked, by: the searches of each import that found it, last: in the newest import}
   const s = stampGuide(g), rows = s.imports || [], last = rows[rows.length - 1];
   return (s.places || []).map(p => { const mine = rows.filter(r => (p.found || []).includes(r.id));
-    return {last: !last || mine.includes(last), asked: [...new Set([...askedOf(g.topic), ...mine.flatMap(r => askedOf(g.topic, r))])]}; });
+    return {last: !last || mine.includes(last), by: mine.length ? mine.map(r => askedOf(g.topic, r)) : [askedOf(g.topic)], asked: [...new Set([...askedOf(g.topic), ...mine.flatMap(r => askedOf(g.topic, r))])]}; });
 }
 /* Take one import back out of a merged guide ('early': those from before imports were listed). A place only it found goes; one that
    another import found too stays. Its writer's words go when nothing else here is by that writer. null: nothing left of the guide. */

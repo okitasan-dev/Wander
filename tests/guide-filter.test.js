@@ -1,4 +1,4 @@
-// 3.88.0: Filter's "From my AI guides": rows named as in the Focus menu, Latest import, and Show only these after an import.
+// 3.88.0, 3.90.0: Filter's "From my AI guides": each guide on or off, Only, Show all / Hide all; rows named as in the Focus menu, Latest import, and Show only these after an import.
 // Older guides are labelled only where it is certain which search found a place. Synthetic guides, no network.
 const {ROOT, OUT} = require('./paths');
 const {chromium} = require('playwright');
@@ -16,7 +16,8 @@ let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL '
       places: names.map((n, i) => ({name: n, lat: (o.lat || 34) + .002 + i * .0015 + (o.off || 0), lon: -118.002, summary: 'A local place.', type: 'building'}))});
     window.paste = async t => { const was = importStart(); importDone(await importGuide(t), was); };
     window.cards = () => state.nearby.map(r => (r.it.ai || {}).name || bestVersion(r.it).v.title).sort();
-    window.rows = () => [...document.querySelectorAll('#fltAi button')].map(x => [...x.children].map(c => c.textContent).join(' '));
+    window.rows = () => [...document.querySelectorAll('#fltAi [data-ask]')].map(x => [...x.children].map(c => c.textContent).join(' '));
+    window.ticks = () => [...document.querySelectorAll('#fltAi [data-ask][aria-pressed="true"]')].map(x => x.dataset.ask).join();
     render();
   });
   ok('no guides: no section', await pg.evaluate(() => { render(); return $('#fltAi').hidden && $('#fltAiH').hidden; }));
@@ -24,16 +25,35 @@ let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL '
   await pg.evaluate(() => paste(G('plaques', ['Harbor Fort', 'Founders Tablet'], {off: .0001})));
   await pg.evaluate(() => paste(G('film', ['Bronson Steps'], {kind: 'tours', off: -.003})));
   let r = await pg.evaluate(() => rows());
-  ok('a row per search, in the Focus menu\'s words, with counts', JSON.stringify(r) === JSON.stringify(['All my AI guides 5', 'Latest import 1', 'Film & TV locations 1', 'Plaques & markers 2', 'Castles, missions & forts 3', 'Walking tours 1']), r);
-  await pg.click('.lg-filtbtn'); await pg.click('#fltAi [data-only="ask:castles"]');
-  ok('a Focus shows just what that search found', (await pg.evaluate(() => cards())).join() === 'Harbor Fort,Mission Ridge,Stone Keep', await pg.evaluate(() => cards()));
-  ok('the note names it', /AI guides: Castles, missions & forts only/.test(await pg.innerText('.hidden-note')));
-  await pg.click('#fltAi [data-only="ask:plaques"]');
-  ok('two: places from either; one found by both searches counts for both', (await pg.evaluate(() => cards())).join() === 'Founders Tablet,Harbor Fort,Mission Ridge,Stone Keep');
+  ok('a row per search, in the Focus menu\'s words, with counts', JSON.stringify(r) === JSON.stringify(['Film & TV locations 1', 'Plaques & markers 2', 'Castles, missions & forts 3', 'Walking tours 1']), r);
+  ok('every row starts ticked; Latest import is under Show only', await pg.evaluate(() => ticks() === 'film,plaques,castles,tours' && !!document.querySelector('#fltOnly [data-only="last"]')), await pg.evaluate(() => ticks()));
+  const now = () => pg.evaluate(() => cards().join()), ask = k => pg.click(`#fltAi [data-ask="${k}"]`), only = k => pg.click(`#fltAi [data-askonly="${k}"]`);
+  await pg.click('.lg-filtbtn'); await ask('castles');
+  ok('switching a guide off takes its places away, except one another guide found', await now() === 'Bronson Steps,Founders Tablet,Harbor Fort,Old Film Studio', await now());
+  ok('the note and the dot say so', /2 places hidden: AI guides: Castles, missions & forts\b(?! only)/.test(await pg.innerText('.hidden-note')) && await pg.evaluate(() => !document.querySelector('.lg-filtbtn .lg-dot').hidden), await pg.innerText('.hidden-note'));
+  ok('remembered', await pg.evaluate(() => localStorage['wander.hiddenAsk'] === '["history:castles"]'));
+  await ask('plaques'); ok('both off: the shared place goes too', await now() === 'Bronson Steps,Old Film Studio', await now());
   await pg.locator('#fltAi').scrollIntoViewIfNeeded(); await pg.waitForTimeout(400); await pg.screenshot({path: OUT + '/guide-filter.png'});
-  await pg.click('#fltAi [data-only="ai"]');
-  ok('All my AI guides replaces them; the studio stays out', await pg.evaluate(() => [...state.only].join() === 'ai' && cards().length === 5 && !cards().includes('Old Film Studio')));
-  await pg.click('#fltReset'); ok('Show everything', (await pg.evaluate(() => cards())).length === 6);
+  await ask('tours'); ok('a walking tours search about film goes with either of its rows', await now() === 'Old Film Studio', await now());
+  await ask('tours'); await ask('plaques'); await ask('castles'); ok('ticked again: all back', (await pg.evaluate(() => cards())).length === 6);
+  await ask('plaques'); await only('castles');
+  ok('Only: just that guide, nothing from other sources', await now() === 'Harbor Fort,Mission Ridge,Stone Keep' && await pg.evaluate(() => ticks()) === 'castles', await now());
+  ok('the note names it', /AI guides: Castles, missions & forts only/.test(await pg.innerText('.hidden-note')));
+  await pg.locator('#fltAi').scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({path: OUT + '/guide-filter-only.png'});
+  await ask('plaques'); ok('ticking another row adds it', await now() === 'Founders Tablet,Harbor Fort,Mission Ridge,Stone Keep', await now());
+  await only('film'); await only('film'); ok('Only again: back to the ticks as they were', await pg.evaluate(() => ticks()) === 'film,castles,tours' && await now() === 'Bronson Steps,Harbor Fort,Mission Ridge,Old Film Studio,Stone Keep', await now());
+  await pg.click('[data-all="ask"]:not([data-show])'); ok('Hide all leaves the other sources', await now() === 'Old Film Studio', await now());
+  await pg.click('[data-all="ask"][data-show]'); ok('Show all', (await pg.evaluate(() => cards())).length === 6);
+  // a place another source has too stays when its guide is off
+  await pg.evaluate(() => { state.items.set('Q2', {key: 'Q2', qid: 'Q2', lat: 34.0021, lon: -118.002, src: '', facts: [], versions: {en: {title: 'Harbor Fort', extract: 'A fort.', url: ''}}, factsLoaded: true, chainChecked: CHAIN_V}); render(); });
+  await pg.click('[data-all="ask"]:not([data-show])'); ok('a place Wikipedia has too stays', await now() === 'Harbor Fort,Old Film Studio', await now());
+  await pg.click('#fltReset'); await pg.evaluate(() => { state.items.delete('Q2'); render(); }); ok('Show everything', (await pg.evaluate(() => cards())).length === 6);
+  // a guide's walking tours follow, and a new import shows even if its row was off
+  const t = await pg.evaluate(async () => { const g = JSON.parse(G('ghosts', ['Weeping Arch'], {kind: 'tours', off: .001}));
+    g.tours = [{name: 'Old Town Ghost Walk', stops: [{name: 'Weeping Arch', lat: 34.003, lon: -118.002}, {name: 'Gate', lat: 34.004, lon: -118.002}]}];
+    const T = () => document.querySelector('#listWrap').innerText.includes('Old Town Ghost Walk'); setAsk(new Set(['history:ghosts'])); await paste(JSON.stringify(g)); const a = T(), h = state.hiddenAsk.size;
+    askTap('ghosts'); const b = T(); askTap('ghosts'); const id = loadGuides()[0]; await saveGuides([guideWithout(id, stampGuide(id).imports.at(-1).id)]); render(); return [a, h, b, cards().length]; });
+  ok('a new import shows even if its row was off; switched off, its walking tour goes too', t.join() === 'true,0,false,6', t);
   await pg.click('#fltDone');
   // Show only these
   await pg.evaluate(async () => { openGuide(); state.lens = new Set(['war']); setHiddenCat(new Set(['bldg'])); await paste(G('ghosts', ['Weeping Well', 'Stone Keep'], {off: .0045})); });
@@ -60,7 +80,7 @@ let fails = 0; const ok = (t, c, x = '') => { console.log((c ? 'ok   ' : 'FAIL '
   ok('older guides: labelled only where certain', JSON.stringify(old) === JSON.stringify([['film', '*war'], ['*film+war', 'film'], ['*'], ['*springs'], ['', '*film'], ['*film', '*film']]), old);
 
   // Nature has its own topics
-  await pg.evaluate(async () => { state.only = new Set(['ask:castles', 'ask:springs']); setMode('nature', {search: false}); render(); });
-  ok('Nature: History\'s topics don\'t hide its places', (await pg.evaluate(() => onlyKeys())).join() === 'ask:springs');
+  await pg.evaluate(async () => { state.only = new Set(['ask:castles', 'ask:springs']); state.hiddenAsk = new Set(['history:film']); setMode('nature', {search: false}); render(); });
+  ok('Nature: History\'s topics don\'t hide its places', (await pg.evaluate(() => [...onlyKeys(), askHid('film')])).join() === 'ask:springs,false');
   await b.close(); console.log((fails ? 'FAIL' : 'PASS') + ' errors', errs); process.exit(fails || errs.length ? 1 : 0);
 })();
