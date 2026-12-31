@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.91.0
+
+- Badges for notable events: I was there and Decade hopper, plus two surprises.
+- Marking an event Seen no longer marks its venue or another event there. Events already marked Seen count once the app is opened.
+
 ## 3.90.0
 
 - Filter's From my AI guides works like Kinds and Sources: uncheck a guide to hide its places and walking tours without deleting it. A place another guide or source has too stays.
