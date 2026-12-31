@@ -1088,8 +1088,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.91.0">
-<link rel="stylesheet" href="tour.css?v=3.91.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.91.1">
+<link rel="stylesheet" href="tour.css?v=3.91.1">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1460,7 +1460,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.91.0"></script>
+<script src="common.js?v=3.91.1"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1469,7 +1469,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.91.0"></script>
+<script src="tour.js?v=3.91.1"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -1830,6 +1830,20 @@ function siteFacts(t){
     facts.push('Building type: '+t.building.replace(/_/g,' '));
   if(t.ruins === 'yes' || t.historic === 'ruins') facts.push('Surviving remains: ruins');
   return facts;
+}
+/* 3.91.1 (the owner saw a closed Chipotle and a Sears as history cards): OpenStreetMap marks any closed shop or restaurant with
+   was:/disused:/abandoned: tags, and one with no date skipped Then and now's 50-year rule. A place known only by such a tag needs a
+   sign that it matters: a date (the date rule then decides), a listing, a Wikidata item or article, an inscription or description, or a
+   former use worth knowing by itself (a cinema, church, school…). A chain's branch needs one of the others. */
+const CIVIC_USE = /^(cinema|theatre|music_venue|arts_centre|nightclub|place_of_worship|monastery|courthouse|townhall|library|school|college|university|fire_station|police|post_office|hospital|prison|public_bath|marketplace|community_centre|ranger_station)$/;
+function everydayClosure(t){
+  const uses = Object.entries(t).filter(([k, v]) => /^(was|disused|abandoned):(amenity|shop)$/.test(k) && v && v !== 'no').map(([, v]) => v);
+  if(!uses.length || demolishedSite(t) || t.ruins === 'yes') return false;
+  if((t.historic && t.historic !== 'no') || t.heritage || t.tourism || t.memorial || Object.keys(t).some(k => /^(inscription|description)(:|$)/.test(k))) return false;
+  if(t.start_date || t.construction_date || t.end_date || t['building:use:former']) return false;
+  const brand = Object.entries(t).filter(([k]) => /(^|:)brand(:|$)/.test(k)).map(([, v]) => v);
+  if((t.wikidata && !brand.includes(t.wikidata)) || (t.wikipedia && !brand.includes(t.wikipedia))) return false;
+  return !!brand.length || !uses.some(u => CIVIC_USE.test(u));
 }
 function demolishedSite(t){
   return (!t.building || t.building === 'no') && !t.amenity && !t.shop &&
@@ -2305,6 +2319,7 @@ function mergeOSM(elements, refine = true){
     const t = el.tags||{};
     const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
     if(lat==null) continue;
+    if(everydayClosure(t)) continue;
     const inscription = t['inscription:'+ul] || t.inscription || '';
     const name = t.name || '';
     const userName = t['name:'+ul] || '';
@@ -4036,6 +4051,7 @@ function chainKeep(it){
 // permanently classify the card: a subsequent Wikidata answer takes precedence.
 function excludedPlace(it){
   if(it.chain || it.checking) return true;
+  if(it.src === 'OpenStreetMap' && it.tags && !it.ai && everydayClosure(it.tags)) return true;   // cards saved before 3.91.1 too
   if(it.src || it.chainChecked === CHAIN_V) return false;
   const intro = (it.versions?.en?.extract || '').trim().slice(0,240);
   return /^(?:[^.!?]{1,135}?\s+(?:is|was)\s+)?an?\s+(?:(?:annual|yearly|biennial|recurring|international|music|film|arts?|anime|comic|cultural|sports?|food|street|religious|seasonal)\s+){0,4}(?:festival|convention|tournament|parade|marathon|expo|fair|event)\b(?![ -]+(?:centre|center|hall|venue|grounds?|site|space|building|complex|park|theat(?:er|re)|arena|district|market|museum|pavilion)\b)/i.test(intro);
