@@ -1088,8 +1088,8 @@ footer a{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}}
 @media (min-width:700px){.hero h1{font-size:52px}}
 </style>
-<link rel="stylesheet" href="styles.css?v=3.90.0">
-<link rel="stylesheet" href="tour.css?v=3.90.0">   <!-- before applyAppearance, so its dark block follows Settings -->
+<link rel="stylesheet" href="styles.css?v=3.91.0">
+<link rel="stylesheet" href="tour.css?v=3.91.0">   <!-- before applyAppearance, so its dark block follows Settings -->
 <script>/* Settings → Appearance (wander.appearance): Auto follows the phone; Light or Dark overrides it. The dark-mode rules
    stay in the CSS as @media (prefers-color-scheme:dark) blocks; this rewrites their condition before the page is drawn. */
 function applyAppearance(a){
@@ -1460,7 +1460,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
 
 <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="vendor/markercluster-1.5.3/leaflet.markercluster.js"></script>
-<script src="common.js?v=3.90.0"></script>
+<script src="common.js?v=3.91.0"></script>
 <dialog id="walkthrough" aria-labelledby="tourTitle">
   <div id="tourTarget" aria-hidden="true"></div>
   <section id="tourCard">
@@ -1469,7 +1469,7 @@ try{ applyStyle(styleOf(JSON.parse(localStorage.getItem('wander.style')))); }cat
     <div class="tour-actions"><button id="tourBack">Back</button><span id="tourWait" role="status" hidden></span><button id="tourNext">Next</button></div>
   </section>
 </dialog>
-<script src="tour.js?v=3.90.0"></script>
+<script src="tour.js?v=3.91.0"></script>
 <script type="text/plain" id="wanderPage">
 "use strict";
 const label = (sel, t) => { const b = document.querySelector(sel); if(b){ b.setAttribute('aria-label', t); b.title = t; } };   // dock buttons are icons only
@@ -8128,7 +8128,7 @@ function seenOf(it){
   const nm = !e && it.lat != null ? seenName(it) : '';
   if(nm){ const la = Math.floor(it.lat * 50), lo = Math.floor(it.lon * 50);
     find: for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++) for(const x of ix.g.get((la + a) + ':' + (lo + b)) || [])
-      if(x.k === (String(it.key).startsWith('far:') ? it.topic : 'place') && metres(x, it) <= SEEN_NEAR && nameOverlap(nm, x.name).cont >= .5){ e = x; break find; } }
+      if(x.k === (String(it.key).startsWith('far:') ? it.topic : 'place') && metres(x, it) <= SEEN_NEAR && nameOverlap(nm, x.name).cont >= .5 && !seenOther(x, nm, it.src === 'AI guide' ? it.ai : null)){ e = x; break find; } }
   seenMemo.set(it, {v: seenVer, e}); return e;
 }
 function oldestYear(it){
@@ -8141,7 +8141,7 @@ function seenPlaceEntry(it){
   const far = String(it.key).startsWith('far:') && it.topic !== 'trip';   // a day trip is ticked as a place of its mode
   const listed = !far && (REG_SRC.test(it.src || '') || /heritage/i.test(it.src || '') || (it.facts || []).some(f => new RegExp(DESIG_RE.source, 'i').test(String(f))));
   return {id: it.key, k: far ? it.topic : 'place', name: seenName(it) || 'Unnamed place', qid: it.qid || undefined, lat: +(+it.lat).toFixed(5), lon: +(+it.lon).toFixed(5),
-    at: Date.now(), mode: far ? 'nature' : state.mode, cat: far ? '' : catOf(it), th: themesOf(it).length ? themesOf(it) : undefined, yr: far ? null : oldestYear(it), listed: listed || undefined, ai: it.ai ? 1 : undefined, ...seenWhere()};
+    at: Date.now(), mode: far ? 'nature' : state.mode, cat: far ? '' : catOf(it), th: themesOf(it).length ? themesOf(it) : undefined, yr: far ? null : oldestYear(it), listed: listed || undefined, ai: it.ai ? 1 : undefined, ev: eventDate(it.ai) || undefined, ...seenWhere()};
 }
 const SP_REF = new Map();   // the species drawn as tiles, so a tick can save its name, group and photo
 const spId = sp => 'sp:' + String(sp.sci || sp.common || '').toLowerCase();
@@ -8315,7 +8315,14 @@ addEventListener('storage', e => {
   else if(e.key === 'wander.guides'){ for(const [k, it] of state.items) if(it.src === 'AI guide') state.items.delete(k); render(); if($('#guide').open) updateGuideSheet(); }   // 3.69.0: another tab's guides show here too
   else if(e.key === 'wander.places' || e.key === 'wander.savedAreas'){ renderLib(); renderOffline(); }
 });
-badgeCheck(true); seenEnrich(true); guidesRepair();   // guides saved before 3.69.0 that share an id get their own
+// 3.91.0: ticks from before events had a theme and a date learn them from your guides, quietly
+function seenEvents(){
+  const P = loadGuides().filter(g => (g.mode || 'history') === 'history').flatMap(g => g.places || []).filter(p => hasPos(p) && (eventLike(p) || (p.themes || []).includes('events')));
+  const find = e => e.k === 'place' && e.mode === 'history' && e.lat != null && P.find(p => normText(p.name) === normText(e.name) && metres(p, e) < 2000 && (!(e.th || []).includes('events') || (eventDate(p) && !e.ev)));
+  if(!P.length || !SEEN.some(find)) return;
+  return seenCommit(list => { for(const e of list){ const p = find(e); if(p){ e.th = [...new Set([...(e.th || []), 'events'])]; e.ev = eventDate(p) || undefined; } } });
+}
+Promise.resolve(seenEvents()).catch(() => {}).then(() => badgeCheck(true)); seenEnrich(true); guidesRepair();   // guides saved before 3.69.0 that share an id get their own
 $('#bToast').onclick = () => { const id = $('#bToast').dataset.badge; bToastQ = []; clearTimeout(bToastT); bToastT = 0; $('#bToast').hidden = true; bPopClose(); jOpenSheet('badges', id); };
 
 /* ---------- Back up / Restore: the journal, places, guides and settings in one file ----------

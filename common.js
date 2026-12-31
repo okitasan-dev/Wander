@@ -1,6 +1,6 @@
 /* Wander version: major.minor.patch — major for big changes, minor for medium, patch for small.
    When it changes, also update ?v= on the common.js script tags in index.html and place.html, and APP in sw.js. */
-const WANDER_VERSION = '3.90.0';
+const WANDER_VERSION = '3.91.0';
 
 /* Wander: helpers shared by index.html and place.html.
    Pages must define `state.userLang` (the reader's language) before calling fmtNum or translateLink. */
@@ -860,9 +860,13 @@ const hasPos = p => p && p.lat != null && p.lon != null;
 /* 3.89.0: something that happened somewhere (happened: its date) isn't the place it happened at, nor another event there, however
    alike the names ("The Beatles at Hobby Airport" / "Kennedy at Hobby Airport"): the same date, or nearly the same name. */
 const eventDay = p => normText(p.happened).split(' ').filter(Boolean).sort().join(' '), eventYear = p => (/\b\d{4}\b/.exec(p.happened || '') || [''])[0];
-const eventLike = p => !!p.happened || themesFromText('history', String(p.kind || ''), '').includes('events');   // older guides have no date, only a kind such as "Site of a presidential visit"
+const eventLike = p => !!p.happened || !!p.event || themesFromText('history', String(p.kind || ''), '').includes('events');   // older guides have no date, only a kind such as "Site of a presidential visit"
 const otherEvent = (a, b, close) => { const x = eventLike(a), y = eventLike(b); if(!x && !y) return false; if(!x || !y) return !close;
   return !!(a.happened && b.happened) && (eventYear(a) !== eventYear(b) || (eventDay(a) !== eventDay(b) && !close)); };
+// an event's date: its own, or in an older guide the first full date in its summary ("On November 21, 1963, …")
+const eventDate = p => !p || !eventLike(p) ? '' : p.happened || (/\b(?:\d{1,2} )?(?:January|February|March|April|May|June|July|August|September|October|November|December) (?:\d{1,2}, )?\d{4}\b/.exec(p.summary || '') || [''])[0];
+// a Seen tick (ev: the event's date) is for the event itself, not its venue or another event there
+const seenOther = (e, name, p) => otherEvent({happened: e.ev, event: (e.th || []).includes('events')}, p || {}, nameSim(e.name, name) >= .8);
 function samePlace(a, b){
   if(otherEvent(a, b, nameSim(a.name, b.name) >= .8)) return false;
   if(a.happened && b.happened && hasPos(a) && hasPos(b) && eventDay(a) === eventDay(b) && metres(a, b) <= GUIDE_PLACE_M && nameOverlap(a.name, b.name).shared >= 2) return true;   // the same day there, whatever ID it was given
@@ -2253,6 +2257,10 @@ const B_IC = {
   ship: '<path d="M3 14.5h18l-2.6 5H5.6z"/><path d="M12 14.5V3.5M12 4.5l5.5 8H12M11 6.5 6.5 12.5H11"/>',
   rocket: '<path d="M12 2.5c3 2.6 4.4 6.2 3.8 11h-7.6C7.6 8.7 9 5.1 12 2.5z"/><circle cx="12" cy="8.8" r="1.6"/><path d="M8.2 11.5 5.5 14.5v4l3-1.6M15.8 11.5l2.7 3v4l-3-1.6M10.5 17.5 12 21.5l1.5-4"/>',
   ticket: '<path d="M3.5 7h17v3.2a1.8 1.8 0 0 0 0 3.6V17h-17v-3.2a1.8 1.8 0 0 0 0-3.6z"/><path d="M14.5 7.5v1.5M14.5 11v2M14.5 15v1.5"/>',
+  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2h-1M7 8.5h7M7 12h7M7 15.5h4"/>',
+  hops: '<path d="M3.5 18h17"/><path d="M4 15.5a4 5 0 0 1 8 0M12 15.5a4 7.5 0 0 1 8 0"/><circle cx="8" cy="7" r="1.2"/>',
+  calday: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="12" cy="15" r="1.8"/>',
+  encore: '<path d="M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3"/>',
   star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
   bat: '<path d="M12 10.2c-.9 0-1.4-.9-1.5-1.9l-.9.9C7.3 7.6 5 7.4 2.5 8.4c1.4 1.1 1.9 2.9 1.4 4.9 1.5-.9 3.4-.9 4.6.1.6-1.4 2-1.9 3.5-1 1.5-.9 2.9-.4 3.5 1 1.2-1 3.1-1 4.6-.1-.5-2 0-3.8 1.4-4.9-2.5-1-4.8-.8-7.1.8l-.9-.9c-.1 1-.6 1.9-1.5 1.9z"/>',
   mask: '<path d="M3.5 5c3 1.1 7 1.1 10 0v5.2c0 3.5-2.2 6-5 6s-5-2.5-5-6z"/><path d="M6.6 9h.6M10 9h.6M6.8 12.3c1.1.8 2.4.8 3.5 0"/><path d="M15.5 8.2c1.7.4 3.3.4 5 0v4.2c0 3-1.8 5.4-4.5 5.6-1.2 0-2.3-.5-3.2-1.4"/>',
@@ -2319,6 +2327,13 @@ const bIcon = (k, size) => `<svg${size ? ` width="${size}" height="${size}"` : '
 const TIERC = ['bz', 'sv', 'au'], TIERN = ['Bronze', 'Silver', 'Gold'];
 const dayNum = t => { const d = new Date(t); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
 // Everything the badges count, worked out once from Seen
+// [month, day] of an event's date as guides write it ("August 19, 1965", "19 August 1965", "1965-08-19", "1965年8月19日"), or null
+function eventMD(s){ s = String(s || ''); let m;
+  if((m = /\b\d{4}-(\d{1,2})-(\d{1,2})\b/.exec(s)) || (m = /年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(s))) return [+m[1], +m[2]];
+  const M = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?', n = x => 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(x.toLowerCase()) / 3 + 1;
+  if((m = new RegExp('\\b' + M + '\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\d)', 'i').exec(s))) return [n(m[1]), +m[2]];
+  if((m = new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + M + '(?![a-z])', 'i').exec(s))) return [n(m[2]), +m[1]];
+  return null; }
 function jStats(){
   const P = SEEN.filter(e => e.k !== 'sp'), SP = SEEN.filter(e => e.k === 'sp'), byDay = new Map(), sides = new Map();
   for(const e of SEEN){ const d = dayNum(e.at); byDay.set(d, (byDay.get(d) || 0) + 1);
@@ -2328,6 +2343,7 @@ function jStats(){
   const hist = c => P.filter(e => e.k === 'place' && e.mode === 'history' && e.cat === c).length,
     // 3.58.0: themes; ticks from before then kept Folklore and Events & stories as their category
     theme = (...t) => P.filter(e => e.k === 'place' && e.mode === 'history' && ((e.th || []).some(x => t.includes(x)) || (t.includes('ghosts') && e.cat === 'folk') || ((t.includes('war') || t.includes('crime')) && e.cat === 'event'))).length, nat = c => P.filter(e => e.k === 'place' && e.mode === 'nature' && e.cat === c).length;
+  const events = P.filter(e => e.k === 'place' && e.mode === 'history' && (e.th || []).includes('events'));
   const grp = (...g) => SP.filter(e => g.includes(e.grp)).length;
   const hour = e => new Date(e.at).getHours(), md = e => { const d = new Date(e.at); return [d.getMonth() + 1, d.getDate()]; };
   const ages = P.filter(e => e.yr != null).map(e => TL_NOW - e.yr);
@@ -2336,6 +2352,9 @@ function jStats(){
   let far = 0; for(let i = 0; i < pts.length; i++) for(let j = i + 1; j < pts.length; j++) far = Math.max(far, metres(pts[i], pts[j]));
   return {P, SP, all: SEEN.length, byDay, maxDay: Math.max(0, ...byDay.values()), days: days.length, streak: best, hist, theme, nat, grp,
     places: P.filter(e => e.k === 'place').length, springs: P.filter(e => e.k === 'spring').length, fish: P.filter(e => e.k === 'fish').length,
+    events: events.length, decades: new Set(events.map(e => eventYear({happened: e.ev})).filter(Boolean).map(y => Math.floor(y / 10))).size,
+    onDay: +events.some(e => { const x = eventMD(e.ev), d = new Date(e.at); return x && x[0] === d.getMonth() + 1 && x[1] === d.getDate(); }),
+    encore: +events.some((e, i) => e.ev && e.lat != null && events.slice(i + 1).some(o => o.ev && o.lat != null && eventDay({happened: e.ev}) !== eventDay({happened: o.ev}) && metres(e, o) <= SEEN_NEAR)),
     both: [...sides.values()].some(s => s.size === 2) ? 1 : 0, age: ages.length ? Math.max(...ages) : 0,
     listed: P.filter(e => e.listed).length, ai: P.filter(e => e.ai).length, rare: SP.filter(e => e.rare).length, seasonal: SP.filter(e => e.seasonal).length,
     groups: new Set(SP.map(e => e.grp).filter(Boolean)).size, towns: new Set(SEEN.filter(e => e.town).map(e => e.cc + '|' + e.town)).size,
@@ -2365,6 +2384,9 @@ const BADGES = [
   B('ruins', 'ruin', 'Ruin hunter', 'ruins and lost places', [3, 10, 25], 'History', S => S.hist('ruin')),
   B('folklorist', 'lantern', 'Folklorist', 'places of ghosts and folklore', [3, 8, 15], 'History', S => S.theme('ghosts')),
   B('stories', 'book', 'Story seeker', 'places of war, disasters and crime', [3, 10, 25], 'History', S => S.theme('war', 'crime')),
+  // 3.91.0 (the owner's request): notable events, by the dates your AI guides give them
+  B('events', 'news', 'I was there', 'places where something notable happened', [3, 10, 25], 'History', S => S.events),
+  B('decades', 'hops', 'Decade hopper', 'decades, from the events you\'ve seen', [3, 6, 10], 'History', S => S.decades),
   B('artwalk', 'brush', 'Art walk', 'art and quirky places', [3, 10, 25], 'History', S => S.hist('art')),
   B('register', 'scroll', 'On the register', 'listed or registered places', [5, 20, 50], 'History', S => S.listed),
   B('time', 'hourglass', 'Time traveller', 'years old', [500, 1000, 2000], 'History', S => S.age, {unit: 'years'}),
@@ -2395,6 +2417,8 @@ const BADGES = [
   B('night', 'moon', 'Night owl', 'ticked something between 10 pm and 4 am', [1], 'Surprises', S => +S.hourAny(h => h >= 22 || h < 4), {hidden: 1}),
   B('lark', 'dawn', 'Up with the lark', 'ticked something before 6 am', [1], 'Surprises', S => +S.hourAny(h => h >= 4 && h < 6), {hidden: 1}),
   B('ghost', 'ghost', 'Ghost hunter', 'a place of ghosts or folklore, after dark', [1], 'Surprises', S => +S.hourAny((h, e) => (e.cat === 'folk' || (e.th || []).includes('ghosts')) && e.mode === 'history' && (h >= 19 || h < 5)), {hidden: 1}),
+  B('onthisday', 'calday', 'On this day', 'stood where it happened, on its anniversary', [1], 'Surprises', S => S.onDay, {hidden: 1}),
+  B('encore', 'encore', 'Encore', 'two events seen at the same spot', [1], 'Surprises', S => S.encore, {hidden: 1}),
   B('newyear', 'firework', 'First footing', 'out exploring on New Year\'s Day', [1], 'Surprises', S => +S.dateAny((m, d) => m === 1 && d === 1), {hidden: 1}),
   B('solstice', 'seasons', 'Turn of the season', 'out on a solstice or equinox', [1], 'Surprises', S => +S.dateAny((m, d) => (m === 3 && d >= 19 && d <= 21) || (m === 6 && d >= 20 && d <= 22) || (m === 9 && d >= 22 && d <= 23) || (m === 12 && d >= 21 && d <= 22)), {hidden: 1}),
   B('deep', 'fossil', 'Deep time', 'a place over 3,000 years old', [1], 'Surprises', S => +(S.age >= 3000), {hidden: 1}),
