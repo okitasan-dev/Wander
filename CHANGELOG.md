@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.90.0
+
+- Filter's From my AI guides works like Kinds and Sources: uncheck a guide to hide its places and walking tours without deleting it. A place another guide or source has too stays.
+- Only shows just one guide; Show all and Hide all cover the section; Latest import moved to Show only.
+
 ## 3.89.0
 
 - The AI guide's Focus has Notable events: famous visits, concerts, protests, crashes, firsts and more, tied to a spot. Everything now makes a separate search for them.
